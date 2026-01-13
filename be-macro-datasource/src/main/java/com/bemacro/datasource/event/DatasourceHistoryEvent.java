@@ -5,9 +5,11 @@ import com.bemacro.datasource.model.enums.HistoryStatus;
 import lombok.Builder;
 import lombok.Value;
 
-import java.time.Instant;
 import java.util.UUID;
 
+/**
+ * Event for recording datasource activity history
+ */
 @Value
 @Builder
 public class DatasourceHistoryEvent {
@@ -15,9 +17,8 @@ public class DatasourceHistoryEvent {
     HistoryEventType eventType;
     HistoryStatus status;
     String message;
-    String metadataJson;
+    String endpoint;
+    Long durationMs;
     String triggerUser;
-
-    @Builder.Default
-    Instant occurredAt = Instant.now();
+    String errorDetails;
 }

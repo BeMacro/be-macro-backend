@@ -8,6 +8,9 @@ import lombok.Value;
 import java.time.Instant;
 import java.util.UUID;
 
+/**
+ * Response DTO for activity log entries
+ */
 @Value
 @Builder
 public class HistoryResponse {
@@ -16,6 +19,8 @@ public class HistoryResponse {
     HistoryEventType eventType;
     HistoryStatus status;
     String message;
+    String endpoint;
+    Long durationMs;
     Instant occurredAt;
     String triggerUser;
 }
