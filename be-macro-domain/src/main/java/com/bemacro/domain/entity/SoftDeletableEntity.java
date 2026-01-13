@@ -26,4 +26,25 @@ public abstract class SoftDeletableEntity extends AuditableEntity {
 
     @Column(name = "deleted_by", length = 100)
     private String deletedBy;
+
+    @Column(name = "deleted_by_user_id")
+    private UUID deletedByUserId;
+
+    public void softDelete(String deletedBy, UUID deletedByUserId) {
+        this.enabled = false;
+        this.deletedAt = Instant.now();
+        this.deletedBy = deletedBy;
+        this.deletedByUserId = deletedByUserId;
+    }
+
+    public void restore() {
+        this.enabled = true;
+        this.deletedAt = null;
+        this.deletedBy = null;
+        this.deletedByUserId = null;
+    }
+
+    public boolean isDeleted() {
+        return !Boolean.TRUE.equals(enabled);
+    }
 }
