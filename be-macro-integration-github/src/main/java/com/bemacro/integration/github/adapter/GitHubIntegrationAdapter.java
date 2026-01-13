@@ -76,4 +76,10 @@ public class GitHubIntegrationAdapter implements SCMIntegrationAdapter {
         log.error("GitHub circuit breaker open or fallback triggered", t);
         throw new BusinessException(ErrorCode.CONNECTION_TEST_FAILED, "GitHub service is temporarily unavailable");
     }
+
+    @Override
+    public List<java.util.Map<String, Object>> fetchRepositories(java.util.Map<String, String> credentials) {
+        // Stub implementation
+        return java.util.Collections.emptyList();
+    }
 }
