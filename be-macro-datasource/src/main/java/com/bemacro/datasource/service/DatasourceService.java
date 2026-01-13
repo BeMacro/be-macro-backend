@@ -1,13 +1,10 @@
 package com.bemacro.datasource.service;
 
 import com.bemacro.datasource.domain.entity.Datasource;
-import com.bemacro.datasource.event.DatasourceHistoryEvent;
 import com.bemacro.datasource.mapper.DatasourceMapper;
 import com.bemacro.datasource.model.dto.request.CreateDatasourceRequest;
 import com.bemacro.datasource.model.dto.response.DatasourceResponse;
 import com.bemacro.datasource.model.enums.DatasourceStatus;
-import com.bemacro.datasource.model.enums.HistoryEventType;
-import com.bemacro.datasource.model.enums.HistoryStatus;
 import com.bemacro.datasource.registry.IntegrationAdapterRegistry;
 import com.bemacro.datasource.repository.DatasourceRepository;
 import com.bemacro.domain.valueobject.Url;
@@ -39,7 +36,6 @@ public class DatasourceService {
     private final DatasourceRepository datasourceRepository;
     private final DatasourceMapper datasourceMapper;
     private final IntegrationAdapterRegistry adapterRegistry;
-    private final ApplicationEventPublisher eventPublisher;
     private final ObjectMapper objectMapper;
 
     // ========================
@@ -60,14 +56,6 @@ public class DatasourceService {
             datasource.setCredentialsJson(credentialsJson);
 
             Datasource saved = datasourceRepository.save(datasource);
-
-            publishHistoryEvent(
-                    saved.getId(),
-                    HistoryEventType.DATASOURCE_CREATED,
-                    HistoryStatus.SUCCESS,
-                    "Datasource created: " + saved.getName(),
-                    null,
-                    null);
 
             log.info("Created datasource with ID: {}", saved.getId());
             return datasourceMapper.toResponse(saved);
@@ -99,14 +87,6 @@ public class DatasourceService {
         datasource.setStatus(DatasourceStatus.INACTIVE);
         datasourceRepository.save(datasource);
 
-        publishHistoryEvent(
-                id,
-                HistoryEventType.DATASOURCE_DELETED,
-                HistoryStatus.SUCCESS,
-                "Datasource deleted: " + datasource.getName(),
-                null,
-                null);
-
         log.info("Deleted datasource: {}", id);
     }
 
@@ -133,17 +113,6 @@ public class DatasourceService {
 
         TestConnectionResponse response = adapter.testConnection(request);
         long duration = System.currentTimeMillis() - startTime;
-
-        HistoryStatus status = response.isConnected() ? HistoryStatus.SUCCESS : HistoryStatus.FAILURE;
-        String endpoint = "/api/test-connection";
-
-        publishHistoryEvent(
-                datasourceId,
-                HistoryEventType.CONNECTION_TESTED,
-                status,
-                response.getMessage(),
-                endpoint,
-                duration);
 
         if (response.isConnected()) {
             datasource.setLastSyncAt(Instant.now());
@@ -176,18 +145,4 @@ public class DatasourceService {
         }
     }
 
-    private void publishHistoryEvent(UUID datasourceId, HistoryEventType eventType, HistoryStatus status,
-            String message, String endpoint, Long durationMs) {
-        DatasourceHistoryEvent event = DatasourceHistoryEvent.builder()
-                .datasourceId(datasourceId)
-                .eventType(eventType)
-                .status(status)
-                .message(message)
-                .endpoint(endpoint)
-                .durationMs(durationMs)
-                .triggerUser("system")
-                .build();
-
-        eventPublisher.publishEvent(event);
-    }
 }

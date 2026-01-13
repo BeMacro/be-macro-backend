@@ -1,23 +1,23 @@
 package com.bemacro.datasource.service;
 
+import com.bemacro.common.filter.SpecificationBuilder;
+import com.bemacro.common.model.PageResponse;
 import com.bemacro.datasource.domain.entity.DatasourceHistory;
 import com.bemacro.datasource.event.DatasourceHistoryEvent;
 import com.bemacro.datasource.model.dto.request.HistoryFilterRequest;
 import com.bemacro.datasource.model.dto.response.DatasourceStatsResponse;
-import com.bemacro.datasource.model.dto.response.HistoryPageResponse;
 import com.bemacro.datasource.model.dto.response.HistoryResponse;
 import com.bemacro.datasource.model.dto.response.TimelineResponse;
 import com.bemacro.datasource.model.enums.HistoryCategory;
 import com.bemacro.datasource.model.enums.HistoryEventType;
 import com.bemacro.datasource.model.enums.HistoryStatus;
 import com.bemacro.datasource.repository.DatasourceHistoryRepository;
+import com.bemacro.datasource.specification.DatasourceHistorySpecifications;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,9 +27,10 @@ import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
+
+import static com.bemacro.datasource.specification.DatasourceHistorySpecifications.*;
 
 /**
  * Service for managing datasource history/activity logs
@@ -71,43 +72,25 @@ public class DatasourceHistoryService {
     // ========================
 
     /**
-     * Get paginated and filtered history
+     * Get paginated and filtered history using Specification pattern
      */
     @Transactional(readOnly = true)
-    public HistoryPageResponse getHistory(UUID datasourceId, HistoryFilterRequest filter) {
-        Sort sort = Sort.by(
-                "DESC".equalsIgnoreCase(filter.getSortDirection()) ? Sort.Direction.DESC : Sort.Direction.ASC,
-                filter.getSortBy());
-        Pageable pageable = PageRequest.of(filter.getPage(), filter.getSize(), sort);
-
-        Page<DatasourceHistory> page;
-
+    public PageResponse<HistoryResponse> getHistory(UUID datasourceId, HistoryFilterRequest filter) {
         List<HistoryEventType> eventTypes = getEventTypesByCategory(filter.getCategory());
 
-        if (eventTypes != null && filter.getStatus() != null) {
-            page = historyRepository.findByDatasourceIdAndEventTypeInAndStatus(
-                    datasourceId, eventTypes, filter.getStatus(), pageable);
-        } else if (eventTypes != null) {
-            page = historyRepository.findByDatasourceIdAndEventTypeIn(datasourceId, eventTypes, pageable);
-        } else if (filter.getStatus() != null) {
-            page = historyRepository.findByDatasourceIdAndStatus(datasourceId, filter.getStatus(), pageable);
-        } else {
-            page = historyRepository.findByDatasourceId(datasourceId, pageable);
-        }
-
-        List<HistoryResponse> content = page.getContent().stream()
-                .map(this::toResponse)
-                .collect(Collectors.toList());
-
-        return HistoryPageResponse.builder()
-                .content(content)
-                .page(page.getNumber())
-                .size(page.getSize())
-                .totalElements(page.getTotalElements())
-                .totalPages(page.getTotalPages())
-                .hasNext(page.hasNext())
-                .hasPrevious(page.hasPrevious())
+        Specification<DatasourceHistory> spec = SpecificationBuilder.<DatasourceHistory>of()
+                .and(hasDatasourceId(datasourceId))
+                .and(hasEventTypeIn(eventTypes))
+                .and(hasStatus(filter.getStatus()))
+                .and(messageContains(filter.getMessage()))
+                .and(endpointContains(filter.getEndpoint()))
+                .and(occurredBetween(filter.getStartDate(), filter.getEndDate()))
+                .and(durationBetween(filter.getMinDuration(), filter.getMaxDuration()))
                 .build();
+
+        Page<DatasourceHistory> page = historyRepository.findAll(spec, filter.toPageable("occurredAt"));
+
+        return PageResponse.from(page, this::toResponse);
     }
 
     /**
@@ -142,14 +125,13 @@ public class DatasourceHistoryService {
     public List<TimelineResponse> getTimeline(UUID datasourceId) {
         List<DatasourceHistory> allEvents = historyRepository.findAllByDatasourceIdForTimeline(datasourceId);
 
-        Map<LocalDate, List<HistoryResponse>> groupedByDate = allEvents.stream()
+        return allEvents.stream()
                 .map(this::toResponse)
                 .collect(Collectors.groupingBy(
                         event -> LocalDate.ofInstant(event.getOccurredAt(), ZoneId.systemDefault()),
                         LinkedHashMap::new,
-                        Collectors.toList()));
-
-        return groupedByDate.entrySet().stream()
+                        Collectors.toList()))
+                .entrySet().stream()
                 .map(entry -> TimelineResponse.builder()
                         .date(entry.getKey())
                         .events(entry.getValue())
