@@ -25,7 +25,8 @@
         <module>be-macro-integration-datasource</module>
         <module>be-macro-integration-github-model</module>
         <module>be-macro-integration-github</module>
-        <module>be-macro-platform</module>
+        <module>be-macro-datasource-model</module>
+        <module>be-macro-datasource</module>
     </modules>
     
     <properties>
