@@ -12,8 +12,12 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.bemacro.platform.history.event.DatasourceHistoryEvent;
+import com.bemacro.platform.history.domain.enums.HistoryEventType;
+import com.bemacro.platform.history.domain.enums.HistoryStatus;
 
 import java.util.List;
 import java.util.UUID;
@@ -28,6 +32,7 @@ public class DatasourceService {
     private final DatasourceRepository datasourceRepository;
     private final DatasourceMapper datasourceMapper;
     private final ObjectMapper objectMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public DatasourceResponse create(CreateDatasourceRequest request) {
@@ -54,6 +59,14 @@ public class DatasourceService {
 
         Datasource saved = datasourceRepository.save(datasource);
         log.info("Datasource created with id: {}", saved.getId());
+
+        eventPublisher.publishEvent(DatasourceHistoryEvent.builder()
+                .datasourceId(saved.getId())
+                .eventType(HistoryEventType.DATASOURCE_CREATED)
+                .status(HistoryStatus.SUCCESS)
+                .message("Datasource created: " + saved.getName())
+                .triggerUser("system") // TODO: get from security context
+                .build());
 
         return datasourceMapper.toResponse(saved);
     }
@@ -82,5 +95,13 @@ public class DatasourceService {
         datasource.softDelete("system", null);
         datasourceRepository.save(datasource);
         log.info("Datasource soft deleted: {}", id);
+
+        eventPublisher.publishEvent(DatasourceHistoryEvent.builder()
+                .datasourceId(datasource.getId())
+                .eventType(HistoryEventType.DATASOURCE_DELETED)
+                .status(HistoryStatus.SUCCESS)
+                .message("Datasource deleted: " + datasource.getName())
+                .triggerUser("system")
+                .build());
     }
 }
