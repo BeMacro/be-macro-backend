@@ -1,7 +1,7 @@
 package com.bemacro.integration.github.adapter;
 
-import com.bemacro.exception.model.ErrorCode;
-import com.bemacro.exception.base.BusinessException;
+import com.bemacro.exception.ErrorCode;
+import com.bemacro.exception.BusinessException;
 import com.bemacro.integration.datasource.adapter.SCMIntegrationAdapter;
 import com.bemacro.integration.datasource.model.IntegrationMetadata;
 import com.bemacro.integration.datasource.model.TestConnectionRequest;
@@ -62,19 +62,19 @@ public class GitHubIntegrationAdapter implements SCMIntegrationAdapter {
                     .message("Successfully connected to GitHub as " + user.getLogin())
                     .build();
         } catch (FeignException.Unauthorized e) {
-            throw new BusinessException(ErrorCode.GITHUB_AUTHENTICATION_FAILED, "GitHub authentication failed");
+            throw new BusinessException(ErrorCode.UNAUTHORIZED, "GitHub authentication failed");
         } catch (FeignException.Forbidden e) {
-            // Rate limit or permissions
-            throw new BusinessException(ErrorCode.GITHUB_API_ERROR, "GitHub API access forbidden: " + e.getMessage());
+            // Rate limit or permissions, treat as generally forbidden or internal for now
+            throw new BusinessException(ErrorCode.FORBIDDEN, "GitHub API access forbidden: " + e.getMessage());
         } catch (Exception e) {
             log.error("GitHub connection test failed", e);
-            throw new BusinessException(ErrorCode.CONNECTION_TEST_FAILED, "Connection failed: " + e.getMessage());
+            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "Connection failed: " + e.getMessage());
         }
     }
 
     public TestConnectionResponse testConnectionFallback(TestConnectionRequest request, Throwable t) {
         log.error("GitHub circuit breaker open or fallback triggered", t);
-        throw new BusinessException(ErrorCode.CONNECTION_TEST_FAILED, "GitHub service is temporarily unavailable");
+        throw new BusinessException(ErrorCode.INTERNAL_ERROR, "GitHub service is temporarily unavailable");
     }
 
     @Override
