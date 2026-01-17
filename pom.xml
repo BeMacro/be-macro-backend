@@ -22,11 +22,13 @@
         <module>be-macro-domain</module>
         <module>be-macro-exception</module>
         <module>be-macro-common</module>
+        <module>be-macro-messaging</module>
         <module>be-macro-integration-datasource</module>
         <module>be-macro-integration-github-model</module>
         <module>be-macro-integration-github</module>
         <module>be-macro-datasource-model</module>
         <module>be-macro-datasource</module>
+        <module>be-macro-server</module>
     </modules>
     
     <properties>
@@ -79,7 +81,12 @@
                 <artifactId>be-macro-integration-github</artifactId>
                 <version>${project.version}</version>
             </dependency>
-            
+            <dependency>
+                <groupId>com.bemacro</groupId>
+                <artifactId>be-macro-messaging</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+
             <!-- Mapstruct -->
             <dependency>
                 <groupId>org.mapstruct</groupId>

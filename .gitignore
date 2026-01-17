@@ -1,4 +1,41 @@
+# IDE
 .idea/
-target/
 *.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.project
+.classpath
+*.swp
+*.swo
+
+# Build
+target/
+build/
+out/
+*.class
+*.jar
+*.war
+
+# OS
 .DS_Store
+Thumbs.db
+
+# Claude
+.claude/
+
+# Logs
+*.log
+logs/
+
+# Environment
+.env
+.env.local
+*.env
+
+# Maven
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+release.properties
