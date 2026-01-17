@@ -1,20 +1,16 @@
 package com.bemacro.datasource.application.service;
 
-import com.bemacro.common.filter.SpecificationBuilder;
 import com.bemacro.common.model.PageResponse;
+import com.bemacro.datasource.application.port.output.DatasourceHistoryRepository;
 import com.bemacro.datasource.domain.entity.DatasourceHistory;
 import com.bemacro.datasource.model.dto.request.HistoryFilterRequest;
 import com.bemacro.datasource.model.dto.response.DatasourceStatsResponse;
 import com.bemacro.datasource.model.dto.response.HistoryResponse;
 import com.bemacro.datasource.model.dto.response.TimelineResponse;
-import com.bemacro.datasource.model.enums.HistoryCategory;
-import com.bemacro.datasource.model.enums.HistoryEventType;
 import com.bemacro.datasource.model.enums.HistoryStatus;
-import com.bemacro.datasource.application.port.output.DatasourceHistoryRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,8 +22,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
-
-import static com.bemacro.datasource.infrastructure.adapter.persistence.DatasourceHistorySpecifications.*;
 
 /**
  * Service for managing datasource history/activity logs
@@ -45,19 +39,9 @@ public class DatasourceHistoryService {
 
         @Transactional(readOnly = true)
         public PageResponse<HistoryResponse> getHistory(UUID datasourceId, HistoryFilterRequest filter) {
-                List<HistoryEventType> eventTypes = getEventTypesByCategory(filter.getCategory());
-
-                Specification<DatasourceHistory> spec = SpecificationBuilder.<DatasourceHistory>of()
-                                .and(hasDatasourceId(datasourceId))
-                                .and(hasEventTypeIn(eventTypes))
-                                .and(hasStatus(filter.getStatus()))
-                                .and(messageContains(filter.getMessage()))
-                                .and(endpointContains(filter.getEndpoint()))
-                                .and(occurredBetween(filter.getStartDate(), filter.getEndDate()))
-                                .and(durationBetween(filter.getMinDuration(), filter.getMaxDuration()))
-                                .build();
-
-                Page<DatasourceHistory> page = historyRepository.findAll(spec, filter.toPageable("occurredAt"));
+                // Delegate query construction to the Port Adapter
+                Page<DatasourceHistory> page = historyRepository.findHistory(datasourceId, filter,
+                                filter.toPageable("occurredAt"));
 
                 return PageResponse.from(page, this::toResponse);
         }
@@ -66,13 +50,10 @@ public class DatasourceHistoryService {
         public DatasourceStatsResponse getStats(UUID datasourceId) {
                 Instant since24h = Instant.now().minus(24, ChronoUnit.HOURS);
 
-                long totalRuns = historyRepository.countByDatasourceIdAndOccurredAtAfter(datasourceId, since24h);
-                Double avgDuration = historyRepository.avgDurationByDatasourceIdAndOccurredAtAfter(datasourceId,
-                                since24h);
-                long successCount = historyRepository.countByDatasourceIdAndStatusAndOccurredAtAfter(
-                                datasourceId, HistoryStatus.SUCCESS, since24h);
-                long failureCount = historyRepository.countByDatasourceIdAndStatusAndOccurredAtAfter(
-                                datasourceId, HistoryStatus.FAILURE, since24h);
+                long totalRuns = historyRepository.countRunsSince(datasourceId, since24h);
+                Double avgDuration = historyRepository.getAvgDurationSince(datasourceId, since24h);
+                long successCount = historyRepository.countByStatusSince(datasourceId, HistoryStatus.SUCCESS, since24h);
+                long failureCount = historyRepository.countByStatusSince(datasourceId, HistoryStatus.FAILURE, since24h);
 
                 double successRate = totalRuns > 0 ? (double) successCount / totalRuns * 100 : 0.0;
 
@@ -87,7 +68,7 @@ public class DatasourceHistoryService {
 
         @Transactional(readOnly = true)
         public List<TimelineResponse> getTimeline(UUID datasourceId) {
-                List<DatasourceHistory> allEvents = historyRepository.findAllByDatasourceIdForTimeline(datasourceId);
+                List<DatasourceHistory> allEvents = historyRepository.getTimelineEvents(datasourceId);
 
                 return allEvents.stream()
                                 .map(this::toResponse)
@@ -109,24 +90,6 @@ public class DatasourceHistoryService {
         // ========================
         // Helper Methods
         // ========================
-
-        private List<HistoryEventType> getEventTypesByCategory(HistoryCategory category) {
-                if (category == null || category == HistoryCategory.ALL) {
-                        return null;
-                }
-
-                return switch (category) {
-                        case ACTIVITY -> List.of(
-                                        HistoryEventType.DATASOURCE_CREATED,
-                                        HistoryEventType.DATASOURCE_UPDATED,
-                                        HistoryEventType.DATASOURCE_DELETED,
-                                        HistoryEventType.SYNC_STARTED,
-                                        HistoryEventType.SYNC_COMPLETED,
-                                        HistoryEventType.SYNC_FAILED);
-                        case CONNECTION -> List.of(HistoryEventType.CONNECTION_TESTED);
-                        default -> null;
-                };
-        }
 
         private HistoryResponse toResponse(DatasourceHistory entity) {
                 return HistoryResponse.builder()
