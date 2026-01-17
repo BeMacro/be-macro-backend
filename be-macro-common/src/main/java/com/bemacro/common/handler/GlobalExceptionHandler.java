@@ -1,9 +1,9 @@
 package com.bemacro.common.handler;
 
 import com.bemacro.common.model.ApiResponse;
-import com.bemacro.exception.base.BeMacroException;
-import com.bemacro.exception.model.ErrorCode;
-import com.bemacro.exception.model.ErrorDetails;
+import com.bemacro.exception.BeMacroException;
+import com.bemacro.exception.ErrorCode;
+import com.bemacro.exception.response.ErrorDetails;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,9 +31,10 @@ public class GlobalExceptionHandler {
 
         ErrorDetails error = ErrorDetails.builder()
                 .code(ex.getErrorCode().getCode())
-                .name(ex.getErrorCode().name())
+                .status(ex.getErrorCode().getHttpStatus())
                 .message(ex.getMessage())
                 .localizedMessage(localizedMessage)
+                .path(request.getRequestURI())
                 .details(ex.getMetadata())
                 .build();
 
@@ -43,14 +44,15 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ApiResponse<Void>> handleGenericException(Exception ex) {
+    public ResponseEntity<ApiResponse<Void>> handleGenericException(Exception ex, HttpServletRequest request) {
         log.error("Unexpected error", ex);
 
         ErrorDetails error = ErrorDetails.builder()
                 .code(ErrorCode.INTERNAL_ERROR.getCode())
-                .name(ErrorCode.INTERNAL_ERROR.name())
+                .status(ErrorCode.INTERNAL_ERROR.getHttpStatus())
                 .message("An unexpected error occurred")
-                .localizedMessage("Beklenmeyen bir hata oluştu")
+                .localizedMessage("Beklenmeyen bir hata olustu")
+                .path(request.getRequestURI())
                 .build();
 
         return ResponseEntity.status(500).body(ApiResponse.error(error));
