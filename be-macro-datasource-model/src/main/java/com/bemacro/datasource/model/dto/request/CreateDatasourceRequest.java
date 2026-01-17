@@ -1,11 +1,13 @@
 package com.bemacro.datasource.model.dto.request;
 
+import com.bemacro.datasource.model.dto.credentials.*;
 import com.bemacro.datasource.model.enums.SCMType;
+import com.fasterxml.jackson.annotation.JsonSubTypes;
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
-
-import java.util.Map;
 
 @Data
 public class CreateDatasourceRequest {
@@ -22,5 +24,13 @@ public class CreateDatasourceRequest {
     private String description;
 
     @NotNull(message = "Credentials are required")
-    private Map<String, String> credentials;
+    @Valid
+    @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.EXTERNAL_PROPERTY, property = "scmType")
+    @JsonSubTypes({
+            @JsonSubTypes.Type(value = GitHubCredentials.class, name = "GITHUB"),
+            @JsonSubTypes.Type(value = GitLabCredentials.class, name = "GITLAB"),
+            @JsonSubTypes.Type(value = BitbucketCredentials.class, name = "BITBUCKET"),
+            @JsonSubTypes.Type(value = AzureDevOpsCredentials.class, name = "AZURE_DEVOPS")
+    })
+    private DatasourceCredentials credentials;
 }
