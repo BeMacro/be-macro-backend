@@ -21,6 +21,7 @@
     <modules>
         <module>be-macro-domain</module>
         <module>be-macro-exception</module>
+        <module>be-macro-crypto</module>
         <module>be-macro-common</module>
         <module>be-macro-messaging</module>
         <module>be-macro-integration-datasource</module>
@@ -84,6 +85,11 @@
             <dependency>
                 <groupId>com.bemacro</groupId>
                 <artifactId>be-macro-messaging</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.bemacro</groupId>
+                <artifactId>be-macro-crypto</artifactId>
                 <version>${project.version}</version>
             </dependency>
 
