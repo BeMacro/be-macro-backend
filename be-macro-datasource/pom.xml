@@ -38,6 +38,11 @@
             <artifactId>be-macro-integration-datasource</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <dependency>
+            <groupId>com.bemacro</groupId>
+            <artifactId>be-macro-messaging</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         
         <!-- Integrations (Runtime/Compile) -->
         <dependency>
@@ -89,10 +94,7 @@
 
     <build>
         <plugins>
-            <plugin>
-                <groupId>org.springframework.boot</groupId>
-                <artifactId>spring-boot-maven-plugin</artifactId>
-            </plugin>
+            <!-- Library module, no executable JAR needed -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>

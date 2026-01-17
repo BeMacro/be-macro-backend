@@ -1,24 +1,24 @@
-package com.bemacro.datasource.service;
+package com.bemacro.datasource.application.service;
 
 import com.bemacro.datasource.domain.entity.Datasource;
-import com.bemacro.datasource.mapper.DatasourceMapper;
+import com.bemacro.datasource.presentation.mapper.DatasourceMapper;
 import com.bemacro.datasource.model.dto.request.CreateDatasourceRequest;
 import com.bemacro.datasource.model.dto.response.DatasourceResponse;
 import com.bemacro.datasource.model.enums.DatasourceStatus;
-import com.bemacro.datasource.registry.IntegrationAdapterRegistry;
-import com.bemacro.datasource.repository.DatasourceRepository;
+import com.bemacro.datasource.infrastructure.adapter.integration.IntegrationAdapterRegistry;
+import com.bemacro.datasource.application.port.output.DatasourceRepository;
 import com.bemacro.domain.valueobject.Url;
 import com.bemacro.exception.base.BusinessException;
 import com.bemacro.exception.model.ErrorCode;
 import com.bemacro.integration.datasource.adapter.DatasourceIntegrationAdapter;
 import com.bemacro.integration.datasource.model.TestConnectionRequest;
 import com.bemacro.integration.datasource.model.TestConnectionResponse;
+import com.bemacro.datasource.infrastructure.adapter.messaging.DatasourceEventProducer;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,6 +37,7 @@ public class DatasourceService {
     private final DatasourceMapper datasourceMapper;
     private final IntegrationAdapterRegistry adapterRegistry;
     private final ObjectMapper objectMapper;
+    private final DatasourceEventProducer eventProducer;
 
     // ========================
     // CRUD Operations
@@ -122,6 +123,8 @@ public class DatasourceService {
             log.warn("Connection test failed for datasource: {}", datasourceId);
         }
 
+        publishHistoryEvent(datasourceId, response, duration);
+
         return response;
     }
 
@@ -145,4 +148,7 @@ public class DatasourceService {
         }
     }
 
+    private void publishHistoryEvent(UUID datasourceId, TestConnectionResponse response, long duration) {
+        eventProducer.publishConnectionTestEvent(datasourceId, response.isConnected(), response.getMessage(), duration);
+    }
 }

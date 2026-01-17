@@ -1,9 +1,9 @@
-package com.bemacro.datasource.controller;
+package com.bemacro.datasource.presentation.controller;
 
 import com.bemacro.common.model.ApiResponse;
 import com.bemacro.datasource.model.dto.request.CreateDatasourceRequest;
 import com.bemacro.datasource.model.dto.response.DatasourceResponse;
-import com.bemacro.datasource.service.DatasourceService;
+import com.bemacro.datasource.application.service.DatasourceService;
 import com.bemacro.integration.datasource.model.TestConnectionResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -15,14 +15,6 @@ import java.util.UUID;
 
 /**
  * Controller for datasource CRUD and connection operations
- * 
- * Endpoints:
- * - POST / → Create new datasource
- * - GET / → List all datasources
- * - GET /{id} → Get datasource by ID
- * - DELETE /{id} → Delete datasource
- * - POST /{id}/test-connection → Test connection (also triggers sync if
- * successful)
  */
 @RestController
 @RequestMapping("/api/v1/datasources")
@@ -56,10 +48,6 @@ public class DatasourceController {
         return ApiResponse.success(null);
     }
 
-    /**
-     * Test connection to the datasource.
-     * If successful, also triggers a sync operation.
-     */
     @PostMapping("/{id}/test-connection")
     public ApiResponse<TestConnectionResponse> testConnection(@PathVariable UUID id) {
         TestConnectionResponse response = datasourceService.testConnection(id);

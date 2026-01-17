@@ -1,4 +1,4 @@
-package com.bemacro.datasource.specification;
+package com.bemacro.datasource.infrastructure.adapter.persistence;
 
 import com.bemacro.datasource.domain.entity.DatasourceHistory;
 import com.bemacro.datasource.model.enums.HistoryEventType;
@@ -16,7 +16,6 @@ import java.util.UUID;
 public final class DatasourceHistorySpecifications {
 
     private DatasourceHistorySpecifications() {
-        // Utility class
     }
 
     public static Specification<DatasourceHistory> hasDatasourceId(UUID datasourceId) {

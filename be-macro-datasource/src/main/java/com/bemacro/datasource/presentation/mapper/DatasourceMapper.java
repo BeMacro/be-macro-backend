@@ -1,4 +1,4 @@
-package com.bemacro.datasource.mapper;
+package com.bemacro.datasource.presentation.mapper;
 
 import com.bemacro.datasource.domain.entity.Datasource;
 import com.bemacro.datasource.model.dto.request.CreateDatasourceRequest;

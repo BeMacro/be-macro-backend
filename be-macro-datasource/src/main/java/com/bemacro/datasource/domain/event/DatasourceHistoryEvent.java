@@ -1,10 +1,11 @@
-package com.bemacro.datasource.event;
+package com.bemacro.datasource.domain.event;
 
 import com.bemacro.datasource.model.enums.HistoryEventType;
 import com.bemacro.datasource.model.enums.HistoryStatus;
 import lombok.Builder;
 import lombok.Value;
 
+import java.time.Instant;
 import java.util.UUID;
 
 /**
@@ -21,4 +22,5 @@ public class DatasourceHistoryEvent {
     Long durationMs;
     String triggerUser;
     String errorDetails;
+    Instant occurredAt;
 }

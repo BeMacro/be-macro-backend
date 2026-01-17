@@ -1,4 +1,4 @@
-package com.bemacro.datasource.registry;
+package com.bemacro.datasource.infrastructure.adapter.integration;
 
 import com.bemacro.integration.datasource.adapter.DatasourceIntegrationAdapter;
 import lombok.extern.slf4j.Slf4j;

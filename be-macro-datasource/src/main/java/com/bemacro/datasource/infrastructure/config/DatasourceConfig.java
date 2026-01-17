@@ -1,4 +1,4 @@
-package com.bemacro.datasource.config;
+package com.bemacro.datasource.infrastructure.config;
 
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableAsync;
@@ -8,5 +8,4 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @EnableAsync
 @EnableScheduling
 public class DatasourceConfig {
-    // Configuration for async and scheduling support
 }

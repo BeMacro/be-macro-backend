@@ -1,6 +1,7 @@
-package com.bemacro.datasource.repository;
+package com.bemacro.datasource.application.port.output;
 
 import com.bemacro.datasource.domain.entity.Datasource;
+import com.bemacro.datasource.model.enums.DatasourceStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -14,4 +15,6 @@ public interface DatasourceRepository extends JpaRepository<Datasource, UUID> {
     Optional<Datasource> findByIdAndEnabledTrue(UUID id);
 
     List<Datasource> findAllByEnabledTrue();
+
+    List<Datasource> findAllByStatus(DatasourceStatus status);
 }
