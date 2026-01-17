@@ -7,17 +7,17 @@ import lombok.Getter;
  * Base exception for all datasource-related errors.
  */
 @Getter
-public abstract class DatasourceException extends BeMacroException {
+public class DatasourceException extends BeMacroException {
 
-    protected DatasourceException(DatasourceErrorCode errorCode, String message) {
+    public DatasourceException(DatasourceErrorCode errorCode, String message) {
         super(errorCode, message);
     }
 
-    protected DatasourceException(DatasourceErrorCode errorCode, String message, Object... messageParams) {
+    public DatasourceException(DatasourceErrorCode errorCode, String message, Object... messageParams) {
         super(errorCode, message, messageParams);
     }
 
-    protected DatasourceException(DatasourceErrorCode errorCode, String message, Throwable cause) {
+    public DatasourceException(DatasourceErrorCode errorCode, String message, Throwable cause) {
         super(errorCode, message, cause);
     }
 

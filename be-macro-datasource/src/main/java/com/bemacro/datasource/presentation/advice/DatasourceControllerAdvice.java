@@ -4,8 +4,6 @@ import com.bemacro.common.model.ApiResponse;
 import com.bemacro.datasource.domain.exception.DatasourceErrorCode;
 import com.bemacro.datasource.domain.exception.DatasourceException;
 import com.bemacro.datasource.domain.exception.DatasourceInUseException;
-import com.bemacro.exception.BeMacroException;
-import com.bemacro.exception.ErrorCode;
 import com.bemacro.exception.response.ErrorDetails;
 import com.bemacro.exception.handler.BaseControllerAdvice;
 import lombok.extern.slf4j.Slf4j;
