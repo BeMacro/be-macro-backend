@@ -8,10 +8,10 @@
         <artifactId>be-macro-parent</artifactId>
         <version>0.0.1-SNAPSHOT</version>
     </parent>
-    
+
     <artifactId>be-macro-integration-github</artifactId>
     <description>GitHub integration implementation</description>
-    
+
     <dependencies>
         <dependency>
             <groupId>com.bemacro</groupId>
@@ -19,24 +19,26 @@
         </dependency>
         <dependency>
             <groupId>com.bemacro</groupId>
-            <artifactId>be-macro-integration-datasource</artifactId>
+            <artifactId>be-macro-integration-core</artifactId>
         </dependency>
-        
-        <!-- Feign & Resilience -->
-        <dependency>
-            <groupId>org.springframework.cloud</groupId>
-            <artifactId>spring-cloud-starter-openfeign</artifactId>
-        </dependency>
+
+        <!-- Resilience4j for circuit breaker -->
         <dependency>
             <groupId>io.github.resilience4j</groupId>
             <artifactId>resilience4j-spring-boot3</artifactId>
             <version>${resilience4j.version}</version>
         </dependency>
-        
-        <!-- Web (for Feign client auto config) -->
+
+        <!-- Web -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!-- Jackson for JSON parsing -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
         </dependency>
     </dependencies>
 </project>
