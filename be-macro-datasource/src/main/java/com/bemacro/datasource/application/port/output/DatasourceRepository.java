@@ -17,4 +17,6 @@ public interface DatasourceRepository extends JpaRepository<Datasource, UUID> {
     List<Datasource> findAllByEnabledTrue();
 
     List<Datasource> findAllByStatus(DatasourceStatus status);
+
+    boolean existsByName(String name);
 }

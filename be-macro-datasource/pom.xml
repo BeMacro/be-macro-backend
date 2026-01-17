@@ -43,7 +43,12 @@
             <artifactId>be-macro-messaging</artifactId>
             <version>${project.version}</version>
         </dependency>
-        
+        <dependency>
+            <groupId>com.bemacro</groupId>
+            <artifactId>be-macro-crypto</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
         <!-- Integrations (Runtime/Compile) -->
         <dependency>
             <groupId>com.bemacro</groupId>

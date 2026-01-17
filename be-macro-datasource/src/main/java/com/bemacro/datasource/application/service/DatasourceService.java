@@ -2,14 +2,21 @@ package com.bemacro.datasource.application.service;
 
 import com.bemacro.datasource.domain.entity.Datasource;
 import com.bemacro.datasource.presentation.mapper.DatasourceMapper;
+import com.bemacro.datasource.model.dto.request.UpdateDatasourceRequest;
+import com.bemacro.datasource.domain.entity.DatasourceRelation;
+import com.bemacro.datasource.application.port.output.DatasourceRelationRepository;
 import com.bemacro.datasource.model.dto.request.CreateDatasourceRequest;
 import com.bemacro.datasource.model.dto.response.DatasourceResponse;
 import com.bemacro.datasource.model.enums.DatasourceStatus;
 import com.bemacro.datasource.infrastructure.adapter.integration.IntegrationAdapterRegistry;
 import com.bemacro.datasource.application.port.output.DatasourceRepository;
 import com.bemacro.domain.valueobject.Url;
-import com.bemacro.exception.base.BusinessException;
-import com.bemacro.exception.model.ErrorCode;
+import com.bemacro.exception.BusinessException;
+import com.bemacro.exception.ErrorCode;
+import com.bemacro.datasource.domain.exception.DatasourceException;
+import com.bemacro.datasource.domain.exception.DatasourceErrorCode;
+import com.bemacro.datasource.domain.exception.DatasourceInUseException;
+import com.bemacro.datasource.domain.exception.DatasourceNotFoundException;
 import com.bemacro.integration.datasource.adapter.DatasourceIntegrationAdapter;
 import com.bemacro.integration.datasource.model.TestConnectionRequest;
 import com.bemacro.integration.datasource.model.TestConnectionResponse;
@@ -34,24 +41,31 @@ import java.util.stream.Collectors;
 public class DatasourceService {
 
     private final DatasourceRepository datasourceRepository;
+    private final DatasourceRelationRepository relationRepository;
     private final DatasourceMapper datasourceMapper;
     private final IntegrationAdapterRegistry adapterRegistry;
     private final ObjectMapper objectMapper;
     private final DatasourceEventProducer eventProducer;
 
-    // ========================
-    // CRUD Operations
-    // ========================
-
     @Transactional
     public DatasourceResponse create(CreateDatasourceRequest request) {
         log.info("Creating datasource: {}", request.getName());
 
+        if (datasourceRepository.existsByName(request.getName())) {
+            throw new DatasourceException(DatasourceErrorCode.DATASOURCE_NAME_CONFLICT,
+                    "Datasource with name already exists: " + request.getName()) {
+            };
+        }
+
+        Datasource datasource = datasourceMapper.toEntity(request);
+        datasource.setUrl(Url.of(request.getUrl()));
+        datasource.setStatus(DatasourceStatus.ACTIVE);
+        datasource.setAddonId(request.getScmType().name().toLowerCase());
+
         try {
-            Datasource datasource = datasourceMapper.toEntity(request);
-            datasource.setUrl(Url.of(request.getUrl()));
-            datasource.setStatus(DatasourceStatus.ACTIVE);
-            datasource.setAddonId(request.getScmType().name().toLowerCase());
+            // Verify connection before saving
+            Map<String, String> credentialsMap = objectMapper.convertValue(request.getCredentials(), Map.class);
+            verifyConnection(request.getScmType().name().toLowerCase(), request.getUrl(), credentialsMap);
 
             String credentialsJson = objectMapper.writeValueAsString(request.getCredentials());
             datasource.setCredentialsJson(credentialsJson);
@@ -81,19 +95,64 @@ public class DatasourceService {
     }
 
     @Transactional
+    public DatasourceResponse update(UUID id, UpdateDatasourceRequest request) {
+        log.info("Updating datasource: {}", id);
+
+        Datasource datasource = findById(id);
+
+        boolean credentialsUpdated = request.getCredentials() != null; // Typed object, not map isEmpty check
+
+        if (credentialsUpdated || !datasource.getUrl().getValue().equals(request.getUrl())) {
+            Map<String, String> credentialsToUse;
+            if (credentialsUpdated) {
+                credentialsToUse = objectMapper.convertValue(request.getCredentials(), Map.class);
+            } else {
+                credentialsToUse = parseCredentials(datasource.getCredentialsJson());
+            }
+            verifyConnection(datasource.getAddonId(), request.getUrl(), credentialsToUse);
+        }
+
+        datasource.setName(request.getName());
+        datasource.setDescription(request.getDescription());
+        datasource.setUrl(Url.of(request.getUrl()));
+
+        // Update credentials if provided
+        if (credentialsUpdated) {
+            try {
+                String credentialsJson = objectMapper.writeValueAsString(request.getCredentials());
+                datasource.setCredentialsJson(credentialsJson);
+            } catch (JsonProcessingException e) {
+                log.error("Failed to serialize credentials", e);
+                throw new BusinessException(ErrorCode.INTERNAL_ERROR, "Failed to process credentials");
+            }
+        }
+
+        Datasource saved = datasourceRepository.save(datasource);
+        log.info("Updated datasource: {}", id);
+
+        return datasourceMapper.toResponse(saved);
+    }
+
+    @Transactional
     public void delete(UUID id) {
         log.info("Deleting datasource: {}", id);
         Datasource datasource = findById(id);
+
+        List<DatasourceRelation> relations = relationRepository.findAllByDatasourceId(id);
+        if (!relations.isEmpty()) {
+            List<String> dependentItemNames = relations.stream()
+                    .map(DatasourceRelation::getRelatedEntityType)
+                    .distinct()
+                    .collect(Collectors.toList());
+
+            throw new DatasourceInUseException(dependentItemNames);
+        }
 
         datasource.setStatus(DatasourceStatus.INACTIVE);
         datasourceRepository.save(datasource);
 
         log.info("Deleted datasource: {}", id);
     }
-
-    // ========================
-    // Connection Testing
-    // ========================
 
     @Transactional
     public TestConnectionResponse testConnection(UUID datasourceId) {
@@ -128,14 +187,9 @@ public class DatasourceService {
         return response;
     }
 
-    // ========================
-    // Helper Methods
-    // ========================
-
     private Datasource findById(UUID id) {
         return datasourceRepository.findById(id)
-                .orElseThrow(
-                        () -> new BusinessException(ErrorCode.DATASOURCE_NOT_FOUND, "Datasource not found: " + id));
+                .orElseThrow(() -> new DatasourceNotFoundException(id));
     }
 
     private Map<String, String> parseCredentials(String credentialsJson) {
@@ -150,5 +204,22 @@ public class DatasourceService {
 
     private void publishHistoryEvent(UUID datasourceId, TestConnectionResponse response, long duration) {
         eventProducer.publishConnectionTestEvent(datasourceId, response.isConnected(), response.getMessage(), duration);
+    }
+
+    private void verifyConnection(String addonId, String url, Map<String, String> credentials) {
+        DatasourceIntegrationAdapter adapter = adapterRegistry.getAdapter(addonId);
+
+        TestConnectionRequest testRequest = TestConnectionRequest.builder()
+                .addonId(addonId)
+                .url(url)
+                .credentials(credentials)
+                .build();
+
+        TestConnectionResponse response = adapter.testConnection(testRequest);
+
+        if (!response.isConnected()) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    "Connection verification failed: " + response.getMessage());
+        }
     }
 }

@@ -30,6 +30,13 @@ public class DatasourceController {
         return ApiResponse.success(response);
     }
 
+    @PutMapping("/{id}")
+    public ApiResponse<DatasourceResponse> update(@PathVariable UUID id,
+            @Valid @RequestBody com.bemacro.datasource.model.dto.request.UpdateDatasourceRequest request) {
+        DatasourceResponse response = datasourceService.update(id, request);
+        return ApiResponse.success(response);
+    }
+
     @GetMapping("/{id}")
     public ApiResponse<DatasourceResponse> getById(@PathVariable UUID id) {
         DatasourceResponse response = datasourceService.getById(id);

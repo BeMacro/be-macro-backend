@@ -1,5 +1,6 @@
 package com.bemacro.datasource.domain.entity;
 
+import com.bemacro.crypto.converter.EncryptedStringConverter;
 import com.bemacro.datasource.model.enums.DatasourceStatus;
 import com.bemacro.datasource.model.enums.SCMType;
 import com.bemacro.domain.entity.SoftDeletableEntity;
@@ -35,6 +36,7 @@ public class Datasource extends SoftDeletableEntity {
     private DatasourceStatus status = DatasourceStatus.ACTIVE;
 
     @Column(name = "credentials_json", columnDefinition = "text")
+    @Convert(converter = EncryptedStringConverter.class)
     private String credentialsJson;
 
     @Column(name = "last_sync_at")

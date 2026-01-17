@@ -37,106 +37,108 @@ import static com.bemacro.datasource.infrastructure.adapter.persistence.Datasour
 @Slf4j
 public class DatasourceHistoryService {
 
-    private final DatasourceHistoryRepository historyRepository;
+        private final DatasourceHistoryRepository historyRepository;
 
-    // ========================
-    // Query Methods
-    // ========================
+        // ========================
+        // Query Methods
+        // ========================
 
-    @Transactional(readOnly = true)
-    public PageResponse<HistoryResponse> getHistory(UUID datasourceId, HistoryFilterRequest filter) {
-        List<HistoryEventType> eventTypes = getEventTypesByCategory(filter.getCategory());
+        @Transactional(readOnly = true)
+        public PageResponse<HistoryResponse> getHistory(UUID datasourceId, HistoryFilterRequest filter) {
+                List<HistoryEventType> eventTypes = getEventTypesByCategory(filter.getCategory());
 
-        Specification<DatasourceHistory> spec = SpecificationBuilder.<DatasourceHistory>of()
-                .and(hasDatasourceId(datasourceId))
-                .and(hasEventTypeIn(eventTypes))
-                .and(hasStatus(filter.getStatus()))
-                .and(messageContains(filter.getMessage()))
-                .and(endpointContains(filter.getEndpoint()))
-                .and(occurredBetween(filter.getStartDate(), filter.getEndDate()))
-                .and(durationBetween(filter.getMinDuration(), filter.getMaxDuration()))
-                .build();
+                Specification<DatasourceHistory> spec = SpecificationBuilder.<DatasourceHistory>of()
+                                .and(hasDatasourceId(datasourceId))
+                                .and(hasEventTypeIn(eventTypes))
+                                .and(hasStatus(filter.getStatus()))
+                                .and(messageContains(filter.getMessage()))
+                                .and(endpointContains(filter.getEndpoint()))
+                                .and(occurredBetween(filter.getStartDate(), filter.getEndDate()))
+                                .and(durationBetween(filter.getMinDuration(), filter.getMaxDuration()))
+                                .build();
 
-        Page<DatasourceHistory> page = historyRepository.findAll(spec, filter.toPageable("occurredAt"));
+                Page<DatasourceHistory> page = historyRepository.findAll(spec, filter.toPageable("occurredAt"));
 
-        return PageResponse.from(page, this::toResponse);
-    }
-
-    @Transactional(readOnly = true)
-    public DatasourceStatsResponse getStats(UUID datasourceId) {
-        Instant since24h = Instant.now().minus(24, ChronoUnit.HOURS);
-
-        long totalRuns = historyRepository.countByDatasourceIdAndOccurredAtAfter(datasourceId, since24h);
-        Double avgDuration = historyRepository.avgDurationByDatasourceIdAndOccurredAtAfter(datasourceId, since24h);
-        long successCount = historyRepository.countByDatasourceIdAndStatusAndOccurredAtAfter(
-                datasourceId, HistoryStatus.SUCCESS, since24h);
-        long failureCount = historyRepository.countByDatasourceIdAndStatusAndOccurredAtAfter(
-                datasourceId, HistoryStatus.FAILURE, since24h);
-
-        double successRate = totalRuns > 0 ? (double) successCount / totalRuns * 100 : 0.0;
-
-        return DatasourceStatsResponse.builder()
-                .totalRuns24h(totalRuns)
-                .avgDurationMs(avgDuration != null ? avgDuration : 0.0)
-                .successRate(successRate)
-                .successCount(successCount)
-                .failureCount(failureCount)
-                .build();
-    }
-
-    @Transactional(readOnly = true)
-    public List<TimelineResponse> getTimeline(UUID datasourceId) {
-        List<DatasourceHistory> allEvents = historyRepository.findAllByDatasourceIdForTimeline(datasourceId);
-
-        return allEvents.stream()
-                .map(this::toResponse)
-                .collect(Collectors.groupingBy(
-                        event -> LocalDate.ofInstant(event.getOccurredAt(), ZoneId.systemDefault()),
-                        LinkedHashMap::new,
-                        Collectors.toList()))
-                .entrySet().stream()
-                .map(entry -> TimelineResponse.builder()
-                        .date(entry.getKey())
-                        .events(entry.getValue())
-                        .eventCount(entry.getValue().size())
-                        .build())
-                .sorted((a, b) -> b.getDate().compareTo(a.getDate()))
-                .collect(Collectors.toList());
-    }
-
-    // ========================
-    // Helper Methods
-    // ========================
-
-    private List<HistoryEventType> getEventTypesByCategory(HistoryCategory category) {
-        if (category == null || category == HistoryCategory.ALL) {
-            return null;
+                return PageResponse.from(page, this::toResponse);
         }
 
-        return switch (category) {
-            case ACTIVITY -> List.of(
-                    HistoryEventType.DATASOURCE_CREATED,
-                    HistoryEventType.DATASOURCE_UPDATED,
-                    HistoryEventType.DATASOURCE_DELETED,
-                    HistoryEventType.SYNC_STARTED,
-                    HistoryEventType.SYNC_COMPLETED,
-                    HistoryEventType.SYNC_FAILED);
-            case CONNECTION -> List.of(HistoryEventType.CONNECTION_TESTED);
-            default -> null;
-        };
-    }
+        @Transactional(readOnly = true)
+        public DatasourceStatsResponse getStats(UUID datasourceId) {
+                Instant since24h = Instant.now().minus(24, ChronoUnit.HOURS);
 
-    private HistoryResponse toResponse(DatasourceHistory entity) {
-        return HistoryResponse.builder()
-                .id(entity.getId())
-                .datasourceId(entity.getDatasourceId())
-                .eventType(entity.getEventType())
-                .status(entity.getStatus())
-                .message(entity.getMessage())
-                .endpoint(entity.getEndpoint())
-                .durationMs(entity.getDurationMs())
-                .occurredAt(entity.getOccurredAt())
-                .triggerUser(entity.getTriggerUser())
-                .build();
-    }
+                long totalRuns = historyRepository.countByDatasourceIdAndOccurredAtAfter(datasourceId, since24h);
+                Double avgDuration = historyRepository.avgDurationByDatasourceIdAndOccurredAtAfter(datasourceId,
+                                since24h);
+                long successCount = historyRepository.countByDatasourceIdAndStatusAndOccurredAtAfter(
+                                datasourceId, HistoryStatus.SUCCESS, since24h);
+                long failureCount = historyRepository.countByDatasourceIdAndStatusAndOccurredAtAfter(
+                                datasourceId, HistoryStatus.FAILURE, since24h);
+
+                double successRate = totalRuns > 0 ? (double) successCount / totalRuns * 100 : 0.0;
+
+                return DatasourceStatsResponse.builder()
+                                .totalRuns24h(totalRuns)
+                                .avgDurationMs(avgDuration != null ? avgDuration : 0.0)
+                                .successRate(successRate)
+                                .successCount(successCount)
+                                .failureCount(failureCount)
+                                .build();
+        }
+
+        @Transactional(readOnly = true)
+        public List<TimelineResponse> getTimeline(UUID datasourceId) {
+                List<DatasourceHistory> allEvents = historyRepository.findAllByDatasourceIdForTimeline(datasourceId);
+
+                return allEvents.stream()
+                                .map(this::toResponse)
+                                .collect(Collectors.groupingBy(
+                                                event -> LocalDate.ofInstant(event.getOccurredAt(),
+                                                                ZoneId.systemDefault()),
+                                                LinkedHashMap::new,
+                                                Collectors.toList()))
+                                .entrySet().stream()
+                                .map(entry -> TimelineResponse.builder()
+                                                .date(entry.getKey())
+                                                .events(entry.getValue())
+                                                .eventCount(entry.getValue().size())
+                                                .build())
+                                .sorted((a, b) -> b.getDate().compareTo(a.getDate()))
+                                .collect(Collectors.toList());
+        }
+
+        // ========================
+        // Helper Methods
+        // ========================
+
+        private List<HistoryEventType> getEventTypesByCategory(HistoryCategory category) {
+                if (category == null || category == HistoryCategory.ALL) {
+                        return null;
+                }
+
+                return switch (category) {
+                        case ACTIVITY -> List.of(
+                                        HistoryEventType.DATASOURCE_CREATED,
+                                        HistoryEventType.DATASOURCE_UPDATED,
+                                        HistoryEventType.DATASOURCE_DELETED,
+                                        HistoryEventType.SYNC_STARTED,
+                                        HistoryEventType.SYNC_COMPLETED,
+                                        HistoryEventType.SYNC_FAILED);
+                        case CONNECTION -> List.of(HistoryEventType.CONNECTION_TESTED);
+                        default -> null;
+                };
+        }
+
+        private HistoryResponse toResponse(DatasourceHistory entity) {
+                return HistoryResponse.builder()
+                                .id(entity.getId())
+                                .datasourceId(entity.getDatasourceId())
+                                .eventType(entity.getEventType())
+                                .status(entity.getStatus())
+                                .message(entity.getMessage())
+                                .endpoint(entity.getEndpoint())
+                                .durationMs(entity.getDurationMs())
+                                .occurredAt(entity.getOccurredAt())
+                                .triggerUser(entity.getTriggerUser())
+                                .build();
+        }
 }
