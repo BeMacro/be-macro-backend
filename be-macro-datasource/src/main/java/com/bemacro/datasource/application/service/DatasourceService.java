@@ -17,9 +17,9 @@ import com.bemacro.datasource.domain.exception.DatasourceException;
 import com.bemacro.datasource.domain.exception.DatasourceErrorCode;
 import com.bemacro.datasource.domain.exception.DatasourceInUseException;
 import com.bemacro.datasource.domain.exception.DatasourceNotFoundException;
-import com.bemacro.integration.datasource.adapter.DatasourceIntegrationAdapter;
-import com.bemacro.integration.datasource.model.TestConnectionRequest;
-import com.bemacro.integration.datasource.model.TestConnectionResponse;
+import com.bemacro.integration.core.adapter.IntegrationAdapter;
+import com.bemacro.integration.core.model.TestConnectionRequest;
+import com.bemacro.integration.core.model.TestConnectionResponse;
 import com.bemacro.datasource.infrastructure.adapter.messaging.DatasourceEventProducer;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -53,8 +53,7 @@ public class DatasourceService {
 
         if (datasourceRepository.existsByName(request.getName())) {
             throw new DatasourceException(DatasourceErrorCode.DATASOURCE_NAME_CONFLICT,
-                    "Datasource with name already exists: " + request.getName()) {
-            };
+                    "Datasource name conflict", request.getName());
         }
 
         Datasource datasource = datasourceMapper.toEntity(request);
@@ -64,7 +63,9 @@ public class DatasourceService {
 
         try {
             // Verify connection before saving
-            Map<String, String> credentialsMap = objectMapper.convertValue(request.getCredentials(), Map.class);
+            Map<String, String> credentialsMap = objectMapper.convertValue(request.getCredentials(),
+                    new TypeReference<Map<String, String>>() {
+                    });
             verifyConnection(request.getScmType().name().toLowerCase(), request.getUrl(), credentialsMap);
 
             String credentialsJson = objectMapper.writeValueAsString(request.getCredentials());
@@ -77,7 +78,7 @@ public class DatasourceService {
 
         } catch (JsonProcessingException e) {
             log.error("Failed to serialize credentials", e);
-            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "Failed to process credentials");
+            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "Credential processing failed", e);
         }
     }
 
@@ -105,7 +106,9 @@ public class DatasourceService {
         if (credentialsUpdated || !datasource.getUrl().getValue().equals(request.getUrl())) {
             Map<String, String> credentialsToUse;
             if (credentialsUpdated) {
-                credentialsToUse = objectMapper.convertValue(request.getCredentials(), Map.class);
+                credentialsToUse = objectMapper.convertValue(request.getCredentials(),
+                        new TypeReference<Map<String, String>>() {
+                        });
             } else {
                 credentialsToUse = parseCredentials(datasource.getCredentialsJson());
             }
@@ -123,7 +126,7 @@ public class DatasourceService {
                 datasource.setCredentialsJson(credentialsJson);
             } catch (JsonProcessingException e) {
                 log.error("Failed to serialize credentials", e);
-                throw new BusinessException(ErrorCode.INTERNAL_ERROR, "Failed to process credentials");
+                throw new BusinessException(ErrorCode.INTERNAL_ERROR, "Credential processing failed", e);
             }
         }
 
@@ -159,7 +162,7 @@ public class DatasourceService {
         log.info("Testing connection for datasource: {}", datasourceId);
 
         Datasource datasource = findById(datasourceId);
-        DatasourceIntegrationAdapter adapter = adapterRegistry.getAdapter(datasource.getAddonId());
+        IntegrationAdapter adapter = adapterRegistry.getAdapter(datasource.getAddonId());
 
         long startTime = System.currentTimeMillis();
 
@@ -198,7 +201,7 @@ public class DatasourceService {
             });
         } catch (JsonProcessingException e) {
             log.error("Failed to parse credentials JSON", e);
-            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "Failed to parse credentials");
+            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "Failed to parse credentials", e);
         }
     }
 
@@ -207,7 +210,7 @@ public class DatasourceService {
     }
 
     private void verifyConnection(String addonId, String url, Map<String, String> credentials) {
-        DatasourceIntegrationAdapter adapter = adapterRegistry.getAdapter(addonId);
+        IntegrationAdapter adapter = adapterRegistry.getAdapter(addonId);
 
         TestConnectionRequest testRequest = TestConnectionRequest.builder()
                 .addonId(addonId)
@@ -218,7 +221,7 @@ public class DatasourceService {
         TestConnectionResponse response = adapter.testConnection(testRequest);
 
         if (!response.isConnected()) {
-            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+            throw new DatasourceException(DatasourceErrorCode.DATASOURCE_CONNECTION_FAILED,
                     "Connection verification failed: " + response.getMessage());
         }
     }

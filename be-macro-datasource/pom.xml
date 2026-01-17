@@ -35,7 +35,7 @@
         </dependency>
         <dependency>
             <groupId>com.bemacro</groupId>
-            <artifactId>be-macro-integration-datasource</artifactId>
+            <artifactId>be-macro-integration-core</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>

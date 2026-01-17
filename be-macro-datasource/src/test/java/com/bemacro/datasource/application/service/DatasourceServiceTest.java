@@ -6,6 +6,7 @@ import com.bemacro.datasource.domain.entity.Datasource;
 import com.bemacro.datasource.domain.entity.DatasourceRelation;
 import com.bemacro.datasource.domain.exception.DatasourceErrorCode;
 import com.bemacro.datasource.domain.exception.DatasourceInUseException;
+import com.bemacro.datasource.domain.exception.DatasourceException;
 import com.bemacro.datasource.infrastructure.adapter.integration.IntegrationAdapterRegistry;
 import com.bemacro.datasource.infrastructure.adapter.messaging.DatasourceEventProducer;
 import com.bemacro.datasource.model.dto.credentials.GitHubCredentials;
@@ -13,12 +14,9 @@ import com.bemacro.datasource.model.dto.request.CreateDatasourceRequest;
 import com.bemacro.datasource.model.enums.DatasourceStatus;
 import com.bemacro.datasource.model.enums.SCMType;
 import com.bemacro.datasource.presentation.mapper.DatasourceMapper;
-import com.bemacro.domain.valueobject.Url;
-import com.bemacro.exception.BusinessException;
-import com.bemacro.exception.ErrorCode;
-import com.bemacro.integration.datasource.adapter.DatasourceIntegrationAdapter;
-import com.bemacro.integration.datasource.model.TestConnectionRequest;
-import com.bemacro.integration.datasource.model.TestConnectionResponse;
+import com.bemacro.integration.core.adapter.IntegrationAdapter;
+import com.bemacro.integration.core.model.TestConnectionRequest;
+import com.bemacro.integration.core.model.TestConnectionResponse;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -29,7 +27,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -53,7 +50,7 @@ class DatasourceServiceTest {
     @Mock
     private DatasourceEventProducer eventProducer;
     @Mock
-    private DatasourceIntegrationAdapter integrationAdapter;
+    private IntegrationAdapter integrationAdapter;
 
     @InjectMocks
     private DatasourceService datasourceService;
@@ -120,8 +117,8 @@ class DatasourceServiceTest {
         when(integrationAdapter.testConnection(any(TestConnectionRequest.class)))
                 .thenReturn(TestConnectionResponse.builder().connected(false).message("Auth failed").build());
 
-        BusinessException ex = assertThrows(BusinessException.class, () -> datasourceService.create(request));
-        assertEquals(ErrorCode.VALIDATION_ERROR, ex.getErrorCode());
+        DatasourceException ex = assertThrows(DatasourceException.class, () -> datasourceService.create(request));
+        assertEquals(DatasourceErrorCode.DATASOURCE_CONNECTION_FAILED, ex.getDatasourceErrorCode());
         assertTrue(ex.getMessage().contains("Connection verification failed"));
 
         verify(datasourceRepository, never()).save(any());

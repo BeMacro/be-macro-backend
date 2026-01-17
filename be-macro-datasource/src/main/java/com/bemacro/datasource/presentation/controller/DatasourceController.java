@@ -4,7 +4,7 @@ import com.bemacro.common.model.ApiResponse;
 import com.bemacro.datasource.model.dto.request.CreateDatasourceRequest;
 import com.bemacro.datasource.model.dto.response.DatasourceResponse;
 import com.bemacro.datasource.application.service.DatasourceService;
-import com.bemacro.integration.datasource.model.TestConnectionResponse;
+import com.bemacro.integration.core.model.TestConnectionResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
