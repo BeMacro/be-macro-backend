@@ -10,7 +10,14 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public enum GitHubEndpoint {
 
-    USER("/user");
+    // User
+    USER("/user"),
+
+    // Pull Requests
+    PULL_REQUESTS("/repos/{owner}/{repo}/pulls"),
+    PULL_REQUEST("/repos/{owner}/{repo}/pulls/{number}"),
+    PULL_REQUEST_REVIEWS("/repos/{owner}/{repo}/pulls/{number}/reviews"),
+    PULL_REQUEST_FILES("/repos/{owner}/{repo}/pulls/{number}/files");
 
     private static final String DEFAULT_BASE_URL = "https://api.github.com";
 
@@ -22,5 +29,22 @@ public enum GitHubEndpoint {
             base = base.substring(0, base.length() - 1);
         }
         return base + path;
+    }
+
+    /**
+     * Build URL with path parameters replaced.
+     */
+    public String toUrl(String baseUrl, String owner, String repo) {
+        return toUrl(baseUrl)
+                .replace("{owner}", owner)
+                .replace("{repo}", repo);
+    }
+
+    /**
+     * Build URL with path parameters including PR number.
+     */
+    public String toUrl(String baseUrl, String owner, String repo, int number) {
+        return toUrl(baseUrl, owner, repo)
+                .replace("{number}", String.valueOf(number));
     }
 }
