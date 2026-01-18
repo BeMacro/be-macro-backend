@@ -5,33 +5,32 @@ import lombok.RequiredArgsConstructor;
 
 /**
  * Azure DevOps API endpoints.
- * 
- * Note: Profile API uses a different base URL (app.vssps.visualstudio.com)
- * than the main Azure DevOps API (dev.azure.com).
  */
 @Getter
 @RequiredArgsConstructor
 public enum AzureDevOpsEndpoint {
 
-    /**
-     * Get current user profile.
-     * Base URL: https://app.vssps.visualstudio.com
-     * @see <a href="https://learn.microsoft.com/en-us/rest/api/azure/devops/profile/profiles/get">Profile API docs</a>
-     */
-    PROFILE("/_apis/profile/profiles/me?api-version=7.1");
+    // Profile
+    PROFILE("/_apis/profile/profiles/me?api-version=7.1"),
+    
+    // Pull Requests
+    PULL_REQUESTS("/{organization}/{project}/_apis/git/repositories/{repositoryId}/pullrequests"),
+    PULL_REQUEST("/{organization}/{project}/_apis/git/pullrequests/{pullRequestId}"),
+    PULL_REQUEST_REVIEWERS("/{organization}/{project}/_apis/git/pullrequests/{pullRequestId}/reviewers"),
+    PULL_REQUEST_THREADS("/{organization}/{project}/_apis/git/pullrequests/{pullRequestId}/threads");
 
-    /**
-     * Default base URL for Azure DevOps Profile API.
-     * Different from main API (dev.azure.com).
-     */
-    private static final String DEFAULT_BASE_URL = "https://app.vssps.visualstudio.com";
+    private static final String DEFAULT_BASE_URL = "https://dev.azure.com";
+    private static final String PROFILE_BASE_URL = "https://app.vssps.visualstudio.com";
 
     private final String path;
 
     public String toUrl(String baseUrl) {
-        // For profile endpoint, always use vssps URL regardless of input
-        // This is because profile API has its own domain
-        String base = DEFAULT_BASE_URL;
+        // Profile API uses different base URL
+        if (this == PROFILE) {
+            return PROFILE_BASE_URL + path;
+        }
+        
+        String base = (baseUrl == null || baseUrl.isBlank()) ? DEFAULT_BASE_URL : baseUrl;
         if (base.endsWith("/")) {
             base = base.substring(0, base.length() - 1);
         }
@@ -39,9 +38,22 @@ public enum AzureDevOpsEndpoint {
     }
 
     /**
-     * Get the default base URL for Azure DevOps Profile API.
+     * Build URL with organization, project, and repository.
      */
-    public static String getProfileApiBaseUrl() {
-        return DEFAULT_BASE_URL;
+    public String toUrl(String baseUrl, String organization, String project, String repositoryId) {
+        return toUrl(baseUrl)
+                .replace("{organization}", organization)
+                .replace("{project}", project)
+                .replace("{repositoryId}", repositoryId);
+    }
+
+    /**
+     * Build URL with PR ID.
+     */
+    public String toUrl(String baseUrl, String organization, String project, int pullRequestId) {
+        return toUrl(baseUrl)
+                .replace("{organization}", organization)
+                .replace("{project}", project)
+                .replace("{pullRequestId}", String.valueOf(pullRequestId));
     }
 }
