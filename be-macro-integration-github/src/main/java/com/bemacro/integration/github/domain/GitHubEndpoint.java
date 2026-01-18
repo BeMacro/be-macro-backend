@@ -13,6 +13,11 @@ public enum GitHubEndpoint {
     // User
     USER("/user"),
 
+    // Organizations
+    USER_ORGS("/user/orgs"),
+    ORG_REPOS("/orgs/{org}/repos"),
+    USER_REPOS("/users/{username}/repos"),
+
     // Pull Requests
     PULL_REQUESTS("/repos/{owner}/{repo}/pulls"),
     PULL_REQUEST("/repos/{owner}/{repo}/pulls/{number}"),
