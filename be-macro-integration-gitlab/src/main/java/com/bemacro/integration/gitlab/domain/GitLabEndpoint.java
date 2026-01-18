@@ -5,12 +5,21 @@ import lombok.RequiredArgsConstructor;
 
 /**
  * GitLab API endpoints.
+ * 
+ * Uses PRIVATE-TOKEN header for authentication.
+ * @see <a href="https://docs.gitlab.com/ee/api/">GitLab API docs</a>
  */
 @Getter
 @RequiredArgsConstructor
 public enum GitLabEndpoint {
 
-    USER("/api/v4/user");
+    // User
+    USER("/api/v4/user"),
+    
+    // Merge Requests
+    MERGE_REQUESTS("/api/v4/projects/{projectId}/merge_requests"),
+    MERGE_REQUEST("/api/v4/projects/{projectId}/merge_requests/{iid}"),
+    MERGE_REQUEST_APPROVALS("/api/v4/projects/{projectId}/merge_requests/{iid}/approvals");
 
     private static final String DEFAULT_BASE_URL = "https://gitlab.com";
 
@@ -22,5 +31,19 @@ public enum GitLabEndpoint {
             base = base.substring(0, base.length() - 1);
         }
         return base + path;
+    }
+
+    /**
+     * Build URL with project ID.
+     */
+    public String toUrl(String baseUrl, String projectId) {
+        return toUrl(baseUrl).replace("{projectId}", projectId);
+    }
+
+    /**
+     * Build URL with project ID and MR IID.
+     */
+    public String toUrl(String baseUrl, String projectId, int iid) {
+        return toUrl(baseUrl, projectId).replace("{iid}", String.valueOf(iid));
     }
 }
