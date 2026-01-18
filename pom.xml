@@ -27,8 +27,12 @@
         <module>be-macro-integration-core</module>
         <module>be-macro-integration-github-model</module>
         <module>be-macro-integration-github</module>
+        <module>be-macro-integration-gitlab</module>
+        <module>be-macro-integration-bitbucket</module>
+        <module>be-macro-integration-azure</module>
         <module>be-macro-datasource-model</module>
         <module>be-macro-datasource</module>
+        <module>be-macro-git</module>
         <module>be-macro-server</module>
     </modules>
     
@@ -80,6 +84,21 @@
             <dependency>
                 <groupId>com.bemacro</groupId>
                 <artifactId>be-macro-integration-github</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.bemacro</groupId>
+                <artifactId>be-macro-integration-gitlab</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.bemacro</groupId>
+                <artifactId>be-macro-integration-bitbucket</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.bemacro</groupId>
+                <artifactId>be-macro-integration-azure</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
