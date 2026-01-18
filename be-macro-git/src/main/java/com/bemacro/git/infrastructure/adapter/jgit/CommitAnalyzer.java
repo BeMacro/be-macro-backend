@@ -53,17 +53,16 @@ public class CommitAnalyzer {
      * @param endDate end of collection period
      * @return list of commit SHAs in date range
      */
-    public List<String> discoverCommitsByDateRange(String repositoryPath,
+    public List<String> discoverCommitsByDateRange(Repository repository,
                                                    Instant startDate,
                                                    Instant endDate) {
         List<String> discoveredShas = new ArrayList<>();
-        
-        log.info("Discovering commits: path={}, from={}, to={}", repositoryPath, startDate, endDate);
-        
-        File repoDir = new File(repositoryPath);
-        try (Git git = Git.open(repoDir);
+
+        log.info("Discovering commits: path={}, from={}, to={}", repository.getDirectory(), startDate, endDate);
+
+        try (Git git = new Git(repository);
              RevWalk revWalk = new RevWalk(git.getRepository())) {
-            
+
             // Mark all branches
             var branches = git.branchList()
                     .setListMode(org.eclipse.jgit.api.ListBranchCommand.ListMode.ALL)
@@ -107,16 +106,13 @@ public class CommitAnalyzer {
      * @param datasourceId datasource this commit belongs to
      * @return analyzed commit with metadata and file changes
      */
-    public Commit analyzeCommit(String repositoryPath, 
-                                String repositoryUrl, 
-                                String commitSha, 
+    public Commit analyzeCommit(Repository repository,
+                                String repositoryUrl,
+                                String commitSha,
                                 UUID datasourceId) {
-        
-        File repoDir = new File(repositoryPath);
-        try (Git git = Git.open(repoDir);
-             RevWalk revWalk = new RevWalk(git.getRepository())) {
-            
-            Repository repository = git.getRepository();
+
+        try (Git git = new Git(repository);
+             RevWalk revWalk = new RevWalk(repository)) {
 
             ObjectId commitId = repository.resolve(commitSha);
             if (commitId == null) {

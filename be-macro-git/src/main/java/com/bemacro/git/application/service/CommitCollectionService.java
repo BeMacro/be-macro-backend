@@ -7,6 +7,7 @@ import com.bemacro.git.infrastructure.adapter.jgit.CommitAnalyzer;
 import com.bemacro.git.infrastructure.adapter.jgit.RepositorySession;
 import com.bemacro.git.infrastructure.adapter.jgit.RepositorySession.SessionHandle;
 import lombok.RequiredArgsConstructor;
+import org.eclipse.jgit.lib.Repository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -54,11 +55,9 @@ public class CommitCollectionService implements CommitCollectionUseCase {
                 command.repositoryUrl(),
                 command.authToken())) {
 
-            String repositoryPath = session.path();
-
             // Discover commits in date range
             List<String> discoveredShas = commitAnalyzer.discoverCommitsByDateRange(
-                    repositoryPath,
+                    session.repository(),
                     command.startDate(),
                     command.endDate());
 
@@ -72,7 +71,7 @@ public class CommitCollectionService implements CommitCollectionUseCase {
 
             // Analyze commits in parallel using virtual threads
             analyzedCommits = processCommitsInParallel(
-                    repositoryPath,
+                    session.repository(),
                     command.repositoryUrl(),
                     discoveredShas,
                     command.datasourceId());
@@ -105,14 +104,14 @@ public class CommitCollectionService implements CommitCollectionUseCase {
     /**
      * Processes commits in parallel using virtual threads.
      */
-    private List<Commit> processCommitsInParallel(String repositoryPath,
+    private List<Commit> processCommitsInParallel(Repository repository,
             String repositoryUrl,
             List<String> commitShas,
             java.util.UUID datasourceId) {
         try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
 
             List<Future<Commit>> futures = commitShas.stream()
-                    .map(sha -> executor.submit(() -> processCommit(repositoryPath, repositoryUrl, sha, datasourceId)))
+                    .map(sha -> executor.submit(() -> processCommit(repository, repositoryUrl, sha, datasourceId)))
                     .toList();
 
             return futures.stream()
@@ -125,12 +124,12 @@ public class CommitCollectionService implements CommitCollectionUseCase {
     /**
      * Processes a single commit.
      */
-    private Commit processCommit(String repositoryPath,
+    private Commit processCommit(Repository repository,
             String repositoryUrl,
             String sha,
             java.util.UUID datasourceId) {
         try {
-            return commitAnalyzer.analyzeCommit(repositoryPath, repositoryUrl, sha, datasourceId);
+            return commitAnalyzer.analyzeCommit(repository, repositoryUrl, sha, datasourceId);
         } catch (Exception e) {
             log.error("Failed to analyze commit: {}", sha, e);
             return null;
