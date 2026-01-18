@@ -68,6 +68,14 @@ public class JsonResponseParser {
     }
 
     /**
+     * Get int value from JSON path with default.
+     */
+    public int getInt(JsonNode node, String fieldName, int defaultValue) {
+        JsonNode fieldNode = node.path(fieldName);
+        return fieldNode.isMissingNode() || fieldNode.isNull() ? defaultValue : fieldNode.asInt();
+    }
+
+    /**
      * Get boolean value from JSON path.
      */
     public boolean getBoolean(JsonNode node, String fieldName) {
