@@ -16,6 +16,11 @@ public enum GitLabEndpoint {
     // User
     USER("/api/v4/user"),
     
+    // Groups (Organizations)
+    GROUPS("/api/v4/groups"),
+    GROUP_PROJECTS("/api/v4/groups/{groupId}/projects"),
+    USER_PROJECTS("/api/v4/users/{userId}/projects"),
+    
     // Merge Requests
     MERGE_REQUESTS("/api/v4/projects/{projectId}/merge_requests"),
     MERGE_REQUEST("/api/v4/projects/{projectId}/merge_requests/{iid}"),
