@@ -1,0 +1,12 @@
+# JGit Configuration
+jgit:
+  base-clone-path: ${java.io.tmpdir}/git-repositories
+  connection-timeout-seconds: 60
+  clone-timeout-seconds: 300
+  cleanup-after-analysis: true
+  no-checkout: true
+  parallel-threads: 16
+  batch-size: 100
+  churn-threshold-days: 21
+  legacy-threshold-days: 90
+  max-file-size-mb: 10
