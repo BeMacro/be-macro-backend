@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS commits (
 CREATE INDEX IF NOT EXISTS idx_commit_datasource ON commits(datasource_id);
 CREATE INDEX IF NOT EXISTS idx_commit_author_date ON commits(author_date);
 CREATE INDEX IF NOT EXISTS idx_commit_branch ON commits(branch_name);
-CREATE INDEX IF NOT EXISTS idx_commit_author_email ON commits USING GIN ((author->>'email'));
+CREATE INDEX IF NOT EXISTS idx_commit_author_email ON commits ((author->>'email'));
 
 -- File changes table
 CREATE TABLE IF NOT EXISTS file_changes (

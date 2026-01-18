@@ -3,30 +3,42 @@ package com.bemacro.datasource.presentation.mapper;
 import com.bemacro.datasource.domain.entity.Datasource;
 import com.bemacro.datasource.model.dto.request.CreateDatasourceRequest;
 import com.bemacro.datasource.model.dto.response.DatasourceResponse;
-import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
+import org.springframework.stereotype.Component;
 
-@Mapper(componentModel = "spring")
-public interface DatasourceMapper {
+@Component
+public class DatasourceMapper {
 
-    @Mapping(target = "id", ignore = true)
-    @Mapping(target = "version", ignore = true)
-    @Mapping(target = "createdAt", ignore = true)
-    @Mapping(target = "lastModifiedAt", ignore = true)
-    @Mapping(target = "createdBy", ignore = true)
-    @Mapping(target = "lastModifiedBy", ignore = true)
-    @Mapping(target = "enabled", ignore = true)
-    @Mapping(target = "deletedAt", ignore = true)
-    @Mapping(target = "deletedBy", ignore = true)
-    @Mapping(target = "deletedByUserId", ignore = true)
-    @Mapping(target = "credentialsJson", ignore = true)
-    @Mapping(target = "lastSyncAt", ignore = true)
-    @Mapping(target = "addonId", ignore = true)
-    @Mapping(target = "url", ignore = true)
-    @Mapping(target = "status", ignore = true)
-    Datasource toEntity(CreateDatasourceRequest request);
+    public Datasource toEntity(CreateDatasourceRequest request) {
+        if (request == null) {
+            return null;
+        }
+        Datasource datasource = new Datasource();
+        datasource.setName(request.getName());
+        datasource.setScmType(request.getScmType());
+        datasource.setDescription(request.getDescription());
+        return datasource;
+    }
 
-    @Mapping(source = "url.value", target = "url")
-    @Mapping(source = "lastModifiedAt", target = "updatedAt")
-    DatasourceResponse toResponse(Datasource datasource);
+    public DatasourceResponse toResponse(Datasource datasource) {
+        if (datasource == null) {
+            return null;
+        }
+
+        String url = null;
+        if (datasource.getUrl() != null) {
+            url = datasource.getUrl().getValue();
+        }
+
+        return DatasourceResponse.builder()
+                .id(datasource.getId())
+                .name(datasource.getName())
+                .scmType(datasource.getScmType())
+                .url(url)
+                .description(datasource.getDescription())
+                .status(datasource.getStatus())
+                .lastSyncAt(datasource.getLastSyncAt())
+                .createdAt(datasource.getCreatedAt())
+                .updatedAt(datasource.getLastModifiedAt()) // Mapped from lastModifiedAt to updatedAt
+                .build();
+    }
 }

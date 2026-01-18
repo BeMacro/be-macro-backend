@@ -149,7 +149,7 @@ CREATE INDEX idx_pr_state ON pull_requests(state);
 CREATE INDEX idx_pr_updated_at ON pull_requests(updated_at);
 CREATE INDEX idx_pr_created_at ON pull_requests(created_at);
 CREATE INDEX idx_pr_commit_shas ON pull_requests USING GIN (commit_shas);
-CREATE INDEX idx_pr_author_email ON pull_requests USING GIN ((author->>'email'));
+CREATE INDEX idx_pr_author_email ON pull_requests ((author->>'email'));
 
 -- ============================================================
 -- Pull Request Reviews
