@@ -26,6 +26,10 @@
             <groupId>com.bemacro</groupId>
             <artifactId>be-macro-integration-core</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.bemacro</groupId>
+            <artifactId>be-macro-messaging</artifactId>
+        </dependency>
         
         <!-- JGit -->
         <dependency>

@@ -20,6 +20,10 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.stream.Collectors;
 
+import com.bemacro.messaging.enums.ActivityType;
+import com.bemacro.messaging.event.activity.DatasourceActivityEvent;
+import org.springframework.context.ApplicationEventPublisher;
+
 /**
  * Application service for commit collection operations.
  *
@@ -33,54 +37,68 @@ public class CommitCollectionService implements CommitCollectionUseCase {
     private final RepositorySession repositorySession;
     private final CommitAnalyzer commitAnalyzer;
     private final CommitRepository commitRepository;
+    private final ApplicationEventPublisher publisher;
 
     @Override
     @Transactional
     public List<Commit> collectCommits(CollectCommitsCommand command) {
         log.info("Starting commit collection: datasourceId={}, repository={}, from={}, to={}",
                 command.datasourceId(), command.repositoryUrl(), command.startDate(), command.endDate());
-        
-        Instant startTime = Instant.now();
-        
+
+        long startTime = System.currentTimeMillis();
+        String status = "SUCCESS";
+        String message = "";
+        List<Commit> analyzedCommits = new ArrayList<>();
+
         try (SessionHandle session = repositorySession.create(
-                command.repositoryUrl(), 
+                command.repositoryUrl(),
                 command.authToken())) {
-            
+
             String repositoryPath = session.path();
-            
+
             // Discover commits in date range
             List<String> discoveredShas = commitAnalyzer.discoverCommitsByDateRange(
-                    repositoryPath, 
-                    command.startDate(), 
-                    command.endDate()
-            );
-            
+                    repositoryPath,
+                    command.startDate(),
+                    command.endDate());
+
             if (discoveredShas.isEmpty()) {
                 log.info("No commits found in date range");
+                message = "No new commits found";
                 return new ArrayList<>();
             }
-            
+
             log.info("Discovered {} commits, starting analysis", discoveredShas.size());
-            
+
             // Analyze commits in parallel using virtual threads
-            List<Commit> analyzedCommits = processCommitsInParallel(
-                    repositoryPath, 
+            analyzedCommits = processCommitsInParallel(
+                    repositoryPath,
                     command.repositoryUrl(),
-                    discoveredShas, 
-                    command.datasourceId()
-            );
-            
+                    discoveredShas,
+                    command.datasourceId());
+
             // Save to database
             if (!analyzedCommits.isEmpty()) {
                 commitRepository.saveAll(analyzedCommits);
                 log.info("Saved {} commits to database", analyzedCommits.size());
             }
-            
-            long duration = Instant.now().toEpochMilli() - startTime.toEpochMilli();
-            log.info("Commit collection completed: discovered={}, analyzed={}, duration={}ms",
-                    discoveredShas.size(), analyzedCommits.size(), duration);
-            
+
+            message = "Collected " + analyzedCommits.size() + " commits";
             return analyzedCommits;
+        } catch (Exception e) {
+            status = "FAILURE";
+            message = e.getMessage();
+            throw e;
+        } finally {
+            publisher.publishEvent(new DatasourceActivityEvent(
+                    command.datasourceId(),
+                    ActivityType.FETCH_COMMITS,
+                    "collectCommits",
+                    status,
+                    message,
+                    System.currentTimeMillis() - startTime,
+                    "system",
+                    Instant.now()));
         }
     }
 
@@ -88,16 +106,15 @@ public class CommitCollectionService implements CommitCollectionUseCase {
      * Processes commits in parallel using virtual threads.
      */
     private List<Commit> processCommitsInParallel(String repositoryPath,
-                                                   String repositoryUrl,
-                                                   List<String> commitShas,
-                                                   java.util.UUID datasourceId) {
+            String repositoryUrl,
+            List<String> commitShas,
+            java.util.UUID datasourceId) {
         try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
-            
+
             List<Future<Commit>> futures = commitShas.stream()
-                    .map(sha -> executor.submit(() -> 
-                            processCommit(repositoryPath, repositoryUrl, sha, datasourceId)))
+                    .map(sha -> executor.submit(() -> processCommit(repositoryPath, repositoryUrl, sha, datasourceId)))
                     .toList();
-            
+
             return futures.stream()
                     .map(this::extractResult)
                     .filter(Objects::nonNull)
@@ -108,10 +125,10 @@ public class CommitCollectionService implements CommitCollectionUseCase {
     /**
      * Processes a single commit.
      */
-    private Commit processCommit(String repositoryPath, 
-                                 String repositoryUrl, 
-                                 String sha, 
-                                 java.util.UUID datasourceId) {
+    private Commit processCommit(String repositoryPath,
+            String repositoryUrl,
+            String sha,
+            java.util.UUID datasourceId) {
         try {
             return commitAnalyzer.analyzeCommit(repositoryPath, repositoryUrl, sha, datasourceId);
         } catch (Exception e) {

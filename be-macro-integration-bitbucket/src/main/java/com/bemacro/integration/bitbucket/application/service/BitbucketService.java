@@ -21,12 +21,49 @@ import org.springframework.stereotype.Service;
 public class BitbucketService implements IntegrationAdapter {
 
     private final ConnectionHandler connectionHandler;
+    private final com.bemacro.integration.bitbucket.application.handler.WorkspaceHandler workspaceHandler;
+    private final com.bemacro.integration.bitbucket.application.handler.RepositoryListHandler repositoryHandler;
+    private final com.bemacro.integration.core.http.IntegrationHttpClient httpClient;
+    private final com.bemacro.integration.core.parser.JsonResponseParser jsonParser;
 
     @Override
     @CircuitBreaker(name = "bitbucket", fallbackMethod = "testConnectionFallback")
     public TestConnectionResponse testConnection(TestConnectionRequest request) {
         log.debug("Testing Bitbucket connection for URL: {}", request.getUrl());
         return connectionHandler.testConnection(request);
+    }
+
+    public java.util.List<com.bemacro.integration.core.model.OrganizationResponse> listWorkspaces(String token) {
+        var validation = validateToken(token);
+        if (!validation.valid()) {
+            throw new BusinessException(ErrorCode.UNAUTHORIZED, "Invalid token");
+        }
+        return workspaceHandler.listWorkspaces(token);
+    }
+
+    public java.util.List<com.bemacro.integration.core.model.RepositoryResponse> listRepositories(String token,
+            String workspace, boolean isPersonal) {
+        return repositoryHandler.listRepositories(token, workspace);
+    }
+
+    public com.bemacro.integration.core.model.TokenValidationResponse validateToken(String token) {
+        try {
+            org.springframework.http.HttpHeaders headers = new org.springframework.http.HttpHeaders();
+            headers.set("Authorization", "Bearer " + token);
+            String url = com.bemacro.integration.bitbucket.domain.BitbucketEndpoint.USER.toUrl(null);
+
+            String response = httpClient.get(url, headers);
+            com.fasterxml.jackson.databind.JsonNode root = jsonParser.parse(response);
+
+            return com.bemacro.integration.core.model.TokenValidationResponse.success(
+                    jsonParser.getString(root, "username"), // Deprecated but often present, or use display_name
+                    jsonParser.getString(root, "display_name"),
+                    null, // Email usually separate endpoint
+                    jsonParser.getString(root.path("links").path("avatar"), "href"));
+        } catch (Exception e) {
+            log.error("Token validation failed", e);
+            return com.bemacro.integration.core.model.TokenValidationResponse.failure(e.getMessage());
+        }
     }
 
     public TestConnectionResponse testConnectionFallback(TestConnectionRequest request, Throwable t) {

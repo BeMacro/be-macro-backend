@@ -6,9 +6,7 @@ import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.port.output.PullRequestSyncStateRepository;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.entity.PullRequestReview;
-import com.bemacro.git.domain.entity.PullRequestState;
 import com.bemacro.git.domain.entity.PullRequestSyncState;
-import com.bemacro.git.domain.entity.ReviewState;
 import com.bemacro.git.domain.valueobject.Contributor;
 import com.bemacro.integration.core.model.PullRequestResponse;
 import com.bemacro.integration.core.model.ReviewResponse;
@@ -23,6 +21,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import com.bemacro.messaging.enums.ActivityType;
+import com.bemacro.messaging.event.activity.DatasourceActivityEvent;
+import org.springframework.context.ApplicationEventPublisher;
+
 /**
  * Collects and persists Pull Requests from SCM providers with incremental sync.
  */
@@ -34,6 +36,7 @@ public class PullRequestCollectionService implements PullRequestCollectionUseCas
     private final Map<String, PullRequestFetcher> fetchersByProvider;
     private final PullRequestRepository pullRequestRepository;
     private final PullRequestSyncStateRepository syncStateRepository;
+    private final ApplicationEventPublisher publisher;
 
     @Override
     @Transactional
@@ -67,8 +70,30 @@ public class PullRequestCollectionService implements PullRequestCollectionUseCas
                     syncState.getLastSyncAt(),
                     Map.of("credentialsKey", command.getCredentialsKey()));
 
-            List<PullRequestResponse> fetchedPRs = fetcher.fetchPullRequests(fetchRequest);
-            log.info("Fetched {} PRs from {}", fetchedPRs.size(), command.getProvider());
+            long startTime = System.currentTimeMillis();
+            String status = "SUCCESS";
+            String message = "";
+            List<PullRequestResponse> fetchedPRs = List.of();
+
+            try {
+                fetchedPRs = fetcher.fetchPullRequests(fetchRequest);
+                message = "Fetched " + fetchedPRs.size() + " PRs from " + command.getProvider();
+                log.info(message);
+            } catch (Exception e) {
+                status = "FAILURE";
+                message = e.getMessage();
+                throw e;
+            } finally {
+                publisher.publishEvent(new DatasourceActivityEvent(
+                        command.getDatasourceId(),
+                        ActivityType.FETCH_PULL_REQUESTS,
+                        "fetchPullRequests",
+                        status,
+                        message,
+                        System.currentTimeMillis() - startTime,
+                        "system",
+                        Instant.now()));
+            }
 
             int newCount = 0;
             int updatedCount = 0;
@@ -167,7 +192,7 @@ public class PullRequestCollectionService implements PullRequestCollectionUseCas
                 .targetBranch(response.getTargetBranch())
                 .sourceRepoFullName(response.getSourceRepoFullName())
                 .targetRepoFullName(response.getTargetRepoFullName())
-                .state(mapState(response.getState()))
+                .state(response.getState())
                 .draft(response.isDraft())
                 .revert(response.isRevert())
                 .revertedRef(response.getRevertedRef())
@@ -199,31 +224,10 @@ public class PullRequestCollectionService implements PullRequestCollectionUseCas
                 .reviewer(new Contributor(
                         response.getReviewerUsername(),
                         response.getReviewerEmail() != null ? response.getReviewerEmail() : ""))
-                .state(mapReviewState(response.getState()))
+                .state(response.getState())
                 .body(response.getBody())
                 .submittedAt(response.getSubmittedAt())
                 .build();
     }
 
-    private PullRequestState mapState(com.bemacro.integration.core.model.PullRequestState state) {
-        if (state == null)
-            return PullRequestState.OPEN;
-        return switch (state) {
-            case MERGED -> PullRequestState.MERGED;
-            case CLOSED -> PullRequestState.CLOSED;
-            default -> PullRequestState.OPEN;
-        };
-    }
-
-    private ReviewState mapReviewState(com.bemacro.integration.core.model.ReviewState state) {
-        if (state == null)
-            return ReviewState.PENDING;
-        return switch (state) {
-            case APPROVED -> ReviewState.APPROVED;
-            case CHANGES_REQUESTED -> ReviewState.CHANGES_REQUESTED;
-            case COMMENTED -> ReviewState.COMMENTED;
-            case DISMISSED -> ReviewState.DISMISSED;
-            default -> ReviewState.PENDING;
-        };
-    }
 }

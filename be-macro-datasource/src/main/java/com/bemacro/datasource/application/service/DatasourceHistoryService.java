@@ -8,6 +8,7 @@ import com.bemacro.datasource.model.dto.response.DatasourceStatsResponse;
 import com.bemacro.datasource.model.dto.response.HistoryResponse;
 import com.bemacro.datasource.model.dto.response.TimelineResponse;
 import com.bemacro.datasource.model.enums.HistoryStatus;
+import com.bemacro.datasource.model.enums.HistoryEventType;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -85,6 +86,28 @@ public class DatasourceHistoryService {
                                                 .build())
                                 .sorted((a, b) -> b.getDate().compareTo(a.getDate()))
                                 .collect(Collectors.toList());
+        }
+
+        // ========================
+        // Command Methods
+        // ========================
+
+        @Transactional
+        public void recordEvent(UUID datasourceId, HistoryEventType eventType, HistoryStatus status, String message,
+                        String endpoint, Long durationMs, String user) {
+                DatasourceHistory history = DatasourceHistory.builder()
+                                .datasourceId(datasourceId)
+                                .eventType(eventType)
+                                .status(status)
+                                .message(message)
+                                .endpoint(endpoint)
+                                .durationMs(durationMs)
+                                .occurredAt(Instant.now())
+                                .triggerUser(user)
+                                .build();
+
+                historyRepository.save(history);
+                log.debug("Recorded history event: type={}, status={}, datasource={}", eventType, status, datasourceId);
         }
 
         // ========================

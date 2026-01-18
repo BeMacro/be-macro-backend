@@ -1,0 +1,180 @@
+package com.bemacro.git.infrastructure.adapter.web;
+
+import com.bemacro.git.application.service.DevelopmentAnalysisService;
+import com.bemacro.git.application.service.DevelopmentAnalysisService.TriggerResult;
+import com.bemacro.git.application.service.EffectiveSettingsService;
+import com.bemacro.git.domain.entity.DevelopmentAnalysis;
+import com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings;
+import com.bemacro.git.domain.valueobject.constants.AnalysisStatus;
+import com.bemacro.git.infrastructure.adapter.web.dto.CreateDevelopmentAnalysisRequest;
+import com.bemacro.git.infrastructure.adapter.web.dto.DevelopmentAnalysisDto;
+import com.bemacro.git.infrastructure.adapter.web.dto.UpdateDevelopmentAnalysisRequest;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+/**
+ * REST controller for DevelopmentAnalysis management.
+ *
+ * @author Omer Karabas
+ */
+@Slf4j
+@RestController
+@RequestMapping("/api/v1/development-analyses")
+@RequiredArgsConstructor
+public class DevelopmentAnalysisController {
+
+    private final DevelopmentAnalysisService developmentAnalysisService;
+    private final EffectiveSettingsService effectiveSettingsService;
+
+    /**
+     * Lists all development analyses.
+     */
+    @GetMapping
+    public ResponseEntity<List<DevelopmentAnalysisDto>> listAll() {
+        log.debug("Listing all development analyses");
+
+        List<DevelopmentAnalysisDto> analyses = developmentAnalysisService.listAll()
+                .stream()
+                .map(DevelopmentAnalysisDto::from)
+                .collect(Collectors.toList());
+
+        return ResponseEntity.ok(analyses);
+    }
+
+    /**
+     * Gets a development analysis by ID.
+     */
+    @GetMapping("/{id}")
+    public ResponseEntity<DevelopmentAnalysisDto> getById(@PathVariable UUID id) {
+        log.debug("Getting development analysis: {}", id);
+
+        DevelopmentAnalysis analysis = developmentAnalysisService.getById(id);
+        return ResponseEntity.ok(DevelopmentAnalysisDto.from(analysis));
+    }
+
+    /**
+     * Creates a new development analysis.
+     */
+    @PostMapping
+    public ResponseEntity<DevelopmentAnalysisDto> create(@RequestBody CreateDevelopmentAnalysisRequest request) {
+        log.info("Creating development analysis: {}", request.name());
+
+        DevelopmentAnalysis analysis = developmentAnalysisService.create(request);
+        return ResponseEntity.ok(DevelopmentAnalysisDto.from(analysis));
+    }
+
+    /**
+     * Updates an existing development analysis.
+     */
+    @PutMapping("/{id}")
+    public ResponseEntity<DevelopmentAnalysisDto> update(@PathVariable UUID id,
+            @RequestBody UpdateDevelopmentAnalysisRequest request) {
+        log.info("Updating development analysis: {}", id);
+
+        DevelopmentAnalysis analysis = developmentAnalysisService.update(id, request);
+        return ResponseEntity.ok(DevelopmentAnalysisDto.from(analysis));
+    }
+
+    /**
+     * Gets effective settings for an analysis (merged global + overrides).
+     */
+    @GetMapping("/{id}/effective-settings")
+    public ResponseEntity<EffectiveAnalysisSettings> getEffectiveSettings(@PathVariable UUID id) {
+        log.debug("Getting effective settings for analysis: {}", id);
+
+        EffectiveAnalysisSettings settings = effectiveSettingsService.getEffectiveSettings(id);
+        return ResponseEntity.ok(settings);
+    }
+
+    /**
+     * Lists analyses by status.
+     */
+    @GetMapping("/status/{status}")
+    public ResponseEntity<List<DevelopmentAnalysisDto>> listByStatus(@PathVariable String status) {
+        log.debug("Listing analyses by status: {}", status);
+
+        AnalysisStatus analysisStatus = AnalysisStatus.valueOf(status.toUpperCase());
+        List<DevelopmentAnalysisDto> analyses = developmentAnalysisService.listByStatus(analysisStatus)
+                .stream()
+                .map(DevelopmentAnalysisDto::from)
+                .collect(Collectors.toList());
+
+        return ResponseEntity.ok(analyses);
+    }
+
+    /**
+     * Lists analyses for a datasource.
+     */
+    @GetMapping("/datasource/{datasourceId}")
+    public ResponseEntity<List<DevelopmentAnalysisDto>> listByDatasource(@PathVariable UUID datasourceId) {
+        log.debug("Listing analyses for datasource: {}", datasourceId);
+
+        List<DevelopmentAnalysisDto> analyses = developmentAnalysisService.listByDatasource(datasourceId)
+                .stream()
+                .map(DevelopmentAnalysisDto::from)
+                .collect(Collectors.toList());
+
+        return ResponseEntity.ok(analyses);
+    }
+
+    /**
+     * Triggers manual sync for an analysis.
+     */
+    @PostMapping("/{id}/sync")
+    public ResponseEntity<TriggerResult> triggerSync(@PathVariable UUID id) {
+        log.info("Triggering sync for analysis: {}", id);
+
+        TriggerResult result = developmentAnalysisService.triggerSync(id);
+        return ResponseEntity.ok(result);
+    }
+
+    /**
+     * Triggers manual reanalysis.
+     */
+    @PostMapping("/{id}/reanalyze")
+    public ResponseEntity<TriggerResult> triggerReanalysis(@PathVariable UUID id) {
+        log.info("Triggering reanalysis for: {}", id);
+
+        TriggerResult result = developmentAnalysisService.triggerReanalysis(id);
+        return ResponseEntity.ok(result);
+    }
+
+    /**
+     * Pauses scheduler for an analysis.
+     */
+    @PostMapping("/{id}/pause")
+    public ResponseEntity<DevelopmentAnalysisDto> pause(@PathVariable UUID id) {
+        log.info("Pausing analysis: {}", id);
+
+        DevelopmentAnalysis analysis = developmentAnalysisService.pause(id);
+        return ResponseEntity.ok(DevelopmentAnalysisDto.from(analysis));
+    }
+
+    /**
+     * Resumes scheduler for an analysis.
+     */
+    @PostMapping("/{id}/resume")
+    public ResponseEntity<DevelopmentAnalysisDto> resume(@PathVariable UUID id) {
+        log.info("Resuming analysis: {}", id);
+
+        DevelopmentAnalysis analysis = developmentAnalysisService.resume(id);
+        return ResponseEntity.ok(DevelopmentAnalysisDto.from(analysis));
+    }
+
+    /**
+     * Deletes an analysis.
+     */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable UUID id) {
+        log.info("Deleting analysis: {}", id);
+
+        developmentAnalysisService.delete(id);
+        return ResponseEntity.noContent().build();
+    }
+}

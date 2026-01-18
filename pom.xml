@@ -30,9 +30,12 @@
         <module>be-macro-integration-gitlab</module>
         <module>be-macro-integration-bitbucket</module>
         <module>be-macro-integration-azure</module>
+        <module>be-macro-integration-jira</module>
         <module>be-macro-datasource-model</module>
         <module>be-macro-datasource</module>
         <module>be-macro-git</module>
+        <module>be-macro-specification-model</module>
+        <module>be-macro-specification</module>
         <module>be-macro-server</module>
     </modules>
     

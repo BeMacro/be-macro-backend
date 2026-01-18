@@ -1,5 +1,7 @@
 package com.bemacro.git.domain.entity;
 
+import com.bemacro.integration.core.model.PullRequestState;
+import com.bemacro.integration.core.model.ReviewState;
 import com.bemacro.git.domain.valueobject.Contributor;
 import lombok.AllArgsConstructor;
 import lombok.Builder;

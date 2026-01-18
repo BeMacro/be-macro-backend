@@ -1,7 +1,7 @@
 package com.bemacro.git.application.port.output;
 
 import com.bemacro.git.domain.entity.PullRequest;
-import com.bemacro.git.domain.entity.PullRequestState;
+import com.bemacro.integration.core.model.PullRequestState;
 
 import java.time.Instant;
 import java.util.List;

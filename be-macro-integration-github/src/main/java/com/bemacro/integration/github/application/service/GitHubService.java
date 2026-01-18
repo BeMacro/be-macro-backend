@@ -3,13 +3,24 @@ package com.bemacro.integration.github.application.service;
 import com.bemacro.exception.BusinessException;
 import com.bemacro.exception.ErrorCode;
 import com.bemacro.integration.core.adapter.IntegrationAdapter;
+import com.bemacro.integration.core.http.IntegrationHttpClient;
+import com.bemacro.integration.core.model.OrganizationResponse;
+import com.bemacro.integration.core.model.RepositoryResponse;
 import com.bemacro.integration.core.model.TestConnectionRequest;
 import com.bemacro.integration.core.model.TestConnectionResponse;
+import com.bemacro.integration.core.model.TokenValidationResponse;
+import com.bemacro.integration.core.parser.JsonResponseParser;
 import com.bemacro.integration.github.application.handler.ConnectionHandler;
+import com.bemacro.integration.github.application.handler.OrganizationHandler;
+import com.bemacro.integration.github.application.handler.RepositoryHandler;
+import com.bemacro.integration.github.domain.GitHubEndpoint;
+import com.fasterxml.jackson.databind.JsonNode;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 /**
  * GitHub integration service.
@@ -21,12 +32,49 @@ import org.springframework.stereotype.Service;
 public class GitHubService implements IntegrationAdapter {
 
     private final ConnectionHandler connectionHandler;
+    private final OrganizationHandler organizationHandler;
+    private final RepositoryHandler repositoryHandler;
+    private final IntegrationHttpClient httpClient;
+    private final JsonResponseParser jsonParser;
 
     @Override
     @CircuitBreaker(name = "github", fallbackMethod = "testConnectionFallback")
     public TestConnectionResponse testConnection(TestConnectionRequest request) {
         log.debug("Testing GitHub connection for URL: {}", request.getUrl());
         return connectionHandler.testConnection(request);
+    }
+
+    public List<OrganizationResponse> listOrganizations(String token) {
+        var validation = validateToken(token);
+        if (!validation.valid()) {
+            throw new BusinessException(ErrorCode.UNAUTHORIZED, "Invalid token");
+        }
+        return organizationHandler.listOrganizations(token, validation.username());
+    }
+
+    public List<RepositoryResponse> listRepositories(String token, String orgId, boolean isPersonal) {
+        return repositoryHandler.listRepositories(token, orgId, isPersonal);
+    }
+
+    public TokenValidationResponse validateToken(String token) {
+        try {
+            // Validate token by fetching current user
+            // Assuming SaaS GitHub for now if no URL provided, or we should support
+            // enterprise later
+            String url = GitHubEndpoint.USER.toUrl(null);
+
+            String response = httpClient.get(url, token);
+            JsonNode root = jsonParser.parse(response);
+
+            return TokenValidationResponse.success(
+                    jsonParser.getString(root, "login"),
+                    jsonParser.getString(root, "name"),
+                    jsonParser.getString(root, "email"), // Might be null if private
+                    jsonParser.getString(root, "avatar_url"));
+        } catch (Exception e) {
+            log.error("Token validation failed", e);
+            return TokenValidationResponse.failure(e.getMessage());
+        }
     }
 
     public TestConnectionResponse testConnectionFallback(TestConnectionRequest request, Throwable t) {

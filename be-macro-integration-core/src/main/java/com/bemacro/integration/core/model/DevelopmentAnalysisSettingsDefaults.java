@@ -14,6 +14,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class DevelopmentAnalysisSettingsDefaults {
 
+    // Thresholds
     @Builder.Default
     private int legacyThresholdDays = 21;
 
@@ -25,4 +26,21 @@ public class DevelopmentAnalysisSettingsDefaults {
 
     @Builder.Default
     private int initialSyncDays = 730;
+
+    // Impact/Effort Multipliers
+    @Builder.Default
+    private double churnMultiplier = 0.7;
+
+    @Builder.Default
+    private double newWorkMultiplier = 1.0;
+
+    @Builder.Default
+    private double refactorMultiplier = 0.8;
+
+    // Line Weight Multipliers
+    @Builder.Default
+    private double additionMultiplier = 1.0;
+
+    @Builder.Default
+    private double deletionMultiplier = 0.5;
 }

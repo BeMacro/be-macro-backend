@@ -23,4 +23,17 @@ public class BitbucketController {
     public TestConnectionResponse testConnection(@RequestBody TestConnectionRequest request) {
         return bitbucketService.testConnection(request);
     }
+
+    @org.springframework.web.bind.annotation.GetMapping("/workspaces")
+    public com.bemacro.common.model.ApiResponse<java.util.List<com.bemacro.integration.core.model.OrganizationResponse>> listWorkspaces(
+            @org.springframework.web.bind.annotation.RequestHeader("Authorization") String token) {
+        return com.bemacro.common.model.ApiResponse.success(bitbucketService.listWorkspaces(token));
+    }
+
+    @org.springframework.web.bind.annotation.GetMapping("/repositories")
+    public com.bemacro.common.model.ApiResponse<java.util.List<com.bemacro.integration.core.model.RepositoryResponse>> listRepositories(
+            @org.springframework.web.bind.annotation.RequestHeader("Authorization") String token,
+            @org.springframework.web.bind.annotation.RequestParam String workspace) {
+        return com.bemacro.common.model.ApiResponse.success(bitbucketService.listRepositories(token, workspace, false));
+    }
 }

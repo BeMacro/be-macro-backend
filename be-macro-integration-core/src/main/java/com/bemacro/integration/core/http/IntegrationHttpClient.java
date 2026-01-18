@@ -48,6 +48,13 @@ public class IntegrationHttpClient {
     }
 
     /**
+     * Execute POST request with custom headers.
+     */
+    public String post(String url, Object body, HttpHeaders headers) {
+        return execute(url, HttpMethod.POST, body, headers);
+    }
+
+    /**
      * Create headers with Bearer token.
      */
     public HttpHeaders createBearerHeaders(String token) {
@@ -69,14 +76,14 @@ public class IntegrationHttpClient {
 
     private String execute(String url, HttpMethod method, Object body, HttpHeaders headers) {
         log.debug("Executing {} request to: {}", method, url);
-        
+
         try {
             HttpEntity<?> entity = body != null ? new HttpEntity<>(body, headers) : new HttpEntity<>(headers);
             ResponseEntity<String> response = restTemplate.exchange(url, method, entity, String.class);
-            
+
             log.debug("Response status: {}", response.getStatusCode());
             return response.getBody();
-            
+
         } catch (HttpClientErrorException e) {
             log.error("Client error calling {}: {} - {}", url, e.getStatusCode(), e.getResponseBodyAsString());
             throw mapToBusinessException(e);
