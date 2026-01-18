@@ -13,6 +13,15 @@ public enum AzureDevOpsEndpoint {
     // Profile
     PROFILE("/_apis/profile/profiles/me?api-version=7.1"),
     
+    // Organizations (via accounts API)
+    ACCOUNTS("/_apis/accounts?api-version=7.1"),
+    
+    // Projects
+    PROJECTS("/{organization}/_apis/projects?api-version=7.1"),
+    
+    // Repositories
+    REPOSITORIES("/{organization}/{project}/_apis/git/repositories?api-version=7.1"),
+    
     // Pull Requests
     PULL_REQUESTS("/{organization}/{project}/_apis/git/repositories/{repositoryId}/pullrequests"),
     PULL_REQUEST("/{organization}/{project}/_apis/git/pullrequests/{pullRequestId}"),
