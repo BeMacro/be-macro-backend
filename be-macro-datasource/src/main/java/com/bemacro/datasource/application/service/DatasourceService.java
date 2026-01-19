@@ -1,10 +1,13 @@
 package com.bemacro.datasource.application.service;
 
 import com.bemacro.datasource.domain.entity.Datasource;
+import com.bemacro.datasource.domain.entity.DatasourceDeletionAudit;
 import com.bemacro.datasource.presentation.mapper.DatasourceMapper;
 import com.bemacro.datasource.model.dto.request.UpdateDatasourceRequest;
 import com.bemacro.datasource.domain.entity.DatasourceRelation;
 import com.bemacro.datasource.application.port.output.DatasourceRelationRepository;
+import com.bemacro.datasource.application.port.output.DatasourceDeletionAuditRepository;
+import com.bemacro.datasource.infrastructure.adapter.persistence.repository.DatasourceHistoryJpaRepository;
 import com.bemacro.datasource.model.dto.request.CreateDatasourceRequest;
 import com.bemacro.datasource.model.dto.response.DatasourceResponse;
 import com.bemacro.datasource.model.enums.DatasourceStatus;
@@ -27,6 +30,8 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,7 +42,6 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
-@RequiredArgsConstructor
 @Slf4j
 public class DatasourceService {
 
@@ -47,6 +51,31 @@ public class DatasourceService {
     private final IntegrationAdapterRegistry adapterRegistry;
     private final ObjectMapper objectMapper;
     private final DatasourceHistoryService historyService;
+    private final DatasourceDeletionAuditRepository auditRepository;
+    private final DatasourceHistoryJpaRepository historyJpaRepository;
+    private final ApplicationContext applicationContext;
+
+    @Autowired
+    public DatasourceService(
+            DatasourceRepository datasourceRepository,
+            DatasourceRelationRepository relationRepository,
+            DatasourceMapper datasourceMapper,
+            IntegrationAdapterRegistry adapterRegistry,
+            ObjectMapper objectMapper,
+            DatasourceHistoryService historyService,
+            DatasourceDeletionAuditRepository auditRepository,
+            DatasourceHistoryJpaRepository historyJpaRepository,
+            ApplicationContext applicationContext) {
+        this.datasourceRepository = datasourceRepository;
+        this.relationRepository = relationRepository;
+        this.datasourceMapper = datasourceMapper;
+        this.adapterRegistry = adapterRegistry;
+        this.objectMapper = objectMapper;
+        this.historyService = historyService;
+        this.auditRepository = auditRepository;
+        this.historyJpaRepository = historyJpaRepository;
+        this.applicationContext = applicationContext;
+    }
 
     @Transactional
     public DatasourceResponse create(CreateDatasourceRequest request) {
@@ -141,6 +170,7 @@ public class DatasourceService {
         log.info("Deleting datasource: {}", id);
         Datasource datasource = findById(id);
 
+        // Check for dependent relations
         List<DatasourceRelation> relations = relationRepository.findAllByDatasourceId(id);
         if (!relations.isEmpty()) {
             List<String> dependentItemNames = relations.stream()
@@ -151,10 +181,95 @@ public class DatasourceService {
             throw new DatasourceInUseException(dependentItemNames);
         }
 
-        datasource.setStatus(DatasourceStatus.INACTIVE);
-        datasourceRepository.save(datasource);
+        // Check for SpecificationAnalysis (optional dependency)
+        try {
+            Object specRepo = applicationContext.getBean("specificationAnalysisRepository");
+            if (specRepo != null) {
+                @SuppressWarnings("unchecked")
+                java.util.List<?> analyses = ((org.springframework.data.jpa.repository.JpaRepository<?, UUID>) specRepo)
+                        .findAll()
+                        .stream()
+                        .filter(analysis -> {
+                            try {
+                                java.lang.reflect.Method method = analysis.getClass().getMethod("getDatasourceId");
+                                Object dsId = method.invoke(analysis);
+                                return id.equals(dsId);
+                            } catch (Exception e) {
+                                return false;
+                            }
+                        })
+                        .collect(Collectors.toList());
+                
+                if (!analyses.isEmpty()) {
+                    throw new DatasourceException(DatasourceErrorCode.DATASOURCE_IN_USE,
+                            "Datasource cannot be deleted because it is used by SpecificationAnalysis");
+                }
+            }
+        } catch (org.springframework.beans.factory.NoSuchBeanDefinitionException e) {
+            // SpecificationAnalysis module not available, skip check
+            log.debug("SpecificationAnalysisRepository not available, skipping check");
+        } catch (DatasourceException e) {
+            throw e;
+        } catch (Exception e) {
+            log.warn("Failed to check SpecificationAnalysis dependencies: {}", e.getMessage());
+        }
 
-        log.info("Deleted datasource: {}", id);
+        // Create audit log before deletion
+        DatasourceDeletionAudit audit = DatasourceDeletionAudit.builder()
+                .deletedDatasourceId(id)
+                .deletedDatasourceName(datasource.getName())
+                .scmType(datasource.getScmType() != null ? datasource.getScmType().name() : null)
+                .deletedBy("system") // TODO: Get from SecurityContext
+                .deletedByUserId(null) // TODO: Get from SecurityContext
+                .deletionReason("User requested deletion")
+                .build();
+        auditRepository.save(audit);
+
+        // Delete related entities (cascade delete)
+        // 1. Delete DatasourceRelations
+        relationRepository.deleteAll(relations);
+
+        // 2. Delete DatasourceHistory
+        historyJpaRepository.deleteByDatasourceId(id);
+
+        // 3. Delete Git module entities (Commit, PullRequest, PullRequestSyncState)
+        try {
+            // Delete Commits
+            Object commitRepo = applicationContext.getBean("commitRepositoryAdapter");
+            if (commitRepo != null) {
+                java.lang.reflect.Method method = commitRepo.getClass().getMethod("deleteByDatasourceId", UUID.class);
+                method.invoke(commitRepo, id);
+            }
+        } catch (Exception e) {
+            log.debug("Failed to delete Commits (git module may not be available): {}", e.getMessage());
+        }
+
+        try {
+            // Delete PullRequests
+            Object prRepo = applicationContext.getBean("pullRequestRepositoryAdapter");
+            if (prRepo != null) {
+                java.lang.reflect.Method method = prRepo.getClass().getMethod("deleteByDatasourceId", UUID.class);
+                method.invoke(prRepo, id);
+            }
+        } catch (Exception e) {
+            log.debug("Failed to delete PullRequests (git module may not be available): {}", e.getMessage());
+        }
+
+        try {
+            // Delete PullRequestSyncState
+            Object syncStateRepo = applicationContext.getBean("pullRequestSyncStateRepositoryAdapter");
+            if (syncStateRepo != null) {
+                java.lang.reflect.Method method = syncStateRepo.getClass().getMethod("deleteByDatasourceId", UUID.class);
+                method.invoke(syncStateRepo, id);
+            }
+        } catch (Exception e) {
+            log.debug("Failed to delete PullRequestSyncState (git module may not be available): {}", e.getMessage());
+        }
+
+        // Finally, delete the datasource itself (hard delete)
+        datasourceRepository.delete(datasource);
+
+        log.info("Deleted datasource: {} (hard delete with cascade)", id);
     }
 
     @Transactional
