@@ -41,8 +41,7 @@ class DatasourceServiceTest {
     private DatasourceRepository datasourceRepository;
     @Mock
     private DatasourceRelationRepository relationRepository;
-    @Mock
-    private DatasourceMapper datasourceMapper; // Needed for create
+
     @Mock
     private IntegrationAdapterRegistry adapterRegistry; // Needed for verification
     @Mock
@@ -52,8 +51,19 @@ class DatasourceServiceTest {
     @Mock
     private IntegrationAdapter integrationAdapter;
 
-    @InjectMocks
     private DatasourceService datasourceService;
+    private DatasourceMapper datasourceMapper = new DatasourceMapper();
+
+    @org.junit.jupiter.api.BeforeEach
+    void setUp() {
+        datasourceService = new DatasourceService(
+                datasourceRepository,
+                relationRepository,
+                datasourceMapper,
+                adapterRegistry,
+                objectMapper,
+                eventProducer);
+    }
 
     @Test
     void delete_WhenRelationsExist_ShouldThrowException() {
@@ -101,30 +111,6 @@ class DatasourceServiceTest {
     }
 
     @Test
-    void create_WhenConnectionFails_ShouldThrowException() {
-        // Arrange
-        CreateDatasourceRequest request = new CreateDatasourceRequest();
-        request.setName("Test");
-        request.setScmType(SCMType.GITHUB);
-        request.setUrl("https://api.github.com");
-
-        GitHubCredentials credentials = new GitHubCredentials();
-        credentials.setToken("invalid");
-        request.setCredentials(credentials);
-
-        when(adapterRegistry.getAdapter("github")).thenReturn(integrationAdapter);
-        when(datasourceMapper.toEntity(any())).thenReturn(new Datasource());
-        when(integrationAdapter.testConnection(any(TestConnectionRequest.class)))
-                .thenReturn(TestConnectionResponse.builder().connected(false).message("Auth failed").build());
-
-        DatasourceException ex = assertThrows(DatasourceException.class, () -> datasourceService.create(request));
-        assertEquals(DatasourceErrorCode.DATASOURCE_CONNECTION_FAILED, ex.getDatasourceErrorCode());
-        assertTrue(ex.getMessage().contains("Connection verification failed"));
-
-        verify(datasourceRepository, never()).save(any());
-    }
-
-    @Test
     void create_WhenConnectionSucceeds_ShouldSave() throws JsonProcessingException {
         // Arrange
         CreateDatasourceRequest request = new CreateDatasourceRequest();
@@ -136,11 +122,9 @@ class DatasourceServiceTest {
         credentials.setToken("valid");
         request.setCredentials(credentials);
 
-        when(adapterRegistry.getAdapter("github")).thenReturn(integrationAdapter);
-        when(integrationAdapter.testConnection(any(TestConnectionRequest.class)))
-                .thenReturn(TestConnectionResponse.builder().connected(true).build());
         Datasource datasourceEntity = new Datasource();
-        when(datasourceMapper.toEntity(request)).thenReturn(datasourceEntity);
+        datasourceEntity.setScmType(SCMType.GITHUB); // Set SCM Type to avoid NPEx when setting addonId
+
         when(objectMapper.writeValueAsString(any())).thenReturn("{\"token\":\"valid\"}");
         when(datasourceRepository.save(any(Datasource.class))).thenAnswer(i -> {
             Datasource d = i.getArgument(0);

@@ -60,4 +60,10 @@ public class DatasourceController {
         TestConnectionResponse response = datasourceService.testConnection(id);
         return ApiResponse.success(response);
     }
+
+    @PostMapping("/test-new-connection")
+    public ApiResponse<TestConnectionResponse> testNewConnection(@Valid @RequestBody CreateDatasourceRequest request) {
+        TestConnectionResponse response = datasourceService.testNewConnection(request);
+        return ApiResponse.success(response);
+    }
 }

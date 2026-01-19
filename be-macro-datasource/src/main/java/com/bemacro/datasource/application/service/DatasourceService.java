@@ -64,12 +64,6 @@ public class DatasourceService {
         datasource.setAddonId(request.getScmType().name().toLowerCase());
 
         try {
-            // Verify connection before saving
-            Map<String, String> credentialsMap = objectMapper.convertValue(request.getCredentials(),
-                    new TypeReference<Map<String, String>>() {
-                    });
-            verifyConnection(request.getScmType().name().toLowerCase(), request.getUrl(), credentialsMap);
-
             String credentialsJson = objectMapper.writeValueAsString(request.getCredentials());
             datasource.setCredentialsJson(credentialsJson);
 
@@ -117,7 +111,6 @@ public class DatasourceService {
             } else {
                 credentialsToUse = parseCredentials(datasource.getCredentialsJson());
             }
-            verifyConnection(datasource.getAddonId(), request.getUrl(), credentialsToUse);
         }
 
         datasource.setName(request.getName());
@@ -178,9 +171,12 @@ public class DatasourceService {
 
         Map<String, String> credentials = parseCredentials(datasource.getCredentialsJson());
 
+        // URL is optional for some integrations (e.g. GitHub App)
+        String urlToCheck = datasource.getUrl() != null ? datasource.getUrl().getValue() : null;
+
         TestConnectionRequest request = TestConnectionRequest.builder()
                 .addonId(datasource.getAddonId())
-                .url(datasource.getUrl().getValue())
+                .url(urlToCheck)
                 .credentials(credentials)
                 .build();
 
@@ -198,6 +194,26 @@ public class DatasourceService {
         publishHistoryEvent(datasourceId, response, duration);
 
         return response;
+    }
+
+    @Transactional
+    public TestConnectionResponse testNewConnection(CreateDatasourceRequest request) {
+        log.info("Testing new connection for datasource: {}", request.getName());
+
+        String addonId = request.getScmType().name().toLowerCase();
+        IntegrationAdapter adapter = adapterRegistry.getAdapter(addonId);
+
+        Map<String, String> credentials = objectMapper.convertValue(request.getCredentials(),
+                new TypeReference<Map<String, String>>() {
+                });
+
+        TestConnectionRequest testRequest = TestConnectionRequest.builder()
+                .addonId(addonId)
+                .url(request.getUrl())
+                .credentials(credentials)
+                .build();
+
+        return adapter.testConnection(testRequest);
     }
 
     private Datasource findById(UUID id) {
@@ -219,20 +235,4 @@ public class DatasourceService {
         eventProducer.publishConnectionTestEvent(datasourceId, response.isConnected(), response.getMessage(), duration);
     }
 
-    private void verifyConnection(String addonId, String url, Map<String, String> credentials) {
-        IntegrationAdapter adapter = adapterRegistry.getAdapter(addonId);
-
-        TestConnectionRequest testRequest = TestConnectionRequest.builder()
-                .addonId(addonId)
-                .url(url)
-                .credentials(credentials)
-                .build();
-
-        TestConnectionResponse response = adapter.testConnection(testRequest);
-
-        if (!response.isConnected()) {
-            throw new DatasourceException(DatasourceErrorCode.DATASOURCE_CONNECTION_FAILED,
-                    "Connection verification failed: " + response.getMessage());
-        }
-    }
 }
