@@ -21,7 +21,8 @@ public enum DatasourceErrorCode implements ErrorCodeProvider {
     DATASOURCE_IN_USE("datasource.error.inUse", 409),
     DATASOURCE_CONNECTION_FAILED("datasource.error.connectionFailed", 500),
     DATASOURCE_INVALID_CREDENTIALS("datasource.error.invalidCredentials", 400),
-    DATASOURCE_TOKEN_NOT_CHANGED("datasource.error.tokenNotChanged", 400);
+    DATASOURCE_TOKEN_NOT_CHANGED("datasource.error.tokenNotChanged", 400),
+    DATASOURCE_VALIDATION_ERROR("datasource.error.validationError", 400);
 
     private final String messageKey;
     private final int httpStatus;
