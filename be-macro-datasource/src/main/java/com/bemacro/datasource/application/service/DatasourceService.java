@@ -126,6 +126,9 @@ public class DatasourceService {
         // Update credentials if provided
         if (credentialsUpdated) {
             try {
+                // Check if token has changed
+                validateTokenChanged(datasource, request.getCredentials());
+                
                 String credentialsJson = objectMapper.writeValueAsString(request.getCredentials());
                 datasource.setCredentialsJson(credentialsJson);
             } catch (JsonProcessingException e) {
@@ -239,6 +242,61 @@ public class DatasourceService {
             log.error("Failed to parse credentials JSON", e);
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "Failed to parse credentials", e);
         }
+    }
+
+    /**
+     * Validates that the token in the new credentials is different from the current token.
+     * Throws DatasourceException if tokens are the same.
+     */
+    private void validateTokenChanged(Datasource datasource, Object newCredentials) {
+        try {
+            // Parse current credentials (already decrypted by JPA converter)
+            Map<String, String> currentCredentials = parseCredentials(datasource.getCredentialsJson());
+            
+            // Convert new credentials to map
+            Map<String, String> newCredentialsMap = objectMapper.convertValue(newCredentials,
+                    new TypeReference<Map<String, String>>() {
+                    });
+            
+            // Extract token based on SCM type
+            String currentToken = extractToken(currentCredentials, datasource.getScmType());
+            String newToken = extractToken(newCredentialsMap, datasource.getScmType());
+            
+            // Compare tokens
+            if (currentToken != null && newToken != null && currentToken.equals(newToken)) {
+                log.warn("Attempted to update datasource {} with the same token", datasource.getId());
+                throw new DatasourceException(DatasourceErrorCode.DATASOURCE_TOKEN_NOT_CHANGED,
+                        "The provided token is the same as the current token. Please provide a different token.");
+            }
+            
+        } catch (DatasourceException e) {
+            throw e;
+        } catch (Exception e) {
+            log.error("Failed to validate token change for datasource: {}", datasource.getId(), e);
+            // Don't block update if validation fails - log and continue
+            // This allows updates even if credential structure is unexpected
+        }
+    }
+
+    /**
+     * Extracts the token from credentials map.
+     * All SCM types use "token" key (GitHub PAT, GitLab PAT, Bitbucket token, etc.),
+     * except Azure DevOps which uses "personalAccessToken" key.
+     * This method tries "token" first, then falls back to "personalAccessToken".
+     */
+    private String extractToken(Map<String, String> credentials, com.bemacro.datasource.model.enums.SCMType scmType) {
+        if (credentials == null) {
+            return null;
+        }
+        
+        // Try "token" first (GitHub PAT, GitLab PAT, Bitbucket token, etc.)
+        String token = credentials.get("token");
+        if (token != null) {
+            return token;
+        }
+        
+        // Fallback to "personalAccessToken" for Azure DevOps
+        return credentials.get("personalAccessToken");
     }
 
 }
