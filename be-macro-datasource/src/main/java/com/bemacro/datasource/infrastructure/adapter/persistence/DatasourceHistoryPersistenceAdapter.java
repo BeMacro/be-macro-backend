@@ -10,6 +10,7 @@ import com.bemacro.messaging.event.HistoryEventType;
 import com.bemacro.messaging.event.HistoryStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
@@ -66,6 +67,12 @@ public class DatasourceHistoryPersistenceAdapter implements DatasourceHistoryRep
     @Override
     public List<DatasourceHistory> getTimelineEvents(UUID datasourceId) {
         return jpaRepository.findAllByDatasourceIdForTimeline(datasourceId);
+    }
+
+    @Override
+    public List<DatasourceHistory> getLastConnectionTests(UUID datasourceId, int limit) {
+        Pageable pageable = PageRequest.of(0, limit);
+        return jpaRepository.findLastConnectionTests(datasourceId, pageable);
     }
 
     @Override

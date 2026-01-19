@@ -41,6 +41,12 @@ public interface DatasourceHistoryRepository {
          */
         List<DatasourceHistory> getTimelineEvents(UUID datasourceId);
 
+        /**
+         * Gets the last N connection test events for a datasource.
+         * Used to determine if datasource should be marked as INACTIVE.
+         */
+        List<DatasourceHistory> getLastConnectionTests(UUID datasourceId, int limit);
+
         // Save/SaveAll are needed for logging
         DatasourceHistory save(DatasourceHistory history);
 }

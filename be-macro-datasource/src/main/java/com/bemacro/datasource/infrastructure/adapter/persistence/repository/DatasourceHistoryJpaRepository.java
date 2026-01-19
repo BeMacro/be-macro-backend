@@ -2,6 +2,7 @@ package com.bemacro.datasource.infrastructure.adapter.persistence.repository;
 
 import com.bemacro.datasource.domain.entity.DatasourceHistory;
 import com.bemacro.messaging.event.HistoryStatus;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
@@ -32,6 +33,9 @@ public interface DatasourceHistoryJpaRepository
 
     @Query("SELECT h FROM DatasourceHistory h WHERE h.datasourceId = :datasourceId ORDER BY h.occurredAt DESC")
     List<DatasourceHistory> findAllByDatasourceIdForTimeline(@Param("datasourceId") UUID datasourceId);
+
+    @Query("SELECT h FROM DatasourceHistory h WHERE h.datasourceId = :datasourceId AND h.eventType = 'CONNECTION_TEST' ORDER BY h.occurredAt DESC")
+    List<DatasourceHistory> findLastConnectionTests(@Param("datasourceId") UUID datasourceId, Pageable pageable);
 
     @Query("DELETE FROM DatasourceHistory h WHERE h.datasourceId = :datasourceId")
     void deleteByDatasourceId(@Param("datasourceId") UUID datasourceId);
