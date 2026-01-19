@@ -18,7 +18,6 @@ public class CreateDatasourceRequest {
     @NotNull(message = "SCM type is required")
     private SCMType scmType;
 
-    @NotBlank(message = "URL is required")
     private String url;
 
     private String description;

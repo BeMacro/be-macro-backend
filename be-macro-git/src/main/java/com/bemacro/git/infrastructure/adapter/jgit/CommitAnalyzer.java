@@ -49,25 +49,25 @@ public class CommitAnalyzer {
      * Discovers all commits within a date range.
      *
      * @param repositoryPath local path to cloned repository
-     * @param startDate start of collection period
-     * @param endDate end of collection period
+     * @param startDate      start of collection period
+     * @param endDate        end of collection period
      * @return list of commit SHAs in date range
      */
     public List<String> discoverCommitsByDateRange(Repository repository,
-                                                   Instant startDate,
-                                                   Instant endDate) {
+            Instant startDate,
+            Instant endDate) {
         List<String> discoveredShas = new ArrayList<>();
 
         log.info("Discovering commits: path={}, from={}, to={}", repository.getDirectory(), startDate, endDate);
 
         try (Git git = new Git(repository);
-             RevWalk revWalk = new RevWalk(git.getRepository())) {
+                RevWalk revWalk = new RevWalk(git.getRepository())) {
 
             // Mark all branches
             var branches = git.branchList()
                     .setListMode(org.eclipse.jgit.api.ListBranchCommand.ListMode.ALL)
                     .call();
-            
+
             for (var branch : branches) {
                 try {
                     RevCommit commit = revWalk.parseCommit(branch.getObjectId());
@@ -76,11 +76,11 @@ public class CommitAnalyzer {
                     log.warn("Failed to parse branch: {}", branch.getName());
                 }
             }
-            
+
             // Filter by date range
             long startEpoch = startDate.getEpochSecond();
             long endEpoch = endDate.getEpochSecond();
-            
+
             for (RevCommit revCommit : revWalk) {
                 long commitTime = revCommit.getCommitTime();
                 if (commitTime >= startEpoch && commitTime <= endEpoch) {
@@ -92,7 +92,7 @@ public class CommitAnalyzer {
             return discoveredShas;
 
         } catch (Exception e) {
-            log.error("Commit discovery failed: {}", repositoryPath, e);
+            log.error("Commit discovery failed: {}", repository.getDirectory(), e);
             throw new CommitAnalysisException("discovery", "Failed to discover commits", e);
         }
     }
@@ -101,18 +101,18 @@ public class CommitAnalyzer {
      * Analyzes a single commit with file changes and blame data.
      *
      * @param repositoryPath local path to cloned repository
-     * @param repositoryUrl original repository URL
-     * @param commitSha commit SHA to analyze
-     * @param datasourceId datasource this commit belongs to
+     * @param repositoryUrl  original repository URL
+     * @param commitSha      commit SHA to analyze
+     * @param datasourceId   datasource this commit belongs to
      * @return analyzed commit with metadata and file changes
      */
     public Commit analyzeCommit(Repository repository,
-                                String repositoryUrl,
-                                String commitSha,
-                                UUID datasourceId) {
+            String repositoryUrl,
+            String commitSha,
+            UUID datasourceId) {
 
         try (Git git = new Git(repository);
-             RevWalk revWalk = new RevWalk(repository)) {
+                RevWalk revWalk = new RevWalk(repository)) {
 
             ObjectId commitId = repository.resolve(commitSha);
             if (commitId == null) {
@@ -120,16 +120,16 @@ public class CommitAnalyzer {
             }
 
             RevCommit revCommit = revWalk.parseCommit(commitId);
-            
+
             Commit commit = parseCommitMetadata(revCommit, repositoryUrl, datasourceId);
             List<FileChange> fileChanges = analyzeFileChanges(git, repository, commitSha);
-            
+
             commit.setFileChanges(fileChanges);
-            
+
             log.debug("Analyzed: sha={}, files={}", commitSha, fileChanges.size());
-            
+
             return commit;
-            
+
         } catch (IOException e) {
             log.error("Commit analysis failed: {}", commitSha, e);
             throw new CommitAnalysisException(commitSha, "Failed to analyze commit", e);
@@ -161,9 +161,9 @@ public class CommitAnalyzer {
                 .webUrl(repositoryUrl != null ? repositoryUrl + "/commit/" + revCommit.getName() : null)
                 .fileChanges(new ArrayList<>())
                 .build();
-        
+
         commit.setId(CommitSha.of(revCommit.getName()));
-        
+
         return commit;
     }
 
@@ -179,12 +179,12 @@ public class CommitAnalyzer {
             if (commit.getParentCount() == 0) {
                 return new ArrayList<>();
             }
-            
+
             RevCommit parentCommit = revWalk.parseCommit(commit.getParent(0));
             String parentCommitSha = parentCommit.getName();
-            
+
             List<DiffEntry> diffs = getDiffEntries(repository, parentCommit, commit);
-            
+
             return diffs.stream()
                     .map(diff -> analyzeFileDiff(git, repository, commitSha, parentCommitSha, diff))
                     .filter(Objects::nonNull)
@@ -199,12 +199,12 @@ public class CommitAnalyzer {
     /**
      * Gets diff entries between parent and current commit.
      */
-    private List<DiffEntry> getDiffEntries(Repository repository, 
-                                           RevCommit parentCommit, 
-                                           RevCommit commit) throws IOException {
+    private List<DiffEntry> getDiffEntries(Repository repository,
+            RevCommit parentCommit,
+            RevCommit commit) throws IOException {
         try (DiffFormatter diffFormatter = new DiffFormatter(DisabledOutputStream.INSTANCE);
-             ObjectReader reader = repository.newObjectReader()) {
-            
+                ObjectReader reader = repository.newObjectReader()) {
+
             diffFormatter.setRepository(repository);
             diffFormatter.setDiffComparator(RawTextComparator.DEFAULT);
             diffFormatter.setDetectRenames(true);
@@ -225,23 +225,22 @@ public class CommitAnalyzer {
     /**
      * Analyzes a single file diff with blame extraction.
      */
-    private FileChange analyzeFileDiff(Git git, 
-                                      Repository repository, 
-                                      String commitSha, 
-                                      String parentCommitSha,
-                                      DiffEntry diff) {
+    private FileChange analyzeFileDiff(Git git,
+            Repository repository,
+            String commitSha,
+            String parentCommitSha,
+            DiffEntry diff) {
         String filePath = getRelevantFilePath(diff);
         ChangeType changeType = mapChangeType(diff.getChangeType());
 
         try {
             List<ChangedLine> changedLines = blameExtractor.extractChangedLines(
-                git, 
-                repository, 
-                commitSha, 
-                parentCommitSha, 
-                filePath,
-                changeType.name()
-            );
+                    git,
+                    repository,
+                    commitSha,
+                    parentCommitSha,
+                    filePath,
+                    changeType.name());
 
             return FileChange.builder()
                     .commitSha(commitSha)
@@ -260,9 +259,9 @@ public class CommitAnalyzer {
      * Returns relevant file path from diff entry.
      */
     private String getRelevantFilePath(DiffEntry diff) {
-        return diff.getChangeType() == DiffEntry.ChangeType.DELETE 
-            ? diff.getOldPath() 
-            : diff.getNewPath();
+        return diff.getChangeType() == DiffEntry.ChangeType.DELETE
+                ? diff.getOldPath()
+                : diff.getNewPath();
     }
 
     /**

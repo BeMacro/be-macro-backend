@@ -57,7 +57,9 @@ public class DatasourceService {
         }
 
         Datasource datasource = datasourceMapper.toEntity(request);
-        datasource.setUrl(Url.of(request.getUrl()));
+        if (request.getUrl() != null && !request.getUrl().isBlank()) {
+            datasource.setUrl(Url.of(request.getUrl()));
+        }
         datasource.setStatus(DatasourceStatus.ACTIVE);
         datasource.setAddonId(request.getScmType().name().toLowerCase());
 
@@ -103,7 +105,10 @@ public class DatasourceService {
 
         boolean credentialsUpdated = request.getCredentials() != null; // Typed object, not map isEmpty check
 
-        if (credentialsUpdated || !datasource.getUrl().getValue().equals(request.getUrl())) {
+        String currentUrl = datasource.getUrl() != null ? datasource.getUrl().getValue() : null;
+        boolean urlChanged = !java.util.Objects.equals(currentUrl, request.getUrl());
+
+        if (credentialsUpdated || urlChanged) {
             Map<String, String> credentialsToUse;
             if (credentialsUpdated) {
                 credentialsToUse = objectMapper.convertValue(request.getCredentials(),
@@ -117,7 +122,12 @@ public class DatasourceService {
 
         datasource.setName(request.getName());
         datasource.setDescription(request.getDescription());
-        datasource.setUrl(Url.of(request.getUrl()));
+
+        if (request.getUrl() != null && !request.getUrl().isBlank()) {
+            datasource.setUrl(Url.of(request.getUrl()));
+        } else {
+            datasource.setUrl(null);
+        }
 
         // Update credentials if provided
         if (credentialsUpdated) {

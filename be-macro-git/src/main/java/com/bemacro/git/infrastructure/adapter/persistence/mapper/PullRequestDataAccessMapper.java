@@ -17,8 +17,9 @@ import java.util.List;
 @Mapper(componentModel = "spring")
 public interface PullRequestDataAccessMapper {
 
-    @Mapping(target = "reviews", ignore = true) // Handled separately or by join? Adapter will likely handle reviews
-                                                // separately
+    @Mapping(target = "reviews", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
     PullRequest toDomain(PullRequestJpaEntity entity);
 
     PullRequestJpaEntity toEntity(PullRequest domain);
@@ -29,6 +30,8 @@ public interface PullRequestDataAccessMapper {
 
     PullRequestSyncState toDomain(PullRequestSyncStateJpaEntity entity);
 
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
     PullRequestSyncStateJpaEntity toEntity(PullRequestSyncState domain);
 
     List<PullRequest> toDomainList(List<PullRequestJpaEntity> entities);

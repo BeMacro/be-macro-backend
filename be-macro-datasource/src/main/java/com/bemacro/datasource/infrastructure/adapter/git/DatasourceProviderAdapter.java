@@ -2,8 +2,8 @@ package com.bemacro.datasource.infrastructure.adapter.git;
 
 import com.bemacro.datasource.application.port.output.DatasourceRepository;
 import com.bemacro.datasource.domain.entity.Datasource;
-import com.bemacro.git.infrastructure.scheduler.PullRequestSyncScheduler;
-import com.bemacro.git.infrastructure.scheduler.PullRequestSyncScheduler.DatasourceInfo;
+import com.bemacro.git.application.port.output.DatasourceInfo;
+import com.bemacro.git.application.port.output.DatasourceProvider;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,7 +14,7 @@ import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
-public class DatasourceProviderAdapter implements PullRequestSyncScheduler.DatasourceProvider {
+public class DatasourceProviderAdapter implements DatasourceProvider {
 
     private final DatasourceRepository datasourceRepository;
 

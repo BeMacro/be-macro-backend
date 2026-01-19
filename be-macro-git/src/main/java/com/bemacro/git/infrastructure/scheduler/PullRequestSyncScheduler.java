@@ -1,13 +1,12 @@
 package com.bemacro.git.infrastructure.scheduler;
 
 import com.bemacro.git.application.port.input.PullRequestCollectionUseCase;
+import com.bemacro.git.application.port.output.DatasourceInfo;
+import com.bemacro.git.application.port.output.DatasourceProvider;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-
-import java.util.List;
-import java.util.UUID;
 
 /**
  * Scheduled job for periodic PR sync.
@@ -55,20 +54,5 @@ public class PullRequestSyncScheduler {
         }
 
         log.info("Scheduled PR sync completed");
-    }
-
-    public interface DatasourceProvider {
-        List<DatasourceInfo> getActiveDatasources();
-    }
-
-    public record DatasourceInfo(
-            UUID id,
-            String provider,
-            String repositoryUrl,
-            String owner,
-            String repo,
-            String projectId,
-            String organization,
-            String credentialsKey) {
     }
 }

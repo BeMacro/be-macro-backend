@@ -25,7 +25,7 @@ public class Datasource extends SoftDeletableEntity {
     private SCMType scmType;
 
     @Embedded
-    @AttributeOverride(name = "value", column = @Column(name = "url", nullable = false, length = 500))
+    @AttributeOverride(name = "value", column = @Column(name = "url", nullable = true, length = 500))
     private Url url;
 
     @Column(length = 1000)

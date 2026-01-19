@@ -7,7 +7,6 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.hibernate.validator.constraints.URL;
 
 @Data
 @NoArgsConstructor
@@ -18,8 +17,6 @@ public class UpdateDatasourceRequest {
 
     private String description;
 
-    @NotEmpty
-    @URL
     private String url;
 
     @Valid
