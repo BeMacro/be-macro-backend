@@ -57,6 +57,13 @@ public class DatasourceService {
                     "Datasource name conflict", request.getName());
         }
 
+        // Validate credentials using SCMType schema
+        List<String> missingFields = request.getScmType().validateCredentials(request.getCredentials());
+        if (!missingFields.isEmpty()) {
+            throw new DatasourceException(DatasourceErrorCode.DATASOURCE_VALIDATION_ERROR,
+                    "Missing required credential fields: " + String.join(", ", missingFields));
+        }
+
         Datasource datasource = datasourceMapper.toEntity(request);
         if (request.getUrl() != null && !request.getUrl().isBlank()) {
             datasource.setUrl(Url.of(request.getUrl()));
@@ -98,21 +105,7 @@ public class DatasourceService {
 
         Datasource datasource = findById(id);
 
-        boolean credentialsUpdated = request.getCredentials() != null; // Typed object, not map isEmpty check
-
-        String currentUrl = datasource.getUrl() != null ? datasource.getUrl().getValue() : null;
-        boolean urlChanged = !java.util.Objects.equals(currentUrl, request.getUrl());
-
-        if (credentialsUpdated || urlChanged) {
-            Map<String, String> credentialsToUse;
-            if (credentialsUpdated) {
-                credentialsToUse = objectMapper.convertValue(request.getCredentials(),
-                        new TypeReference<Map<String, String>>() {
-                        });
-            } else {
-                credentialsToUse = parseCredentials(datasource.getCredentialsJson());
-            }
-        }
+        boolean credentialsUpdated = request.getCredentials() != null && !request.getCredentials().isEmpty();
 
         datasource.setName(request.getName());
         datasource.setDescription(request.getDescription());
@@ -126,7 +119,7 @@ public class DatasourceService {
         // Update credentials if provided
         if (credentialsUpdated) {
             try {
-                // Check if token has changed
+                // Validate that token has changed
                 validateTokenChanged(datasource, request.getCredentials());
                 
                 String credentialsJson = objectMapper.writeValueAsString(request.getCredentials());
@@ -213,17 +206,20 @@ public class DatasourceService {
     public TestConnectionResponse testNewConnection(CreateDatasourceRequest request) {
         log.info("Testing new connection for datasource: {}", request.getName());
 
+        // Validate credentials before testing
+        List<String> missingFields = request.getScmType().validateCredentials(request.getCredentials());
+        if (!missingFields.isEmpty()) {
+            throw new DatasourceException(DatasourceErrorCode.DATASOURCE_VALIDATION_ERROR,
+                    "Missing required credential fields: " + String.join(", ", missingFields));
+        }
+
         String addonId = request.getScmType().name().toLowerCase();
         IntegrationAdapter adapter = adapterRegistry.getAdapter(addonId);
-
-        Map<String, String> credentials = objectMapper.convertValue(request.getCredentials(),
-                new TypeReference<Map<String, String>>() {
-                });
 
         TestConnectionRequest testRequest = TestConnectionRequest.builder()
                 .addonId(addonId)
                 .url(request.getUrl())
-                .credentials(credentials)
+                .credentials(request.getCredentials())
                 .build();
 
         return adapter.testConnection(testRequest);
@@ -236,8 +232,7 @@ public class DatasourceService {
 
     private Map<String, String> parseCredentials(String credentialsJson) {
         try {
-            return objectMapper.readValue(credentialsJson, new TypeReference<Map<String, String>>() {
-            });
+            return objectMapper.readValue(credentialsJson, new TypeReference<>() {});
         } catch (JsonProcessingException e) {
             log.error("Failed to parse credentials JSON", e);
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "Failed to parse credentials", e);
@@ -246,21 +241,17 @@ public class DatasourceService {
 
     /**
      * Validates that the token in the new credentials is different from the current token.
+     * Uses SCMType to extract the correct token field.
      * Throws DatasourceException if tokens are the same.
      */
-    private void validateTokenChanged(Datasource datasource, Object newCredentials) {
+    private void validateTokenChanged(Datasource datasource, Map<String, String> newCredentials) {
         try {
             // Parse current credentials (already decrypted by JPA converter)
             Map<String, String> currentCredentials = parseCredentials(datasource.getCredentialsJson());
             
-            // Convert new credentials to map
-            Map<String, String> newCredentialsMap = objectMapper.convertValue(newCredentials,
-                    new TypeReference<Map<String, String>>() {
-                    });
-            
-            // Extract token based on SCM type
-            String currentToken = extractToken(currentCredentials, datasource.getScmType());
-            String newToken = extractToken(newCredentialsMap, datasource.getScmType());
+            // Use SCMType to extract tokens
+            String currentToken = datasource.getScmType().extractToken(currentCredentials);
+            String newToken = datasource.getScmType().extractToken(newCredentials);
             
             // Compare tokens
             if (currentToken != null && newToken != null && currentToken.equals(newToken)) {
@@ -274,29 +265,6 @@ public class DatasourceService {
         } catch (Exception e) {
             log.error("Failed to validate token change for datasource: {}", datasource.getId(), e);
             // Don't block update if validation fails - log and continue
-            // This allows updates even if credential structure is unexpected
         }
     }
-
-    /**
-     * Extracts the token from credentials map.
-     * All SCM types use "token" key (GitHub PAT, GitLab PAT, Bitbucket token, etc.),
-     * except Azure DevOps which uses "personalAccessToken" key.
-     * This method tries "token" first, then falls back to "personalAccessToken".
-     */
-    private String extractToken(Map<String, String> credentials, com.bemacro.datasource.model.enums.SCMType scmType) {
-        if (credentials == null) {
-            return null;
-        }
-        
-        // Try "token" first (GitHub PAT, GitLab PAT, Bitbucket token, etc.)
-        String token = credentials.get("token");
-        if (token != null) {
-            return token;
-        }
-        
-        // Fallback to "personalAccessToken" for Azure DevOps
-        return credentials.get("personalAccessToken");
-    }
-
 }
