@@ -21,10 +21,9 @@ public class DatasourceProviderAdapter implements DatasourceProvider {
     @Override
     @Transactional(readOnly = true)
     public List<DatasourceInfo> getActiveDatasources() {
-        return datasourceRepository.findAll().stream()
-                .filter(ds -> ds.getStatus() != null
-                        && ds.getStatus().name().equals("ACTIVE")
-                        && ds.getDeletedAt() == null)
+        return datasourceRepository.findAllByStatus(
+                        com.bemacro.datasource.model.enums.DatasourceStatus.ACTIVE)
+                .stream()
                 .map(this::mapToInfo)
                 .collect(Collectors.toList());
     }

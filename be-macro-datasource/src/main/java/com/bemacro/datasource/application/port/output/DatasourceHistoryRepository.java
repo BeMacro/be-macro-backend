@@ -47,6 +47,11 @@ public interface DatasourceHistoryRepository {
          */
         List<DatasourceHistory> getLastConnectionTests(UUID datasourceId, int limit);
 
+        /**
+         * Deletes all history records for a datasource (hard delete).
+         */
+        void deleteByDatasourceId(UUID datasourceId);
+
         // Save/SaveAll are needed for logging
         DatasourceHistory save(DatasourceHistory history);
 }

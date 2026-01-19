@@ -1,9 +1,9 @@
 package com.bemacro.datasource.infrastructure.scheduler;
 
+import com.bemacro.datasource.application.port.output.DatasourceRepository;
+import com.bemacro.datasource.application.service.DatasourceConnectionService;
 import com.bemacro.datasource.domain.entity.Datasource;
 import com.bemacro.datasource.model.enums.DatasourceStatus;
-import com.bemacro.datasource.application.port.output.DatasourceRepository;
-import com.bemacro.datasource.application.service.DatasourceService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -18,7 +18,7 @@ import java.util.List;
 public class DatasourceConnectionScheduler {
 
     private final DatasourceRepository datasourceRepository;
-    private final DatasourceService datasourceService;
+    private final DatasourceConnectionService connectionService;
 
     @Scheduled(fixedDelay = 3600000)
     @Transactional
@@ -29,7 +29,7 @@ public class DatasourceConnectionScheduler {
 
         for (Datasource datasource : activeDatasources) {
             try {
-                datasourceService.testConnection(datasource.getId());
+                connectionService.testConnection(datasource.getId());
             } catch (Exception e) {
                 log.error("Failed to test connection for datasource: {}", datasource.getId(), e);
             }

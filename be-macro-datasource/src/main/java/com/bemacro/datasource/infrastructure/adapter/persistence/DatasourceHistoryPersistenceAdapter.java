@@ -76,6 +76,11 @@ public class DatasourceHistoryPersistenceAdapter implements DatasourceHistoryRep
     }
 
     @Override
+    public void deleteByDatasourceId(UUID datasourceId) {
+        jpaRepository.deleteByDatasourceId(datasourceId);
+    }
+
+    @Override
     public DatasourceHistory save(DatasourceHistory history) {
         return jpaRepository.save(history);
     }

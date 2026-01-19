@@ -115,6 +115,12 @@ public class DatasourceHistoryService {
                 log.debug("Recorded history event: type={}, status={}, datasource={}", eventType, status, datasourceId);
         }
 
+        @Transactional
+        public void deleteByDatasourceId(UUID datasourceId) {
+                historyRepository.deleteByDatasourceId(datasourceId);
+                log.debug("Deleted all history for datasource: {}", datasourceId);
+        }
+
         // ========================
         // Helper Methods
         // ========================

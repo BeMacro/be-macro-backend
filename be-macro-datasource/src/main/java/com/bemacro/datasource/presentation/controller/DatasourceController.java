@@ -1,9 +1,10 @@
 package com.bemacro.datasource.presentation.controller;
 
 import com.bemacro.common.model.ApiResponse;
+import com.bemacro.datasource.application.service.DatasourceConnectionService;
+import com.bemacro.datasource.application.service.DatasourceService;
 import com.bemacro.datasource.model.dto.request.CreateDatasourceRequest;
 import com.bemacro.datasource.model.dto.response.DatasourceResponse;
-import com.bemacro.datasource.application.service.DatasourceService;
 import com.bemacro.integration.core.model.TestConnectionResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +24,7 @@ import java.util.UUID;
 public class DatasourceController {
 
     private final DatasourceService datasourceService;
+    private final DatasourceConnectionService connectionService;
 
     @PostMapping
     public ApiResponse<DatasourceResponse> create(@Valid @RequestBody CreateDatasourceRequest request) {
@@ -57,13 +59,13 @@ public class DatasourceController {
 
     @PostMapping("/{id}/test-connection")
     public ApiResponse<TestConnectionResponse> testConnection(@PathVariable UUID id) {
-        TestConnectionResponse response = datasourceService.testConnection(id);
+        TestConnectionResponse response = connectionService.testConnection(id);
         return ApiResponse.success(response);
     }
 
     @PostMapping("/test-new-connection")
     public ApiResponse<TestConnectionResponse> testNewConnection(@Valid @RequestBody CreateDatasourceRequest request) {
-        TestConnectionResponse response = datasourceService.testNewConnection(request);
+        TestConnectionResponse response = connectionService.testNewConnection(request);
         return ApiResponse.success(response);
     }
 }
