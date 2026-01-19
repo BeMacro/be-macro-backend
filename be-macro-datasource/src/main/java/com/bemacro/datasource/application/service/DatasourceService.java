@@ -47,6 +47,7 @@ public class DatasourceService {
     private final DatasourceRelationRepository relationRepository;
     private final DatasourceHistoryService historyService;
     private final DatasourceDeletionAuditRepository auditRepository;
+    private final DatasourceConnectionService connectionService;
     private final DatasourceMapper datasourceMapper;
     private final ObjectMapper objectMapper;
 
@@ -90,12 +91,26 @@ public class DatasourceService {
         datasource.setDescription(request.getDescription());
         datasource.setUrl(parseUrl(request.getUrl()));
 
+        // If credentials are updated, check if token changed
+        boolean tokenChanged = false;
         if (hasCredentialsUpdate(request)) {
+            tokenChanged = isTokenChanged(datasource, request.getCredentials());
             updateCredentials(datasource, request.getCredentials());
         }
 
         Datasource saved = datasourceRepository.save(datasource);
         log.info("Updated datasource: {}", id);
+
+        // If token changed, automatically test connection
+        if (tokenChanged) {
+            log.info("Token changed for datasource {}, testing connection automatically", id);
+            try {
+                connectionService.testConnection(id);
+            } catch (Exception e) {
+                log.warn("Automatic connection test failed after token update for datasource: {}", id, e);
+                // Don't fail the update, just log the warning
+            }
+        }
 
         return datasourceMapper.toResponse(saved);
     }
@@ -149,22 +164,43 @@ public class DatasourceService {
         }
     }
 
-    private void validateTokenChanged(Datasource datasource, Map<String, String> newCredentials) {
+    /**
+     * Checks if the token has changed between current and new credentials.
+     * Returns true if token changed, false if same or error occurred.
+     */
+    private boolean isTokenChanged(Datasource datasource, Map<String, String> newCredentials) {
         try {
             Map<String, String> currentCredentials = parseCredentials(datasource.getCredentialsJson());
 
             String currentToken = datasource.getScmType().extractToken(currentCredentials);
             String newToken = datasource.getScmType().extractToken(newCredentials);
 
-            if (currentToken != null && currentToken.equals(newToken)) {
-                log.warn("Attempted to update datasource {} with same token", datasource.getId());
-                throw new DatasourceException(DatasourceErrorCode.DATASOURCE_TOKEN_NOT_CHANGED,
-                        "The provided token is the same as the current token. Please provide a different token.");
+            // If tokens are different, return true
+            if (currentToken == null && newToken != null) {
+                return true; // Token was added
             }
-        } catch (DatasourceException e) {
-            throw e;
+            if (currentToken != null && newToken == null) {
+                return true; // Token was removed
+            }
+            if (currentToken != null && newToken != null && !currentToken.equals(newToken)) {
+                return true; // Token changed
+            }
+            return false; // Tokens are the same
         } catch (Exception e) {
-            log.error("Failed to validate token change for datasource: {}", datasource.getId(), e);
+            log.error("Failed to check token change for datasource: {}", datasource.getId(), e);
+            return false; // On error, assume no change
+        }
+    }
+
+    /**
+     * Validates that the token in the new credentials is different from the current token.
+     * Throws exception if tokens are the same.
+     */
+    private void validateTokenChanged(Datasource datasource, Map<String, String> newCredentials) {
+        if (!isTokenChanged(datasource, newCredentials)) {
+            log.warn("Attempted to update datasource {} with same token", datasource.getId());
+            throw new DatasourceException(DatasourceErrorCode.DATASOURCE_TOKEN_NOT_CHANGED,
+                    "The provided token is the same as the current token. Please provide a different token.");
         }
     }
 
