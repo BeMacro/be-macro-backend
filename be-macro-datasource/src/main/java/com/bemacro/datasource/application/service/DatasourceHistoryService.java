@@ -88,6 +88,11 @@ public class DatasourceHistoryService {
                                 .collect(Collectors.toList());
         }
 
+        @Transactional(readOnly = true)
+        public List<DatasourceHistory> getLastConnectionTests(UUID datasourceId, int limit) {
+                return historyRepository.getLastConnectionTests(datasourceId, limit);
+        }
+
         // ========================
         // Command Methods
         // ========================
