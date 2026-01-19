@@ -12,10 +12,6 @@ import java.util.UUID;
 @Repository
 public interface DatasourceRepository extends JpaRepository<Datasource, UUID> {
 
-    Optional<Datasource> findByIdAndEnabledTrue(UUID id);
-
-    List<Datasource> findAllByEnabledTrue();
-
     List<Datasource> findAllByStatus(DatasourceStatus status);
 
     boolean existsByName(String name);
