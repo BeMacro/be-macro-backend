@@ -60,12 +60,6 @@
             <artifactId>be-macro-git</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <dependency>
-            <groupId>com.bemacro</groupId>
-            <artifactId>be-macro-specification</artifactId>
-            <version>${project.version}</version>
-            <optional>true</optional>
-        </dependency>
 
         <!-- Spring Boot -->
         <dependency>

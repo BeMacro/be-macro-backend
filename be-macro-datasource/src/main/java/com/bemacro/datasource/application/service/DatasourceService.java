@@ -30,8 +30,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.ApplicationContext;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,6 +42,7 @@ import java.util.stream.Collectors;
 
 @Service
 @Slf4j
+@RequiredArgsConstructor
 public class DatasourceService {
 
     private final DatasourceRepository datasourceRepository;
@@ -53,29 +53,9 @@ public class DatasourceService {
     private final DatasourceHistoryService historyService;
     private final DatasourceDeletionAuditRepository auditRepository;
     private final DatasourceHistoryJpaRepository historyJpaRepository;
-    private final ApplicationContext applicationContext;
-
-    @Autowired
-    public DatasourceService(
-            DatasourceRepository datasourceRepository,
-            DatasourceRelationRepository relationRepository,
-            DatasourceMapper datasourceMapper,
-            IntegrationAdapterRegistry adapterRegistry,
-            ObjectMapper objectMapper,
-            DatasourceHistoryService historyService,
-            DatasourceDeletionAuditRepository auditRepository,
-            DatasourceHistoryJpaRepository historyJpaRepository,
-            ApplicationContext applicationContext) {
-        this.datasourceRepository = datasourceRepository;
-        this.relationRepository = relationRepository;
-        this.datasourceMapper = datasourceMapper;
-        this.adapterRegistry = adapterRegistry;
-        this.objectMapper = objectMapper;
-        this.historyService = historyService;
-        this.auditRepository = auditRepository;
-        this.historyJpaRepository = historyJpaRepository;
-        this.applicationContext = applicationContext;
-    }
+    
+    @Value("${bemacro.datasource.inactive-threshold:5}")
+    private int inactiveThreshold;
 
     @Transactional
     public DatasourceResponse create(CreateDatasourceRequest request) {
@@ -172,6 +152,7 @@ public class DatasourceService {
 
         // Check for dependent relations
         List<DatasourceRelation> relations = relationRepository.findAllByDatasourceId(id);
+        // If there are related analyses, block deletion
         if (!relations.isEmpty()) {
             List<String> dependentItemNames = relations.stream()
                     .map(DatasourceRelation::getRelatedEntityType)
@@ -181,40 +162,7 @@ public class DatasourceService {
             throw new DatasourceInUseException(dependentItemNames);
         }
 
-        // Check for SpecificationAnalysis (optional dependency)
-        try {
-            Object specRepo = applicationContext.getBean("specificationAnalysisRepository");
-            if (specRepo != null) {
-                @SuppressWarnings("unchecked")
-                java.util.List<?> analyses = ((org.springframework.data.jpa.repository.JpaRepository<?, UUID>) specRepo)
-                        .findAll()
-                        .stream()
-                        .filter(analysis -> {
-                            try {
-                                java.lang.reflect.Method method = analysis.getClass().getMethod("getDatasourceId");
-                                Object dsId = method.invoke(analysis);
-                                return id.equals(dsId);
-                            } catch (Exception e) {
-                                return false;
-                            }
-                        })
-                        .collect(Collectors.toList());
-                
-                if (!analyses.isEmpty()) {
-                    throw new DatasourceException(DatasourceErrorCode.DATASOURCE_IN_USE,
-                            "Datasource cannot be deleted because it is used by SpecificationAnalysis");
-                }
-            }
-        } catch (org.springframework.beans.factory.NoSuchBeanDefinitionException e) {
-            // SpecificationAnalysis module not available, skip check
-            log.debug("SpecificationAnalysisRepository not available, skipping check");
-        } catch (DatasourceException e) {
-            throw e;
-        } catch (Exception e) {
-            log.warn("Failed to check SpecificationAnalysis dependencies: {}", e.getMessage());
-        }
-
-        // Create audit log before deletion
+        // 1. Create audit log before deletion (for tracking who deleted what and when)
         DatasourceDeletionAudit audit = DatasourceDeletionAudit.builder()
                 .deletedDatasourceId(id)
                 .deletedDatasourceName(datasource.getName())
@@ -225,51 +173,13 @@ public class DatasourceService {
                 .build();
         auditRepository.save(audit);
 
-        // Delete related entities (cascade delete)
-        // 1. Delete DatasourceRelations
-        relationRepository.deleteAll(relations);
-
-        // 2. Delete DatasourceHistory
+        // 2. Delete activity history logs
         historyJpaRepository.deleteByDatasourceId(id);
 
-        // 3. Delete Git module entities (Commit, PullRequest, PullRequestSyncState)
-        try {
-            // Delete Commits
-            Object commitRepo = applicationContext.getBean("commitRepositoryAdapter");
-            if (commitRepo != null) {
-                java.lang.reflect.Method method = commitRepo.getClass().getMethod("deleteByDatasourceId", UUID.class);
-                method.invoke(commitRepo, id);
-            }
-        } catch (Exception e) {
-            log.debug("Failed to delete Commits (git module may not be available): {}", e.getMessage());
-        }
-
-        try {
-            // Delete PullRequests
-            Object prRepo = applicationContext.getBean("pullRequestRepositoryAdapter");
-            if (prRepo != null) {
-                java.lang.reflect.Method method = prRepo.getClass().getMethod("deleteByDatasourceId", UUID.class);
-                method.invoke(prRepo, id);
-            }
-        } catch (Exception e) {
-            log.debug("Failed to delete PullRequests (git module may not be available): {}", e.getMessage());
-        }
-
-        try {
-            // Delete PullRequestSyncState
-            Object syncStateRepo = applicationContext.getBean("pullRequestSyncStateRepositoryAdapter");
-            if (syncStateRepo != null) {
-                java.lang.reflect.Method method = syncStateRepo.getClass().getMethod("deleteByDatasourceId", UUID.class);
-                method.invoke(syncStateRepo, id);
-            }
-        } catch (Exception e) {
-            log.debug("Failed to delete PullRequestSyncState (git module may not be available): {}", e.getMessage());
-        }
-
-        // Finally, delete the datasource itself (hard delete)
+        // 3. Delete the datasource itself (hard delete)
         datasourceRepository.delete(datasource);
 
-        log.info("Deleted datasource: {} (hard delete with cascade)", id);
+        log.info("Deleted datasource: {} with all related history logs", id);
     }
 
     @Transactional
@@ -295,15 +205,7 @@ public class DatasourceService {
         TestConnectionResponse response = adapter.testConnection(request);
         long duration = System.currentTimeMillis() - startTime;
 
-        if (response.isConnected()) {
-            datasource.setLastSyncAt(Instant.now());
-            datasourceRepository.save(datasource);
-            log.info("Connection test successful for datasource: {}", datasourceId);
-        } else {
-            log.warn("Connection test failed for datasource: {}", datasourceId);
-        }
-
-        // Record history event directly (synchronous operation)
+        // Record history event first (before status check)
         historyService.recordEvent(
                 datasourceId,
                 HistoryEventType.CONNECTION_TEST,
@@ -313,6 +215,22 @@ public class DatasourceService {
                 duration,
                 "MANUAL"
         );
+
+        // Update datasource status based on connection result
+        if (response.isConnected()) {
+            // Success: Update lastSyncAt and ensure status is ACTIVE (recovery)
+            datasource.setLastSyncAt(Instant.now());
+            if (datasource.getStatus() == DatasourceStatus.INACTIVE) {
+                datasource.setStatus(DatasourceStatus.ACTIVE);
+                log.info("Datasource {} recovered from INACTIVE to ACTIVE", datasourceId);
+            }
+            datasourceRepository.save(datasource);
+            log.info("Connection test successful for datasource: {}", datasourceId);
+        } else {
+            // Failure: Check if we should mark as INACTIVE
+            checkAndMarkInactive(datasource);
+            log.warn("Connection test failed for datasource: {}", datasourceId);
+        }
 
         return response;
     }
@@ -380,6 +298,40 @@ public class DatasourceService {
         } catch (Exception e) {
             log.error("Failed to validate token change for datasource: {}", datasource.getId(), e);
             // Don't block update if validation fails - log and continue
+        }
+    }
+
+    /**
+     * Checks the last N connection tests and marks datasource as INACTIVE
+     * if all of them failed (consecutive failures threshold).
+     * 
+     * @param datasource the datasource to check
+     */
+    private void checkAndMarkInactive(Datasource datasource) {
+        try {
+            List<DatasourceHistory> lastTests = historyService.getLastConnectionTests(
+                    datasource.getId(), inactiveThreshold);
+            
+            // Need at least threshold number of tests to mark as inactive
+            if (lastTests.size() < inactiveThreshold) {
+                log.debug("Not enough connection tests ({}) to mark datasource {} as INACTIVE (threshold: {})",
+                        lastTests.size(), datasource.getId(), inactiveThreshold);
+                return;
+            }
+            
+            // Check if all last N tests are failures
+            boolean allFailures = lastTests.stream()
+                    .allMatch(test -> test.getStatus() == HistoryStatus.FAILURE);
+            
+            if (allFailures && datasource.getStatus() != DatasourceStatus.INACTIVE) {
+                datasource.setStatus(DatasourceStatus.INACTIVE);
+                datasourceRepository.save(datasource);
+                log.warn("Datasource {} marked as INACTIVE after {} consecutive failed connection tests",
+                        datasource.getId(), inactiveThreshold);
+            }
+        } catch (Exception e) {
+            log.error("Failed to check inactive status for datasource: {}", datasource.getId(), e);
+            // Don't block the connection test if status check fails
         }
     }
 }
