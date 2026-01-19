@@ -22,6 +22,12 @@ public class SpecificationAnalysisController {
 
     private final SpecificationAnalysisService service;
 
+    @GetMapping
+    public ResponseEntity<List<SpecificationAnalysisResponse>> getAllAnalyses() {
+        List<SpecificationAnalysisResponse> responses = service.getAllAnalyses();
+        return ResponseEntity.ok(responses);
+    }
+
     @PostMapping
     public ResponseEntity<SpecificationAnalysisResponse> createAnalysis(
             @Valid @RequestBody SpecificationAnalysisRequest request) {

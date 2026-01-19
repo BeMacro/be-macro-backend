@@ -71,6 +71,15 @@ public class SpecificationAnalysisService {
     }
 
     /**
+     * Gets all specification analyses.
+     */
+    @Transactional(readOnly = true)
+    public List<SpecificationAnalysisResponse> getAllAnalyses() {
+        List<SpecificationAnalysis> entities = repository.findAll();
+        return mapper.toResponseList(entities);
+    }
+
+    /**
      * Gets all specification analyses for a datasource.
      */
     @Transactional(readOnly = true)
