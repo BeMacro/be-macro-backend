@@ -1,14 +1,16 @@
 package com.bemacro.datasource.model.dto.request;
 
-import com.bemacro.datasource.model.dto.credentials.*;
 import com.bemacro.datasource.model.enums.SCMType;
-import com.fasterxml.jackson.annotation.JsonSubTypes;
-import com.fasterxml.jackson.annotation.JsonTypeInfo;
-import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
+import java.util.Map;
+
+/**
+ * Request DTO for creating a new datasource.
+ */
 @Data
 public class CreateDatasourceRequest {
 
@@ -22,14 +24,14 @@ public class CreateDatasourceRequest {
 
     private String description;
 
-    @NotNull(message = "Credentials are required")
-    @Valid
-    @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.EXTERNAL_PROPERTY, property = "scmType")
-    @JsonSubTypes({
-            @JsonSubTypes.Type(value = GitHubCredentials.class, name = "GITHUB"),
-            @JsonSubTypes.Type(value = GitLabCredentials.class, name = "GITLAB"),
-            @JsonSubTypes.Type(value = BitbucketCredentials.class, name = "BITBUCKET"),
-            @JsonSubTypes.Type(value = AzureDevOpsCredentials.class, name = "AZURE_DEVOPS")
-    })
-    private DatasourceCredentials credentials;
+    /**
+     * Credentials as key-value pairs.
+     * Required fields depend on scmType - see {@link SCMType#getRequiredFields()}.
+     * 
+     * Examples:
+     * - GitHub/GitLab/Bitbucket: {"token": "ghp_xxx..."}
+     * - Azure DevOps: {"personalAccessToken": "xxx..."}
+     */
+    @NotEmpty(message = "Credentials are required")
+    private Map<String, String> credentials;
 }

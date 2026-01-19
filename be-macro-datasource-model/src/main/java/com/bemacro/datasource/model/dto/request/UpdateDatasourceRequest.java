@@ -1,31 +1,33 @@
 package com.bemacro.datasource.model.dto.request;
 
-import com.bemacro.datasource.model.dto.credentials.*;
-import com.fasterxml.jackson.annotation.JsonSubTypes;
-import com.fasterxml.jackson.annotation.JsonTypeInfo;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.Map;
+
+/**
+ * Request DTO for updating an existing datasource.
+ */
 @Data
 @NoArgsConstructor
 public class UpdateDatasourceRequest {
 
-    @NotEmpty
+    @NotBlank(message = "Name is required")
     private String name;
 
     private String description;
 
     private String url;
 
-    @Valid
-    @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, include = JsonTypeInfo.As.EXTERNAL_PROPERTY, property = "scmType")
-    @JsonSubTypes({
-            @JsonSubTypes.Type(value = GitHubCredentials.class, name = "GITHUB"),
-            @JsonSubTypes.Type(value = GitLabCredentials.class, name = "GITLAB"),
-            @JsonSubTypes.Type(value = BitbucketCredentials.class, name = "BITBUCKET"),
-            @JsonSubTypes.Type(value = AzureDevOpsCredentials.class, name = "AZURE_DEVOPS")
-    })
-    private DatasourceCredentials credentials;
+    /**
+     * Credentials as key-value pairs.
+     * If provided, will replace existing credentials.
+     * If null/empty, existing credentials are kept.
+     * 
+     * Examples:
+     * - GitHub/GitLab/Bitbucket: {"token": "ghp_xxx..."}
+     * - Azure DevOps: {"personalAccessToken": "xxx..."}
+     */
+    private Map<String, String> credentials;
 }
