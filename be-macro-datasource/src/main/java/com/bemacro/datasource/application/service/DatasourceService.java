@@ -232,7 +232,8 @@ public class DatasourceService {
     }
 
     private void publishHistoryEvent(UUID datasourceId, TestConnectionResponse response, long duration) {
-        eventProducer.publishConnectionTestEvent(datasourceId, response.isConnected(), response.getMessage(), duration);
+        eventProducer.publishConnectionTestEvent(datasourceId, response.isConnected(), response.getMessage(), duration,
+                "MANUAL");
     }
 
 }

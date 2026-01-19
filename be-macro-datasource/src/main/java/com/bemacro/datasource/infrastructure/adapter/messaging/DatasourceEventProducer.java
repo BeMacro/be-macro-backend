@@ -19,7 +19,8 @@ public class DatasourceEventProducer {
 
     private final MessagePublisher messagePublisher;
 
-    public void publishConnectionTestEvent(UUID datasourceId, boolean isConnected, String message, long durationMs) {
+    public void publishConnectionTestEvent(UUID datasourceId, boolean isConnected, String message, long durationMs,
+            String triggerUser) {
         DatasourceHistoryEvent event = DatasourceHistoryEvent.builder()
                 .datasourceId(datasourceId)
                 .eventType(HistoryEventType.CONNECTION_TESTED)
@@ -27,7 +28,7 @@ public class DatasourceEventProducer {
                 .message(message)
                 .durationMs(durationMs)
                 .occurredAt(Instant.now())
-                .triggerUser("SCHEDULER")
+                .triggerUser(triggerUser)
                 .build();
 
         messagePublisher.publish(MessagingConstants.ROUTING_KEY_DATASOURCE_HISTORY, event);
