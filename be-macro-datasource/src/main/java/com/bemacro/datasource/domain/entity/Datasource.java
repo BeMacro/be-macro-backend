@@ -3,7 +3,7 @@ package com.bemacro.datasource.domain.entity;
 import com.bemacro.crypto.converter.EncryptedStringConverter;
 import com.bemacro.datasource.model.enums.DatasourceStatus;
 import com.bemacro.datasource.model.enums.SCMType;
-import com.bemacro.domain.entity.SoftDeletableEntity;
+import com.bemacro.domain.entity.BaseEntity;
 import com.bemacro.domain.valueobject.Url;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -15,7 +15,7 @@ import java.time.Instant;
 @Table(name = "datasources")
 @Getter
 @Setter
-public class Datasource extends SoftDeletableEntity {
+public class Datasource extends BaseEntity {
 
     @Column(nullable = false, length = 255)
     private String name;
