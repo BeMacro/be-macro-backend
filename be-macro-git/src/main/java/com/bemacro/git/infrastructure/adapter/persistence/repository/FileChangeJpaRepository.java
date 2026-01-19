@@ -2,6 +2,8 @@ package com.bemacro.git.infrastructure.adapter.persistence.repository;
 
 import com.bemacro.git.infrastructure.adapter.persistence.entity.FileChangeJpaEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -18,4 +20,8 @@ public interface FileChangeJpaRepository extends JpaRepository<FileChangeJpaEnti
     List<FileChangeJpaEntity> findByCommitSha(String commitSha);
 
     void deleteByCommitSha(String commitSha);
+
+    @Modifying
+    @Query("DELETE FROM FileChangeJpaEntity fc WHERE fc.commitSha IN (SELECT c.sha FROM CommitJpaEntity c WHERE c.datasourceId = :datasourceId)")
+    void deleteByDatasourceId(UUID datasourceId);
 }
