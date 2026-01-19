@@ -20,7 +20,8 @@ import com.bemacro.datasource.domain.exception.DatasourceNotFoundException;
 import com.bemacro.integration.core.adapter.IntegrationAdapter;
 import com.bemacro.integration.core.model.TestConnectionRequest;
 import com.bemacro.integration.core.model.TestConnectionResponse;
-import com.bemacro.datasource.infrastructure.adapter.messaging.DatasourceEventProducer;
+import com.bemacro.messaging.event.HistoryEventType;
+import com.bemacro.messaging.event.HistoryStatus;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -45,7 +46,7 @@ public class DatasourceService {
     private final DatasourceMapper datasourceMapper;
     private final IntegrationAdapterRegistry adapterRegistry;
     private final ObjectMapper objectMapper;
-    private final DatasourceEventProducer eventProducer;
+    private final DatasourceHistoryService historyService;
 
     @Transactional
     public DatasourceResponse create(CreateDatasourceRequest request) {
@@ -191,7 +192,16 @@ public class DatasourceService {
             log.warn("Connection test failed for datasource: {}", datasourceId);
         }
 
-        publishHistoryEvent(datasourceId, response, duration);
+        // Record history event directly (synchronous operation)
+        historyService.recordEvent(
+                datasourceId,
+                HistoryEventType.CONNECTION_TEST,
+                response.isConnected() ? HistoryStatus.SUCCESS : HistoryStatus.FAILURE,
+                response.getMessage(),
+                null, // endpoint
+                duration,
+                "MANUAL"
+        );
 
         return response;
     }
@@ -229,11 +239,6 @@ public class DatasourceService {
             log.error("Failed to parse credentials JSON", e);
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "Failed to parse credentials", e);
         }
-    }
-
-    private void publishHistoryEvent(UUID datasourceId, TestConnectionResponse response, long duration) {
-        eventProducer.publishConnectionTestEvent(datasourceId, response.isConnected(), response.getMessage(), duration,
-                "MANUAL");
     }
 
 }

@@ -1,19 +1,23 @@
-package com.bemacro.datasource.domain.event;
+package com.bemacro.messaging.event;
 
-import com.bemacro.datasource.model.enums.HistoryEventType;
-import com.bemacro.datasource.model.enums.HistoryStatus;
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Builder;
 import lombok.Value;
+import lombok.extern.jackson.Jacksonized;
 
 import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Event for recording datasource activity history
+ * Event for recording datasource activity history.
+ * Published to RabbitMQ and consumed to persist history records.
  */
 @Value
 @Builder
+@Jacksonized
 public class DatasourceHistoryEvent {
+    
     UUID datasourceId;
     HistoryEventType eventType;
     HistoryStatus status;

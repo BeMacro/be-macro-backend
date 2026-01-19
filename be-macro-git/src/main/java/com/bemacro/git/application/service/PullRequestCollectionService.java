@@ -21,9 +21,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import com.bemacro.messaging.enums.ActivityType;
-import com.bemacro.messaging.event.activity.DatasourceActivityEvent;
-import org.springframework.context.ApplicationEventPublisher;
+import com.bemacro.messaging.constant.MessagingConstants;
+import com.bemacro.messaging.event.DatasourceHistoryEvent;
+import com.bemacro.messaging.event.HistoryEventType;
+import com.bemacro.messaging.event.HistoryStatus;
+import com.bemacro.messaging.publisher.MessagePublisher;
 
 /**
  * Collects and persists Pull Requests from SCM providers with incremental sync.
@@ -36,7 +38,7 @@ public class PullRequestCollectionService implements PullRequestCollectionUseCas
     private final Map<String, PullRequestFetcher> fetchersByProvider;
     private final PullRequestRepository pullRequestRepository;
     private final PullRequestSyncStateRepository syncStateRepository;
-    private final ApplicationEventPublisher publisher;
+    private final MessagePublisher messagePublisher;
 
     @Override
     @Transactional
@@ -84,15 +86,17 @@ public class PullRequestCollectionService implements PullRequestCollectionUseCas
                 message = e.getMessage();
                 throw e;
             } finally {
-                publisher.publishEvent(new DatasourceActivityEvent(
-                        command.getDatasourceId(),
-                        ActivityType.FETCH_PULL_REQUESTS,
-                        "fetchPullRequests",
-                        status,
-                        message,
-                        System.currentTimeMillis() - startTime,
-                        "system",
-                        Instant.now()));
+                DatasourceHistoryEvent event = DatasourceHistoryEvent.builder()
+                        .datasourceId(command.getDatasourceId())
+                        .eventType(HistoryEventType.PULL_REQUEST_SYNC)
+                        .status("SUCCESS".equals(status) ? HistoryStatus.SUCCESS : HistoryStatus.FAILURE)
+                        .message(message)
+                        .endpoint("fetchPullRequests")
+                        .durationMs(System.currentTimeMillis() - startTime)
+                        .triggerUser("system")
+                        .occurredAt(Instant.now())
+                        .build();
+                messagePublisher.publishAsync(MessagingConstants.ROUTING_KEY_DATASOURCE_HISTORY, event);
             }
 
             int newCount = 0;

@@ -8,7 +8,6 @@ import com.bemacro.datasource.domain.exception.DatasourceErrorCode;
 import com.bemacro.datasource.domain.exception.DatasourceInUseException;
 import com.bemacro.datasource.domain.exception.DatasourceException;
 import com.bemacro.datasource.infrastructure.adapter.integration.IntegrationAdapterRegistry;
-import com.bemacro.datasource.infrastructure.adapter.messaging.DatasourceEventProducer;
 import com.bemacro.datasource.model.dto.credentials.GitHubCredentials;
 import com.bemacro.datasource.model.dto.request.CreateDatasourceRequest;
 import com.bemacro.datasource.model.enums.DatasourceStatus;
@@ -50,7 +49,7 @@ class DatasourceServiceTest {
     @Mock
     private ObjectMapper objectMapper; // Needed for credentials
     @Mock
-    private DatasourceEventProducer eventProducer;
+    private DatasourceHistoryService historyService;
     @Mock
     private IntegrationAdapter integrationAdapter;
 
@@ -65,7 +64,7 @@ class DatasourceServiceTest {
                 datasourceMapper,
                 adapterRegistry,
                 objectMapper,
-                eventProducer);
+                historyService);
     }
 
     @Test

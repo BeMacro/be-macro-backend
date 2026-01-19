@@ -2,6 +2,7 @@ package com.bemacro.datasource.application.port.output;
 
 import com.bemacro.datasource.domain.entity.DatasourceHistory;
 import com.bemacro.datasource.model.dto.request.HistoryFilterRequest;
+import com.bemacro.messaging.event.HistoryStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -33,8 +34,7 @@ public interface DatasourceHistoryRepository {
         /**
          * Counts by status since timestamp.
          */
-        long countByStatusSince(UUID datasourceId, com.bemacro.datasource.model.enums.HistoryStatus status,
-                        Instant since);
+        long countByStatusSince(UUID datasourceId, HistoryStatus status, Instant since);
 
         /**
          * Gets all events for timeline.

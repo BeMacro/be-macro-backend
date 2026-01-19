@@ -2,7 +2,7 @@ package com.bemacro.datasource.model.dto.request;
 
 import com.bemacro.common.filter.BaseFilterRequest;
 import com.bemacro.datasource.model.enums.HistoryCategory;
-import com.bemacro.datasource.model.enums.HistoryStatus;
+import com.bemacro.messaging.event.HistoryStatus;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 

@@ -2,7 +2,7 @@ package com.bemacro.datasource.infrastructure.adapter.messaging;
 
 import com.bemacro.datasource.domain.entity.DatasourceHistory;
 import com.bemacro.datasource.application.port.output.DatasourceHistoryRepository;
-import com.bemacro.datasource.domain.event.DatasourceHistoryEvent;
+import com.bemacro.messaging.event.DatasourceHistoryEvent;
 import com.bemacro.messaging.constant.MessagingConstants;
 import com.bemacro.messaging.consumer.BaseMessageConsumer;
 import lombok.RequiredArgsConstructor;
@@ -49,8 +49,15 @@ public class DatasourceHistoryConsumer extends BaseMessageConsumer<DatasourceHis
                 .errorDetails(event.getErrorDetails())
                 .build();
 
-        historyRepository.save(history);
-        log.info("Saved history event: {} for datasource: {}",
-                event.getEventType(), event.getDatasourceId());
+        try {
+            DatasourceHistory saved = historyRepository.save(history);
+            log.info("Saved history event: {} for datasource: {}, id: {}, eventType: {}, status: {}",
+                    event.getEventType(), event.getDatasourceId(), saved.getId(), 
+                    saved.getEventType(), saved.getStatus());
+        } catch (Exception e) {
+            log.error("Failed to save history event: {} for datasource: {}, error: {}",
+                    event.getEventType(), event.getDatasourceId(), e.getMessage(), e);
+            throw e; // Re-throw to trigger transaction rollback
+        }
     }
 }

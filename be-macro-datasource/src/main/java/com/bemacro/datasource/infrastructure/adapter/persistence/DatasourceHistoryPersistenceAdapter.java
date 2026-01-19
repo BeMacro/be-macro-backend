@@ -6,8 +6,8 @@ import com.bemacro.datasource.domain.entity.DatasourceHistory;
 import com.bemacro.datasource.infrastructure.adapter.persistence.repository.DatasourceHistoryJpaRepository;
 import com.bemacro.datasource.model.dto.request.HistoryFilterRequest;
 import com.bemacro.datasource.model.enums.HistoryCategory;
-import com.bemacro.datasource.model.enums.HistoryEventType;
-import com.bemacro.datasource.model.enums.HistoryStatus;
+import com.bemacro.messaging.event.HistoryEventType;
+import com.bemacro.messaging.event.HistoryStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -82,13 +82,9 @@ public class DatasourceHistoryPersistenceAdapter implements DatasourceHistoryRep
 
         return switch (category) {
             case ACTIVITY -> List.of(
-                    HistoryEventType.DATASOURCE_CREATED,
-                    HistoryEventType.DATASOURCE_UPDATED,
-                    HistoryEventType.DATASOURCE_DELETED,
-                    HistoryEventType.SYNC_STARTED,
-                    HistoryEventType.SYNC_COMPLETED,
-                    HistoryEventType.SYNC_FAILED);
-            case CONNECTION -> List.of(HistoryEventType.CONNECTION_TESTED);
+                    HistoryEventType.COMMIT_SYNC,
+                    HistoryEventType.PULL_REQUEST_SYNC);
+            case CONNECTION -> List.of(HistoryEventType.CONNECTION_TEST);
             default -> null; // Should not happen with current enum
         };
     }

@@ -1,8 +1,8 @@
 package com.bemacro.datasource.infrastructure.adapter.messaging;
 
-import com.bemacro.datasource.domain.event.DatasourceHistoryEvent;
-import com.bemacro.datasource.model.enums.HistoryEventType;
-import com.bemacro.datasource.model.enums.HistoryStatus;
+import com.bemacro.messaging.event.DatasourceHistoryEvent;
+import com.bemacro.messaging.event.HistoryEventType;
+import com.bemacro.messaging.event.HistoryStatus;
 import com.bemacro.messaging.constant.MessagingConstants;
 import com.bemacro.messaging.publisher.MessagePublisher;
 import lombok.RequiredArgsConstructor;
@@ -23,7 +23,7 @@ public class DatasourceEventProducer {
             String triggerUser) {
         DatasourceHistoryEvent event = DatasourceHistoryEvent.builder()
                 .datasourceId(datasourceId)
-                .eventType(HistoryEventType.CONNECTION_TESTED)
+                .eventType(HistoryEventType.CONNECTION_TEST)
                 .status(isConnected ? HistoryStatus.SUCCESS : HistoryStatus.FAILURE)
                 .message(message)
                 .durationMs(durationMs)

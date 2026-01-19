@@ -21,9 +21,11 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.stream.Collectors;
 
-import com.bemacro.messaging.enums.ActivityType;
-import com.bemacro.messaging.event.activity.DatasourceActivityEvent;
-import org.springframework.context.ApplicationEventPublisher;
+import com.bemacro.messaging.constant.MessagingConstants;
+import com.bemacro.messaging.event.DatasourceHistoryEvent;
+import com.bemacro.messaging.event.HistoryEventType;
+import com.bemacro.messaging.event.HistoryStatus;
+import com.bemacro.messaging.publisher.MessagePublisher;
 
 /**
  * Application service for commit collection operations.
@@ -38,7 +40,7 @@ public class CommitCollectionService implements CommitCollectionUseCase {
     private final RepositorySession repositorySession;
     private final CommitAnalyzer commitAnalyzer;
     private final CommitRepository commitRepository;
-    private final ApplicationEventPublisher publisher;
+    private final MessagePublisher messagePublisher;
 
     @Override
     @Transactional
@@ -89,15 +91,17 @@ public class CommitCollectionService implements CommitCollectionUseCase {
             message = e.getMessage();
             throw e;
         } finally {
-            publisher.publishEvent(new DatasourceActivityEvent(
-                    command.datasourceId(),
-                    ActivityType.FETCH_COMMITS,
-                    "collectCommits",
-                    status,
-                    message,
-                    System.currentTimeMillis() - startTime,
-                    "system",
-                    Instant.now()));
+            DatasourceHistoryEvent event = DatasourceHistoryEvent.builder()
+                    .datasourceId(command.datasourceId())
+                    .eventType(HistoryEventType.COMMIT_SYNC)
+                    .status("SUCCESS".equals(status) ? HistoryStatus.SUCCESS : HistoryStatus.FAILURE)
+                    .message(message)
+                    .endpoint("collectCommits")
+                    .durationMs(System.currentTimeMillis() - startTime)
+                    .triggerUser("system")
+                    .occurredAt(Instant.now())
+                    .build();
+            messagePublisher.publishAsync(MessagingConstants.ROUTING_KEY_DATASOURCE_HISTORY, event);
         }
     }
 

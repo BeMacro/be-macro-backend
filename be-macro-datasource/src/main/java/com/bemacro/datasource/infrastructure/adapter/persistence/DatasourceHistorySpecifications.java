@@ -1,8 +1,8 @@
 package com.bemacro.datasource.infrastructure.adapter.persistence;
 
 import com.bemacro.datasource.domain.entity.DatasourceHistory;
-import com.bemacro.datasource.model.enums.HistoryEventType;
-import com.bemacro.datasource.model.enums.HistoryStatus;
+import com.bemacro.messaging.event.HistoryEventType;
+import com.bemacro.messaging.event.HistoryStatus;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.time.Instant;

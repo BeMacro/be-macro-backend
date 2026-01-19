@@ -1,7 +1,7 @@
 package com.bemacro.datasource.infrastructure.adapter.persistence.repository;
 
 import com.bemacro.datasource.domain.entity.DatasourceHistory;
-import com.bemacro.datasource.model.enums.HistoryStatus;
+import com.bemacro.messaging.event.HistoryStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
