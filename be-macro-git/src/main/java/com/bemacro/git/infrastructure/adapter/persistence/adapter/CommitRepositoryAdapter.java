@@ -128,10 +128,7 @@ public class CommitRepositoryAdapter implements CommitRepository {
     @Transactional
     public void deleteByDatasourceId(UUID datasourceId) {
         log.debug("Deleting all commits for datasource: {}", datasourceId);
-        List<CommitJpaEntity> commits = commitJpaRepository.findByDatasourceId(datasourceId);
-        for (CommitJpaEntity commit : commits) {
-            fileChangeJpaRepository.deleteByCommitSha(commit.getSha());
-        }
+        fileChangeJpaRepository.deleteByDatasourceId(datasourceId);
         commitJpaRepository.deleteByDatasourceId(datasourceId);
     }
 }
