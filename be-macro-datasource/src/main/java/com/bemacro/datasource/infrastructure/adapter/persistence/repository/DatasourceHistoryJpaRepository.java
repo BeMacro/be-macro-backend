@@ -32,4 +32,7 @@ public interface DatasourceHistoryJpaRepository
 
     @Query("SELECT h FROM DatasourceHistory h WHERE h.datasourceId = :datasourceId ORDER BY h.occurredAt DESC")
     List<DatasourceHistory> findAllByDatasourceIdForTimeline(@Param("datasourceId") UUID datasourceId);
+
+    @Query("DELETE FROM DatasourceHistory h WHERE h.datasourceId = :datasourceId")
+    void deleteByDatasourceId(@Param("datasourceId") UUID datasourceId);
 }
