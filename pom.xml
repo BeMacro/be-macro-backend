@@ -114,6 +114,36 @@
                 <artifactId>be-macro-crypto</artifactId>
                 <version>${project.version}</version>
             </dependency>
+            <dependency>
+                <groupId>com.bemacro</groupId>
+                <artifactId>be-macro-datasource-model</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.bemacro</groupId>
+                <artifactId>be-macro-datasource</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.bemacro</groupId>
+                <artifactId>be-macro-git</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.bemacro</groupId>
+                <artifactId>be-macro-specification-model</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.bemacro</groupId>
+                <artifactId>be-macro-specification</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.bemacro</groupId>
+                <artifactId>be-macro-integration-jira</artifactId>
+                <version>${project.version}</version>
+            </dependency>
 
             <!-- Mapstruct -->
             <dependency>

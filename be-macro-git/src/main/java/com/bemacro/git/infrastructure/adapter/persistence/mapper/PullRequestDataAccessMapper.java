@@ -2,53 +2,162 @@ package com.bemacro.git.infrastructure.adapter.persistence.mapper;
 
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.entity.PullRequestReview;
+import com.bemacro.git.domain.entity.PullRequestSyncState;
 import com.bemacro.git.domain.valueobject.Contributor;
 import com.bemacro.git.infrastructure.adapter.persistence.entity.CommitJpaEntity.ContributorJson;
 import com.bemacro.git.infrastructure.adapter.persistence.entity.PullRequestJpaEntity;
 import com.bemacro.git.infrastructure.adapter.persistence.entity.PullRequestReviewJpaEntity;
-import com.bemacro.git.domain.entity.PullRequestSyncState;
 import com.bemacro.git.infrastructure.adapter.persistence.entity.PullRequestSyncStateJpaEntity;
-import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
-import org.mapstruct.Named;
+import org.springframework.stereotype.Component;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.stream.Collectors;
 
-@Mapper(componentModel = "spring")
-public interface PullRequestDataAccessMapper {
+@Component
+public class PullRequestDataAccessMapper {
 
-    @Mapping(target = "reviews", ignore = true)
-    @Mapping(target = "createdAt", ignore = true)
-    @Mapping(target = "updatedAt", ignore = true)
-    PullRequest toDomain(PullRequestJpaEntity entity);
+    public PullRequest toDomain(PullRequestJpaEntity entity) {
+        if (entity == null) return null;
 
-    PullRequestJpaEntity toEntity(PullRequest domain);
+        return PullRequest.builder()
+                .id(entity.getId())
+                .datasourceId(entity.getDatasourceId())
+                .externalId(entity.getExternalId())
+                .number(entity.getNumber())
+                .title(entity.getTitle())
+                .description(entity.getDescription())
+                .author(toContributor(entity.getAuthor()))
+                .sourceBranch(entity.getSourceBranch())
+                .targetBranch(entity.getTargetBranch())
+                .sourceRepoFullName(entity.getSourceRepoFullName())
+                .targetRepoFullName(entity.getTargetRepoFullName())
+                .state(entity.getState())
+                .draft(entity.isDraft())
+                .revert(entity.isRevert())
+                .revertedRef(entity.getRevertedRef())
+                .createdAt(entity.getCreatedAt())
+                .updatedAt(entity.getUpdatedAt())
+                .mergedAt(entity.getMergedAt())
+                .closedAt(entity.getClosedAt())
+                .mergedBy(entity.getMergedBy())
+                .mergeCommitSha(entity.getMergeCommitSha())
+                .webUrl(entity.getWebUrl())
+                .provider(entity.getProvider())
+                .commitShas(entity.getCommitShas() != null ? new HashSet<>(entity.getCommitShas()) : new HashSet<>())
+                .build();
+    }
 
-    PullRequestReview toDomain(PullRequestReviewJpaEntity entity);
+    public PullRequestJpaEntity toEntity(PullRequest domain) {
+        if (domain == null) return null;
 
-    PullRequestReviewJpaEntity toEntity(PullRequestReview domain);
+        return PullRequestJpaEntity.builder()
+                .id(domain.getId())
+                .datasourceId(domain.getDatasourceId())
+                .externalId(domain.getExternalId())
+                .number(domain.getNumber())
+                .title(domain.getTitle())
+                .description(domain.getDescription())
+                .author(toContributorJson(domain.getAuthor()))
+                .sourceBranch(domain.getSourceBranch())
+                .targetBranch(domain.getTargetBranch())
+                .sourceRepoFullName(domain.getSourceRepoFullName())
+                .targetRepoFullName(domain.getTargetRepoFullName())
+                .state(domain.getState())
+                .draft(domain.isDraft())
+                .revert(domain.isRevert())
+                .revertedRef(domain.getRevertedRef())
+                .createdAt(domain.getCreatedAt())
+                .updatedAt(domain.getUpdatedAt())
+                .mergedAt(domain.getMergedAt())
+                .closedAt(domain.getClosedAt())
+                .mergedBy(domain.getMergedBy())
+                .mergeCommitSha(domain.getMergeCommitSha())
+                .webUrl(domain.getWebUrl())
+                .provider(domain.getProvider())
+                .commitShas(domain.getCommitShas() != null ? new HashSet<>(domain.getCommitShas()) : new HashSet<>())
+                .build();
+    }
 
-    PullRequestSyncState toDomain(PullRequestSyncStateJpaEntity entity);
+    public PullRequestReview toDomain(PullRequestReviewJpaEntity entity) {
+        if (entity == null) return null;
 
-    @Mapping(target = "createdAt", ignore = true)
-    @Mapping(target = "updatedAt", ignore = true)
-    PullRequestSyncStateJpaEntity toEntity(PullRequestSyncState domain);
+        return PullRequestReview.builder()
+                .id(entity.getId())
+                .pullRequestId(entity.getPullRequestId())
+                .externalId(entity.getExternalId())
+                .reviewer(toContributor(entity.getReviewer()))
+                .state(entity.getState())
+                .body(entity.getBody())
+                .submittedAt(entity.getSubmittedAt())
+                .build();
+    }
 
-    List<PullRequest> toDomainList(List<PullRequestJpaEntity> entities);
+    public PullRequestReviewJpaEntity toEntity(PullRequestReview domain) {
+        if (domain == null) return null;
 
-    List<PullRequestJpaEntity> toEntityList(List<PullRequest> domains);
+        return PullRequestReviewJpaEntity.builder()
+                .id(domain.getId())
+                .pullRequestId(domain.getPullRequestId())
+                .externalId(domain.getExternalId())
+                .reviewer(toContributorJson(domain.getReviewer()))
+                .state(domain.getState())
+                .body(domain.getBody())
+                .submittedAt(domain.getSubmittedAt())
+                .build();
+    }
 
-    @Named("toContributor")
-    default Contributor toContributor(ContributorJson json) {
-        if (json == null)
-            return null;
+    public PullRequestSyncState toDomain(PullRequestSyncStateJpaEntity entity) {
+        if (entity == null) return null;
+
+        return PullRequestSyncState.builder()
+                .id(entity.getId())
+                .datasourceId(entity.getDatasourceId())
+                .lastSyncAt(entity.getLastSyncAt())
+                .lastPrUpdatedAt(entity.getLastPrUpdatedAt())
+                .syncCursor(entity.getSyncCursor())
+                .status(entity.getStatus())
+                .lastError(entity.getLastError())
+                .lastSyncCount(entity.getLastSyncCount())
+                .build();
+    }
+
+    public PullRequestSyncStateJpaEntity toEntity(PullRequestSyncState domain) {
+        if (domain == null) return null;
+
+        return PullRequestSyncStateJpaEntity.builder()
+                .id(domain.getId())
+                .datasourceId(domain.getDatasourceId())
+                .lastSyncAt(domain.getLastSyncAt())
+                .lastPrUpdatedAt(domain.getLastPrUpdatedAt())
+                .syncCursor(domain.getSyncCursor())
+                .status(domain.getStatus())
+                .lastError(domain.getLastError())
+                .lastSyncCount(domain.getLastSyncCount())
+                .build();
+    }
+
+    public List<PullRequest> toDomainList(List<PullRequestJpaEntity> entities) {
+        if (entities == null) return null;
+        return entities.stream()
+                .map(this::toDomain)
+                .collect(Collectors.toList());
+    }
+
+    public List<PullRequestJpaEntity> toEntityList(List<PullRequest> domains) {
+        if (domains == null) return null;
+        return domains.stream()
+                .map(this::toEntity)
+                .collect(Collectors.toList());
+    }
+
+    private Contributor toContributor(ContributorJson json) {
+        if (json == null) return null;
         return new Contributor(json.getName(), json.getEmail());
     }
 
-    @Named("toContributorJson")
-    default ContributorJson toContributorJson(Contributor contributor) {
-        if (contributor == null)
-            return null;
+    private ContributorJson toContributorJson(Contributor contributor) {
+        if (contributor == null) return null;
         return new ContributorJson(contributor.name(), contributor.email());
     }
 }
