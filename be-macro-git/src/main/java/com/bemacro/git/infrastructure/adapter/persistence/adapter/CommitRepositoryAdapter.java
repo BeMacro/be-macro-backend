@@ -13,6 +13,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -37,11 +41,11 @@ public class CommitRepositoryAdapter implements CommitRepository {
     @Transactional
     public Commit save(Commit commit) {
         log.debug("Saving commit: {}", commit.getId());
-        
+
         // Save commit
         CommitJpaEntity commitEntity = mapper.toJpaEntity(commit);
         commitJpaRepository.save(commitEntity);
-        
+
         // Save file changes
         if (commit.getFileChanges() != null && !commit.getFileChanges().isEmpty()) {
             List<FileChangeJpaEntity> fileChangeEntities = commit.getFileChanges().stream()
@@ -52,7 +56,7 @@ public class CommitRepositoryAdapter implements CommitRepository {
                     .collect(Collectors.toList());
             fileChangeJpaRepository.saveAll(fileChangeEntities);
         }
-        
+
         return commit;
     }
 
@@ -60,13 +64,13 @@ public class CommitRepositoryAdapter implements CommitRepository {
     @Transactional
     public List<Commit> saveAll(List<Commit> commits) {
         log.debug("Saving {} commits", commits.size());
-        
+
         List<CommitJpaEntity> commitEntities = new ArrayList<>();
         List<FileChangeJpaEntity> allFileChangeEntities = new ArrayList<>();
-        
+
         for (Commit commit : commits) {
             commitEntities.add(mapper.toJpaEntity(commit));
-            
+
             if (commit.getFileChanges() != null) {
                 for (FileChange fc : commit.getFileChanges()) {
                     fc.setCommitSha(commit.getId().value());
@@ -74,10 +78,10 @@ public class CommitRepositoryAdapter implements CommitRepository {
                 }
             }
         }
-        
+
         commitJpaRepository.saveAll(commitEntities);
         fileChangeJpaRepository.saveAll(allFileChangeEntities);
-        
+
         return commits;
     }
 
@@ -98,16 +102,61 @@ public class CommitRepositoryAdapter implements CommitRepository {
     @Transactional(readOnly = true)
     public List<Commit> findByDatasourceId(UUID datasourceId) {
         List<CommitJpaEntity> entities = commitJpaRepository.findByDatasourceId(datasourceId);
-        
+
         return entities.stream()
                 .map(entity -> {
-                    List<FileChangeJpaEntity> fileChangeEntities = fileChangeJpaRepository.findByCommitSha(entity.getSha());
+                    List<FileChangeJpaEntity> fileChangeEntities = fileChangeJpaRepository
+                            .findByCommitSha(entity.getSha());
                     List<FileChange> fileChanges = fileChangeEntities.stream()
                             .map(mapper::toDomain)
                             .collect(Collectors.toList());
                     return mapper.toDomain(entity, fileChanges);
                 })
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<Commit> findByDatasourceId(UUID datasourceId, Pageable pageable) {
+        Page<CommitJpaEntity> entitiesPage = commitJpaRepository.findByDatasourceId(datasourceId, pageable);
+
+        List<Commit> content = entitiesPage.getContent().stream()
+                .map(entity -> {
+                    // Note: For pagination performance, we might want to reconsider pre-fetching
+                    // all file changes
+                    // or fetch them eagerly in query. N+1 issue here if page size is large.
+                    // For now, keeping consistent with non-paged version.
+                    List<FileChangeJpaEntity> fileChangeEntities = fileChangeJpaRepository
+                            .findByCommitSha(entity.getSha());
+                    List<FileChange> fileChanges = fileChangeEntities.stream()
+                            .map(mapper::toDomain)
+                            .collect(Collectors.toList());
+                    return mapper.toDomain(entity, fileChanges);
+                })
+                .collect(Collectors.toList());
+
+        return new PageImpl<>(content, pageable, entitiesPage.getTotalElements());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<Commit> findByDatasourceIdAndRepositoryFullName(UUID datasourceId, String repositoryFullName,
+            Pageable pageable) {
+        Page<CommitJpaEntity> entitiesPage = commitJpaRepository.findByDatasourceIdAndRepositoryFullName(datasourceId,
+                repositoryFullName, pageable);
+
+        List<Commit> content = entitiesPage.getContent().stream()
+                .map(entity -> {
+                    List<FileChangeJpaEntity> fileChangeEntities = fileChangeJpaRepository
+                            .findByCommitSha(entity.getSha());
+                    List<FileChange> fileChanges = fileChangeEntities.stream()
+                            .map(mapper::toDomain)
+                            .collect(Collectors.toList());
+                    return mapper.toDomain(entity, fileChanges);
+                })
+                .collect(Collectors.toList());
+
+        return new PageImpl<>(content, pageable, entitiesPage.getTotalElements());
     }
 
     @Override
@@ -130,5 +179,45 @@ public class CommitRepositoryAdapter implements CommitRepository {
         log.debug("Deleting all commits for datasource: {}", datasourceId);
         fileChangeJpaRepository.deleteByDatasourceId(datasourceId);
         commitJpaRepository.deleteByDatasourceId(datasourceId);
+    }
+
+    @Override
+    @Transactional
+    public void deleteByDatasourceIdAndRepositoryFullName(UUID datasourceId, String repositoryFullName) {
+        log.debug("Deleting commits for datasource {} and repo {}", datasourceId, repositoryFullName);
+        // Delete file changes first to avoid FK constraint violations
+        fileChangeJpaRepository.deleteByDatasourceIdAndRepositoryFullName(datasourceId, repositoryFullName);
+        commitJpaRepository.deleteByDatasourceIdAndRepositoryFullName(datasourceId, repositoryFullName);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long countByRepositoryFullName(String repositoryFullName) {
+        return commitJpaRepository.countByRepositoryFullName(repositoryFullName);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long countByDatasourceId(UUID datasourceId) {
+        return commitJpaRepository.countByDatasourceId(datasourceId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long countByDatasourceIdAndRepositoryFullName(UUID datasourceId, String repositoryFullName) {
+        return commitJpaRepository.countByDatasourceIdAndRepositoryFullName(datasourceId, repositoryFullName);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.Set<String> findShasByDatasourceId(UUID datasourceId) {
+        return commitJpaRepository.findShasByDatasourceId(datasourceId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.Set<String> findShasByDatasourceIdAndRepositoryFullName(UUID datasourceId,
+            String repositoryFullName) {
+        return commitJpaRepository.findShasByDatasourceIdAndRepositoryFullName(datasourceId, repositoryFullName);
     }
 }

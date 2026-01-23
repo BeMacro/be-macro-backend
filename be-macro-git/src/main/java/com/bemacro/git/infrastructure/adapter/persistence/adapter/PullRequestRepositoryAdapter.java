@@ -10,6 +10,9 @@ import com.bemacro.git.infrastructure.adapter.persistence.repository.PullRequest
 import com.bemacro.git.infrastructure.adapter.persistence.repository.PullRequestReviewJpaRepository;
 import com.bemacro.integration.core.model.PullRequestState;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
@@ -78,6 +81,26 @@ public class PullRequestRepositoryAdapter implements PullRequestRepository {
     }
 
     @Override
+    public Page<PullRequest> findByDatasourceId(UUID datasourceId, Pageable pageable) {
+        Page<PullRequestJpaEntity> entitiesPage = pullRequestJpaRepository.findByDatasourceId(datasourceId, pageable);
+        List<PullRequest> content = entitiesPage.getContent().stream()
+                .map(this::mapToDomainWithReviews)
+                .collect(Collectors.toList());
+        return new PageImpl<>(content, pageable, entitiesPage.getTotalElements());
+    }
+
+    @Override
+    public Page<PullRequest> findByDatasourceIdAndTargetRepoFullName(UUID datasourceId, String targetRepoFullName,
+            Pageable pageable) {
+        Page<PullRequestJpaEntity> entitiesPage = pullRequestJpaRepository
+                .findByDatasourceIdAndTargetRepoFullName(datasourceId, targetRepoFullName, pageable);
+        List<PullRequest> content = entitiesPage.getContent().stream()
+                .map(this::mapToDomainWithReviews)
+                .collect(Collectors.toList());
+        return new PageImpl<>(content, pageable, entitiesPage.getTotalElements());
+    }
+
+    @Override
     public List<PullRequest> findByDatasourceIdAndUpdatedAtAfter(UUID datasourceId, Instant after) {
         return pullRequestJpaRepository.findByDatasourceIdAndUpdatedAtAfter(datasourceId, after).stream()
                 .map(this::mapToDomainWithReviews)
@@ -104,8 +127,38 @@ public class PullRequestRepositoryAdapter implements PullRequestRepository {
     }
 
     @Override
+    public long countByDatasourceIdAndRepositoryFullName(UUID datasourceId, String repositoryFullName) {
+        return pullRequestJpaRepository.countByDatasourceIdAndTargetRepoFullName(datasourceId, repositoryFullName);
+    }
+
+    @Override
     public void deleteByDatasourceId(UUID datasourceId) {
         pullRequestJpaRepository.deleteByDatasourceId(datasourceId);
+    }
+
+    @Override
+    public void deleteByDatasourceIdAndTargetRepoFullName(UUID datasourceId, String targetRepoFullName) {
+        pullRequestJpaRepository.deleteByDatasourceIdAndTargetRepoFullName(datasourceId, targetRepoFullName);
+    }
+
+    @Override
+    public void deleteById(UUID id) {
+        // Delete reviews first (cascade might handle this, but explicit is safer)
+        reviewJpaRepository.deleteByPullRequestId(id);
+        pullRequestJpaRepository.deleteById(id);
+    }
+
+    @Override
+    public void deleteAll(List<PullRequest> pullRequests) {
+        List<UUID> prIds = pullRequests.stream()
+                .map(PullRequest::getId)
+                .collect(Collectors.toList());
+
+        // Delete reviews first
+        prIds.forEach(reviewJpaRepository::deleteByPullRequestId);
+
+        // Delete PRs
+        pullRequestJpaRepository.deleteAllById(prIds);
     }
 
     private PullRequest mapToDomainWithReviews(PullRequestJpaEntity entity) {
