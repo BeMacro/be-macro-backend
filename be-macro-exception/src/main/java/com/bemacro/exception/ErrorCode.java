@@ -16,6 +16,7 @@ public enum ErrorCode implements ErrorCodeProvider {
 
     // Server Errors (5xx)
     INTERNAL_ERROR("error.internal", 500),
+    NOT_IMPLEMENTED("error.notImplemented", 501),
     SERVICE_UNAVAILABLE("error.serviceUnavailable", 503),
 
     // Client Errors - Authentication & Authorization (4xx)
