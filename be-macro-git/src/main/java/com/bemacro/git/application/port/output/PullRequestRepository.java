@@ -2,6 +2,8 @@ package com.bemacro.git.application.port.output;
 
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.integration.core.model.PullRequestState;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import java.time.Instant;
 import java.util.List;
@@ -23,6 +25,11 @@ public interface PullRequestRepository {
 
     List<PullRequest> findByDatasourceId(UUID datasourceId);
 
+    Page<PullRequest> findByDatasourceId(UUID datasourceId, Pageable pageable);
+
+    Page<PullRequest> findByDatasourceIdAndTargetRepoFullName(UUID datasourceId, String targetRepoFullName,
+            Pageable pageable);
+
     List<PullRequest> findByDatasourceIdAndUpdatedAtAfter(UUID datasourceId, Instant after);
 
     List<PullRequest> findByDatasourceIdAndState(UUID datasourceId, PullRequestState state);
@@ -31,5 +38,13 @@ public interface PullRequestRepository {
 
     long countByDatasourceId(UUID datasourceId);
 
+    long countByDatasourceIdAndRepositoryFullName(UUID datasourceId, String repositoryFullName);
+
+    void deleteByDatasourceIdAndTargetRepoFullName(UUID datasourceId, String targetRepoFullName);
+
     void deleteByDatasourceId(UUID datasourceId);
+
+    void deleteById(UUID id);
+
+    void deleteAll(List<PullRequest> pullRequests);
 }
