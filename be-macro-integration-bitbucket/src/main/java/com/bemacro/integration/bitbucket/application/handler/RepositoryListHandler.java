@@ -2,6 +2,7 @@ package com.bemacro.integration.bitbucket.application.handler;
 
 import com.bemacro.integration.core.http.IntegrationHttpClient;
 import com.bemacro.integration.core.model.RepositoryResponse;
+import com.bemacro.integration.core.model.RepositoryVerificationResponse;
 import com.bemacro.integration.core.parser.JsonResponseParser;
 import com.bemacro.integration.bitbucket.domain.BitbucketEndpoint;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -12,12 +13,14 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Handles repository listing for Bitbucket.
  */
 @Slf4j
-@Component
+@Component("bitbucketRepositoryListHandler")
 @RequiredArgsConstructor
 public class RepositoryListHandler {
 
@@ -62,6 +65,54 @@ public class RepositoryListHandler {
 
         log.info("Fetched {} repositories for workspace {}", repositories.size(), workspace);
         return repositories;
+    }
+
+    /**
+     * Verifies if the token has access to a repository specified by URL.
+     * Parses the URL to extract workspace/repo and checks access.
+     */
+    public RepositoryVerificationResponse verifyRepository(String token, String repositoryUrl) {
+        // Parse Bitbucket URL to extract workspace and repo
+        // Supports: https://bitbucket.org/workspace/repo, https://bitbucket.org/workspace/repo.git
+        Pattern pattern = Pattern.compile("bitbucket\\.org[/:]([^/]+)/([^/]+?)(?:\\.git)?/?$");
+        Matcher matcher = pattern.matcher(repositoryUrl);
+
+        if (!matcher.find()) {
+            return RepositoryVerificationResponse.failure("Invalid Bitbucket repository URL format");
+        }
+
+        String workspace = matcher.group(1);
+        String repoSlug = matcher.group(2);
+
+        HttpHeaders headers = createHeaders(token);
+        String url = BitbucketEndpoint.REPO.toUrl(null)
+                .replace("{workspace}", workspace)
+                .replace("{repo_slug}", repoSlug);
+
+        try {
+            String response = httpClient.get(url, headers);
+            JsonNode repoNode = jsonParser.parse(response);
+
+            String fullName = repoNode.get("full_name").asText();
+            String repoName = repoNode.get("name").asText();
+            String defaultBranch = jsonParser.getString(repoNode.path("mainbranch"), "name");
+            boolean isPrivate = repoNode.get("is_private").asBoolean();
+
+            log.info("Repository verified successfully: {}", fullName);
+            return RepositoryVerificationResponse.success(
+                    "BITBUCKET",
+                    workspace,
+                    repoName,
+                    fullName,
+                    defaultBranch != null ? defaultBranch : "main",
+                    isPrivate
+            );
+        } catch (Exception e) {
+            log.error("Failed to verify repository: {} - {}", repositoryUrl, e.getMessage());
+            return RepositoryVerificationResponse.failure(
+                    "Repository not found or token lacks access: " + e.getMessage()
+            );
+        }
     }
 
     private String getCloneUrl(JsonNode repoNode) {

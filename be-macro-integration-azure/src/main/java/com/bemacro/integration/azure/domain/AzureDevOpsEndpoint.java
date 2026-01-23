@@ -22,6 +22,9 @@ public enum AzureDevOpsEndpoint {
     // Repositories
     REPOSITORIES("/{organization}/{project}/_apis/git/repositories?api-version=7.1"),
 
+    // Single Repository (for verification)
+    REPO("/{organization}/{project}/_apis/git/repositories/{repositoryName}?api-version=7.1"),
+
     // Pull Requests
     PULL_REQUESTS("/{organization}/{project}/_apis/git/repositories/{repositoryId}/pullrequests"),
     PULL_REQUEST("/{organization}/{project}/_apis/git/pullrequests/{pullRequestId}"),

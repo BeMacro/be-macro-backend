@@ -17,7 +17,7 @@ import java.util.List;
  * Handles workspace listing for Bitbucket.
  */
 @Slf4j
-@Component
+@Component("bitbucketWorkspaceHandler")
 @RequiredArgsConstructor
 public class WorkspaceHandler {
 

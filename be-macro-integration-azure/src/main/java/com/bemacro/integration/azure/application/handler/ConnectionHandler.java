@@ -22,7 +22,7 @@ import java.util.Base64;
  * @see <a href="https://learn.microsoft.com/en-us/rest/api/azure/devops/profile/profiles/get">Profile API docs</a>
  */
 @Slf4j
-@Component
+@Component("azureConnectionHandler")
 @RequiredArgsConstructor
 public class ConnectionHandler {
 

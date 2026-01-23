@@ -17,7 +17,7 @@ import java.util.List;
  * Handles group listing for GitLab.
  */
 @Slf4j
-@Component
+@Component("gitlabGroupHandler")
 @RequiredArgsConstructor
 public class GroupHandler {
 

@@ -21,7 +21,7 @@ import java.util.List;
  * Handles Azure Sprints (Iterations) operations.
  */
 @Slf4j
-@Component
+@Component("azureSprintHandler")
 @RequiredArgsConstructor
 public class SprintHandler {
 

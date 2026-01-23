@@ -16,7 +16,7 @@ import java.util.List;
  * Handles Jira Board operations.
  */
 @Slf4j
-@Component
+@Component("jiraBoardHandler")
 @RequiredArgsConstructor
 public class BoardHandler {
 

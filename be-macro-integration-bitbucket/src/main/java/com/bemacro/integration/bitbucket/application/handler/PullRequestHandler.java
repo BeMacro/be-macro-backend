@@ -23,7 +23,7 @@ import java.util.Map;
  * @author Ömer Karabaş
  */
 @Slf4j
-@Component
+@Component("bitbucketPullRequestHandler")
 @RequiredArgsConstructor
 public class PullRequestHandler {
 

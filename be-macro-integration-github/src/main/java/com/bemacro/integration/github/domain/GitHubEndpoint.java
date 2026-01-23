@@ -18,6 +18,15 @@ public enum GitHubEndpoint {
     ORG_REPOS("/orgs/{org}/repos"),
     USER_REPOS("/users/{username}/repos"),
 
+    // Authenticated user's accessible repositories
+    AUTHENTICATED_USER_REPOS("/user/repos"),
+
+    // Single repository (for verification)
+    REPO("/repos/{owner}/{repo}"),
+
+    // Search
+    SEARCH_REPOS("/search/repositories"),
+
     // Pull Requests
     PULL_REQUESTS("/repos/{owner}/{repo}/pulls"),
     PULL_REQUEST("/repos/{owner}/{repo}/pulls/{number}"),

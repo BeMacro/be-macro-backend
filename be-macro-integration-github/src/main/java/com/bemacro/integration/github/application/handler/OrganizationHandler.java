@@ -17,7 +17,7 @@ import java.util.List;
  * Handles organization listing for GitHub.
  */
 @Slf4j
-@Component
+@Component("githubOrganizationHandler")
 @RequiredArgsConstructor
 public class OrganizationHandler {
 

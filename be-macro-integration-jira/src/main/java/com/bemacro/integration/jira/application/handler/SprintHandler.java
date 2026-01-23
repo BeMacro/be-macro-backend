@@ -16,7 +16,7 @@ import java.util.List;
  * Handles Jira Sprint operations.
  */
 @Slf4j
-@Component
+@Component("jiraSprintHandler")
 @RequiredArgsConstructor
 public class SprintHandler {
 

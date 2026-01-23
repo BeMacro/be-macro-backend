@@ -18,7 +18,7 @@ import java.util.List;
  * Handles organization listing for Azure DevOps.
  */
 @Slf4j
-@Component
+@Component("azureOrganizationHandler")
 @RequiredArgsConstructor
 public class OrganizationHandler {
 

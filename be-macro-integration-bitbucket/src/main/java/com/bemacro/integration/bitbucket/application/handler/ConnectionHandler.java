@@ -24,7 +24,7 @@ import java.util.Map;
  * 2. App Password (deprecated Sept 2025) - Basic auth with username + app password
  */
 @Slf4j
-@Component
+@Component("bitbucketConnectionHandler")
 @RequiredArgsConstructor
 public class ConnectionHandler {
 

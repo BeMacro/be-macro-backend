@@ -5,6 +5,7 @@ import com.bemacro.exception.ErrorCode;
 import com.bemacro.integration.core.adapter.IntegrationAdapter;
 import com.bemacro.integration.core.model.OrganizationResponse;
 import com.bemacro.integration.core.model.RepositoryResponse;
+import com.bemacro.integration.core.model.RepositoryVerificationResponse;
 import com.bemacro.integration.core.model.TestConnectionRequest;
 import com.bemacro.integration.core.model.TestConnectionResponse;
 import com.bemacro.integration.core.model.TokenValidationResponse;
@@ -50,6 +51,35 @@ public class GitLabService implements IntegrationAdapter {
 
     public List<RepositoryResponse> listProjects(String token, String groupId, boolean isPersonal) {
         return projectHandler.listProjects(token, groupId, isPersonal);
+    }
+
+    /**
+     * Lists all projects accessible to the authenticated user.
+     * @param token GitLab access token
+     * @return List of accessible projects (max 100, sorted alphabetically)
+     */
+    public List<RepositoryResponse> listAccessibleProjects(String token) {
+        return projectHandler.listAccessibleProjects(token);
+    }
+
+    /**
+     * Searches all accessible projects.
+     * @param token GitLab access token
+     * @param query Search query
+     * @return List of matching projects
+     */
+    public List<RepositoryResponse> searchAccessibleProjects(String token, String query) {
+        return projectHandler.searchAccessibleProjects(token, query);
+    }
+
+    /**
+     * Verifies if the token has access to a project specified by URL.
+     * @param token GitLab access token
+     * @param repositoryUrl Project URL (e.g., https://gitlab.com/group/project)
+     * @return Verification response with project details if accessible
+     */
+    public RepositoryVerificationResponse verifyRepository(String token, String repositoryUrl) {
+        return projectHandler.verifyRepository(token, repositoryUrl);
     }
 
     public TokenValidationResponse validateToken(String token) {

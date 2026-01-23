@@ -46,6 +46,16 @@ public class BitbucketService implements IntegrationAdapter {
         return repositoryHandler.listRepositories(token, workspace);
     }
 
+    /**
+     * Verifies if the token has access to a repository specified by URL.
+     * @param token Bitbucket access token
+     * @param repositoryUrl Repository URL (e.g., https://bitbucket.org/workspace/repo)
+     * @return Verification response with repo details if accessible
+     */
+    public com.bemacro.integration.core.model.RepositoryVerificationResponse verifyRepository(String token, String repositoryUrl) {
+        return repositoryHandler.verifyRepository(token, repositoryUrl);
+    }
+
     public com.bemacro.integration.core.model.TokenValidationResponse validateToken(String token) {
         try {
             org.springframework.http.HttpHeaders headers = new org.springframework.http.HttpHeaders();

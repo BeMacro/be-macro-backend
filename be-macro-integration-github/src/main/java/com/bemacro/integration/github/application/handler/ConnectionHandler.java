@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
  * Handler for GitHub connection testing.
  */
 @Slf4j
-@Component
+@Component("githubConnectionHandler")
 @RequiredArgsConstructor
 public class ConnectionHandler {
 

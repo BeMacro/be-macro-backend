@@ -16,7 +16,10 @@ public enum BitbucketEndpoint {
     // Workspaces
     WORKSPACES("/2.0/workspaces"),
     WORKSPACE_REPOS("/2.0/repositories/{workspace}"),
-    
+
+    // Single Repository (for verification)
+    REPO("/2.0/repositories/{workspace}/{repo_slug}"),
+
     // Pull Requests
     PULL_REQUESTS("/2.0/repositories/{workspace}/{repo_slug}/pullrequests"),
     PULL_REQUEST("/2.0/repositories/{workspace}/{repo_slug}/pullrequests/{pullrequest_id}"),

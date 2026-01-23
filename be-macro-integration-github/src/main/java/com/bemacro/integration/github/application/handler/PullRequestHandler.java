@@ -24,7 +24,7 @@ import java.util.Set;
  * @author Ömer Karabaş
  */
 @Slf4j
-@Component
+@Component("githubPullRequestHandler")
 @RequiredArgsConstructor
 public class PullRequestHandler {
 

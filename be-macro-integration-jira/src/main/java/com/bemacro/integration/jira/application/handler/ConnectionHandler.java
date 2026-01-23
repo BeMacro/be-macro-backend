@@ -18,7 +18,7 @@ import java.util.Base64;
  * Handles connection, authentication and basic validation for Jira.
  */
 @Slf4j
-@Component
+@Component("jiraConnectionHandler")
 @RequiredArgsConstructor
 public class ConnectionHandler {
 

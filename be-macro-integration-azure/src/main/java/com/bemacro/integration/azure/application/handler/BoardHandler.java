@@ -18,7 +18,7 @@ import java.util.*;
  * Handles Azure Boards operations.
  */
 @Slf4j
-@Component
+@Component("azureBoardHandler")
 @RequiredArgsConstructor
 public class BoardHandler {
 

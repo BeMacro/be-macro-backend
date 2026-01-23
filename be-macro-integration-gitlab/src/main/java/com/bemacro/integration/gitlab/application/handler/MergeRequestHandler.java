@@ -24,7 +24,7 @@ import java.util.List;
  * @author Ömer Karabaş
  */
 @Slf4j
-@Component
+@Component("gitlabMergeRequestHandler")
 @RequiredArgsConstructor
 public class MergeRequestHandler {
 

@@ -18,7 +18,7 @@ import java.util.*;
  * Handles Azure Work Items operations.
  */
 @Slf4j
-@Component
+@Component("azureWorkItemHandler")
 @RequiredArgsConstructor
 public class WorkItemHandler {
 
