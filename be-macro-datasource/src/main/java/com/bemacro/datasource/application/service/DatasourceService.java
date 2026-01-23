@@ -264,4 +264,38 @@ public class DatasourceService {
         return datasourceRepository.findById(id)
                 .orElseThrow(() -> new DatasourceNotFoundException(id));
     }
+
+    // ========================
+    // Public Accessors for Integration
+    // ========================
+
+    /**
+     * Gets the token for a datasource. Used by integration modules.
+     * @param datasourceId the datasource ID
+     * @return the decrypted token
+     * @throws DatasourceException if token cannot be extracted
+     */
+    @Transactional(readOnly = true)
+    public String getToken(UUID datasourceId) {
+        Datasource datasource = findById(datasourceId);
+        if (datasource.getCredentialsJson() == null || datasource.getCredentialsJson().isBlank()) {
+            throw new DatasourceException(DatasourceErrorCode.DATASOURCE_VALIDATION_ERROR,
+                    "Datasource credentials are missing");
+        }
+        Map<String, String> credentials = parseCredentials(datasource.getCredentialsJson());
+        String token = datasource.getScmType().extractToken(credentials);
+        if (token == null || token.isBlank()) {
+            throw new DatasourceException(DatasourceErrorCode.DATASOURCE_VALIDATION_ERROR,
+                    "Token not found in datasource credentials");
+        }
+        return token;
+    }
+
+    /**
+     * Gets the entity by ID. Used by other modules.
+     */
+    @Transactional(readOnly = true)
+    public Datasource getDatasourceEntity(UUID id) {
+        return findById(id);
+    }
 }
