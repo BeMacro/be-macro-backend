@@ -6,6 +6,7 @@ import com.bemacro.git.application.service.EffectiveSettingsService;
 import com.bemacro.git.domain.entity.DevelopmentAnalysis;
 import com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings;
 import com.bemacro.git.domain.valueobject.constants.AnalysisStatus;
+import com.bemacro.git.infrastructure.adapter.web.dto.BatchAnalysisCreationResult;
 import com.bemacro.git.infrastructure.adapter.web.dto.CreateDevelopmentAnalysisRequest;
 import com.bemacro.git.infrastructure.adapter.web.dto.DevelopmentAnalysisDto;
 import com.bemacro.git.infrastructure.adapter.web.dto.UpdateDevelopmentAnalysisRequest;
@@ -59,11 +60,33 @@ public class DevelopmentAnalysisController {
     }
 
     /**
-     * Creates a new development analysis.
+     * Creates development analysis/analyses.
+     * 
+     * For COMBINED mode or single repo: Returns BatchAnalysisCreationResult with 1 analysis
+     * For SEPARATE mode: Returns BatchAnalysisCreationResult with N analyses
+     * 
+     * Request body includes:
+     * - analysisMode: "combined" or "separate"
+     * - separateBy: "organizations" or "repositories" (only for separate mode)
      */
     @PostMapping
-    public ResponseEntity<DevelopmentAnalysisDto> create(@RequestBody CreateDevelopmentAnalysisRequest request) {
-        log.info("Creating development analysis: {}", request.name());
+    public ResponseEntity<BatchAnalysisCreationResult> create(@RequestBody CreateDevelopmentAnalysisRequest request) {
+        log.info("Creating development analysis: {}, analysisMode: {}, separateBy: {}", 
+                request.name(), request.analysisMode(), request.separateBy());
+
+        BatchAnalysisCreationResult result = developmentAnalysisService.createAnalyses(request);
+        return ResponseEntity.ok(result);
+    }
+
+    /**
+     * Creates a single development analysis (legacy endpoint for backward compatibility).
+     * Always creates a single analysis regardless of analysisMode.
+     * 
+     * @deprecated Use POST /api/v1/development-analyses instead
+     */
+    @PostMapping("/single")
+    public ResponseEntity<DevelopmentAnalysisDto> createSingle(@RequestBody CreateDevelopmentAnalysisRequest request) {
+        log.info("Creating single development analysis: {}", request.name());
 
         DevelopmentAnalysis analysis = developmentAnalysisService.create(request);
         return ResponseEntity.ok(DevelopmentAnalysisDto.from(analysis));

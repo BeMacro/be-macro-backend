@@ -61,21 +61,32 @@ public class DevelopmentAnalysis {
 
     /**
      * Organization/Workspace/Group name.
+     * Can be "*" for ALL_ACCESSIBLE mode.
      */
-    @Column(name = "organization", nullable = false)
+    @Column(name = "organization")
     private String organization;
 
     /**
      * Repository full name (e.g., "owner/repo").
+     * Can be "*" for ALL_ACCESSIBLE or FILTER_BY_ORG modes.
      */
-    @Column(name = "repository_full_name", nullable = false)
+    @Column(name = "repository_full_name")
     private String repositoryFullName;
 
     /**
      * Repository clone URL.
+     * Can be null for ALL_ACCESSIBLE or FILTER_BY_ORG modes.
      */
-    @Column(name = "repository_url", nullable = false)
+    @Column(name = "repository_url")
     private String repositoryUrl;
+    
+    /**
+     * Selection mode for this analysis.
+     * ALL_ACCESSIBLE, FILTER_BY_ORG, SINGLE_REPO
+     */
+    @Column(name = "selection_mode")
+    @Builder.Default
+    private String selectionMode = "SINGLE_REPO";
 
     /**
      * Default branch to analyze.
@@ -92,33 +103,23 @@ public class DevelopmentAnalysis {
     private AnalysisStatus status = AnalysisStatus.PENDING;
 
     /**
-     * Embedded analysis settings (metric multipliers, thresholds).
+     * Embedded analysis settings (metric multipliers, thresholds, PR settings).
      * Null values inherit from GlobalAnalysisSettings.
      */
     @Embedded
-    @AttributeOverrides({
-            @AttributeOverride(name = "legacyThresholdDays", column = @Column(name = "legacy_threshold_days")),
-            @AttributeOverride(name = "churnThresholdDays", column = @Column(name = "churn_threshold_days")),
-            @AttributeOverride(name = "largePrLines", column = @Column(name = "large_pr_lines")),
-            @AttributeOverride(name = "reviewTimeTargetHours", column = @Column(name = "review_time_target_hours")),
-            @AttributeOverride(name = "churnMultiplier", column = @Column(name = "churn_multiplier")),
-            @AttributeOverride(name = "newWorkMultiplier", column = @Column(name = "new_work_multiplier")),
-            @AttributeOverride(name = "refactorMultiplier", column = @Column(name = "refactor_multiplier")),
-            @AttributeOverride(name = "additionMultiplier", column = @Column(name = "addition_multiplier")),
-            @AttributeOverride(name = "deletionMultiplier", column = @Column(name = "deletion_multiplier"))
-    })
     private AnalysisSettings settings;
+
+    /**
+     * Embedded exclusion configuration (file filters, path exclusions).
+     * Null values inherit from GlobalAnalysisSettings.
+     */
+    @Embedded
+    private ExclusionConfig exclusionConfig;
 
     /**
      * Embedded scheduler configuration.
      */
     @Embedded
-    @AttributeOverrides({
-            @AttributeOverride(name = "fetchIntervalMinutes", column = @Column(name = "fetch_interval_minutes")),
-            @AttributeOverride(name = "reanalysisIntervalHours", column = @Column(name = "reanalysis_interval_hours")),
-            @AttributeOverride(name = "initialSyncDays", column = @Column(name = "initial_sync_days")),
-            @AttributeOverride(name = "schedulerEnabled", column = @Column(name = "scheduler_enabled"))
-    })
     private SchedulerConfig schedulerConfig;
 
     /**
@@ -188,10 +189,10 @@ public class DevelopmentAnalysis {
     }
 
     /**
-     * Marks analysis as completed successfully.
+     * Marks analysis as finished successfully.
      */
     public void completeAnalysis(int commits, int pullRequests) {
-        this.status = AnalysisStatus.COMPLETED;
+        this.status = AnalysisStatus.FINISHED;
         this.lastSyncAt = Instant.now();
         this.totalCommits = commits;
         this.totalPullRequests = pullRequests;

@@ -25,10 +25,12 @@ public interface CommitCollectionUseCase {
      * Command for collecting commits.
      */
     record CollectCommitsCommand(
+            UUID analysisId,
             UUID datasourceId,
+            String repositoryFullName,
             String repositoryUrl,
             String authToken,
             Instant startDate,
-            Instant endDate
-    ) {}
+            Instant endDate) {
+    }
 }

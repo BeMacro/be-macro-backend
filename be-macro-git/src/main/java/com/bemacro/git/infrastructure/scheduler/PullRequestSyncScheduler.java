@@ -28,6 +28,13 @@ public class PullRequestSyncScheduler {
 
         for (var ds : datasources) {
             try {
+                // Skip datasources without valid owner/repo info
+                // These are handled by DevelopmentAnalysis sync instead
+                if (ds.owner() == null || ds.repo() == null) {
+                    log.debug("Skipping datasource {} - no owner/repo configured (handled by analysis sync)", ds.id());
+                    continue;
+                }
+
                 var command = PullRequestCollectionUseCase.CollectCommand.builder()
                         .datasourceId(ds.id())
                         .provider(ds.provider())
@@ -49,7 +56,7 @@ public class PullRequestSyncScheduler {
                 }
 
             } catch (Exception e) {
-                log.error("Error syncing datasource: {}", ds.id(), e);
+                log.warn("Failed to sync {}: {}", ds.id(), e.getMessage());
             }
         }
 

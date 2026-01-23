@@ -33,30 +33,26 @@ public class GlobalSettingsService implements GlobalSettingsUseCase {
 
         GlobalAnalysisSettings settings = repository.getOrCreateDefault();
 
-        // Update thresholds if provided
-        if (command.legacyThresholdDays() != null) {
-            settings.setLegacyThresholdDays(command.legacyThresholdDays());
-        }
+        // Core Threshold
         if (command.churnThresholdDays() != null) {
             settings.setChurnThresholdDays(command.churnThresholdDays());
         }
-        if (command.largePrLines() != null) {
-            settings.setLargePrLines(command.largePrLines());
-        }
-        if (command.reviewTimeTargetHours() != null) {
-            settings.setReviewTimeTargetHours(command.reviewTimeTargetHours());
-        }
 
-        // Update multipliers if provided
-        if (command.churnMultiplier() != null) {
-            settings.setChurnMultiplier(command.churnMultiplier());
-        }
+        // Work Type Multipliers
         if (command.newWorkMultiplier() != null) {
             settings.setNewWorkMultiplier(command.newWorkMultiplier());
         }
         if (command.refactorMultiplier() != null) {
             settings.setRefactorMultiplier(command.refactorMultiplier());
         }
+        if (command.churnMultiplier() != null) {
+            settings.setChurnMultiplier(command.churnMultiplier());
+        }
+        if (command.helpOthersMultiplier() != null) {
+            settings.setHelpOthersMultiplier(command.helpOthersMultiplier());
+        }
+
+        // Line Impact Multipliers
         if (command.additionMultiplier() != null) {
             settings.setAdditionMultiplier(command.additionMultiplier());
         }
@@ -64,7 +60,60 @@ public class GlobalSettingsService implements GlobalSettingsUseCase {
             settings.setDeletionMultiplier(command.deletionMultiplier());
         }
 
-        // Update scheduler settings if provided
+        // PR Size Thresholds
+        if (command.smallPrLines() != null) {
+            settings.setSmallPrLines(command.smallPrLines());
+        }
+        if (command.mediumPrMaxLines() != null) {
+            settings.setMediumPrMaxLines(command.mediumPrMaxLines());
+        }
+        if (command.largePrLines() != null) {
+            settings.setLargePrLines(command.largePrLines());
+        }
+
+        // PR Time Targets
+        if (command.firstReviewTargetHours() != null) {
+            settings.setFirstReviewTargetHours(command.firstReviewTargetHours());
+        }
+        if (command.mergeTimeTargetHours() != null) {
+            settings.setMergeTimeTargetHours(command.mergeTimeTargetHours());
+        }
+
+        // PR Filters
+        if (command.includeDraftPrsDefault() != null) {
+            settings.setIncludeDraftPrsDefault(command.includeDraftPrsDefault());
+        }
+        if (command.includeClosedPrsDefault() != null) {
+            settings.setIncludeClosedPrsDefault(command.includeClosedPrsDefault());
+        }
+
+        // Exclusion Defaults
+        if (command.excludedExtensionsDefault() != null) {
+            settings.setExcludedExtensionsDefault(command.excludedExtensionsDefault());
+        }
+        if (command.excludedPathsDefault() != null) {
+            settings.setExcludedPathsDefault(command.excludedPathsDefault());
+        }
+        if (command.maxFileSizeKbDefault() != null) {
+            settings.setMaxFileSizeKbDefault(command.maxFileSizeKbDefault());
+        }
+        if (command.maxLinesPerFileDefault() != null) {
+            settings.setMaxLinesPerFileDefault(command.maxLinesPerFileDefault());
+        }
+        if (command.excludeMergeCommitsDefault() != null) {
+            settings.setExcludeMergeCommitsDefault(command.excludeMergeCommitsDefault());
+        }
+        if (command.excludeBotCommitsDefault() != null) {
+            settings.setExcludeBotCommitsDefault(command.excludeBotCommitsDefault());
+        }
+        if (command.botPatternsDefault() != null) {
+            settings.setBotPatternsDefault(command.botPatternsDefault());
+        }
+
+        // Scheduler
+        if (command.schedulerEnabledDefault() != null) {
+            settings.setSchedulerEnabledDefault(command.schedulerEnabledDefault());
+        }
         if (command.fetchIntervalMinutes() != null) {
             settings.setFetchIntervalMinutes(command.fetchIntervalMinutes());
         }
@@ -74,27 +123,25 @@ public class GlobalSettingsService implements GlobalSettingsUseCase {
         if (command.initialSyncDays() != null) {
             settings.setInitialSyncDays(command.initialSyncDays());
         }
+        if (command.inactiveThresholdDays() != null) {
+            settings.setInactiveThresholdDays(command.inactiveThresholdDays());
+        }
         if (command.maxRetries() != null) {
             settings.setMaxRetries(command.maxRetries());
         }
         if (command.retryDelayMs() != null) {
             settings.setRetryDelayMs(command.retryDelayMs());
         }
-        if (command.schedulerEnabledDefault() != null) {
-            settings.setSchedulerEnabledDefault(command.schedulerEnabledDefault());
-        }
 
-        // Update analysis settings if provided
+        // Analysis Limits
         if (command.maxCommitsPerRun() != null) {
             settings.setMaxCommitsPerRun(command.maxCommitsPerRun());
         }
         if (command.batchSize() != null) {
             settings.setBatchSize(command.batchSize());
         }
-        if (command.maxFileSizeMb() != null) {
-            settings.setMaxFileSizeMb(command.maxFileSizeMb());
-        }
 
+        // Audit
         if (command.updatedBy() != null) {
             settings.setUpdatedBy(command.updatedBy());
         }

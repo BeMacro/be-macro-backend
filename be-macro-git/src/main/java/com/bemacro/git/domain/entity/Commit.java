@@ -36,110 +36,115 @@ public class Commit {
      * Commit SHA - natural primary key.
      */
     private CommitSha id;
-    
+
     /**
      * Datasource ID this commit belongs to.
      */
     private UUID datasourceId;
-    
+
+    /**
+     * Analysis ID this commit belongs to.
+     */
+    private UUID developmentAnalysisId;
+
     /**
      * Full repository name (e.g., "owner/repo").
      */
     private String repositoryFullName;
-    
+
     /**
      * Full commit message.
      */
     private String message;
-    
+
     /**
      * Commit author.
      */
     private Contributor author;
-    
+
     /**
      * Commit committer (may differ from author).
      */
     private Contributor committer;
-    
+
     /**
      * Author date (when the commit was originally authored).
      */
     private Instant authorDate;
-    
+
     /**
      * Committer date (when the commit was committed).
      */
     private Instant committerDate;
-    
+
     /**
      * Parent commit SHAs.
      */
     @Builder.Default
     private Set<String> parentShas = new HashSet<>();
-    
+
     /**
      * Whether this is a merge commit (more than one parent).
      */
     private boolean isMergeCommit;
-    
+
     /**
      * Whether this commit reverts another commit.
      */
     private boolean isRevertCommit;
-    
+
     /**
      * SHA of the commit that this commit reverts (if isRevertCommit is true).
      */
     private String revertedCommitSha;
-    
+
     /**
      * Whether this commit has been reverted by another commit.
      */
     private boolean isReverted;
-    
+
     /**
      * SHA of the commit that reverted this commit (if isReverted is true).
      */
     private String revertedByCommitSha;
-    
+
     /**
      * Branch name where this commit was made.
      */
     private String branchName;
-    
+
     /**
      * Web URL to view this commit.
      */
     private String webUrl;
-    
+
     /**
      * SCM platform (GitHub, GitLab, etc.).
      */
     private SCMPlatform platform;
-    
+
     /**
      * File changes with line-level blame data.
      */
     @Builder.Default
     private List<FileChange> fileChanges = new ArrayList<>();
-    
+
     /**
      * Raw JSON response from the platform API.
      * Stored for future extensibility.
      */
     private String rawJson;
-    
+
     // ============ RUNTIME CALCULATIONS ============
     // No pre-computed aggregates stored!
-    
+
     /**
      * Returns the short SHA (first 7 characters).
      */
     public String shortSha() {
         return id != null ? id.shortSha() : null;
     }
-    
+
     /**
      * Counts total new lines across all files.
      */
@@ -148,7 +153,7 @@ public class Commit {
                 .mapToInt(FileChange::countNewLines)
                 .sum();
     }
-    
+
     /**
      * Counts total deleted lines across all files.
      */
@@ -157,7 +162,7 @@ public class Commit {
                 .mapToInt(FileChange::countDeletedLines)
                 .sum();
     }
-    
+
     /**
      * Counts total modified lines across all files.
      */
@@ -166,7 +171,7 @@ public class Commit {
                 .mapToInt(FileChange::countModifiedLines)
                 .sum();
     }
-    
+
     /**
      * Returns total file count.
      */

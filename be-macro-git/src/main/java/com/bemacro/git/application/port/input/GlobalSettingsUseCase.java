@@ -29,24 +29,55 @@ public interface GlobalSettingsUseCase {
      */
     @lombok.Builder
     record UpdateGlobalSettingsCommand(
-            Integer legacyThresholdDays,
+            // Core Threshold
             Integer churnThresholdDays,
-            Integer largePrLines,
-            Integer reviewTimeTargetHours,
-            Double churnMultiplier,
+
+            // Work Type Multipliers
             Double newWorkMultiplier,
             Double refactorMultiplier,
+            Double churnMultiplier,
+            Double helpOthersMultiplier,
+
+            // Line Impact Multipliers
             Double additionMultiplier,
             Double deletionMultiplier,
+
+            // PR Size Thresholds
+            Integer smallPrLines,
+            Integer mediumPrMaxLines,
+            Integer largePrLines,
+
+            // PR Time Targets
+            Integer firstReviewTargetHours,
+            Integer mergeTimeTargetHours,
+
+            // PR Filters
+            Boolean includeDraftPrsDefault,
+            Boolean includeClosedPrsDefault,
+
+            // Exclusion Defaults
+            String excludedExtensionsDefault,
+            String excludedPathsDefault,
+            Integer maxFileSizeKbDefault,
+            Integer maxLinesPerFileDefault,
+            Boolean excludeMergeCommitsDefault,
+            Boolean excludeBotCommitsDefault,
+            String botPatternsDefault,
+
+            // Scheduler
+            Boolean schedulerEnabledDefault,
             Integer fetchIntervalMinutes,
             Integer reanalysisIntervalHours,
             Integer initialSyncDays,
+            Integer inactiveThresholdDays,
             Integer maxRetries,
             Long retryDelayMs,
-            Boolean schedulerEnabledDefault,
+
+            // Analysis Limits
             Integer maxCommitsPerRun,
             Integer batchSize,
-            Integer maxFileSizeMb,
+
+            // Audit
             String updatedBy) {
     }
 }

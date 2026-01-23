@@ -23,9 +23,9 @@ public enum AnalysisStatus {
     RUNNING,
 
     /**
-     * Last sync completed successfully.
+     * Last sync completed successfully (finished).
      */
-    COMPLETED,
+    FINISHED,
 
     /**
      * Last sync failed.

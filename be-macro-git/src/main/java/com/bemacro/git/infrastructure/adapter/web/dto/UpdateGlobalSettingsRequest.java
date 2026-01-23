@@ -14,98 +14,126 @@ import lombok.Data;
 @Data
 public class UpdateGlobalSettingsRequest {
 
-    // Thresholds
+    // Core Threshold
     @Positive
     @Max(365)
-    private Integer legacyThresholdDays;
-
-    @Positive
-    @Max(90)
     private Integer churnThresholdDays;
 
-    @Positive
-    @Max(10000)
-    private Integer largePrLines;
-
-    @Positive
-    @Max(168) // 1 week
-    private Integer reviewTimeTargetHours;
-
-    // Multipliers
-    @Min(0)
-    @Max(2)
-    private Double churnMultiplier;
-
-    @Min(0)
-    @Max(2)
+    // Work Type Multipliers
+    @Min(0) @Max(2)
     private Double newWorkMultiplier;
 
-    @Min(0)
-    @Max(2)
+    @Min(0) @Max(2)
     private Double refactorMultiplier;
 
-    @Min(0)
-    @Max(2)
+    @Min(0) @Max(2)
+    private Double churnMultiplier;
+
+    @Min(0) @Max(2)
+    private Double helpOthersMultiplier;
+
+    // Line Impact Multipliers
+    @Min(0) @Max(2)
     private Double additionMultiplier;
 
-    @Min(0)
-    @Max(2)
+    @Min(0) @Max(2)
     private Double deletionMultiplier;
 
-    // Scheduler
+    // PR Size Thresholds
+    @Positive @Max(1000)
+    private Integer smallPrLines;
+
+    @Positive @Max(2000)
+    private Integer mediumPrMaxLines;
+
+    @Positive @Max(10000)
+    private Integer largePrLines;
+
+    // PR Time Targets
+    @Positive @Max(168)
+    private Integer firstReviewTargetHours;
+
+    @Positive @Max(168)
+    private Integer mergeTimeTargetHours;
+
+    // PR Filters
+    private Boolean includeDraftPrsDefault;
+    private Boolean includeClosedPrsDefault;
+
+    // Exclusion Defaults
+    private String excludedExtensionsDefault;
+    private String excludedPathsDefault;
+
     @Positive
-    @Max(1440) // 24 hours
+    private Integer maxFileSizeKbDefault;
+
+    @Positive
+    private Integer maxLinesPerFileDefault;
+
+    private Boolean excludeMergeCommitsDefault;
+    private Boolean excludeBotCommitsDefault;
+    private String botPatternsDefault;
+
+    // Scheduler
+    private Boolean schedulerEnabledDefault;
+
+    @Positive @Max(1440)
     private Integer fetchIntervalMinutes;
 
-    @Positive
-    @Max(168) // 1 week
+    @Positive @Max(168)
     private Integer reanalysisIntervalHours;
 
-    @Positive
-    @Max(3650) // 10 years
+    @Positive @Max(3650)
     private Integer initialSyncDays;
 
-    @Positive
-    @Max(10)
+    @Positive @Max(365)
+    private Integer inactiveThresholdDays;
+
+    @Positive @Max(10)
     private Integer maxRetries;
 
     @Positive
     private Long retryDelayMs;
 
-    private Boolean schedulerEnabledDefault;
-
-    // Analysis
+    // Analysis Limits
     @Positive
     private Integer maxCommitsPerRun;
 
-    @Positive
-    @Max(1000)
+    @Positive @Max(1000)
     private Integer batchSize;
-
-    @Positive
-    @Max(100)
-    private Integer maxFileSizeMb;
 
     public UpdateGlobalSettingsCommand toCommand(String updatedBy) {
         return UpdateGlobalSettingsCommand.builder()
-                .legacyThresholdDays(legacyThresholdDays)
                 .churnThresholdDays(churnThresholdDays)
-                .largePrLines(largePrLines)
-                .reviewTimeTargetHours(reviewTimeTargetHours)
-                .churnMultiplier(churnMultiplier)
                 .newWorkMultiplier(newWorkMultiplier)
                 .refactorMultiplier(refactorMultiplier)
+                .churnMultiplier(churnMultiplier)
+                .helpOthersMultiplier(helpOthersMultiplier)
                 .additionMultiplier(additionMultiplier)
                 .deletionMultiplier(deletionMultiplier)
+                .smallPrLines(smallPrLines)
+                .mediumPrMaxLines(mediumPrMaxLines)
+                .largePrLines(largePrLines)
+                .firstReviewTargetHours(firstReviewTargetHours)
+                .mergeTimeTargetHours(mergeTimeTargetHours)
+                .includeDraftPrsDefault(includeDraftPrsDefault)
+                .includeClosedPrsDefault(includeClosedPrsDefault)
+                .excludedExtensionsDefault(excludedExtensionsDefault)
+                .excludedPathsDefault(excludedPathsDefault)
+                .maxFileSizeKbDefault(maxFileSizeKbDefault)
+                .maxLinesPerFileDefault(maxLinesPerFileDefault)
+                .excludeMergeCommitsDefault(excludeMergeCommitsDefault)
+                .excludeBotCommitsDefault(excludeBotCommitsDefault)
+                .botPatternsDefault(botPatternsDefault)
+                .schedulerEnabledDefault(schedulerEnabledDefault)
                 .fetchIntervalMinutes(fetchIntervalMinutes)
                 .reanalysisIntervalHours(reanalysisIntervalHours)
                 .initialSyncDays(initialSyncDays)
+                .inactiveThresholdDays(inactiveThresholdDays)
                 .maxRetries(maxRetries)
                 .retryDelayMs(retryDelayMs)
-                .schedulerEnabledDefault(schedulerEnabledDefault)
                 .maxCommitsPerRun(maxCommitsPerRun)
                 .batchSize(batchSize)
-                .maxFileSizeMb(maxFileSizeMb)
                 .updatedBy(updatedBy)
                 .build();
     }

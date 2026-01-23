@@ -16,6 +16,13 @@ import java.util.UUID;
  * Individual DevelopmentAnalysis can override these values.
  *
  * This is a singleton table - only one row should exist.
+ * 
+ * Work Type Classification Logic (based on churnThresholdDays):
+ * - If file/line was modified within threshold by SAME author = CHURN
+ * - If file/line was modified within threshold by DIFFERENT author =
+ * HELP_OTHERS
+ * - If file/line was modified BEFORE threshold = REFACTOR
+ * - If file is NEW = NEW_WORK
  *
  * @author Omer Karabas
  */
@@ -32,44 +39,17 @@ public class GlobalAnalysisSettings {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    // ============ THRESHOLDS ============
+    // ============ CORE THRESHOLD ============
 
     /**
-     * Legacy code threshold in days.
-     */
-    @Column(name = "legacy_threshold_days", nullable = false)
-    @Builder.Default
-    private int legacyThresholdDays = 90;
-
-    /**
-     * Churn threshold in days.
+     * Churn/Refactor threshold in days.
+     * Single threshold for work type classification.
      */
     @Column(name = "churn_threshold_days", nullable = false)
     @Builder.Default
     private int churnThresholdDays = 21;
 
-    /**
-     * Large PR threshold in lines.
-     */
-    @Column(name = "large_pr_lines", nullable = false)
-    @Builder.Default
-    private int largePrLines = 400;
-
-    /**
-     * Review time target in hours.
-     */
-    @Column(name = "review_time_target_hours", nullable = false)
-    @Builder.Default
-    private int reviewTimeTargetHours = 24;
-
-    // ============ IMPACT/EFFORT MULTIPLIERS ============
-
-    /**
-     * Churn multiplier.
-     */
-    @Column(name = "churn_multiplier", nullable = false)
-    @Builder.Default
-    private double churnMultiplier = 0.7;
+    // ============ WORK TYPE MULTIPLIERS ============
 
     /**
      * New work multiplier.
@@ -79,11 +59,27 @@ public class GlobalAnalysisSettings {
     private double newWorkMultiplier = 1.0;
 
     /**
-     * Refactor multiplier.
+     * Refactor multiplier (code modified beyond threshold).
      */
     @Column(name = "refactor_multiplier", nullable = false)
     @Builder.Default
     private double refactorMultiplier = 0.8;
+
+    /**
+     * Churn multiplier (code modified within threshold by same author).
+     */
+    @Column(name = "churn_multiplier", nullable = false)
+    @Builder.Default
+    private double churnMultiplier = 0.7;
+
+    /**
+     * Help others multiplier (code modified within threshold by different author).
+     */
+    @Column(name = "help_others_multiplier", nullable = false)
+    @Builder.Default
+    private double helpOthersMultiplier = 1.1;
+
+    // ============ LINE WEIGHT MULTIPLIERS ============
 
     /**
      * Addition multiplier.
@@ -99,7 +95,120 @@ public class GlobalAnalysisSettings {
     @Builder.Default
     private double deletionMultiplier = 0.5;
 
+    // ============ PR SIZE THRESHOLDS ============
+
+    /**
+     * Small PR threshold in lines.
+     */
+    @Column(name = "small_pr_lines", nullable = false)
+    @Builder.Default
+    private int smallPrLines = 50;
+
+    /**
+     * Medium PR max threshold in lines.
+     */
+    @Column(name = "medium_pr_max_lines", nullable = false)
+    @Builder.Default
+    private int mediumPrMaxLines = 200;
+
+    /**
+     * Large PR threshold in lines.
+     */
+    @Column(name = "large_pr_lines", nullable = false)
+    @Builder.Default
+    private int largePrLines = 400;
+
+    // ============ PR TIME TARGETS ============
+
+    /**
+     * First review target in hours.
+     */
+    @Column(name = "first_review_target_hours", nullable = false)
+    @Builder.Default
+    private int firstReviewTargetHours = 4;
+
+    /**
+     * Merge time target in hours.
+     */
+    @Column(name = "merge_time_target_hours", nullable = false)
+    @Builder.Default
+    private int mergeTimeTargetHours = 24;
+
+    // ============ PR FILTERS ============
+
+    /**
+     * Include draft PRs in analysis by default.
+     */
+    @Column(name = "include_draft_prs_default", nullable = false)
+    @Builder.Default
+    private boolean includeDraftPrsDefault = false;
+
+    /**
+     * Include closed (not merged) PRs in analysis by default.
+     */
+    @Column(name = "include_closed_prs_default", nullable = false)
+    @Builder.Default
+    private boolean includeClosedPrsDefault = true;
+
+    // ============ EXCLUSION DEFAULTS ============
+
+    /**
+     * Default excluded file extensions.
+     */
+    @Column(name = "excluded_extensions_default", length = 1000, nullable = false)
+    @Builder.Default
+    private String excludedExtensionsDefault = ".min.js,.min.css,.lock,.svg,.png,.jpg,.jpeg,.gif,.ico,.woff,.woff2,.ttf,.eot,.map,.pdf";
+
+    /**
+     * Default excluded paths.
+     */
+    @Column(name = "excluded_paths_default", length = 2000, nullable = false)
+    @Builder.Default
+    private String excludedPathsDefault = "node_modules/,vendor/,dist/,build/,.git/,__pycache__/,.idea/,.vscode/,target/,bin/,obj/";
+
+    /**
+     * Default max file size in KB.
+     */
+    @Column(name = "max_file_size_kb_default", nullable = false)
+    @Builder.Default
+    private int maxFileSizeKbDefault = 1024;
+
+    /**
+     * Default max lines per file.
+     */
+    @Column(name = "max_lines_per_file_default", nullable = false)
+    @Builder.Default
+    private int maxLinesPerFileDefault = 10000;
+
+    /**
+     * Exclude merge commits by default.
+     */
+    @Column(name = "exclude_merge_commits_default", nullable = false)
+    @Builder.Default
+    private boolean excludeMergeCommitsDefault = false;
+
+    /**
+     * Exclude bot commits by default.
+     */
+    @Column(name = "exclude_bot_commits_default", nullable = false)
+    @Builder.Default
+    private boolean excludeBotCommitsDefault = true;
+
+    /**
+     * Default bot patterns.
+     */
+    @Column(name = "bot_patterns_default", length = 500, nullable = false)
+    @Builder.Default
+    private String botPatternsDefault = "dependabot,renovate,github-actions,semantic-release,snyk-bot,greenkeeper";
+
     // ============ SCHEDULER DEFAULTS ============
+
+    /**
+     * Whether scheduler is enabled by default.
+     */
+    @Column(name = "scheduler_enabled_default", nullable = false)
+    @Builder.Default
+    private boolean schedulerEnabledDefault = true;
 
     /**
      * Default fetch interval in minutes.
@@ -123,6 +232,13 @@ public class GlobalAnalysisSettings {
     private int initialSyncDays = 730; // 2 years
 
     /**
+     * Default inactive threshold in days.
+     */
+    @Column(name = "inactive_threshold_days", nullable = false)
+    @Builder.Default
+    private int inactiveThresholdDays = 30;
+
+    /**
      * Default max retries on failure.
      */
     @Column(name = "max_retries", nullable = false)
@@ -136,14 +252,7 @@ public class GlobalAnalysisSettings {
     @Builder.Default
     private long retryDelayMs = 60000; // 1 minute
 
-    /**
-     * Whether scheduler is enabled by default.
-     */
-    @Column(name = "scheduler_enabled_default", nullable = false)
-    @Builder.Default
-    private boolean schedulerEnabledDefault = true;
-
-    // ============ ANALYSIS DEFAULTS ============
+    // ============ ANALYSIS LIMITS ============
 
     /**
      * Maximum commits to process per run.
@@ -158,13 +267,6 @@ public class GlobalAnalysisSettings {
     @Column(name = "batch_size", nullable = false)
     @Builder.Default
     private int batchSize = 100;
-
-    /**
-     * Maximum file size in MB for blame analysis.
-     */
-    @Column(name = "max_file_size_mb", nullable = false)
-    @Builder.Default
-    private int maxFileSizeMb = 10;
 
     // ============ METADATA ============
 
@@ -200,15 +302,35 @@ public class GlobalAnalysisSettings {
      */
     public AnalysisSettings toAnalysisSettings() {
         return AnalysisSettings.builder()
-                .legacyThresholdDays(legacyThresholdDays)
                 .churnThresholdDays(churnThresholdDays)
-                .largePrLines(largePrLines)
-                .reviewTimeTargetHours(reviewTimeTargetHours)
-                .churnMultiplier(churnMultiplier)
                 .newWorkMultiplier(newWorkMultiplier)
                 .refactorMultiplier(refactorMultiplier)
+                .churnMultiplier(churnMultiplier)
+                .helpOthersMultiplier(helpOthersMultiplier)
                 .additionMultiplier(additionMultiplier)
                 .deletionMultiplier(deletionMultiplier)
+                .smallPrLines(smallPrLines)
+                .mediumPrMaxLines(mediumPrMaxLines)
+                .largePrLines(largePrLines)
+                .firstReviewTargetHours(firstReviewTargetHours)
+                .mergeTimeTargetHours(mergeTimeTargetHours)
+                .includeDraftPrs(includeDraftPrsDefault)
+                .includeClosedPrs(includeClosedPrsDefault)
+                .build();
+    }
+
+    /**
+     * Converts to ExclusionConfig for default usage.
+     */
+    public ExclusionConfig toExclusionConfig() {
+        return ExclusionConfig.builder()
+                .excludedExtensions(excludedExtensionsDefault)
+                .excludedPaths(excludedPathsDefault)
+                .maxFileSizeKb(maxFileSizeKbDefault)
+                .maxLinesPerFile(maxLinesPerFileDefault)
+                .excludeMergeCommits(excludeMergeCommitsDefault)
+                .excludeBotCommits(excludeBotCommitsDefault)
+                .botPatterns(botPatternsDefault)
                 .build();
     }
 
@@ -217,10 +339,11 @@ public class GlobalAnalysisSettings {
      */
     public SchedulerConfig toSchedulerConfig() {
         return SchedulerConfig.builder()
+                .schedulerEnabled(schedulerEnabledDefault)
                 .fetchIntervalMinutes(fetchIntervalMinutes)
                 .reanalysisIntervalHours(reanalysisIntervalHours)
                 .initialSyncDays(initialSyncDays)
-                .schedulerEnabled(schedulerEnabledDefault)
+                .inactiveThresholdDays(inactiveThresholdDays)
                 .maxRetries(maxRetries)
                 .retryDelayMs(retryDelayMs)
                 .build();
