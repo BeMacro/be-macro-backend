@@ -3,6 +3,8 @@ package com.bemacro.specification.presentation.controller;
 import com.bemacro.specification.application.service.SpecificationAnalysisService;
 import com.bemacro.specification.model.dto.SpecificationAnalysisRequest;
 import com.bemacro.specification.model.dto.SpecificationAnalysisResponse;
+import com.bemacro.specification.model.enums.AnalysisPlatform;
+import com.bemacro.specification.model.enums.AnalysisStatus;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -16,11 +18,15 @@ import java.util.UUID;
  * REST controller for managing Specification Analysis configurations.
  */
 @RestController
-@RequestMapping("/api/v1/analyses")
+@RequestMapping("/api/v1/specification-analyses")
 @RequiredArgsConstructor
 public class SpecificationAnalysisController {
 
     private final SpecificationAnalysisService service;
+
+    // ═══════════════════════════════════════════════════════════════
+    // CRUD ENDPOINTS
+    // ═══════════════════════════════════════════════════════════════
 
     @PostMapping
     public ResponseEntity<SpecificationAnalysisResponse> createAnalysis(
@@ -49,10 +55,62 @@ public class SpecificationAnalysisController {
         return ResponseEntity.noContent().build();
     }
 
+    // ═══════════════════════════════════════════════════════════════
+    // QUERY ENDPOINTS
+    // ═══════════════════════════════════════════════════════════════
+
+    @GetMapping
+    public ResponseEntity<List<SpecificationAnalysisResponse>> getAllAnalyses() {
+        List<SpecificationAnalysisResponse> responses = service.getAllAnalyses();
+        return ResponseEntity.ok(responses);
+    }
+
     @GetMapping("/datasource/{datasourceId}")
     public ResponseEntity<List<SpecificationAnalysisResponse>> getAnalysesByDatasource(
             @PathVariable UUID datasourceId) {
         List<SpecificationAnalysisResponse> responses = service.getAnalysesByDatasource(datasourceId);
         return ResponseEntity.ok(responses);
+    }
+
+    @GetMapping("/status/{status}")
+    public ResponseEntity<List<SpecificationAnalysisResponse>> getAnalysesByStatus(
+            @PathVariable AnalysisStatus status) {
+        List<SpecificationAnalysisResponse> responses = service.getAnalysesByStatus(status);
+        return ResponseEntity.ok(responses);
+    }
+
+    @GetMapping("/platform/{platform}")
+    public ResponseEntity<List<SpecificationAnalysisResponse>> getAnalysesByPlatform(
+            @PathVariable AnalysisPlatform platform) {
+        List<SpecificationAnalysisResponse> responses = service.getAnalysesByPlatform(platform);
+        return ResponseEntity.ok(responses);
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // ACTION ENDPOINTS
+    // ═══════════════════════════════════════════════════════════════
+
+    @PostMapping("/{id}/sync")
+    public ResponseEntity<SpecificationAnalysisResponse> triggerSync(@PathVariable UUID id) {
+        SpecificationAnalysisResponse response = service.triggerSync(id);
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/{id}/reanalyze")
+    public ResponseEntity<SpecificationAnalysisResponse> triggerReanalysis(@PathVariable UUID id) {
+        SpecificationAnalysisResponse response = service.triggerReanalysis(id);
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/{id}/pause")
+    public ResponseEntity<SpecificationAnalysisResponse> pauseAnalysis(@PathVariable UUID id) {
+        SpecificationAnalysisResponse response = service.pauseAnalysis(id);
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/{id}/resume")
+    public ResponseEntity<SpecificationAnalysisResponse> resumeAnalysis(@PathVariable UUID id) {
+        SpecificationAnalysisResponse response = service.resumeAnalysis(id);
+        return ResponseEntity.ok(response);
     }
 }

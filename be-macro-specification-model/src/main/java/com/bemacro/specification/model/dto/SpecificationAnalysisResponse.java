@@ -1,6 +1,7 @@
 package com.bemacro.specification.model.dto;
 
-import com.bemacro.specification.model.enums.AgileMethodology;
+import com.bemacro.specification.model.enums.AnalysisPlatform;
+import com.bemacro.specification.model.enums.AnalysisStatus;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -25,19 +26,67 @@ public class SpecificationAnalysisResponse {
 
     private String name;
 
-    private AgileMethodology methodology;
+    private AnalysisPlatform platform;
 
-    private List<PhaseConfigDto> reactionTimePhases;
+    private String projectKey;
 
-    private List<PhaseConfigDto> cycleTimePhases;
+    private String projectId;
+
+    private String boardId;
+
+    // ═══════════════════════════════════════════════════════════════
+    // PHASE CONFIGURATION
+    // ═══════════════════════════════════════════════════════════════
+
+    private List<PhaseConfigDto> backlogPhases;
+
+    private List<PhaseConfigDto> inProgressPhases;
 
     private List<String> doneStatuses;
+
+    private List<String> ignoredStatuses;
+
+    // ═══════════════════════════════════════════════════════════════
+    // CONFIGURATION
+    // ═══════════════════════════════════════════════════════════════
 
     private DefectConfigDto defectConfig;
 
     private PolicyConfigDto policyConfig;
 
+    private SchedulerConfigDto schedulerConfig;
+
+    private IssueTypeConfigDto issueTypeConfig;
+
+    // ═══════════════════════════════════════════════════════════════
+    // SYNC STATE
+    // ═══════════════════════════════════════════════════════════════
+
+    private AnalysisStatus status;
+
+    private Instant lastSyncAt;
+
+    private Instant lastReanalysisAt;
+
+    private Instant nextSyncAt;
+
+    private String lastError;
+
+    // ═══════════════════════════════════════════════════════════════
+    // STATISTICS
+    // ═══════════════════════════════════════════════════════════════
+
+    private Integer totalIssues;
+
+    private Integer activeIssues;
+
+    // ═══════════════════════════════════════════════════════════════
+    // METADATA
+    // ═══════════════════════════════════════════════════════════════
+
     private Instant createdAt;
 
     private Instant updatedAt;
+
+    private String createdBy;
 }

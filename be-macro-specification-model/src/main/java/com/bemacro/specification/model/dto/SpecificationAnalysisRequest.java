@@ -1,6 +1,6 @@
 package com.bemacro.specification.model.dto;
 
-import com.bemacro.specification.model.enums.AgileMethodology;
+import com.bemacro.specification.model.enums.AnalysisPlatform;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
@@ -10,6 +10,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -28,20 +29,63 @@ public class SpecificationAnalysisRequest {
     @NotBlank(message = "Analysis name is required")
     private String name;
 
-    @NotNull(message = "Methodology is required")
-    private AgileMethodology methodology;
+    @NotNull(message = "Platform is required")
+    private AnalysisPlatform platform;
 
+    /**
+     * Jira project key or Azure DevOps project name.
+     */
+    private String projectKey;
+
+    /**
+     * Azure DevOps project ID.
+     */
+    private String projectId;
+
+    /**
+     * Optional board ID.
+     */
+    private String boardId;
+
+    // ═══════════════════════════════════════════════════════════════
+    // PHASE CONFIGURATION
+    // ═══════════════════════════════════════════════════════════════
+
+    /**
+     * Backlog phases for reaction time calculation (optional).
+     */
     @Valid
-    private List<PhaseConfigDto> reactionTimePhases;
+    @Builder.Default
+    private List<PhaseConfigDto> backlogPhases = new ArrayList<>();
 
+    /**
+     * In Progress phases for cycle time calculation (required, min 1).
+     */
     @Valid
-    @NotEmpty(message = "At least one cycle time phase is required")
-    private List<PhaseConfigDto> cycleTimePhases;
+    @NotEmpty(message = "At least one in-progress phase is required")
+    private List<PhaseConfigDto> inProgressPhases;
 
+    /**
+     * Done statuses (required, min 1).
+     */
     @NotEmpty(message = "At least one done status is required")
     private List<String> doneStatuses;
+
+    /**
+     * Ignored statuses (optional).
+     */
+    @Builder.Default
+    private List<String> ignoredStatuses = new ArrayList<>();
+
+    // ═══════════════════════════════════════════════════════════════
+    // CONFIGURATION
+    // ═══════════════════════════════════════════════════════════════
 
     private DefectConfigDto defectConfig;
 
     private PolicyConfigDto policyConfig;
+
+    private SchedulerConfigDto schedulerConfig;
+
+    private IssueTypeConfigDto issueTypeConfig;
 }
