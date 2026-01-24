@@ -17,6 +17,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -210,6 +211,12 @@ public class CommitRepositoryAdapter implements CommitRepository {
 
     @Override
     @Transactional(readOnly = true)
+    public long countByDatasourceIdAndRepositoryFullNameStartingWith(UUID datasourceId, String prefix) {
+        return commitJpaRepository.countByDatasourceIdAndRepositoryFullNameStartingWith(datasourceId, prefix);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public java.util.Set<String> findShasByDatasourceId(UUID datasourceId) {
         return commitJpaRepository.findShasByDatasourceId(datasourceId);
     }
@@ -219,5 +226,58 @@ public class CommitRepositoryAdapter implements CommitRepository {
     public java.util.Set<String> findShasByDatasourceIdAndRepositoryFullName(UUID datasourceId,
             String repositoryFullName) {
         return commitJpaRepository.findShasByDatasourceIdAndRepositoryFullName(datasourceId, repositoryFullName);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Commit> findByDevelopmentAnalysisIdAndDateRange(UUID analysisId, Instant startDate, Instant endDate) {
+        List<CommitJpaEntity> entities = commitJpaRepository.findByDevelopmentAnalysisIdAndAuthorDateBetween(
+                analysisId, startDate, endDate);
+
+        return entities.stream()
+                .map(entity -> {
+                    List<FileChangeJpaEntity> fileChangeEntities = fileChangeJpaRepository
+                            .findByCommitSha(entity.getSha());
+                    List<FileChange> fileChanges = fileChangeEntities.stream()
+                            .map(mapper::toDomain)
+                            .collect(Collectors.toList());
+                    return mapper.toDomain(entity, fileChanges);
+                })
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Commit> findByDevelopmentAnalysisId(UUID analysisId) {
+        List<CommitJpaEntity> entities = commitJpaRepository.findByDevelopmentAnalysisId(analysisId);
+
+        return entities.stream()
+                .map(entity -> {
+                    List<FileChangeJpaEntity> fileChangeEntities = fileChangeJpaRepository
+                            .findByCommitSha(entity.getSha());
+                    List<FileChange> fileChanges = fileChangeEntities.stream()
+                            .map(mapper::toDomain)
+                            .collect(Collectors.toList());
+                    return mapper.toDomain(entity, fileChanges);
+                })
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Commit> findByAnalysisIdAndAuthorDateBetween(UUID analysisId, Instant start, Instant end) {
+        List<CommitJpaEntity> entities = commitJpaRepository.findByDevelopmentAnalysisIdAndAuthorDateBetween(
+                analysisId, start, end);
+
+        return entities.stream()
+                .map(entity -> {
+                    List<FileChangeJpaEntity> fileChangeEntities = fileChangeJpaRepository
+                            .findByCommitSha(entity.getSha());
+                    List<FileChange> fileChanges = fileChangeEntities.stream()
+                            .map(mapper::toDomain)
+                            .collect(Collectors.toList());
+                    return mapper.toDomain(entity, fileChanges);
+                })
+                .collect(Collectors.toList());
     }
 }

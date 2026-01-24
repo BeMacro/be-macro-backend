@@ -20,34 +20,36 @@ import java.util.UUID;
 @Repository
 public interface PullRequestJpaRepository extends JpaRepository<PullRequestJpaEntity, UUID> {
 
-    List<PullRequestJpaEntity> findByDatasourceId(UUID datasourceId);
+        List<PullRequestJpaEntity> findByDatasourceId(UUID datasourceId);
 
-    Page<PullRequestJpaEntity> findByDatasourceId(UUID datasourceId, Pageable pageable);
+        Page<PullRequestJpaEntity> findByDatasourceId(UUID datasourceId, Pageable pageable);
 
-    Page<PullRequestJpaEntity> findByDatasourceIdAndTargetRepoFullName(UUID datasourceId, String targetRepoFullName,
-            Pageable pageable);
+        Page<PullRequestJpaEntity> findByDatasourceIdAndTargetRepoFullName(UUID datasourceId, String targetRepoFullName,
+                        Pageable pageable);
 
-    Optional<PullRequestJpaEntity> findByDatasourceIdAndExternalId(UUID datasourceId, String externalId);
+        Optional<PullRequestJpaEntity> findByDatasourceIdAndExternalId(UUID datasourceId, String externalId);
 
-    List<PullRequestJpaEntity> findByDatasourceIdAndUpdatedAtAfter(UUID datasourceId, Instant after);
+        List<PullRequestJpaEntity> findByDatasourceIdAndUpdatedAtAfter(UUID datasourceId, Instant after);
 
-    List<PullRequestJpaEntity> findByDatasourceIdAndState(UUID datasourceId, PullRequestState state);
+        List<PullRequestJpaEntity> findByDatasourceIdAndState(UUID datasourceId, PullRequestState state);
 
-    @Query(value = "SELECT * FROM pull_requests p WHERE :commitSha = ANY(p.commit_shas)", nativeQuery = true)
-    List<PullRequestJpaEntity> findByCommitSha(@Param("commitSha") String commitSha);
+        @Query(value = "SELECT * FROM pull_requests p WHERE :commitSha = ANY(p.commit_shas)", nativeQuery = true)
+        List<PullRequestJpaEntity> findByCommitSha(@Param("commitSha") String commitSha);
 
-    long countByDatasourceId(UUID datasourceId);
+        long countByDatasourceId(UUID datasourceId);
 
-    long countByDatasourceIdAndTargetRepoFullName(UUID datasourceId, String targetRepoFullName);
+        long countByDatasourceIdAndTargetRepoFullName(UUID datasourceId, String targetRepoFullName);
 
-    @org.springframework.data.jpa.repository.Modifying
-    @org.springframework.transaction.annotation.Transactional
-    @Query("DELETE FROM PullRequestJpaEntity p WHERE p.datasourceId = :datasourceId AND p.targetRepoFullName = :targetRepoFullName")
-    void deleteByDatasourceIdAndTargetRepoFullName(@Param("datasourceId") UUID datasourceId,
-            @Param("targetRepoFullName") String targetRepoFullName);
+        long countByDatasourceIdAndTargetRepoFullNameStartingWith(UUID datasourceId, String prefix);
 
-    @org.springframework.data.jpa.repository.Modifying
-    @org.springframework.transaction.annotation.Transactional
-    @Query("DELETE FROM PullRequestJpaEntity p WHERE p.datasourceId = :datasourceId")
-    void deleteByDatasourceId(@Param("datasourceId") UUID datasourceId);
+        @org.springframework.data.jpa.repository.Modifying
+        @org.springframework.transaction.annotation.Transactional
+        @Query("DELETE FROM PullRequestJpaEntity p WHERE p.datasourceId = :datasourceId AND p.targetRepoFullName = :targetRepoFullName")
+        void deleteByDatasourceIdAndTargetRepoFullName(@Param("datasourceId") UUID datasourceId,
+                        @Param("targetRepoFullName") String targetRepoFullName);
+
+        @org.springframework.data.jpa.repository.Modifying
+        @org.springframework.transaction.annotation.Transactional
+        @Query("DELETE FROM PullRequestJpaEntity p WHERE p.datasourceId = :datasourceId")
+        void deleteByDatasourceId(@Param("datasourceId") UUID datasourceId);
 }

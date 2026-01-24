@@ -132,6 +132,11 @@ public class PullRequestRepositoryAdapter implements PullRequestRepository {
     }
 
     @Override
+    public long countByDatasourceIdAndTargetRepoFullNameStartingWith(UUID datasourceId, String prefix) {
+        return pullRequestJpaRepository.countByDatasourceIdAndTargetRepoFullNameStartingWith(datasourceId, prefix);
+    }
+
+    @Override
     public void deleteByDatasourceId(UUID datasourceId) {
         pullRequestJpaRepository.deleteByDatasourceId(datasourceId);
     }

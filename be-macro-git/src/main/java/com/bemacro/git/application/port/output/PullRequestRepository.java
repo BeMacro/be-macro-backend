@@ -40,6 +40,8 @@ public interface PullRequestRepository {
 
     long countByDatasourceIdAndRepositoryFullName(UUID datasourceId, String repositoryFullName);
 
+    long countByDatasourceIdAndTargetRepoFullNameStartingWith(UUID datasourceId, String prefix);
+
     void deleteByDatasourceIdAndTargetRepoFullName(UUID datasourceId, String targetRepoFullName);
 
     void deleteByDatasourceId(UUID datasourceId);

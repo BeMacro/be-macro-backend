@@ -6,6 +6,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -55,6 +56,8 @@ public interface CommitJpaRepository extends JpaRepository<CommitJpaEntity, Stri
          */
         long countByDatasourceIdAndRepositoryFullName(UUID datasourceId, String repositoryFullName);
 
+        long countByDatasourceIdAndRepositoryFullNameStartingWith(UUID datasourceId, String prefix);
+
         /**
          * Finds all commit SHAs for a datasource (for incremental sync).
          * Uses projection to minimize memory usage.
@@ -70,4 +73,15 @@ public interface CommitJpaRepository extends JpaRepository<CommitJpaEntity, Stri
         java.util.Set<String> findShasByDatasourceIdAndRepositoryFullName(
                         @org.springframework.data.repository.query.Param("datasourceId") UUID datasourceId,
                         @org.springframework.data.repository.query.Param("repositoryFullName") String repositoryFullName);
+
+        /**
+         * Finds commits by development analysis ID and date range.
+         */
+        List<CommitJpaEntity> findByDevelopmentAnalysisIdAndAuthorDateBetween(
+                        UUID developmentAnalysisId, Instant startDate, Instant endDate);
+
+        /**
+         * Finds commits by development analysis ID.
+         */
+        List<CommitJpaEntity> findByDevelopmentAnalysisId(UUID developmentAnalysisId);
 }

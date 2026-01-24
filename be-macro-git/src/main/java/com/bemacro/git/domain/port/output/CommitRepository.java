@@ -4,6 +4,7 @@ import com.bemacro.git.domain.entity.Commit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -82,6 +83,11 @@ public interface CommitRepository {
     long countByDatasourceIdAndRepositoryFullName(UUID datasourceId, String repositoryFullName);
 
     /**
+     * Counts commits by datasource ID and repository full name prefix.
+     */
+    long countByDatasourceIdAndRepositoryFullNameStartingWith(UUID datasourceId, String prefix);
+
+    /**
      * Finds all commit SHAs for a datasource (for incremental sync).
      * Returns only SHAs to minimize memory usage.
      */
@@ -91,4 +97,19 @@ public interface CommitRepository {
      * Finds all commit SHAs for a datasource and repository.
      */
     java.util.Set<String> findShasByDatasourceIdAndRepositoryFullName(UUID datasourceId, String repositoryFullName);
+
+    /**
+     * Finds commits by development analysis ID and date range.
+     */
+    List<Commit> findByDevelopmentAnalysisIdAndDateRange(UUID analysisId, Instant startDate, Instant endDate);
+
+    /**
+     * Finds commits by development analysis ID.
+     */
+    List<Commit> findByDevelopmentAnalysisId(UUID analysisId);
+
+    /**
+     * Finds commits by analysis ID and author date range.
+     */
+    List<Commit> findByAnalysisIdAndAuthorDateBetween(UUID analysisId, Instant start, Instant end);
 }

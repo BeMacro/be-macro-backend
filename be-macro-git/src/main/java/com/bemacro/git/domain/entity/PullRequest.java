@@ -3,6 +3,7 @@ package com.bemacro.git.domain.entity;
 import com.bemacro.integration.core.model.PullRequestState;
 import com.bemacro.integration.core.model.ReviewState;
 import com.bemacro.git.domain.valueobject.Contributor;
+import com.bemacro.git.domain.valueobject.metrics.ComputedPrMetrics;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -57,6 +58,13 @@ public class PullRequest {
     @Builder.Default
     private Set<String> commitShas = new HashSet<>();
 
+    /**
+     * Pre-computed metrics for fast retrieval.
+     * Calculated after sync and cached.
+     * Contains cycle time breakdown, size category, review rounds, etc.
+     */
+    private ComputedPrMetrics computedMetrics;
+
     public Long timeToMergeHours() {
         if (mergedAt == null || createdAt == null)
             return null;
@@ -89,5 +97,48 @@ public class PullRequest {
                 .map(r -> r.getReviewer().email())
                 .distinct()
                 .count();
+    }
+
+    /**
+     * Counts review rounds (changes_requested → new commits → re-review cycles).
+     */
+    public int countReviewRounds() {
+        if (reviews.isEmpty()) {
+            return 0;
+        }
+        
+        int rounds = 1; // At least one round if there are reviews
+        long changesRequestedCount = reviews.stream()
+                .filter(r -> r.getState() == ReviewState.CHANGES_REQUESTED)
+                .count();
+        
+        // Each CHANGES_REQUESTED typically leads to another round
+        rounds += (int) changesRequestedCount;
+        
+        return rounds;
+    }
+
+    /**
+     * Checks if PR was approved on first pass (no CHANGES_REQUESTED).
+     */
+    public boolean isFirstPassApproval() {
+        return reviews.stream()
+                .noneMatch(r -> r.getState() == ReviewState.CHANGES_REQUESTED);
+    }
+
+    /**
+     * Counts total comments from all reviews.
+     */
+    public int totalComments() {
+        return reviews.stream()
+                .mapToInt(r -> r.getBody() != null && !r.getBody().isBlank() ? 1 : 0)
+                .sum();
+    }
+
+    /**
+     * Checks if computed metrics are available.
+     */
+    public boolean hasComputedMetrics() {
+        return computedMetrics != null && computedMetrics.calculatedAt() != null;
     }
 }

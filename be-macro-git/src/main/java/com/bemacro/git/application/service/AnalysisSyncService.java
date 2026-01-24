@@ -131,11 +131,65 @@ public class AnalysisSyncService {
             analysis = repository.findById(analysisId).orElseThrow();
             UUID datasourceId = analysis.getDatasourceId();
 
-            // Count all commits/PRs in database for this datasource
-            int totalCommitCount = (int) commitRepository.countByDatasourceId(datasourceId);
-            int totalPrCount = (int) pullRequestRepository.countByDatasourceId(datasourceId);
+            // Count commits/PRs based on selection mode
+            long totalCommitCount = 0;
+            long totalPrCount = 0;
 
-            analysis.completeAnalysis(totalCommitCount, totalPrCount);
+            switch (selectionMode) {
+                case "ALL_ACCESSIBLE" -> {
+                    totalCommitCount = commitRepository.countByDatasourceId(datasourceId);
+                    totalPrCount = pullRequestRepository.countByDatasourceId(datasourceId);
+                }
+                case "FILTER_BY_ORG" -> {
+                    String org = analysis.getOrganization();
+                    // Assumes repos are named "Org/Repo"
+                    String prefix = org + "/";
+                    totalCommitCount = commitRepository
+                            .countByDatasourceIdAndRepositoryFullNameStartingWith(datasourceId, prefix);
+                    totalPrCount = pullRequestRepository
+                            .countByDatasourceIdAndTargetRepoFullNameStartingWith(datasourceId, prefix);
+                }
+                case "SINGLE_REPO" -> {
+                    String repoName = analysis.getRepositoryFullName();
+                    totalCommitCount = commitRepository.countByDatasourceIdAndRepositoryFullName(datasourceId,
+                            repoName);
+                    totalPrCount = pullRequestRepository.countByDatasourceIdAndRepositoryFullName(datasourceId,
+                            repoName);
+                }
+                default -> {
+                    // Check if we can infer mode from other fields
+                    String repoName = analysis.getRepositoryFullName();
+                    String org = analysis.getOrganization();
+
+                    if (repoName != null && !repoName.equals("*") && !repoName.contains("*")) {
+                        // Infer SINGLE_REPO
+                        log.warn("Unknown selectionMode '{}' for analysis {}, inferring SINGLE_REPO for {}",
+                                selectionMode, analysisId, repoName);
+                        totalCommitCount = commitRepository.countByDatasourceIdAndRepositoryFullName(datasourceId,
+                                repoName);
+                        totalPrCount = pullRequestRepository.countByDatasourceIdAndRepositoryFullName(datasourceId,
+                                repoName);
+                    } else if (org != null && !org.equals("*")
+                            && (repoName == null || repoName.equals("*") || repoName.startsWith(org + "/*"))) {
+                        // Infer FILTER_BY_ORG
+                        log.warn("Unknown selectionMode '{}' for analysis {}, inferring FILTER_BY_ORG for {}",
+                                selectionMode, analysisId, org);
+                        String prefix = org + "/";
+                        totalCommitCount = commitRepository
+                                .countByDatasourceIdAndRepositoryFullNameStartingWith(datasourceId, prefix);
+                        totalPrCount = pullRequestRepository
+                                .countByDatasourceIdAndTargetRepoFullNameStartingWith(datasourceId, prefix);
+                    } else {
+                        // Fallback to all if really unknown
+                        log.warn("Unknown selectionMode '{}' for analysis {}, falling back to ALL count", selectionMode,
+                                analysisId);
+                        totalCommitCount = commitRepository.countByDatasourceId(datasourceId);
+                        totalPrCount = pullRequestRepository.countByDatasourceId(datasourceId);
+                    }
+                }
+            }
+
+            analysis.completeAnalysis((int) totalCommitCount, (int) totalPrCount);
             repository.save(analysis);
 
             log.info(

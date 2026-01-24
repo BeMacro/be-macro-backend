@@ -49,6 +49,24 @@ public class EffectiveSettingsService {
     }
 
     /**
+     * Gets effective settings for a DevelopmentAnalysis entity.
+     * Merges global defaults with analysis-specific overrides.
+     *
+     * @param analysis the analysis entity
+     * @return effective merged settings
+     */
+    @Transactional(readOnly = true)
+    public EffectiveAnalysisSettings getEffectiveSettings(DevelopmentAnalysis analysis) {
+        GlobalAnalysisSettings global = globalRepository.getOrCreateDefault();
+
+        return EffectiveAnalysisSettings.merge(
+                global,
+                analysis.getSettings(),
+                analysis.getExclusionConfig(),
+                analysis.getSchedulerConfig());
+    }
+
+    /**
      * Gets effective settings from global only (for preview before analysis
      * creation).
      */
