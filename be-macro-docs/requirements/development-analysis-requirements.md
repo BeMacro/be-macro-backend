@@ -1293,13 +1293,1527 @@ Analizi tamamlamak için aşağıdaki konularda netlik gerekiyor:
 |---------|------|--------|---------|
 | 1.0 | 2026-01-23 | Tech BA | Initial draft |
 | 1.1 | 2026-01-23 | Tech BA | Added: Wizard step-by-step configuration (Section 3), Separate Analysis branching logic (By Organizations vs By Repositories), UI State Machine diagram, Q1 resolved |
+| 1.2 | 2026-01-24 | Tech BA | Added: Development Analysis Detail Page - Metric Hierarchy (Section 8), Makrodan Mikroya yaklaşımı, PR/Commit metrikleri, Drill-down tasarımı |
+| 1.3 | 2026-01-24 | Tech BA | Added: Metrik Hesaplama Mimarisi (Section 9) - Hybrid strategy, Evict-based cache, Config hash mechanism, Service class hierarchy, Entity updates |
+
+---
+
+## 8. DEVELOPMENT ANALYSIS DETAIL PAGE - METRİK HİYERARŞİSİ
+
+Bu bölüm, Development Analysis detay sayfasının UI/UX tasarımını ve metrik görüntüleme stratejisini tanımlar.
+
+### 8.1 Temel Felsefe: Makrodan Mikroya + Kanıtlanabilir Metrikler
+
+> **KRİTİK PRENSİP**: Gösterilen her metrik kanıtlanabilir olmalıdır. Kullanıcı bir değer gördüğünde, tıklayarak o değerin arkasındaki ham veriye ulaşabilmelidir.
+
+```
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│                         MAKRODAN MİKROYA YAKLAŞIMI                              │
+├─────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                 │
+│   LEVEL 0: OVERVIEW (Makro)                                                     │
+│      │                                                                          │
+│      │   "Average Time to Merge: 18.5 hours"                                   │
+│      │         ↓ tıkla                                                          │
+│      │                                                                          │
+│   LEVEL 1: LİSTE (Mikro)                                                        │
+│      │                                                                          │
+│      │   PR #142: 29h  ⚠️                                                       │
+│      │   PR #141: 12h  ✓                                                        │
+│      │   PR #140: 8h   ✓                                                        │
+│      │   PR #139: 24h  ⚠️                                                       │
+│      │         ↓ tıkla                                                          │
+│      │                                                                          │
+│   LEVEL 2: DETAY (Kök Neden)                                                    │
+│      │                                                                          │
+│      │   PR #142 neden 29 saat sürdü?                                           │
+│      │   → Pickup: 3h ✓                                                         │
+│      │   → Review: 24h ⚠️ (2 round, 8 comment)                                  │
+│      │   → Merge: 2h ✓                                                          │
+│      │         ↓ tıkla                                                          │
+│      │                                                                          │
+│   LEVEL 3: HAM VERİ (Commit/Blame)                                              │
+│      │                                                                          │
+│      │   5 commit, 285 lines, 8 files                                          │
+│      │   Work Type: New Work 72%, Refactor 18%, Churn 10%                       │
+│      │   Line-level blame details                                               │
+│                                                                                 │
+└─────────────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+### 8.2 Sayfa Yapısı
+
+```
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│  acme-corp/backend-api                                    Status: ● Synced     │
+│  ══════════════════════                                   Last sync: 5 min ago │
+│                                                                                 │
+│  [Overview]     [Commits]     [Pull Requests]                     ⚙️ Configure │
+│                                                                                 │
+├─────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                 │
+│                              TAB CONTENT                                        │
+│                                                                                 │
+└─────────────────────────────────────────────────────────────────────────────────┘
+```
+
+| Tab | İçerik | Amaç |
+|-----|--------|------|
+| **Overview** | Özet metrikler, trendler, grafikler | Hızlı bakış, health check |
+| **Commits** | Commit listesi, work type breakdown | Commit bazlı drill-down |
+| **Pull Requests** | PR listesi, review metrikleri | PR bazlı drill-down |
+| **⚙️ Configure** | Slide-over panel ile ayarlar | Konfigürasyon (ayrı tab değil) |
+
+---
+
+### 8.3 PR METRİKLERİ - Makro → Mikro Hiyerarşisi
+
+#### 8.3.1 Velocity (Hız) Metrikleri
+
+| Makro Metrik | Açıklama | Mikro Drill-down | Kanıt (Level 3) |
+|--------------|----------|------------------|-----------------|
+| **Avg Time to Merge** | PR açılışından merge'e kadar ortalama süre | Her PR'ın süresi listesi | PR timeline (created → merged) |
+| **Avg Time to First Review** | İlk review'a kadar bekleme süresi | Her PR'ın pickup süresi | İlk comment/review timestamp |
+| **PR Throughput** | Belirli dönemde merge edilen PR sayısı | Merge edilen PR listesi | PR'lar ve merge tarihleri |
+| **Cycle Time Breakdown** | Coding → Pickup → Review → Merge süreleri | Her aşamanın süresi | Timestamp'ler arası farklar |
+
+**Benchmark Değerleri:**
+
+| Metrik | Elite | Good | Needs Improvement |
+|--------|-------|------|-------------------|
+| Time to First Review | < 4h | 4-8h | > 8h |
+| Time to Merge | < 24h | 24-48h | > 48h |
+| Pickup Time | < 7h | 7-12h | > 12h |
+| Review Time | < 6h | 6-12h | > 12h |
+
+#### 8.3.2 Quality (Kalite) Metrikleri
+
+| Makro Metrik | Açıklama | Mikro Drill-down | Kanıt (Level 3) |
+|--------------|----------|------------------|-----------------|
+| **Avg Review Rounds** | Ortalama kaç tur revizyon yapıldı | Her PR'ın round sayısı | Request changes → New commit → Re-review döngüsü |
+| **Rework Rate** | Son 21 günde değişen kodun tekrar değişme oranı | Rework içeren PR'lar | Commit'lerdeki CHURN tipindeki satırlar |
+| **First-Pass Approval Rate** | İlk turda approve edilen PR yüzdesi | İlk turda onaylanan/onaylanmayan listesi | Review state history |
+| **Avg Comments per PR** | PR başına ortalama yorum sayısı | Her PR'ın comment breakdown'ı | Review comments listesi |
+
+**Benchmark Değerleri:**
+
+| Metrik | Elite | Good | Needs Improvement |
+|--------|-------|------|-------------------|
+| Review Rounds | 1.0-1.2 | 1.2-2.0 | > 2.0 |
+| First-Pass Approval | > 80% | 60-80% | < 60% |
+| Rework Rate | < 5% | 5-10% | > 10% |
+
+#### 8.3.3 Size & Complexity Metrikleri
+
+| Makro Metrik | Açıklama | Mikro Drill-down | Kanıt (Level 3) |
+|--------------|----------|------------------|-----------------|
+| **PR Size Distribution** | Small/Medium/Large/XL dağılımı | Her kategorideki PR'lar | Lines changed per PR |
+| **Avg Lines per PR** | Ortalama değişiklik satır sayısı | Her PR'ın satır sayısı | Commit'lerin additions + deletions |
+| **Avg Files per PR** | Ortalama değişen dosya sayısı | Her PR'ın dosya listesi | FileChange kayıtları |
+| **Oversized PR Rate** | 400+ satır olan PR yüzdesi | Büyük PR'ların listesi | Lines > threshold olan PR'lar |
+
+**PR Size Kategorileri ve Etkileri:**
+
+| Kategori | Satır Aralığı | Defect Detection | Avg Review Time |
+|----------|---------------|------------------|-----------------|
+| **Small** | < 50 lines | 87% | 45 min |
+| **Medium** | 50-200 lines | 78% | 1.5 hours |
+| **Large** | 200-400 lines | 65% | 2.8 hours |
+| **X-Large** | > 400 lines | 42% | 4.2+ hours |
+
+> **ARAŞTIRMA BULGUSU**: 200-400 satır arası PR'lar optimal denge sağlar. 1000+ satır PR'larda defect detection oranı %70 düşer.
+
+#### 8.3.4 Collaboration Metrikleri
+
+| Makro Metrik | Açıklama | Mikro Drill-down | Kanıt (Level 3) |
+|--------------|----------|------------------|-----------------|
+| **Avg Reviewers per PR** | PR başına ortalama reviewer sayısı | Her PR'ın reviewer'ları | Review records |
+| **Review Coverage** | En az 2 approval alan PR yüzdesi | 2+ approval alan/almayan listesi | Approval count per PR |
+| **Reviewer Load Balance** | Review'ların kişilere dağılımı | Kişi başı review sayısı | Reviewer breakdown |
+
+---
+
+### 8.4 COMMIT METRİKLERİ - Makro → Mikro Hiyerarşisi
+
+#### 8.4.1 Activity (Aktivite) Metrikleri
+
+| Makro Metrik | Açıklama | Mikro Drill-down | Kanıt (Level 3) |
+|--------------|----------|------------------|-----------------|
+| **Total Commits** | Dönemdeki toplam commit sayısı | Commit listesi | Her commit kaydı |
+| **Avg Commits per Day** | Günlük ortalama commit | Günlük breakdown | Commit timestamps grouped by day |
+| **Active Days** | Commit yapılan gün sayısı | Aktif günlerin takvimi | Commit dates |
+| **Active Contributors** | Commit yapan kişi sayısı | Contributor listesi | Unique author emails |
+
+#### 8.4.2 Work Type Metrikleri (BE-MACRO Differentiator)
+
+> **ÖNEMLİ**: Bu metrikler BE-MACRO'nun sektördeki farkını oluşturur. Blame-based analiz ile her satırın work type'ı belirlenir.
+
+| Makro Metrik | Açıklama | Mikro Drill-down | Kanıt (Level 3) |
+|--------------|----------|------------------|-----------------|
+| **New Work %** | Yeni satır ekleme oranı | New Work içeren commit'ler | ChangedLine.type = NEW |
+| **Refactor %** | Eski kod düzenleme oranı (>21 gün) | Refactor içeren commit'ler | ChangedLine where previousState.commitDate > 21 days |
+| **Churn %** | Kendi kodunu tekrar değiştirme (<21 gün) | Churn içeren commit'ler | ChangedLine where same author & prev < 21 days |
+| **Help Others %** | Başkasının kodunu iyileştirme (<21 gün) | Help Others içeren commit'ler | ChangedLine where different author & prev < 21 days |
+| **Contribution Score** | Ağırlıklı toplam katkı | Kişi/commit bazlı score | (NewWork×1.0 + Refactor×0.8 + Churn×0.7 + HelpOthers×1.1) |
+
+**Work Type Hesaplama Mantığı:**
+
+```
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│                         WORK TYPE DECISION TREE                                 │
+├─────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                 │
+│   Line Type = NEW?                                                              │
+│       │                                                                         │
+│       ├── YES → NEW WORK                                                        │
+│       │                                                                         │
+│       └── NO (MODIFIED/DELETED)                                                 │
+│               │                                                                 │
+│               ├── Previous commit > 21 days ago?                                │
+│               │       │                                                         │
+│               │       └── YES → REFACTOR                                        │
+│               │                                                                 │
+│               └── Previous commit ≤ 21 days ago?                                │
+│                       │                                                         │
+│                       ├── Same author? → CHURN                                  │
+│                       │                                                         │
+│                       └── Different author? → HELP OTHERS                       │
+│                                                                                 │
+└─────────────────────────────────────────────────────────────────────────────────┘
+```
+
+**Sağlıklı Work Type Dağılımı Benchmark:**
+
+| Work Type | Sağlıklı Oran | Uyarı Eşiği | Açıklama |
+|-----------|---------------|-------------|----------|
+| New Work | 40-60% | < 30% | Düşükse: fazla maintenance, az feature |
+| Refactor | 20-35% | < 10% | Düşükse: tech debt birikimi |
+| Help Others | 10-20% | < 5% | Düşükse: silo çalışma, knowledge hoarding |
+| Churn | 5-15% | > 20% | Yüksekse: belirsiz requirements, quality issue |
+
+#### 8.4.3 Code Health Metrikleri
+
+| Makro Metrik | Açıklama | Mikro Drill-down | Kanıt (Level 3) |
+|--------------|----------|------------------|-----------------|
+| **Churn Rate** | 21 gün içinde tekrar değişen kod oranı | Churn'lü dosya/satırlar | Blame analysis |
+| **Hot Files** | En çok değişen dosyalar (top 10) | Dosya change frequency | FileChange counts per file |
+| **Avg Commit Size** | Ortalama commit büyüklüğü | Commit size distribution | Lines per commit |
+
+---
+
+### 8.5 OVERVIEW TAB TASARIMI
+
+```
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│  acme-corp/backend-api                                    Status: ● Synced     │
+│  ══════════════════════                                   Last sync: 5 min ago │
+│                                                                                 │
+│  [Overview]     [Commits]     [Pull Requests]                     ⚙️ Configure │
+│      ●                                                                          │
+├─────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                 │
+│  ┌─────────────────────── SUMMARY METRICS ─────────────────────────────────┐   │
+│  │                                                                          │   │
+│  │  ┌────────────────┐  ┌────────────────┐  ┌────────────────┐             │   │
+│  │  │ PR HEALTH      │  │ COMMIT         │  │ WORK TYPE      │             │   │
+│  │  │ SCORE          │  │ VELOCITY       │  │ BALANCE        │             │   │
+│  │  │                │  │                │  │                │             │   │
+│  │  │     78/100     │  │   5.2/day      │  │ ████░░░░░░░░░ │             │   │
+│  │  │   ▲ 5 pts vs   │  │  ▲ 12% vs      │  │ Healthy        │             │   │
+│  │  │   last month   │  │  last month    │  │                │             │   │
+│  │  │   ───→         │  │   ───→         │  │   ───→         │             │   │
+│  │  └────────────────┘  └────────────────┘  └────────────────┘             │   │
+│  │                                                                          │   │
+│  │  Her karta tıklandığında → O metriği oluşturan detaylar açılır          │   │
+│  └──────────────────────────────────────────────────────────────────────────┘   │
+│                                                                                 │
+│  ┌──────────────────────── PR METRICS ─────────────────────────────────────┐   │
+│  │                                                                          │   │
+│  │  ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐          │   │
+│  │  │ Time to Merge   │  │ Review Rounds   │  │ PR Size Dist    │          │   │
+│  │  │     18.5h       │  │      1.8        │  │ S:45% M:35%     │          │   │
+│  │  │  Target: 24h ✓  │  │ Target: 1.5 ⚠️  │  │ L:15% XL:5%     │          │   │
+│  │  │   (23 PRs) →    │  │   (23 PRs) →    │  │   (23 PRs) →    │          │   │
+│  │  └─────────────────┘  └─────────────────┘  └─────────────────┘          │   │
+│  │                                                                          │   │
+│  │  ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐          │   │
+│  │  │ First Review    │  │ Review Coverage │  │ Rework Rate     │          │   │
+│  │  │     3.2h        │  │      94%        │  │      7%         │          │   │
+│  │  │  Target: 4h ✓   │  │ 2+ approvals    │  │ Target: <10% ✓  │          │   │
+│  │  │   (23 PRs) →    │  │   (23 PRs) →    │  │   (23 PRs) →    │          │   │
+│  │  └─────────────────┘  └─────────────────┘  └─────────────────┘          │   │
+│  │                                                                          │   │
+│  └──────────────────────────────────────────────────────────────────────────┘   │
+│                                                                                 │
+│  ┌─────────────────────── COMMIT METRICS ──────────────────────────────────┐   │
+│  │                                                                          │   │
+│  │  ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐          │   │
+│  │  │ Total Commits   │  │ Active          │  │ Avg Commit      │          │   │
+│  │  │     156         │  │ Contributors    │  │ Size            │          │   │
+│  │  │  This month     │  │      8          │  │   42 lines      │          │   │
+│  │  │  (156) →        │  │  (8 people) →   │  │   (156) →       │          │   │
+│  │  └─────────────────┘  └─────────────────┘  └─────────────────┘          │   │
+│  │                                                                          │   │
+│  └──────────────────────────────────────────────────────────────────────────┘   │
+│                                                                                 │
+│  ┌────────────────────── WORK TYPE DISTRIBUTION ───────────────────────────┐   │
+│  │                                                                          │   │
+│  │   Last 30 Days                                               [Trend →]  │   │
+│  │   ┌──────────────────────────────────────────────────────────────────┐  │   │
+│  │   │                                                                   │  │   │
+│  │   │   ████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░   │  │   │
+│  │   │   New Work 45%   Refactor 28%   Help Others 18%   Churn 9%       │  │   │
+│  │   │                                                                   │  │   │
+│  │   └──────────────────────────────────────────────────────────────────┘  │   │
+│  │                                                                          │   │
+│  │   Her segment tıklanabilir → O work type'a ait commit listesi açılır    │   │
+│  │                                                                          │   │
+│  └──────────────────────────────────────────────────────────────────────────┘   │
+│                                                                                 │
+│  ┌─────────────────────── ACTIVITY TREND ──────────────────────────────────┐   │
+│  │                                                                          │   │
+│  │   ─── Commits    ─ ─ ─ PRs Merged                                        │   │
+│  │                                                                          │   │
+│  │        ▲                                                                 │   │
+│  │   15   │    ╭─╮                                                          │   │
+│  │        │   ╭╯ ╰╮    ╭──╮                      ╭─╮                        │   │
+│  │   10   │  ╭╯   ╰╮  ╭╯  ╰─╮  ╭─╮    ╭──╮     ╭╯ ╰──╮                     │   │
+│  │        │ ╭╯     ╰──╯     ╰──╯ ╰────╯  ╰─────╯     ╰──                   │   │
+│  │    5   │╭╯                                                               │   │
+│  │        │                                                                 │   │
+│  │    0   └─────────────────────────────────────────────────────────▶       │   │
+│  │            Week 1      Week 2      Week 3      Week 4                    │   │
+│  │                                                                          │   │
+│  │   Her nokta tıklanabilir → O haftanın commit/PR listesi açılır          │   │
+│  │                                                                          │   │
+│  └──────────────────────────────────────────────────────────────────────────┘   │
+│                                                                                 │
+│  ┌─────────────────── TOP CONTRIBUTORS (This Month) ───────────────────────┐   │
+│  │                                                                          │   │
+│  │   ┌──────┐  John Smith       45 commits  │ ████████████████░░░░ │  32%  │   │
+│  │   │  JS  │  12 PRs merged    │ Dominant: New Work (68%)                 │   │
+│  │   └──────┘                                                   [View →]   │   │
+│  │                                                                          │   │
+│  │   ┌──────┐  Jane Doe         38 commits  │ █████████████░░░░░░░ │  27%  │   │
+│  │   │  JD  │  8 PRs merged     │ Dominant: Refactor (45%)                 │   │
+│  │   └──────┘                                                   [View →]   │   │
+│  │                                                                          │   │
+│  │   ┌──────┐  Mike Wilson      28 commits  │ ██████████░░░░░░░░░░ │  20%  │   │
+│  │   │  MW  │  6 PRs merged     │ Dominant: Help Others (35%)              │   │
+│  │   └──────┘                                                   [View →]   │   │
+│  │                                                                          │   │
+│  └──────────────────────────────────────────────────────────────────────────┘   │
+│                                                                                 │
+│  ┌─────────────────────── RECENT ACTIVITY ─────────────────────────────────┐   │
+│  │                                                                          │   │
+│  │  ● 14:32  Commit a1b2c3d merged via PR #142        👤 John Smith        │   │
+│  │  ● 14:00  PR #142 merged                            👤 John Smith        │   │
+│  │  ● 11:45  Commit e4f5g6h pushed                     👤 Jane Doe          │   │
+│  │  ● 10:15  PR #142 approved                          👤 Mike Wilson       │   │
+│  │  ● 09:12  PR #140 opened                            👤 Mike Wilson       │   │
+│  │                                                                          │   │
+│  │  Her satır tıklanabilir → İlgili PR veya Commit detayı açılır           │   │
+│  │                                                                          │   │
+│  └──────────────────────────────────────────────────────────────────────────┘   │
+│                                                                                 │
+└─────────────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+### 8.6 DRILL-DOWN ÖRNEK: "Review Rounds" Metriği
+
+```
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│                    DRILL-DOWN AKIŞI: REVIEW ROUNDS                              │
+├─────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                 │
+│ LEVEL 0: Overview'da metrik kartı                                               │
+│ ─────────────────────────────────                                               │
+│                                                                                 │
+│   ┌─────────────────┐                                                           │
+│   │ Review Rounds   │                                                           │
+│   │      1.8        │  ← Makro değer                                            │
+│   │ Target: 1.5 ⚠️  │                                                           │
+│   │   (23 PRs) →    │  ← "23 PRs" tıklanabilir                                  │
+│   └────────┬────────┘                                                           │
+│            │                                                                    │
+│            ▼ tıkla                                                              │
+│                                                                                 │
+│ LEVEL 1: PR Listesi (Slide-over Panel)                                          │
+│ ──────────────────────────────────────                                          │
+│                                                                                 │
+│   ┌─────────────────────────────────────────────────────────────────────────┐  │
+│   │  ◀ Review Rounds Breakdown                                    [✕ Close] │  │
+│   ├─────────────────────────────────────────────────────────────────────────┤  │
+│   │                                                                          │  │
+│   │  Average: 1.8 rounds  │  Target: 1.5  │  Status: ⚠️ Above Target        │  │
+│   │                                                                          │  │
+│   │  ┌─────────────────────────────────────────────────────────────────┐    │  │
+│   │  │ DISTRIBUTION                                                     │    │  │
+│   │  │ ─────────────                                                    │    │  │
+│   │  │ 1 round (first-pass):  ████████████████░░░░░░░░░  14 PRs (61%)  │    │  │
+│   │  │ 2 rounds:              ████████░░░░░░░░░░░░░░░░░░   6 PRs (26%) │    │  │
+│   │  │ 3+ rounds:             ███░░░░░░░░░░░░░░░░░░░░░░░   3 PRs (13%) │    │  │
+│   │  └─────────────────────────────────────────────────────────────────┘    │  │
+│   │                                                                          │  │
+│   │  ┌───────┬─────────────────────────────────────┬────────┬───────────┐   │  │
+│   │  │ PR #  │ Title                               │ Rounds │ Status    │   │  │
+│   │  ├───────┼─────────────────────────────────────┼────────┼───────────┤   │  │
+│   │  │ #137  │ refactor: API restructure           │   4    │ 🔴 High   │   │  │
+│   │  │ #135  │ feat: Notification system           │   3    │ ⚠️ Above  │   │  │
+│   │  │ #142  │ feat: User authentication           │   2    │ ⚠️ Above  │   │  │
+│   │  │ #141  │ fix: Null pointer                   │   1    │ ✓ Good    │   │  │
+│   │  │ #140  │ feat: Payment integration           │   1    │ ✓ Good    │   │  │
+│   │  │ ...   │ ...                                 │  ...   │ ...       │   │  │
+│   │  └───────┴─────────────────────────────────────┴────────┴───────────┘   │  │
+│   │                                                                          │  │
+│   │  Sorted by: Rounds (desc)  │  Filter: [All] [Above Target] [Below]      │  │
+│   │                                                                          │  │
+│   └──────────────────────────────────────────────────────────────────────────┘  │
+│            │                                                                    │
+│            ▼ PR #137'ye tıkla                                                   │
+│                                                                                 │
+│ LEVEL 2: PR Detay (Panel içinde veya yeni panel)                                │
+│ ────────────────────────────────────────────────                                │
+│                                                                                 │
+│   ┌─────────────────────────────────────────────────────────────────────────┐  │
+│   │  ◀ PR #137: refactor: API restructure                        [✕ Close] │  │
+│   ├─────────────────────────────────────────────────────────────────────────┤  │
+│   │                                                                          │  │
+│   │  Status: MERGED  │  Author: John Smith  │  Size: LARGE (892 lines)      │  │
+│   │                                                                          │  │
+│   │  ┌─────────────────────────────────────────────────────────────────┐    │  │
+│   │  │ REVIEW HISTORY (4 Rounds)                                        │    │  │
+│   │  │ ─────────────────────────                                        │    │  │
+│   │  │                                                                  │    │  │
+│   │  │ Round 1: Jan 15, 10:00                                           │    │  │
+│   │  │ ├── Reviewer: Jane Doe                                           │    │  │
+│   │  │ ├── Decision: ↻ CHANGES REQUESTED                                │    │  │
+│   │  │ └── Comments (5):                                                │    │  │
+│   │  │     • "Missing error handling in endpoint X"                     │    │  │
+│   │  │     • "Naming convention issue in Y"                             │    │  │
+│   │  │     • "Consider using pattern Z"                                 │    │  │
+│   │  │                                                                  │    │  │
+│   │  │ Round 2: Jan 16, 14:00                                           │    │  │
+│   │  │ ├── Author pushed: commit c4d5e6f (fix: address review)          │    │  │
+│   │  │ ├── Reviewer: Jane Doe                                           │    │  │
+│   │  │ ├── Decision: ↻ CHANGES REQUESTED                                │    │  │
+│   │  │ └── Comments (3):                                                │    │  │
+│   │  │     • "Still missing edge case handling"                         │    │  │
+│   │  │                                                                  │    │  │
+│   │  │ Round 3: Jan 17, 09:00                                           │    │  │
+│   │  │ ├── Author pushed: commit d5e6f7g                                │    │  │
+│   │  │ ├── Reviewer: Jane Doe                                           │    │  │
+│   │  │ ├── Decision: ↻ CHANGES REQUESTED                                │    │  │
+│   │  │ └── Comments (2):                                                │    │  │
+│   │  │     • "Test coverage insufficient"                               │    │  │
+│   │  │                                                                  │    │  │
+│   │  │ Round 4: Jan 18, 11:00                                           │    │  │
+│   │  │ ├── Author pushed: commit e6f7g8h (test: add tests)              │    │  │
+│   │  │ ├── Reviewer: Jane Doe                                           │    │  │
+│   │  │ └── Decision: ✓ APPROVED                                         │    │  │
+│   │  └─────────────────────────────────────────────────────────────────┘    │  │
+│   │                                                                          │  │
+│   │  ⚠️ INSIGHT: 4 review round genellikle şunlara işaret eder:             │  │
+│   │     • Büyük PR boyutu (bu PR: 892 lines - LARGE)                        │  │
+│   │     • Başlangıçta net olmayan gereksinimler                             │  │
+│   │     • Kod standartları uyumsuzluğu                                      │  │
+│   │                                                                          │  │
+│   │  ┌─────────────────────────────────────────────────────────────────┐    │  │
+│   │  │ COMMITS IN THIS PR (8)                                           │    │  │
+│   │  │ ─────────────────────                                            │    │  │
+│   │  │                                                                  │    │  │
+│   │  │ ● a1b2c3d  refactor: Restructure API endpoints      +450 -120   │    │  │
+│   │  │ ● b2c3d4e  refactor: Update response models         +180 -45    │    │  │
+│   │  │ ● c3d4e5f  fix: Address review round 1              +32 -18     │    │  │
+│   │  │ ● d4e5f6g  fix: Address review round 2              +28 -12     │    │  │
+│   │  │ ● e5f6g7h  test: Add comprehensive tests            +152 -0     │    │  │
+│   │  │ ...                                                              │    │  │
+│   │  │                                                 [View all →]     │    │  │
+│   │  └─────────────────────────────────────────────────────────────────┘    │  │
+│   │                                                                          │  │
+│   │  ┌─────────────────────────────────────────────────────────────────┐    │  │
+│   │  │ WORK TYPE BREAKDOWN                                              │    │  │
+│   │  │ ───────────────────                                              │    │  │
+│   │  │                                                                  │    │  │
+│   │  │ ■ Refactor   65%  ▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░░░  580 lines             │    │  │
+│   │  │ ■ New Work   25%  ▓▓▓▓▓░░░░░░░░░░░░░░░░  223 lines             │    │  │
+│   │  │ ■ Churn      10%  ▓▓░░░░░░░░░░░░░░░░░░░   89 lines             │    │  │
+│   │  │                                                                  │    │  │
+│   │  │ 📊 Contribution Score: 724.5                                     │    │  │
+│   │  └─────────────────────────────────────────────────────────────────┘    │  │
+│   │                                                                          │  │
+│   │  [🔗 Open in GitHub]  [📋 Copy Link]                                    │  │
+│   │                                                                          │  │
+│   └──────────────────────────────────────────────────────────────────────────┘  │
+│            │                                                                    │
+│            ▼ Commit c3d4e5f'e tıkla                                             │
+│                                                                                 │
+│ LEVEL 3: Commit Detay + Blame                                                   │
+│ ─────────────────────────────                                                   │
+│                                                                                 │
+│   ┌─────────────────────────────────────────────────────────────────────────┐  │
+│   │  ◀ Commit c3d4e5f                                            [✕ Close] │  │
+│   ├─────────────────────────────────────────────────────────────────────────┤  │
+│   │                                                                          │  │
+│   │  fix: Address review round 1                                            │  │
+│   │  ═══════════════════════════                                            │  │
+│   │                                                                          │  │
+│   │  Author: John Smith  │  Date: Jan 16, 14:00  │  Part of PR #137         │  │
+│   │                                                                          │  │
+│   │  ┌─────────────────────────────────────────────────────────────────┐    │  │
+│   │  │ WORK TYPE BREAKDOWN                                              │    │  │
+│   │  │ ───────────────────                                              │    │  │
+│   │  │                                                                  │    │  │
+│   │  │ ■ Churn        60%  ▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░░░  30 lines             │    │  │
+│   │  │ ■ Refactor     40%  ▓▓▓▓▓▓▓▓░░░░░░░░░░░░  20 lines             │    │  │
+│   │  │                                                                  │    │  │
+│   │  │ ⚠️ Bu commit'te yüksek Churn oranı var                          │    │  │
+│   │  │    Nedeni: Review sonrası kendi kodunu düzeltti                  │    │  │
+│   │  └─────────────────────────────────────────────────────────────────┘    │  │
+│   │                                                                          │  │
+│   │  ┌─────────────────────────────────────────────────────────────────┐    │  │
+│   │  │ FILES CHANGED (3)                                                │    │  │
+│   │  │ ─────────────────                                                │    │  │
+│   │  │                                                                  │    │  │
+│   │  │ 📄 src/api/UserController.java            +18 -10   [Expand ▼]  │    │  │
+│   │  │ 📄 src/api/ProductController.java         +8 -5     [Expand ▼]  │    │  │
+│   │  │ 📄 src/common/ResponseHelper.java         +6 -3     [Expand ▼]  │    │  │
+│   │  │                                                                  │    │  │
+│   │  └─────────────────────────────────────────────────────────────────┘    │  │
+│   │                                                                          │  │
+│   │  ┌─────────────────────────────────────────────────────────────────┐    │  │
+│   │  │ ▼ EXPANDED: src/api/UserController.java                          │    │  │
+│   │  │ ───────────────────────────────────────                          │    │  │
+│   │  │                                                                  │    │  │
+│   │  │ Line │ Change │ Content              │ Work Type   │ Prev Author│    │  │
+│   │  │──────┼────────┼──────────────────────┼─────────────┼────────────│    │  │
+│   │  │  42  │   M    │ if (user == null)    │ CHURN       │ john.smith │    │  │
+│   │  │      │        │                      │ (1 day ago) │            │    │  │
+│   │  │  43  │   +    │   throw new Not...   │ NEW WORK    │ -          │    │  │
+│   │  │  44  │   M    │ return userRepo...   │ CHURN       │ john.smith │    │  │
+│   │  │      │        │                      │ (1 day ago) │            │    │  │
+│   │  │  45  │   +    │   .orElseThrow()     │ NEW WORK    │ -          │    │  │
+│   │  │      │        │                      │             │            │    │  │
+│   │  │ ─────────────────────────────────────────────────────────────── │    │  │
+│   │  │                                                                  │    │  │
+│   │  │ CHURN satırları: Bu satırlar dün (1 gün önce) aynı kişi         │    │  │
+│   │  │ tarafından yazılmış ve bugün tekrar değiştirildi.               │    │  │
+│   │  │                                                                  │    │  │
+│   │  │ Olası neden: Review feedback'i sonrası düzeltme                 │    │  │
+│   │  └─────────────────────────────────────────────────────────────────┘    │  │
+│   │                                                                          │  │
+│   │  [🔗 Open in GitHub]  [📋 Copy SHA]  [🔍 View Full Diff]               │  │
+│   │                                                                          │  │
+│   └──────────────────────────────────────────────────────────────────────────┘  │
+│                                                                                 │
+└─────────────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+### 8.7 API Endpoint Tasarımı - Detay Sayfası
+
+#### 8.7.1 Overview Metrics
+
+```yaml
+# Get Overview Metrics (Aggregated)
+GET /api/v1/development-analyses/{analysisId}/metrics/overview
+Query Params:
+  startDate: ISO date (required)
+  endDate: ISO date (required)
+Response:
+  OverviewMetricsDto:
+    prMetrics:
+      avgTimeToMergeHours: number
+      avgTimeToFirstReviewHours: number
+      avgReviewRounds: number
+      firstPassApprovalRate: number
+      prThroughput: number
+      prSizeDistribution: { small: %, medium: %, large: %, xlarge: % }
+      reviewCoverage: number
+      reworkRate: number
+    commitMetrics:
+      totalCommits: number
+      avgCommitsPerDay: number
+      activeContributors: number
+      avgCommitSize: number
+    workTypeDistribution:
+      newWork: { percentage: %, lineCount: number }
+      refactor: { percentage: %, lineCount: number }
+      churn: { percentage: %, lineCount: number }
+      helpOthers: { percentage: %, lineCount: number }
+    activityTrend: TimeSeriesData[]
+    topContributors: ContributorSummaryDto[]
+```
+
+#### 8.7.2 Metric Drill-down (PR List)
+
+```yaml
+# Get PRs for specific metric drill-down
+GET /api/v1/development-analyses/{analysisId}/metrics/prs
+Query Params:
+  metric: enum (TIME_TO_MERGE, REVIEW_ROUNDS, SIZE, REWORK_RATE, ...)
+  startDate: ISO date
+  endDate: ISO date
+  sortBy: string (metric_value, created_at)
+  sortDir: ASC | DESC
+  status: ABOVE_TARGET | BELOW_TARGET | ALL
+  page: int
+  size: int
+Response:
+  MetricDrilldownResponse:
+    metricName: string
+    aggregateValue: number
+    targetValue: number
+    status: GOOD | WARNING | CRITICAL
+    distribution: DistributionData
+    items: PageResponse<PrMetricItemDto>
+```
+
+#### 8.7.3 PR Detail with Review History
+
+```yaml
+# Get PR Detail with full review history
+GET /api/v1/development-analyses/{analysisId}/pull-requests/{prId}
+Response:
+  PullRequestDetailDto:
+    id: UUID
+    number: int
+    title: string
+    description: string
+    author: ContributorDto
+    state: OPEN | MERGED | CLOSED
+    createdAt: Instant
+    mergedAt: Instant (nullable)
+    
+    # Cycle Time Breakdown
+    cycleTimeBreakdown:
+      codingHours: number
+      pickupHours: number
+      reviewHours: number
+      mergeHours: number
+      totalHours: number
+    
+    # Size Metrics
+    sizeMetrics:
+      category: SMALL | MEDIUM | LARGE | XLARGE
+      totalLines: number
+      additions: number
+      deletions: number
+      filesChanged: number
+    
+    # Review History (for drill-down)
+    reviewHistory:
+      rounds: ReviewRoundDto[]
+      totalComments: number
+      totalRounds: number
+    
+    # Work Type (aggregated from commits)
+    workTypeBreakdown:
+      newWork: { percentage, lineCount }
+      refactor: { percentage, lineCount }
+      churn: { percentage, lineCount }
+      helpOthers: { percentage, lineCount }
+    contributionScore: number
+    
+    # Linked Commits
+    commits: CommitSummaryDto[]
+    
+    # Actions
+    externalUrl: string
+
+# ReviewRoundDto structure
+ReviewRoundDto:
+  roundNumber: int
+  startedAt: Instant
+  reviewer: ContributorDto
+  decision: APPROVED | CHANGES_REQUESTED | COMMENTED
+  comments: ReviewCommentDto[]
+  commitsPushedAfter: CommitSummaryDto[]
+```
+
+#### 8.7.4 Commit Detail with Blame
+
+```yaml
+# Get Commit Detail with work type breakdown
+GET /api/v1/development-analyses/{analysisId}/commits/{sha}
+Query Params:
+  includeBlameDetails: boolean (default: false)
+Response:
+  CommitDetailDto:
+    sha: string
+    message: string
+    author: ContributorDto
+    authoredAt: Instant
+    
+    # Linked PR (if any)
+    pullRequest: PrSummaryDto (nullable)
+    
+    # Size Metrics
+    additions: number
+    deletions: number
+    filesChanged: number
+    
+    # Work Type Breakdown
+    workTypeBreakdown:
+      newWork: { percentage, lineCount }
+      refactor: { percentage, lineCount }
+      churn: { percentage, lineCount }
+      helpOthers: { percentage, lineCount }
+    contributionScore: number
+    
+    # File Changes
+    fileChanges: FileChangeDto[]
+
+# FileChangeDto structure (with optional blame)
+FileChangeDto:
+  filePath: string
+  changeType: ADD | MODIFY | DELETE | RENAME
+  additions: number
+  deletions: number
+  
+  # Only if includeBlameDetails=true
+  changedLines: ChangedLineDto[]
+
+# ChangedLineDto structure (blame detail)
+ChangedLineDto:
+  lineNumber: int
+  type: NEW | MODIFIED | DELETED
+  workType: NEW_WORK | REFACTOR | CHURN | HELP_OTHERS
+  content: string (optional, can be truncated)
+  previousState:
+    authorEmail: string
+    commitSha: string
+    commitDate: Instant
+    daysAgo: int
+```
+
+---
+
+### 8.8 UI/UX Prensipleri
+
+| Prensip | Uygulama |
+|---------|----------|
+| **Kanıtlanabilirlik** | Her makro metrik tıklanabilir, arkasındaki veriye ulaşılabilir |
+| **Progressive Disclosure** | Önce özet, sonra liste, sonra detay - bilgi yüklemesi kademeli |
+| **Context Preservation** | Slide-over panel kullanımı, ana sayfa context'ini kaybetmeme |
+| **Color Coding** | 🟢 Target met, 🟡 Warning, 🔴 Critical - tutarlı renk dili |
+| **Actionable Insights** | Sadece veri değil, "neden" ve "ne yapmalı" önerileri |
+| **Benchmark Comparison** | Her metrikte industry benchmark veya target karşılaştırması |
+| **Drill-down Breadcrumb** | Kullanıcı nerede olduğunu her zaman görebilmeli |
+
+---
+
+### 8.9 Sektör Araştırması Özeti
+
+Bu tasarım aşağıdaki sektör liderlerinden ilham almıştır:
+
+| Ürün | Alınan İlham |
+|------|--------------|
+| **GitClear** | Work Type kategorileri (New Work, Churn, Refactor, Help Others), Code Category Impact History |
+| **LinearB** | 4 aşamalı Cycle Time breakdown (Coding → Pickup → Review → Merge), Benchmark karşılaştırma |
+| **Waydev** | Renk kodlu performans gösterimi (yeşil/sarı/kırmızı), Lead Time breakdown |
+| **Swarmia** | CTO Dashboard yaklaşımı, Investment distribution |
+| **GitHub Insights** | Activity heatmap, contributor breakdown, native UX |
+| **Code Climate Velocity** | Review cycles, Time to Merge, Industry benchmarks |
+
+**Önemli Araştırma Bulguları:**
+
+| Bulgu | Kaynak | BE-MACRO'ya Etkisi |
+|-------|--------|-------------------|
+| 200-400 satır PR optimal | PropelCode.ai Study | PR Size kategorileri bu aralığa göre |
+| 1000+ satır PR'da %70 düşük defect detection | PropelCode.ai Study | Oversized PR uyarısı |
+| Elite teams: Pickup < 7h, Review < 6h | LinearB Benchmarks | Target değerler |
+| Rework rate median: %7 | Code Climate | Churn threshold |
+| 50 satır PR %40 daha hızlı review | Graphite Research | Small PR teşviki |
+
+---
+
+## 9. METRİK HESAPLAMA MİMARİSİ (Backend)
+
+Bu bölüm, metrik hesaplama sisteminin backend mimarisini tanımlar.
+
+### 9.1 Mimari Kararlar Özeti
+
+| Karar | Seçim | Gerekçe |
+|-------|-------|---------|
+| **Hesaplama Stratejisi** | Hybrid (Pre-computed + Cache + On-demand) | Performans ve esneklik dengesi |
+| **Cache Stratejisi** | Evict-based (TTL yok) | Sync veya config değişikliğinde invalidate |
+| **Work Type Hesaplama Zamanı** | Sync bitiminde + İlk request'te (lazy) | Sync performansı + fresh data |
+| **Config Değişikliğinde** | Recalculate (background job) | Kullanıcı yeni değerleri görmeli |
+| **Storage** | Entity embed + Redis cache | Frequently used data entity'de |
+
+---
+
+### 9.2 Hesaplama Katmanları
+
+```
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│                    METRİK HESAPLAMA KATMANLARI                                  │
+├─────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                 │
+│   LAYER 1: RAW DATA (Immutable - Sync'ten gelir)                               │
+│   ══════════════════════════════════════════════                                │
+│                                                                                 │
+│   ┌─────────────────────────────────────────────────────────────────────────┐  │
+│   │ Commit                              │ PullRequest                        │  │
+│   │ ├── sha                             │ ├── externalId                     │  │
+│   │ ├── message                         │ ├── number, title                  │  │
+│   │ ├── author (email, name)            │ ├── author                         │  │
+│   │ ├── authorDate                      │ ├── createdAt, mergedAt, closedAt  │  │
+│   │ ├── parentShas                      │ ├── state (OPEN/MERGED/CLOSED)     │  │
+│   │ ├── isMergeCommit                   │ ├── reviews[]                      │  │
+│   │ └── fileChanges[]                   │ └── commitShas[]                   │  │
+│   │      └── changedLines[] (JSONB)     │                                    │  │
+│   │           ├── lineNumber            │                                    │  │
+│   │           ├── type                  │                                    │  │
+│   │           ├── previousState         │                                    │  │
+│   │           └── currentState          │                                    │  │
+│   └─────────────────────────────────────────────────────────────────────────┘  │
+│                                                                                 │
+│   LAYER 2: COMPUTED METRICS (Entity'ye Embed - Sync sonrası)                   │
+│   ═══════════════════════════════════════════════════════════                   │
+│                                                                                 │
+│   ┌─────────────────────────────────────────────────────────────────────────┐  │
+│   │ Commit.computedMetrics              │ PullRequest.computedMetrics        │  │
+│   │ ├── workTypeBreakdown               │ ├── cycleTimeBreakdown             │  │
+│   │ │    ├── newWorkLines: int          │ │    ├── codingMinutes: int        │  │
+│   │ │    ├── refactorLines: int         │ │    ├── pickupMinutes: int        │  │
+│   │ │    ├── churnLines: int            │ │    ├── reviewMinutes: int        │  │
+│   │ │    └── helpOthersLines: int       │ │    └── mergeMinutes: int         │  │
+│   │ ├── contributionScore: double       │ ├── sizeCategory: enum             │  │
+│   │ ├── totalAdditions: int             │ ├── reviewRounds: int              │  │
+│   │ ├── totalDeletions: int             │ ├── totalComments: int             │  │
+│   │ ├── configHash: String              │ ├── configHash: String             │  │
+│   │ └── calculatedAt: Instant           │ └── calculatedAt: Instant          │  │
+│   └─────────────────────────────────────────────────────────────────────────┘  │
+│                                                                                 │
+│   LAYER 3: AGGREGATED METRICS (Redis Cache - Evict-based)                      │
+│   ════════════════════════════════════════════════════════                      │
+│                                                                                 │
+│   ┌─────────────────────────────────────────────────────────────────────────┐  │
+│   │ Cache Key Pattern                   │ Value                              │  │
+│   │ ─────────────────────────────────────────────────────────────────────── │  │
+│   │ analysis:{id}:overview:{dateRange}  │ OverviewMetricsDto                 │  │
+│   │ analysis:{id}:pr-metrics:{dateRange}│ PrAggregatedMetricsDto             │  │
+│   │ analysis:{id}:commit-metrics:{dr}   │ CommitAggregatedMetricsDto         │  │
+│   │ analysis:{id}:contributors:{dr}     │ List<ContributorMetricsDto>        │  │
+│   │ analysis:{id}:worktype-trend:{dr}   │ WorkTypeTrendDto                   │  │
+│   │                                                                          │  │
+│   │ EVICTION TRIGGERS:                                                       │  │
+│   │ ├── Yeni sync tamamlandığında → Tüm analysis:{id}:* invalidate          │  │
+│   │ └── Config değiştiğinde → Tüm analysis:{id}:* invalidate                │  │
+│   └─────────────────────────────────────────────────────────────────────────┘  │
+│                                                                                 │
+│   LAYER 4: ON-DEMAND QUERIES (Her zaman fresh, cache yok)                      │
+│   ════════════════════════════════════════════════════════                      │
+│                                                                                 │
+│   ┌─────────────────────────────────────────────────────────────────────────┐  │
+│   │ • Custom date range queries                                              │  │
+│   │ • Filtered views (author, file, work type filter)                        │  │
+│   │ • Drill-down detail requests                                             │  │
+│   │ • Export requests (CSV, JSON)                                            │  │
+│   │                                                                          │  │
+│   │ NOT: Layer 2'deki pre-computed değerleri KULLANIR                        │  │
+│   │      Ama aggregation'ı her seferinde yapar                               │  │
+│   └─────────────────────────────────────────────────────────────────────────┘  │
+│                                                                                 │
+└─────────────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+### 9.3 Hesaplama Akışları
+
+#### 9.3.1 Sync Tamamlandığında (Post-Sync Calculation)
+
+```
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│                    POST-SYNC CALCULATION FLOW                                   │
+├─────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                 │
+│   SyncJob tamamlandı                                                            │
+│         │                                                                       │
+│         ▼                                                                       │
+│   ┌─────────────────────────────────────────────────────────────────────────┐  │
+│   │ 1. COMMIT METRIC CALCULATION                                             │  │
+│   │ ─────────────────────────────                                            │  │
+│   │                                                                          │  │
+│   │ FOR each new/updated commit:                                             │  │
+│   │   ├── Get effective config (churnThresholdDays, multipliers)            │  │
+│   │   ├── Calculate config hash                                              │  │
+│   │   │                                                                      │  │
+│   │   ├── IF commit.configHash != currentConfigHash:                         │  │
+│   │   │      │                                                               │  │
+│   │   │      ├── FOR each fileChange:                                        │  │
+│   │   │      │      FOR each changedLine:                                    │  │
+│   │   │      │        ├── Determine work type (NEW/REFACTOR/CHURN/HELP)     │  │
+│   │   │      │        └── Increment counters                                 │  │
+│   │   │      │                                                               │  │
+│   │   │      ├── Calculate contribution score                                │  │
+│   │   │      ├── Set commit.computedMetrics                                  │  │
+│   │   │      └── Set commit.configHash = currentConfigHash                   │  │
+│   │   │                                                                      │  │
+│   │   └── ELSE: Skip (already calculated with same config)                   │  │
+│   │                                                                          │  │
+│   └─────────────────────────────────────────────────────────────────────────┘  │
+│         │                                                                       │
+│         ▼                                                                       │
+│   ┌─────────────────────────────────────────────────────────────────────────┐  │
+│   │ 2. PR METRIC CALCULATION                                                 │  │
+│   │ ────────────────────────                                                 │  │
+│   │                                                                          │  │
+│   │ FOR each new/updated PR:                                                 │  │
+│   │   ├── Calculate cycle time breakdown                                     │  │
+│   │   │    ├── codingMinutes = (prCreatedAt - firstCommitDate)              │  │
+│   │   │    ├── pickupMinutes = (firstReviewAt - prCreatedAt)                │  │
+│   │   │    ├── reviewMinutes = (lastApprovalAt - firstReviewAt)             │  │
+│   │   │    └── mergeMinutes = (mergedAt - lastApprovalAt)                   │  │
+│   │   │                                                                      │  │
+│   │   ├── Calculate size category                                            │  │
+│   │   │    ├── Sum additions/deletions from linked commits                  │  │
+│   │   │    └── Categorize: SMALL/MEDIUM/LARGE/XLARGE                        │  │
+│   │   │                                                                      │  │
+│   │   ├── Calculate review rounds                                            │  │
+│   │   │    └── Count (CHANGES_REQUESTED → new commit → re-review) cycles    │  │
+│   │   │                                                                      │  │
+│   │   └── Set pr.computedMetrics                                             │  │
+│   │                                                                          │  │
+│   └─────────────────────────────────────────────────────────────────────────┘  │
+│         │                                                                       │
+│         ▼                                                                       │
+│   ┌─────────────────────────────────────────────────────────────────────────┐  │
+│   │ 3. CACHE INVALIDATION                                                    │  │
+│   │ ─────────────────────                                                    │  │
+│   │                                                                          │  │
+│   │ metricCacheService.evictAll(analysisId)                                  │  │
+│   │   └── DELETE analysis:{analysisId}:*                                     │  │
+│   │                                                                          │  │
+│   │ // Aggregated metrics will be lazily recalculated on next request       │  │
+│   │                                                                          │  │
+│   └─────────────────────────────────────────────────────────────────────────┘  │
+│         │                                                                       │
+│         ▼                                                                       │
+│   Analysis.status = FINISHED                                                    │
+│   Analysis.lastSyncAt = now()                                                   │
+│                                                                                 │
+└─────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 9.3.2 İlk Metric Request (Lazy Aggregation)
+
+```
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│                    LAZY AGGREGATION FLOW                                        │
+├─────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                 │
+│   GET /api/v1/analyses/{id}/metrics/overview?startDate=X&endDate=Y             │
+│         │                                                                       │
+│         ▼                                                                       │
+│   ┌─────────────────────────────────────────────────────────────────────────┐  │
+│   │ MetricOrchestrationService.getOverviewMetrics(analysisId, dateRange)    │  │
+│   └─────────────────────────────────────────────────────────────────────────┘  │
+│         │                                                                       │
+│         ▼                                                                       │
+│   ┌─────────────────────────────────────────────────────────────────────────┐  │
+│   │ 1. CHECK CACHE                                                           │  │
+│   │ ──────────────                                                           │  │
+│   │                                                                          │  │
+│   │ cacheKey = "analysis:{id}:overview:{startDate}:{endDate}"               │  │
+│   │ cached = metricCacheService.get(cacheKey)                                │  │
+│   │                                                                          │  │
+│   │ IF cached != null:                                                       │  │
+│   │   └── RETURN cached (fast path ~5ms)                                     │  │
+│   │                                                                          │  │
+│   └─────────────────────────────────────────────────────────────────────────┘  │
+│         │ cache miss                                                            │
+│         ▼                                                                       │
+│   ┌─────────────────────────────────────────────────────────────────────────┐  │
+│   │ 2. CHECK CONFIG HASH (Pre-computed metrics valid?)                       │  │
+│   │ ──────────────────────────────────────────────────                       │  │
+│   │                                                                          │  │
+│   │ currentConfigHash = calculateConfigHash(analysis.settings)               │  │
+│   │                                                                          │  │
+│   │ // Check if any commits need recalculation                               │  │
+│   │ staleCommits = commitRepository.findByConfigHashNot(                     │  │
+│   │     analysisId, currentConfigHash, dateRange                             │  │
+│   │ )                                                                        │  │
+│   │                                                                          │  │
+│   │ IF staleCommits.isNotEmpty():                                            │  │
+│   │   └── Trigger async recalculation (see 9.3.3)                            │  │
+│   │   └── Return partial result with "recalculating" flag                    │  │
+│   │                                                                          │  │
+│   └─────────────────────────────────────────────────────────────────────────┘  │
+│         │ all metrics valid                                                     │
+│         ▼                                                                       │
+│   ┌─────────────────────────────────────────────────────────────────────────┐  │
+│   │ 3. AGGREGATE FROM PRE-COMPUTED VALUES                                    │  │
+│   │ ─────────────────────────────────────                                    │  │
+│   │                                                                          │  │
+│   │ // PR Metrics                                                            │  │
+│   │ prMetrics = prMetricCalculator.aggregate(analysisId, dateRange)          │  │
+│   │   ├── avgTimeToMerge = AVG(pr.computedMetrics.cycleTime.total)          │  │
+│   │   ├── avgReviewRounds = AVG(pr.computedMetrics.reviewRounds)            │  │
+│   │   ├── prSizeDistribution = GROUP BY pr.computedMetrics.sizeCategory     │  │
+│   │   └── ...                                                                │  │
+│   │                                                                          │  │
+│   │ // Commit Metrics                                                        │  │
+│   │ commitMetrics = commitMetricCalculator.aggregate(analysisId, dateRange)  │  │
+│   │   ├── totalCommits = COUNT(*)                                            │  │
+│   │   ├── avgCommitsPerDay = totalCommits / dayCount                        │  │
+│   │   └── ...                                                                │  │
+│   │                                                                          │  │
+│   │ // Work Type Distribution                                                │  │
+│   │ workTypeMetrics = workTypeCalculator.aggregate(analysisId, dateRange)    │  │
+│   │   ├── newWorkTotal = SUM(commit.computedMetrics.workType.newWorkLines)  │  │
+│   │   ├── refactorTotal = SUM(...)                                           │  │
+│   │   └── percentages = calculate from totals                                │  │
+│   │                                                                          │  │
+│   └─────────────────────────────────────────────────────────────────────────┘  │
+│         │                                                                       │
+│         ▼                                                                       │
+│   ┌─────────────────────────────────────────────────────────────────────────┐  │
+│   │ 4. CACHE RESULT                                                          │  │
+│   │ ──────────────                                                           │  │
+│   │                                                                          │  │
+│   │ metricCacheService.put(cacheKey, result)                                 │  │
+│   │ // No TTL - will be evicted on next sync or config change               │  │
+│   │                                                                          │  │
+│   │ RETURN result                                                            │  │
+│   │                                                                          │  │
+│   └─────────────────────────────────────────────────────────────────────────┘  │
+│                                                                                 │
+└─────────────────────────────────────────────────────────────────────────────────┘
+```
+
+#### 9.3.3 Config Değişikliğinde (Background Recalculation)
+
+```
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│                    CONFIG CHANGE RECALCULATION FLOW                             │
+├─────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                 │
+│   PUT /api/v1/analyses/{id}/settings                                            │
+│   Body: { churnThresholdDays: 14, ... }  // was 21                             │
+│         │                                                                       │
+│         ▼                                                                       │
+│   ┌─────────────────────────────────────────────────────────────────────────┐  │
+│   │ AnalysisSettingsService.updateSettings(analysisId, newSettings)         │  │
+│   └─────────────────────────────────────────────────────────────────────────┘  │
+│         │                                                                       │
+│         ▼                                                                       │
+│   ┌─────────────────────────────────────────────────────────────────────────┐  │
+│   │ 1. UPDATE SETTINGS & CALCULATE NEW CONFIG HASH                           │  │
+│   │ ──────────────────────────────────────────────                           │  │
+│   │                                                                          │  │
+│   │ analysis.settings = newSettings                                          │  │
+│   │ newConfigHash = calculateConfigHash(newSettings)                         │  │
+│   │                                                                          │  │
+│   │ // Config hash includes: churnThresholdDays, all multipliers            │  │
+│   │ // Changes to exclusions don't require recalc (filter-only)             │  │
+│   │                                                                          │  │
+│   └─────────────────────────────────────────────────────────────────────────┘  │
+│         │                                                                       │
+│         ▼                                                                       │
+│   ┌─────────────────────────────────────────────────────────────────────────┐  │
+│   │ 2. INVALIDATE CACHE                                                      │  │
+│   │ ───────────────────                                                      │  │
+│   │                                                                          │  │
+│   │ metricCacheService.evictAll(analysisId)                                  │  │
+│   │                                                                          │  │
+│   └─────────────────────────────────────────────────────────────────────────┘  │
+│         │                                                                       │
+│         ▼                                                                       │
+│   ┌─────────────────────────────────────────────────────────────────────────┐  │
+│   │ 3. TRIGGER BACKGROUND RECALCULATION JOB                                  │  │
+│   │ ────────────────────────────────────────                                 │  │
+│   │                                                                          │  │
+│   │ recalculationJobService.enqueue(                                         │  │
+│   │     analysisId,                                                          │  │
+│   │     oldConfigHash,                                                       │  │
+│   │     newConfigHash                                                        │  │
+│   │ )                                                                        │  │
+│   │                                                                          │  │
+│   │ // Set analysis state                                                    │  │
+│   │ analysis.metricStatus = RECALCULATING                                    │  │
+│   │                                                                          │  │
+│   └─────────────────────────────────────────────────────────────────────────┘  │
+│         │                                                                       │
+│         ▼                                                                       │
+│   RETURN 202 Accepted { message: "Recalculation started", jobId: "..." }       │
+│                                                                                 │
+│   ════════════════════════════════════════════════════════════════════════════ │
+│                                                                                 │
+│   BACKGROUND JOB (Async)                                                        │
+│   ──────────────────────                                                        │
+│         │                                                                       │
+│         ▼                                                                       │
+│   ┌─────────────────────────────────────────────────────────────────────────┐  │
+│   │ MetricRecalculationJob.execute(analysisId, newConfigHash)               │  │
+│   │                                                                          │  │
+│   │ // Stream processing - batch commits to avoid memory issues             │  │
+│   │ commitRepository.streamByAnalysisId(analysisId)                          │  │
+│   │     .filter(c -> !c.configHash.equals(newConfigHash))                    │  │
+│   │     .forEach(commit -> {                                                 │  │
+│   │         recalculateCommitMetrics(commit, newConfigHash)                  │  │
+│   │         commitRepository.save(commit)                                    │  │
+│   │                                                                          │  │
+│   │         // Progress tracking                                             │  │
+│   │         progressTracker.increment()                                      │  │
+│   │         websocketNotifier.sendProgress(analysisId, progress)             │  │
+│   │     })                                                                   │  │
+│   │                                                                          │  │
+│   │ // PR metrics don't depend on config (timestamps only)                   │  │
+│   │ // So no PR recalculation needed                                         │  │
+│   │                                                                          │  │
+│   │ analysis.metricStatus = READY                                            │  │
+│   │ websocketNotifier.sendCompleted(analysisId)                              │  │
+│   │                                                                          │  │
+│   └─────────────────────────────────────────────────────────────────────────┘  │
+│                                                                                 │
+└─────────────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+### 9.4 Config Hash Mekanizması
+
+```
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│                         CONFIG HASH CALCULATION                                 │
+├─────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                 │
+│   // Hangi ayarlar work type hesaplamasını etkiler?                            │
+│                                                                                 │
+│   @Value                                                                        │
+│   public class MetricCalculationConfig {                                        │
+│       int churnThresholdDays;      // 21 → değişirse CHURN/REFACTOR değişir    │
+│       double newWorkMultiplier;    // Contribution score etkiler               │
+│       double refactorMultiplier;   // Contribution score etkiler               │
+│       double churnMultiplier;      // Contribution score etkiler               │
+│       double helpOthersMultiplier; // Contribution score etkiler               │
+│   }                                                                             │
+│                                                                                 │
+│   // Hash calculation                                                           │
+│   public String calculateConfigHash(MetricCalculationConfig config) {          │
+│       String input = String.format("%d:%.2f:%.2f:%.2f:%.2f",                   │
+│           config.churnThresholdDays,                                            │
+│           config.newWorkMultiplier,                                             │
+│           config.refactorMultiplier,                                            │
+│           config.churnMultiplier,                                               │
+│           config.helpOthersMultiplier                                           │
+│       );                                                                        │
+│       return DigestUtils.md5Hex(input);  // e.g., "a1b2c3d4"                   │
+│   }                                                                             │
+│                                                                                 │
+│   ════════════════════════════════════════════════════════════════════════════ │
+│                                                                                 │
+│   // Commit entity'de saklanan hash                                            │
+│                                                                                 │
+│   @Embedded                                                                     │
+│   public class ComputedMetrics {                                                │
+│       WorkTypeBreakdown workTypeBreakdown;                                      │
+│       Double contributionScore;                                                 │
+│       Integer totalAdditions;                                                   │
+│       Integer totalDeletions;                                                   │
+│                                                                                 │
+│       String configHash;      // Hangi config ile hesaplandı                   │
+│       Instant calculatedAt;   // Ne zaman hesaplandı                           │
+│   }                                                                             │
+│                                                                                 │
+│   ════════════════════════════════════════════════════════════════════════════ │
+│                                                                                 │
+│   // Comparison logic                                                           │
+│                                                                                 │
+│   boolean needsRecalculation(Commit commit, String currentConfigHash) {        │
+│       return commit.computedMetrics == null                                     │
+│           || !currentConfigHash.equals(commit.computedMetrics.configHash);     │
+│   }                                                                             │
+│                                                                                 │
+└─────────────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+### 9.5 Service Sınıf Yapısı
+
+```
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│                         SERVICE CLASS HIERARCHY                                 │
+├─────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                 │
+│   be-macro-git module                                                           │
+│   ══════════════════                                                            │
+│                                                                                 │
+│   ┌─────────────────────────────────────────────────────────────────────────┐  │
+│   │                                                                          │  │
+│   │   ┌─────────────────────────────────────────────────────────────────┐   │  │
+│   │   │ MetricOrchestrationService (Facade)                             │   │  │
+│   │   │ ─────────────────────────────────────                           │   │  │
+│   │   │ + getOverviewMetrics(analysisId, dateRange)                     │   │  │
+│   │   │ + getPrMetrics(analysisId, dateRange, filters)                  │   │  │
+│   │   │ + getCommitMetrics(analysisId, dateRange, filters)              │   │  │
+│   │   │ + getContributorMetrics(analysisId, dateRange)                  │   │  │
+│   │   │ + triggerRecalculation(analysisId)                              │   │  │
+│   │   │                                                                  │   │  │
+│   │   │ - metricCacheService: MetricCacheService                        │   │  │
+│   │   │ - prMetricCalculator: PrMetricCalculator                        │   │  │
+│   │   │ - commitMetricCalculator: CommitMetricCalculator                │   │  │
+│   │   │ - workTypeCalculator: WorkTypeCalculator                        │   │  │
+│   │   │ - aggregationService: AggregationService                        │   │  │
+│   │   └─────────────────────────────────────────────────────────────────┘   │  │
+│   │                                   │                                      │  │
+│   │         ┌─────────────────────────┼─────────────────────────┐           │  │
+│   │         ▼                         ▼                         ▼           │  │
+│   │   ┌───────────────┐       ┌───────────────┐       ┌───────────────┐    │  │
+│   │   │ PrMetric      │       │ CommitMetric  │       │ WorkType      │    │  │
+│   │   │ Calculator    │       │ Calculator    │       │ Calculator    │    │  │
+│   │   │               │       │               │       │               │    │  │
+│   │   │ + calculate   │       │ + calculate   │       │ + calculate   │    │  │
+│   │   │   ForPr()     │       │   ForCommit() │       │   ForLine()   │    │  │
+│   │   │ + aggregate() │       │ + aggregate() │       │ + aggregate() │    │  │
+│   │   └───────────────┘       └───────────────┘       └───────────────┘    │  │
+│   │                                   │                                      │  │
+│   │                                   ▼                                      │  │
+│   │                     ┌─────────────────────────────┐                     │  │
+│   │                     │ AggregationService          │                     │  │
+│   │                     │ ────────────────────        │                     │  │
+│   │                     │ + average(field, criteria)  │                     │  │
+│   │                     │ + sum(field, criteria)      │                     │  │
+│   │                     │ + distribution(field)       │                     │  │
+│   │                     │ + percentile(field, p)      │                     │  │
+│   │                     │ + trend(field, groupBy)     │                     │  │
+│   │                     └─────────────────────────────┘                     │  │
+│   │                                                                          │  │
+│   └─────────────────────────────────────────────────────────────────────────┘  │
+│                                                                                 │
+│   Infrastructure                                                                │
+│   ══════════════                                                                │
+│                                                                                 │
+│   ┌─────────────────────────────────────────────────────────────────────────┐  │
+│   │                                                                          │  │
+│   │   ┌─────────────────────────────┐   ┌─────────────────────────────┐    │  │
+│   │   │ MetricCacheService          │   │ ConfigHashService           │    │  │
+│   │   │ ──────────────────          │   │ ─────────────────           │    │  │
+│   │   │ + get(key): T?              │   │ + calculate(config): String │    │  │
+│   │   │ + put(key, value)           │   │ + needsRecalc(commit): bool │    │  │
+│   │   │ + evict(key)                │   │ + getEffectiveConfig(): Cfg │    │  │
+│   │   │ + evictAll(analysisId)      │   │                              │    │  │
+│   │   │                              │   │                              │    │  │
+│   │   │ - redisTemplate             │   │ - analysisRepository         │    │  │
+│   │   └─────────────────────────────┘   └─────────────────────────────┘    │  │
+│   │                                                                          │  │
+│   │   ┌─────────────────────────────┐   ┌─────────────────────────────┐    │  │
+│   │   │ RecalculationJobService     │   │ MetricNotificationService   │    │  │
+│   │   │ ────────────────────────    │   │ ─────────────────────────   │    │  │
+│   │   │ + enqueue(analysisId, cfg)  │   │ + sendProgress(id, %)       │    │  │
+│   │   │ + getStatus(jobId): Status  │   │ + sendCompleted(id)         │    │  │
+│   │   │ + cancel(jobId)             │   │ + sendError(id, error)      │    │  │
+│   │   │                              │   │                              │    │  │
+│   │   │ - jobQueue (Redis/DB)       │   │ - websocketTemplate          │    │  │
+│   │   └─────────────────────────────┘   └─────────────────────────────┘    │  │
+│   │                                                                          │  │
+│   └─────────────────────────────────────────────────────────────────────────┘  │
+│                                                                                 │
+└─────────────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+### 9.6 Work Type Hesaplama Detayı
+
+```java
+/**
+ * Work Type Calculator - Her satır için work type belirler
+ */
+@Service
+public class WorkTypeCalculator {
+
+    /**
+     * Tek bir satır için work type hesapla
+     */
+    public WorkType calculateForLine(
+            ChangedLine line,
+            String currentAuthorEmail,
+            Instant currentCommitDate,
+            int churnThresholdDays
+    ) {
+        // NEW line - önceki state yok
+        if (line.getType() == LineType.NEW || line.getPreviousState() == null) {
+            return WorkType.NEW_WORK;
+        }
+        
+        LineBlameState prev = line.getPreviousState();
+        long daysSinceLastChange = ChronoUnit.DAYS.between(
+            prev.getCommitDate(), 
+            currentCommitDate
+        );
+        
+        boolean sameAuthor = prev.getAuthorEmail()
+            .equalsIgnoreCase(currentAuthorEmail);
+        boolean withinThreshold = daysSinceLastChange <= churnThresholdDays;
+        
+        // Decision tree
+        if (!withinThreshold) {
+            // Eski kod (threshold dışı) → REFACTOR
+            return WorkType.REFACTOR;
+        } else if (sameAuthor) {
+            // Aynı kişi, kısa süre içinde → CHURN
+            return WorkType.CHURN;
+        } else {
+            // Farklı kişi, kısa süre içinde → HELP_OTHERS
+            return WorkType.HELP_OTHERS;
+        }
+    }
+    
+    /**
+     * Commit için tüm satırların work type breakdown'ını hesapla
+     */
+    public WorkTypeBreakdown calculateForCommit(
+            Commit commit,
+            MetricCalculationConfig config
+    ) {
+        int newWork = 0, refactor = 0, churn = 0, helpOthers = 0;
+        
+        for (FileChange fc : commit.getFileChanges()) {
+            for (ChangedLine line : fc.getChangedLines()) {
+                WorkType wt = calculateForLine(
+                    line,
+                    commit.getAuthor().getEmail(),
+                    commit.getAuthoredAt(),
+                    config.getChurnThresholdDays()
+                );
+                
+                switch (wt) {
+                    case NEW_WORK -> newWork++;
+                    case REFACTOR -> refactor++;
+                    case CHURN -> churn++;
+                    case HELP_OTHERS -> helpOthers++;
+                }
+            }
+        }
+        
+        return WorkTypeBreakdown.builder()
+            .newWorkLines(newWork)
+            .refactorLines(refactor)
+            .churnLines(churn)
+            .helpOthersLines(helpOthers)
+            .build();
+    }
+    
+    /**
+     * Contribution score hesapla
+     */
+    public double calculateContributionScore(
+            WorkTypeBreakdown breakdown,
+            MetricCalculationConfig config
+    ) {
+        return (breakdown.getNewWorkLines() * config.getNewWorkMultiplier())
+             + (breakdown.getRefactorLines() * config.getRefactorMultiplier())
+             + (breakdown.getChurnLines() * config.getChurnMultiplier())
+             + (breakdown.getHelpOthersLines() * config.getHelpOthersMultiplier());
+    }
+}
+```
+
+---
+
+### 9.7 Cache Eviction Stratejisi
+
+```
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│                         CACHE EVICTION STRATEGY                                 │
+├─────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                 │
+│   EVICTION TRIGGERS                                                             │
+│   ══════════════════                                                            │
+│                                                                                 │
+│   1. SYNC COMPLETED                                                             │
+│      ────────────────                                                           │
+│      Trigger: SyncJob tamamlandığında                                           │
+│      Action:  analysis:{analysisId}:* pattern'e uyan tüm key'leri sil          │
+│      Reason:  Yeni commit/PR'lar geldi, aggregation'lar outdated               │
+│                                                                                 │
+│   2. CONFIG CHANGED                                                             │
+│      ───────────────                                                            │
+│      Trigger: Analysis settings güncellendiğinde                                │
+│      Action:  analysis:{analysisId}:* pattern'e uyan tüm key'leri sil          │
+│      Reason:  Work type ve contribution score değişecek                        │
+│                                                                                 │
+│   3. MANUAL INVALIDATION                                                        │
+│      ─────────────────────                                                      │
+│      Trigger: Admin/user "Refresh Metrics" butonuna bastığında                 │
+│      Action:  analysis:{analysisId}:* pattern'e uyan tüm key'leri sil          │
+│      Reason:  Force fresh calculation                                          │
+│                                                                                 │
+│   ════════════════════════════════════════════════════════════════════════════ │
+│                                                                                 │
+│   CACHE KEY PATTERNS                                                            │
+│   ═══════════════════                                                           │
+│                                                                                 │
+│   analysis:{id}:overview:{startDate}:{endDate}                                  │
+│   analysis:{id}:pr-metrics:{startDate}:{endDate}:{filters-hash}                │
+│   analysis:{id}:commit-metrics:{startDate}:{endDate}:{filters-hash}            │
+│   analysis:{id}:contributors:{startDate}:{endDate}                              │
+│   analysis:{id}:worktype-trend:{startDate}:{endDate}:{granularity}             │
+│   analysis:{id}:activity-trend:{startDate}:{endDate}:{granularity}             │
+│                                                                                 │
+│   ════════════════════════════════════════════════════════════════════════════ │
+│                                                                                 │
+│   NO TTL APPROACH                                                               │
+│   ════════════════                                                              │
+│                                                                                 │
+│   // Redis config - no expiration, only eviction                               │
+│   @Bean                                                                         │
+│   public RedisCacheConfiguration cacheConfiguration() {                        │
+│       return RedisCacheConfiguration.defaultCacheConfig()                       │
+│           .disableCachingNullValues()                                           │
+│           .entryTtl(Duration.ZERO);  // No TTL - evict-only                    │
+│   }                                                                             │
+│                                                                                 │
+│   // Eviction implementation                                                    │
+│   @Service                                                                      │
+│   public class MetricCacheService {                                             │
+│                                                                                 │
+│       public void evictAll(UUID analysisId) {                                   │
+│           String pattern = "analysis:" + analysisId + ":*";                    │
+│           Set<String> keys = redisTemplate.keys(pattern);                      │
+│           if (!keys.isEmpty()) {                                                │
+│               redisTemplate.delete(keys);                                       │
+│               log.info("Evicted {} cache entries for analysis {}",             │
+│                   keys.size(), analysisId);                                     │
+│           }                                                                     │
+│       }                                                                         │
+│   }                                                                             │
+│                                                                                 │
+└─────────────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+### 9.8 Performans Kriterleri
+
+| Senaryo | Hedef | Kabul Edilebilir Max | Strateji |
+|---------|-------|----------------------|----------|
+| Overview metrics (cache hit) | < 50ms | 200ms | Direct Redis read |
+| Overview metrics (cache miss, 1K commits) | < 500ms | 2s | Pre-computed aggregation |
+| Overview metrics (cache miss, 10K commits) | < 2s | 5s | Pre-computed + indexed queries |
+| Config change recalculation (1K commits) | < 30s | 2min | Background job, batch processing |
+| Config change recalculation (10K commits) | < 3min | 10min | Streaming, parallel processing |
+| Single commit metric calculation | < 10ms | 50ms | In-memory, no I/O |
+| Drill-down PR list (100 items) | < 200ms | 1s | Indexed query on computed fields |
+
+---
+
+### 9.9 Entity Güncellemeleri
+
+Mevcut entity'lere eklenecek alanlar:
+
+```java
+// Commit.java - Güncelleme
+@Entity
+public class Commit {
+    // ... existing fields ...
+    
+    @Embedded
+    private ComputedMetrics computedMetrics;  // YENİ
+}
+
+@Embeddable
+public class ComputedMetrics {
+    @Embedded
+    private WorkTypeBreakdown workTypeBreakdown;
+    
+    private Double contributionScore;
+    private Integer totalAdditions;
+    private Integer totalDeletions;
+    
+    private String configHash;
+    private Instant calculatedAt;
+}
+
+@Embeddable  
+public class WorkTypeBreakdown {
+    private Integer newWorkLines;
+    private Integer refactorLines;
+    private Integer churnLines;
+    private Integer helpOthersLines;
+    
+    // Computed getters
+    public int getTotalLines() {
+        return newWorkLines + refactorLines + churnLines + helpOthersLines;
+    }
+    
+    public double getNewWorkPercentage() {
+        return getTotalLines() > 0 
+            ? (newWorkLines * 100.0) / getTotalLines() 
+            : 0;
+    }
+    // ... other percentages
+}
+
+// PullRequest.java - Güncelleme
+@Entity
+public class PullRequest {
+    // ... existing fields ...
+    
+    @Embedded
+    private PrComputedMetrics computedMetrics;  // YENİ
+}
+
+@Embeddable
+public class PrComputedMetrics {
+    @Embedded
+    private CycleTimeBreakdown cycleTimeBreakdown;
+    
+    @Enumerated(EnumType.STRING)
+    private PrSizeCategory sizeCategory;
+    
+    private Integer reviewRounds;
+    private Integer totalComments;
+    private Integer totalAdditions;
+    private Integer totalDeletions;
+    
+    private Instant calculatedAt;
+}
+
+@Embeddable
+public class CycleTimeBreakdown {
+    private Integer codingMinutes;   // First commit → PR created
+    private Integer pickupMinutes;   // PR created → First review
+    private Integer reviewMinutes;   // First review → Last approval
+    private Integer mergeMinutes;    // Last approval → Merged
+    
+    public Integer getTotalMinutes() {
+        return codingMinutes + pickupMinutes + reviewMinutes + mergeMinutes;
+    }
+    
+    public Double getTotalHours() {
+        return getTotalMinutes() / 60.0;
+    }
+}
+
+public enum PrSizeCategory {
+    SMALL,      // < 50 lines
+    MEDIUM,     // 50-200 lines
+    LARGE,      // 200-400 lines
+    XLARGE      // > 400 lines
+}
+```
 
 ---
 
 **Doküman Sonu**
 
 > **Sonraki Adımlar:**
-> 1. Paydaş review meeting'i planla
-> 2. Q1-Q5 sorularını product owner ile netleştir
+> 1. ~~Paydaş review meeting'i planla~~
+> 2. Q2-Q5 sorularını product owner ile netleştir
 > 3. R1-R4 teknik spike'ları backlog'a ekle
 > 4. UI mockup review'u için tasarım ekibiyle sync
+> 5. **YENİ**: Section 8 (Detail Page) için Figma mockup'ları oluştur
+> 6. **YENİ**: Metrik API endpoint'leri için OpenAPI spec hazırla
+> 7. **YENİ**: Section 9 (Metric Architecture) için teknik spike planla
