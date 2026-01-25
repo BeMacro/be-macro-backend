@@ -36,12 +36,12 @@ public class PullRequestRepositoryAdapter implements PullRequestRepository {
         PullRequestJpaEntity savedEntity = pullRequestJpaRepository.save(entity);
 
         // Handle reviews
-        if (pullRequest.getReviews() != null) {
+        if (pullRequest.getReviews() != null && !pullRequest.getReviews().isEmpty()) {
             List<PullRequestReviewJpaEntity> reviewEntities = pullRequest.getReviews().stream()
-                    .map(r -> {
-                        var re = mapper.toEntity(r);
-                        re.setPullRequestId(savedEntity.getId());
-                        return re;
+                    .map((PullRequestReview review) -> {
+                        PullRequestReviewJpaEntity reviewEntity = mapper.toEntity(review);
+                        reviewEntity.setPullRequestId(savedEntity.getId());
+                        return reviewEntity;
                     })
                     .collect(Collectors.toList());
 

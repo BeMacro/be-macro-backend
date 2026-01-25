@@ -14,7 +14,8 @@ import jakarta.persistence.Embeddable;
  * 
  * Work Type Classification Logic (based on churnThresholdDays):
  * - If file/line was modified within threshold by SAME author = CHURN (rework)
- * - If file/line was modified within threshold by DIFFERENT author = HELP_OTHERS
+ * - If file/line was modified within threshold by DIFFERENT author =
+ * HELP_OTHERS
  * - If file/line was modified BEFORE threshold = REFACTOR (legacy improvement)
  * - If file is NEW = NEW_WORK
  *
