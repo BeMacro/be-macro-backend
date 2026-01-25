@@ -26,4 +26,5 @@ mvn clean install -DskipTests
 # Run server
 echo "[3/3] Starting server on port 5433..."
 export DB_PORT=5433
-mvn spring-boot:run -pl be-macro-server
+# Using java -jar as it provides more reliable classpath resolution for multi-module projects than spring-boot:run
+java -jar be-macro-server/target/be-macro-server-0.0.1-SNAPSHOT.jar
