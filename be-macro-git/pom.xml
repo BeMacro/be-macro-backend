@@ -34,6 +34,10 @@
             <groupId>com.bemacro</groupId>
             <artifactId>be-macro-datasource-model</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.bemacro</groupId>
+            <artifactId>be-macro-settings</artifactId>
+        </dependency>
         
         <!-- JGit -->
         <dependency>

@@ -48,6 +48,11 @@
             <artifactId>be-macro-specification</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <dependency>
+            <groupId>com.bemacro</groupId>
+            <artifactId>be-macro-settings</artifactId>
+            <version>${project.version}</version>
+        </dependency>
 
         <!-- Technical Modules -->
         <dependency>

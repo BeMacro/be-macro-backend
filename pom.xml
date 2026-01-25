@@ -32,6 +32,7 @@
         <module>be-macro-integration-azure</module>
         <module>be-macro-integration-jira</module>
         <module>be-macro-datasource-model</module>
+        <module>be-macro-settings</module>
         <module>be-macro-datasource</module>
         <module>be-macro-git</module>
         <module>be-macro-specification-model</module>
@@ -142,6 +143,11 @@
             <dependency>
                 <groupId>com.bemacro</groupId>
                 <artifactId>be-macro-integration-jira</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.bemacro</groupId>
+                <artifactId>be-macro-settings</artifactId>
                 <version>${project.version}</version>
             </dependency>
 
