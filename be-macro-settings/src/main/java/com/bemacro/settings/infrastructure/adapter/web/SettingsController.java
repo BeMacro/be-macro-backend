@@ -17,7 +17,11 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * REST controller for settings management.
+ * REST controller for development analysis settings.
+ * Part of the Development bounded context within Settings.
+ * 
+ * New endpoints: /api/v1/settings/development/...
+ * Legacy endpoints: /api/v1/settings/rules/... (deprecated, will be removed)
  */
 @Slf4j
 @RestController
@@ -27,11 +31,11 @@ public class SettingsController {
 
     private final RuleManagementService ruleManagementService;
 
-    // ============ ATOMIC RULES ============
+    // ============ DEVELOPMENT ATOMIC RULES (New Endpoints) ============
 
-    @GetMapping("/rules/atomic")
-    public ResponseEntity<List<AtomicRuleResponse>> getAllAtomicRules() {
-        log.info("GET /settings/rules/atomic");
+    @GetMapping("/development/rules/atomic")
+    public ResponseEntity<List<AtomicRuleResponse>> getDevelopmentAtomicRules() {
+        log.info("GET /settings/development/rules/atomic");
         List<AtomicRuleResponse> rules = ruleManagementService.getAllAtomicRules()
                 .stream()
                 .map(AtomicRuleResponse::from)
@@ -39,18 +43,18 @@ public class SettingsController {
         return ResponseEntity.ok(rules);
     }
 
-    @GetMapping("/rules/atomic/{id}")
-    public ResponseEntity<AtomicRuleResponse> getAtomicRule(@PathVariable UUID id) {
-        log.info("GET /settings/rules/atomic/{}", id);
+    @GetMapping("/development/rules/atomic/{id}")
+    public ResponseEntity<AtomicRuleResponse> getDevelopmentAtomicRule(@PathVariable UUID id) {
+        log.info("GET /settings/development/rules/atomic/{}", id);
         return ResponseEntity.ok(AtomicRuleResponse.from(
                 ruleManagementService.getAtomicRuleById(id)));
     }
 
-    @PutMapping("/rules/atomic/{id}")
-    public ResponseEntity<AtomicRuleResponse> updateAtomicRule(
+    @PutMapping("/development/rules/atomic/{id}")
+    public ResponseEntity<AtomicRuleResponse> updateDevelopmentAtomicRule(
             @PathVariable UUID id,
             @Valid @RequestBody UpdateAtomicRuleRequest request) {
-        log.info("PUT /settings/rules/atomic/{}", id);
+        log.info("PUT /settings/development/rules/atomic/{}", id);
         return ResponseEntity.ok(AtomicRuleResponse.from(
                 ruleManagementService.updateAtomicRuleThresholds(
                         id,
@@ -60,11 +64,11 @@ public class SettingsController {
                         request.getEnabledByDefault())));
     }
 
-    // ============ COMPOSITE RULES ============
+    // ============ DEVELOPMENT COMPOSITE RULES (New Endpoints) ============
 
-    @GetMapping("/rules/composite")
-    public ResponseEntity<List<CompositeRuleResponse>> getAllCompositeRules() {
-        log.info("GET /settings/rules/composite");
+    @GetMapping("/development/rules/composite")
+    public ResponseEntity<List<CompositeRuleResponse>> getDevelopmentCompositeRules() {
+        log.info("GET /settings/development/rules/composite");
         List<CompositeRuleResponse> rules = ruleManagementService.getAllCompositeRules()
                 .stream()
                 .map(CompositeRuleResponse::from)
@@ -72,45 +76,45 @@ public class SettingsController {
         return ResponseEntity.ok(rules);
     }
 
-    @GetMapping("/rules/composite/{id}")
-    public ResponseEntity<CompositeRuleResponse> getCompositeRule(@PathVariable UUID id) {
-        log.info("GET /settings/rules/composite/{}", id);
+    @GetMapping("/development/rules/composite/{id}")
+    public ResponseEntity<CompositeRuleResponse> getDevelopmentCompositeRule(@PathVariable UUID id) {
+        log.info("GET /settings/development/rules/composite/{}", id);
         return ResponseEntity.ok(CompositeRuleResponse.from(
                 ruleManagementService.getCompositeRuleById(id)));
     }
 
-    @PostMapping("/rules/composite")
-    public ResponseEntity<CompositeRuleResponse> createCompositeRule(
+    @PostMapping("/development/rules/composite")
+    public ResponseEntity<CompositeRuleResponse> createDevelopmentCompositeRule(
             @Valid @RequestBody CreateCompositeRuleRequest request) {
-        log.info("POST /settings/rules/composite - name: {}", request.getName());
+        log.info("POST /settings/development/rules/composite - name: {}", request.getName());
         CompositeRule rule = ruleManagementService.createCompositeRule(
                 request.toEntity("system")); // TODO: Get from auth context
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(CompositeRuleResponse.from(rule));
     }
 
-    @PutMapping("/rules/composite/{id}")
-    public ResponseEntity<CompositeRuleResponse> updateCompositeRule(
+    @PutMapping("/development/rules/composite/{id}")
+    public ResponseEntity<CompositeRuleResponse> updateDevelopmentCompositeRule(
             @PathVariable UUID id,
             @Valid @RequestBody CreateCompositeRuleRequest request) {
-        log.info("PUT /settings/rules/composite/{}", id);
+        log.info("PUT /settings/development/rules/composite/{}", id);
         CompositeRule rule = ruleManagementService.updateCompositeRule(
                 id, request.toEntity("system"));
         return ResponseEntity.ok(CompositeRuleResponse.from(rule));
     }
 
-    @DeleteMapping("/rules/composite/{id}")
-    public ResponseEntity<Void> deleteCompositeRule(@PathVariable UUID id) {
-        log.info("DELETE /settings/rules/composite/{}", id);
+    @DeleteMapping("/development/rules/composite/{id}")
+    public ResponseEntity<Void> deleteDevelopmentCompositeRule(@PathVariable UUID id) {
+        log.info("DELETE /settings/development/rules/composite/{}", id);
         ruleManagementService.deleteCompositeRule(id);
         return ResponseEntity.noContent().build();
     }
 
-    // ============ METRIC TYPES ============
+    // ============ DEVELOPMENT METRICS (New Endpoint) ============
 
-    @GetMapping("/metrics")
-    public ResponseEntity<List<MetricTypeInfo>> getMetricTypes() {
-        log.info("GET /settings/metrics");
+    @GetMapping("/development/metrics")
+    public ResponseEntity<List<MetricTypeInfo>> getDevelopmentMetricTypes() {
+        log.info("GET /settings/development/metrics");
         List<MetricTypeInfo> metrics = Arrays.stream(MetricType.values())
                 .map(m -> MetricTypeInfo.builder()
                         .code(m.name())
@@ -121,6 +125,76 @@ public class SettingsController {
                         .build())
                 .toList();
         return ResponseEntity.ok(metrics);
+    }
+
+    // ============ LEGACY ENDPOINTS (Deprecated - for backward compatibility) ============
+
+    @Deprecated
+    @GetMapping("/rules/atomic")
+    public ResponseEntity<List<AtomicRuleResponse>> getAllAtomicRules() {
+        log.warn("DEPRECATED: Use /settings/development/rules/atomic instead");
+        return getDevelopmentAtomicRules();
+    }
+
+    @Deprecated
+    @GetMapping("/rules/atomic/{id}")
+    public ResponseEntity<AtomicRuleResponse> getAtomicRule(@PathVariable UUID id) {
+        log.warn("DEPRECATED: Use /settings/development/rules/atomic/{} instead", id);
+        return getDevelopmentAtomicRule(id);
+    }
+
+    @Deprecated
+    @PutMapping("/rules/atomic/{id}")
+    public ResponseEntity<AtomicRuleResponse> updateAtomicRule(
+            @PathVariable UUID id,
+            @Valid @RequestBody UpdateAtomicRuleRequest request) {
+        log.warn("DEPRECATED: Use /settings/development/rules/atomic/{} instead", id);
+        return updateDevelopmentAtomicRule(id, request);
+    }
+
+    @Deprecated
+    @GetMapping("/rules/composite")
+    public ResponseEntity<List<CompositeRuleResponse>> getAllCompositeRules() {
+        log.warn("DEPRECATED: Use /settings/development/rules/composite instead");
+        return getDevelopmentCompositeRules();
+    }
+
+    @Deprecated
+    @GetMapping("/rules/composite/{id}")
+    public ResponseEntity<CompositeRuleResponse> getCompositeRule(@PathVariable UUID id) {
+        log.warn("DEPRECATED: Use /settings/development/rules/composite/{} instead", id);
+        return getDevelopmentCompositeRule(id);
+    }
+
+    @Deprecated
+    @PostMapping("/rules/composite")
+    public ResponseEntity<CompositeRuleResponse> createCompositeRule(
+            @Valid @RequestBody CreateCompositeRuleRequest request) {
+        log.warn("DEPRECATED: Use /settings/development/rules/composite instead");
+        return createDevelopmentCompositeRule(request);
+    }
+
+    @Deprecated
+    @PutMapping("/rules/composite/{id}")
+    public ResponseEntity<CompositeRuleResponse> updateCompositeRule(
+            @PathVariable UUID id,
+            @Valid @RequestBody CreateCompositeRuleRequest request) {
+        log.warn("DEPRECATED: Use /settings/development/rules/composite/{} instead", id);
+        return updateDevelopmentCompositeRule(id, request);
+    }
+
+    @Deprecated
+    @DeleteMapping("/rules/composite/{id}")
+    public ResponseEntity<Void> deleteCompositeRule(@PathVariable UUID id) {
+        log.warn("DEPRECATED: Use /settings/development/rules/composite/{} instead", id);
+        return deleteDevelopmentCompositeRule(id);
+    }
+
+    @Deprecated
+    @GetMapping("/metrics")
+    public ResponseEntity<List<MetricTypeInfo>> getMetricTypes() {
+        log.warn("DEPRECATED: Use /settings/development/metrics instead");
+        return getDevelopmentMetricTypes();
     }
 
     @lombok.Data

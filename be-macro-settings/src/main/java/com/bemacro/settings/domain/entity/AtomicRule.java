@@ -1,5 +1,6 @@
 package com.bemacro.settings.domain.entity;
 
+import com.bemacro.settings.domain.shared.BaseRule;
 import com.bemacro.settings.domain.valueobject.MetricType;
 import com.bemacro.settings.domain.valueobject.Operator;
 import com.bemacro.settings.domain.valueobject.Severity;
@@ -10,7 +11,8 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * System-defined atomic rules for bottleneck detection.
+ * Atomic rules for development analysis bottleneck detection.
+ * Part of the Development bounded context within Settings.
  * These rules evaluate a single metric against a threshold.
  */
 @Entity
@@ -20,7 +22,7 @@ import java.util.UUID;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class AtomicRule {
+public class AtomicRule implements BaseRule {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
