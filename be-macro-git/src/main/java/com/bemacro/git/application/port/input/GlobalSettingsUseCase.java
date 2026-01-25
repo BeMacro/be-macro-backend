@@ -77,6 +77,17 @@ public interface GlobalSettingsUseCase {
             Integer maxCommitsPerRun,
             Integer batchSize,
 
+            // Override Permissions
+            Boolean churnThresholdOverrideAllowed,
+            Boolean workTypeMultipliersOverrideAllowed,
+            Boolean fileOperationsOverrideAllowed,
+            Boolean fileExclusionsOverrideAllowed,
+            Boolean commitExclusionsOverrideAllowed,
+            Boolean prSizeOverrideAllowed,
+            Boolean prTimeTargetsOverrideAllowed,
+            Boolean prFiltersOverrideAllowed,
+            Boolean schedulerOverrideAllowed,
+
             // Audit
             String updatedBy) {
     }

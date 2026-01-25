@@ -63,6 +63,17 @@ public record GlobalSettingsDto(
         int maxCommitsPerRun,
         int batchSize,
 
+        // Override Permissions
+        boolean churnThresholdOverrideAllowed,
+        boolean workTypeMultipliersOverrideAllowed,
+        boolean fileOperationsOverrideAllowed,
+        boolean fileExclusionsOverrideAllowed,
+        boolean commitExclusionsOverrideAllowed,
+        boolean prSizeOverrideAllowed,
+        boolean prTimeTargetsOverrideAllowed,
+        boolean prFiltersOverrideAllowed,
+        boolean schedulerOverrideAllowed,
+
         // Metadata
         Instant createdAt,
         Instant updatedAt,
@@ -101,6 +112,15 @@ public record GlobalSettingsDto(
                 .retryDelayMs(entity.getRetryDelayMs())
                 .maxCommitsPerRun(entity.getMaxCommitsPerRun())
                 .batchSize(entity.getBatchSize())
+                .churnThresholdOverrideAllowed(entity.isChurnThresholdOverrideAllowed())
+                .workTypeMultipliersOverrideAllowed(entity.isWorkTypeMultipliersOverrideAllowed())
+                .fileOperationsOverrideAllowed(entity.isFileOperationsOverrideAllowed())
+                .fileExclusionsOverrideAllowed(entity.isFileExclusionsOverrideAllowed())
+                .commitExclusionsOverrideAllowed(entity.isCommitExclusionsOverrideAllowed())
+                .prSizeOverrideAllowed(entity.isPrSizeOverrideAllowed())
+                .prTimeTargetsOverrideAllowed(entity.isPrTimeTargetsOverrideAllowed())
+                .prFiltersOverrideAllowed(entity.isPrFiltersOverrideAllowed())
+                .schedulerOverrideAllowed(entity.isSchedulerOverrideAllowed())
                 .createdAt(entity.getCreatedAt())
                 .updatedAt(entity.getUpdatedAt())
                 .updatedBy(entity.getUpdatedBy())

@@ -141,6 +141,35 @@ public class GlobalSettingsService implements GlobalSettingsUseCase {
             settings.setBatchSize(command.batchSize());
         }
 
+        // Override Permissions
+        if (command.churnThresholdOverrideAllowed() != null) {
+            settings.setChurnThresholdOverrideAllowed(command.churnThresholdOverrideAllowed());
+        }
+        if (command.workTypeMultipliersOverrideAllowed() != null) {
+            settings.setWorkTypeMultipliersOverrideAllowed(command.workTypeMultipliersOverrideAllowed());
+        }
+        if (command.fileOperationsOverrideAllowed() != null) {
+            settings.setFileOperationsOverrideAllowed(command.fileOperationsOverrideAllowed());
+        }
+        if (command.fileExclusionsOverrideAllowed() != null) {
+            settings.setFileExclusionsOverrideAllowed(command.fileExclusionsOverrideAllowed());
+        }
+        if (command.commitExclusionsOverrideAllowed() != null) {
+            settings.setCommitExclusionsOverrideAllowed(command.commitExclusionsOverrideAllowed());
+        }
+        if (command.prSizeOverrideAllowed() != null) {
+            settings.setPrSizeOverrideAllowed(command.prSizeOverrideAllowed());
+        }
+        if (command.prTimeTargetsOverrideAllowed() != null) {
+            settings.setPrTimeTargetsOverrideAllowed(command.prTimeTargetsOverrideAllowed());
+        }
+        if (command.prFiltersOverrideAllowed() != null) {
+            settings.setPrFiltersOverrideAllowed(command.prFiltersOverrideAllowed());
+        }
+        if (command.schedulerOverrideAllowed() != null) {
+            settings.setSchedulerOverrideAllowed(command.schedulerOverrideAllowed());
+        }
+
         // Audit
         if (command.updatedBy() != null) {
             settings.setUpdatedBy(command.updatedBy());

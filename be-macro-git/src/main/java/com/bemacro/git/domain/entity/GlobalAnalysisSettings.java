@@ -268,6 +268,77 @@ public class GlobalAnalysisSettings {
     @Builder.Default
     private int batchSize = 100;
 
+    // ============ OVERRIDE PERMISSIONS ============
+    // Controls whether individual analyses can override global settings
+
+    // Efficiency Settings
+    /**
+     * Allow per-analysis override of churn threshold.
+     */
+    @Column(name = "churn_threshold_override_allowed", nullable = false)
+    @Builder.Default
+    private boolean churnThresholdOverrideAllowed = true;
+
+    /**
+     * Allow per-analysis override of work type multipliers.
+     */
+    @Column(name = "work_type_multipliers_override_allowed", nullable = false)
+    @Builder.Default
+    private boolean workTypeMultipliersOverrideAllowed = true;
+
+    /**
+     * Allow per-analysis override of file operations multipliers.
+     */
+    @Column(name = "file_operations_override_allowed", nullable = false)
+    @Builder.Default
+    private boolean fileOperationsOverrideAllowed = true;
+
+    // Exclusions Settings
+    /**
+     * Allow per-analysis override of file exclusions (extensions, paths, size limits).
+     */
+    @Column(name = "file_exclusions_override_allowed", nullable = false)
+    @Builder.Default
+    private boolean fileExclusionsOverrideAllowed = true;
+
+    /**
+     * Allow per-analysis override of commit exclusions (merge, bot commits).
+     */
+    @Column(name = "commit_exclusions_override_allowed", nullable = false)
+    @Builder.Default
+    private boolean commitExclusionsOverrideAllowed = true;
+
+    // PR Settings
+    /**
+     * Allow per-analysis override of PR size thresholds.
+     */
+    @Column(name = "pr_size_override_allowed", nullable = false)
+    @Builder.Default
+    private boolean prSizeOverrideAllowed = true;
+
+    /**
+     * Allow per-analysis override of PR time targets.
+     */
+    @Column(name = "pr_time_targets_override_allowed", nullable = false)
+    @Builder.Default
+    private boolean prTimeTargetsOverrideAllowed = true;
+
+    /**
+     * Allow per-analysis override of PR filters (draft, closed).
+     */
+    @Column(name = "pr_filters_override_allowed", nullable = false)
+    @Builder.Default
+    private boolean prFiltersOverrideAllowed = true;
+
+    // Scheduler Settings
+    /**
+     * Allow per-analysis override of scheduler settings.
+     * Note: If schedulerEnabledDefault is false, the entire scheduler step is skipped.
+     */
+    @Column(name = "scheduler_override_allowed", nullable = false)
+    @Builder.Default
+    private boolean schedulerOverrideAllowed = true;
+
     // ============ METADATA ============
 
     @Column(name = "created_at", nullable = false, updatable = false)
