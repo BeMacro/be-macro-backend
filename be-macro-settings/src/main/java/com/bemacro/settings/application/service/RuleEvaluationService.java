@@ -190,5 +190,19 @@ public class RuleEvaluationService {
             }
             return rule.getDefaultValue();
         }
+
+        public Double getEffectiveWarningThreshold() {
+            if (selection != null && selection.getWarningOverride() != null) {
+                return selection.getWarningOverride();
+            }
+            return rule.getWarningThreshold();
+        }
+
+        public Double getEffectiveCriticalThreshold() {
+            if (selection != null && selection.getCriticalOverride() != null) {
+                return selection.getCriticalOverride();
+            }
+            return rule.getCriticalThreshold();
+        }
     }
 }

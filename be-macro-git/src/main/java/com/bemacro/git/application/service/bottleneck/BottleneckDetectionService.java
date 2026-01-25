@@ -10,11 +10,7 @@ import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings;
 import com.bemacro.git.domain.valueobject.metrics.PrSizeCategory;
-import com.bemacro.settings.application.port.output.AnalysisRuleSelectionRepository;
-import com.bemacro.settings.application.port.output.AtomicRuleRepository;
-import com.bemacro.settings.domain.entity.AnalysisRuleSelection;
-import com.bemacro.settings.domain.entity.AtomicRule;
-import com.bemacro.settings.domain.valueobject.RuleType;
+import com.bemacro.settings.application.service.RuleEvaluationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -40,10 +36,10 @@ public class BottleneckDetectionService {
     private final PullRequestRepository pullRequestRepository;
     private final CommitRepository commitRepository;
     private final EffectiveSettingsService effectiveSettingsService;
-    private final AnalysisRuleSelectionRepository ruleSelectionRepository;
-    private final AtomicRuleRepository atomicRuleRepository;
+    private final RuleEvaluationService ruleEvaluationService;
 
-    // Note: All thresholds come from DB (atomic_rules table in be-macro-settings module)
+    // Note: All thresholds come from DB (atomic_rules table in be-macro-settings
+    // module)
     // No hardcoded defaults here - single source of truth is the database
 
     @Transactional(readOnly = true)
@@ -68,7 +64,7 @@ public class BottleneckDetectionService {
                 .filter(pr -> pr.getCreatedAt() != null)
                 .filter(pr -> !pr.getCreatedAt().isBefore(startInstant) && pr.getCreatedAt().isBefore(endInstant))
                 .collect(Collectors.toList());
-        
+
         List<Commit> commits = commitRepository.findByDevelopmentAnalysisIdAndDateRange(
                 analysisId, startInstant, endInstant);
 
@@ -93,57 +89,31 @@ public class BottleneckDetectionService {
     }
 
     /**
-     * Loads rule selections for an analysis, with fallback to defaults.
+     * Loads rule selections for an analysis using RuleEvaluationService.
      */
     private RuleSelections loadRuleSelections(UUID analysisId) {
-        List<AnalysisRuleSelection> selections = ruleSelectionRepository.findByAnalysisId(analysisId);
-        List<AtomicRule> atomicRules = atomicRuleRepository.findAll();
-        
+        List<RuleEvaluationService.AtomicRuleWithSelection> rules = ruleEvaluationService
+                .getAtomicRulesWithSelections(analysisId);
+
         // Create a map of rule code to selection
         Map<String, RuleConfig> configs = new HashMap<>();
-        
-        // If no selections exist, use default atomic rules
-        if (selections.isEmpty()) {
-            for (AtomicRule rule : atomicRules) {
-                configs.put(rule.getCode(), RuleConfig.builder()
-                        .enabled(rule.isEnabledByDefault())
-                        .threshold(rule.getDefaultValue())
-                        .warningThreshold(rule.getWarningThreshold())
-                        .criticalThreshold(rule.getCriticalThreshold())
-                        .build());
-            }
-        } else {
-            // Create a map of rule id to selection
-            Map<UUID, AnalysisRuleSelection> selectionMap = selections.stream()
-                    .filter(s -> s.getRuleType() == RuleType.ATOMIC)
-                    .collect(Collectors.toMap(AnalysisRuleSelection::getRuleId, s -> s));
-            
-            for (AtomicRule rule : atomicRules) {
-                AnalysisRuleSelection selection = selectionMap.get(rule.getId());
-                if (selection != null) {
-                    configs.put(rule.getCode(), RuleConfig.builder()
-                            .enabled(selection.isEnabled())
-                            .threshold(selection.getEffectiveThreshold(rule.getDefaultValue()))
-                            .warningThreshold(selection.getEffectiveWarningThreshold(rule.getWarningThreshold()))
-                            .criticalThreshold(selection.getEffectiveCriticalThreshold(rule.getCriticalThreshold()))
-                            .build());
-                } else {
-                    configs.put(rule.getCode(), RuleConfig.builder()
-                            .enabled(rule.isEnabledByDefault())
-                            .threshold(rule.getDefaultValue())
-                            .warningThreshold(rule.getWarningThreshold())
-                            .criticalThreshold(rule.getCriticalThreshold())
-                            .build());
-                }
-            }
+
+        for (RuleEvaluationService.AtomicRuleWithSelection rule : rules) {
+            configs.put(rule.getRule().getCode(), RuleConfig.builder()
+                    .enabled(rule.isEnabled())
+                    .threshold(rule.getEffectiveThreshold())
+                    .warningThreshold(rule.getEffectiveWarningThreshold())
+                    .criticalThreshold(rule.getEffectiveCriticalThreshold())
+                    .build());
         }
-        
+
         return new RuleSelections(configs);
     }
 
     @lombok.Builder
-    private record RuleConfig(boolean enabled, Double threshold, Double warningThreshold, Double criticalThreshold) {}
-    
+    private record RuleConfig(boolean enabled, Double threshold, Double warningThreshold, Double criticalThreshold) {
+    }
+
     /**
      * Holds rule configurations loaded from DB.
      * All thresholds come from atomic_rules table - no hardcoded defaults.
@@ -153,7 +123,7 @@ public class BottleneckDetectionService {
             RuleConfig config = configs.get(ruleCode);
             return config != null && config.enabled();
         }
-        
+
         /**
          * Gets threshold value from DB. Throws if rule not found.
          */
@@ -164,7 +134,7 @@ public class BottleneckDetectionService {
             }
             return config.threshold();
         }
-        
+
         /**
          * Gets warning threshold from DB. Throws if rule not found.
          */
@@ -175,7 +145,7 @@ public class BottleneckDetectionService {
             }
             return config.warningThreshold();
         }
-        
+
         /**
          * Gets critical threshold from DB. Throws if rule not found.
          */
@@ -188,37 +158,43 @@ public class BottleneckDetectionService {
         }
     }
 
-    private List<BottleneckItem> detectPrBottlenecks(List<PullRequest> prs, EffectiveAnalysisSettings settings, RuleSelections ruleSelections) {
+    private List<BottleneckItem> detectPrBottlenecks(List<PullRequest> prs, EffectiveAnalysisSettings settings,
+            RuleSelections ruleSelections) {
         List<BottleneckItem> bottlenecks = new ArrayList<>();
 
         // 1. Slow Pickup
         if (ruleSelections.isEnabled("SLOW_PICKUP")) {
             BottleneckItem slowPickup = detectSlowPickup(prs, settings, ruleSelections);
-            if (slowPickup != null) bottlenecks.add(slowPickup);
+            if (slowPickup != null)
+                bottlenecks.add(slowPickup);
         }
 
         // 2. Long Review
         if (ruleSelections.isEnabled("LONG_REVIEW")) {
             BottleneckItem longReview = detectLongReview(prs, settings, ruleSelections);
-            if (longReview != null) bottlenecks.add(longReview);
+            if (longReview != null)
+                bottlenecks.add(longReview);
         }
 
         // 3. Oversized PRs
         if (ruleSelections.isEnabled("OVERSIZED_PR")) {
             BottleneckItem oversized = detectOversizedPrs(prs, settings, ruleSelections);
-            if (oversized != null) bottlenecks.add(oversized);
+            if (oversized != null)
+                bottlenecks.add(oversized);
         }
 
         // 4. Ping-Pong Reviews
         if (ruleSelections.isEnabled("PING_PONG")) {
             BottleneckItem pingPong = detectPingPong(prs, ruleSelections);
-            if (pingPong != null) bottlenecks.add(pingPong);
+            if (pingPong != null)
+                bottlenecks.add(pingPong);
         }
 
         // 5. Stale PRs
         if (ruleSelections.isEnabled("STALE_PR")) {
             BottleneckItem stale = detectStalePrs(prs, ruleSelections);
-            if (stale != null) bottlenecks.add(stale);
+            if (stale != null)
+                bottlenecks.add(stale);
         }
 
         // Sort by severity
@@ -227,7 +203,8 @@ public class BottleneckDetectionService {
         return bottlenecks;
     }
 
-    private BottleneckItem detectSlowPickup(List<PullRequest> prs, EffectiveAnalysisSettings settings, RuleSelections ruleSelections) {
+    private BottleneckItem detectSlowPickup(List<PullRequest> prs, EffectiveAnalysisSettings settings,
+            RuleSelections ruleSelections) {
         int targetHours = ruleSelections.getThreshold("SLOW_PICKUP").intValue();
         int criticalThreshold = ruleSelections.getCriticalThreshold("SLOW_PICKUP").intValue();
 
@@ -245,7 +222,8 @@ public class BottleneckDetectionService {
                 .limit(10)
                 .toList();
 
-        if (affected.isEmpty()) return null;
+        if (affected.isEmpty())
+            return null;
 
         boolean hasCritical = affected.stream()
                 .anyMatch(pr -> {
@@ -277,7 +255,8 @@ public class BottleneckDetectionService {
                 .build();
     }
 
-    private BottleneckItem detectLongReview(List<PullRequest> prs, EffectiveAnalysisSettings settings, RuleSelections ruleSelections) {
+    private BottleneckItem detectLongReview(List<PullRequest> prs, EffectiveAnalysisSettings settings,
+            RuleSelections ruleSelections) {
         int targetHours = ruleSelections.getThreshold("LONG_REVIEW").intValue();
         int criticalThreshold = ruleSelections.getCriticalThreshold("LONG_REVIEW").intValue();
 
@@ -295,7 +274,8 @@ public class BottleneckDetectionService {
                 .limit(10)
                 .toList();
 
-        if (affected.isEmpty()) return null;
+        if (affected.isEmpty())
+            return null;
 
         boolean hasCritical = affected.stream()
                 .anyMatch(pr -> {
@@ -327,7 +307,8 @@ public class BottleneckDetectionService {
                 .build();
     }
 
-    private BottleneckItem detectOversizedPrs(List<PullRequest> prs, EffectiveAnalysisSettings settings, RuleSelections ruleSelections) {
+    private BottleneckItem detectOversizedPrs(List<PullRequest> prs, EffectiveAnalysisSettings settings,
+            RuleSelections ruleSelections) {
         int largePrLines = ruleSelections.getThreshold("OVERSIZED_PR").intValue();
 
         List<PullRequest> affected = prs.stream()
@@ -339,7 +320,8 @@ public class BottleneckDetectionService {
                 .limit(10)
                 .toList();
 
-        if (affected.isEmpty()) return null;
+        if (affected.isEmpty())
+            return null;
 
         boolean hasCritical = affected.stream()
                 .anyMatch(pr -> pr.getComputedMetrics().sizeCategory() == PrSizeCategory.XLARGE);
@@ -371,7 +353,7 @@ public class BottleneckDetectionService {
     private BottleneckItem detectPingPong(List<PullRequest> prs, RuleSelections ruleSelections) {
         int warningThreshold = ruleSelections.getWarningThreshold("PING_PONG").intValue();
         int criticalThreshold = ruleSelections.getCriticalThreshold("PING_PONG").intValue();
-        
+
         List<PullRequest> affected = prs.stream()
                 .filter(pr -> pr.hasComputedMetrics())
                 .filter(pr -> pr.getComputedMetrics().reviewRounds() >= warningThreshold)
@@ -381,7 +363,8 @@ public class BottleneckDetectionService {
                 .limit(10)
                 .toList();
 
-        if (affected.isEmpty()) return null;
+        if (affected.isEmpty())
+            return null;
 
         boolean hasCritical = affected.stream()
                 .anyMatch(pr -> pr.getComputedMetrics().reviewRounds() >= criticalThreshold);
@@ -430,7 +413,8 @@ public class BottleneckDetectionService {
                 .limit(10)
                 .toList();
 
-        if (affected.isEmpty()) return null;
+        if (affected.isEmpty())
+            return null;
 
         boolean hasCritical = affected.stream()
                 .anyMatch(pr -> {
@@ -466,25 +450,29 @@ public class BottleneckDetectionService {
                 .build();
     }
 
-    private List<BottleneckItem> detectCommitBottlenecks(List<Commit> commits, EffectiveAnalysisSettings settings, RuleSelections ruleSelections) {
+    private List<BottleneckItem> detectCommitBottlenecks(List<Commit> commits, EffectiveAnalysisSettings settings,
+            RuleSelections ruleSelections) {
         List<BottleneckItem> bottlenecks = new ArrayList<>();
 
         // 1. High Churn (by folder)
         if (ruleSelections.isEnabled("HIGH_CHURN")) {
             BottleneckItem highChurn = detectHighChurn(commits, settings, ruleSelections);
-            if (highChurn != null) bottlenecks.add(highChurn);
+            if (highChurn != null)
+                bottlenecks.add(highChurn);
         }
 
         // 2. Large Commits
         if (ruleSelections.isEnabled("LARGE_COMMITS")) {
             BottleneckItem largeCommits = detectLargeCommits(commits, ruleSelections);
-            if (largeCommits != null) bottlenecks.add(largeCommits);
+            if (largeCommits != null)
+                bottlenecks.add(largeCommits);
         }
 
         // 3. Hot Files
         if (ruleSelections.isEnabled("HOT_FILES")) {
             BottleneckItem hotFiles = detectHotFiles(commits, ruleSelections);
-            if (hotFiles != null) bottlenecks.add(hotFiles);
+            if (hotFiles != null)
+                bottlenecks.add(hotFiles);
         }
 
         // Sort by severity
@@ -493,12 +481,13 @@ public class BottleneckDetectionService {
         return bottlenecks;
     }
 
-    private BottleneckItem detectHighChurn(List<Commit> commits, EffectiveAnalysisSettings settings, RuleSelections ruleSelections) {
+    private BottleneckItem detectHighChurn(List<Commit> commits, EffectiveAnalysisSettings settings,
+            RuleSelections ruleSelections) {
         double warningPercent = ruleSelections.getWarningThreshold("HIGH_CHURN");
         double criticalPercent = ruleSelections.getCriticalThreshold("HIGH_CHURN");
         // Group commits by folder and calculate churn percentages
         Map<String, List<Commit>> byFolder = new HashMap<>();
-        
+
         for (Commit commit : commits) {
             if (commit.getComputedMetrics() != null && commit.getComputedMetrics().workTypeBreakdown() != null) {
                 // Extract folder from file changes
@@ -519,7 +508,7 @@ public class BottleneckDetectionService {
         for (Map.Entry<String, List<Commit>> entry : byFolder.entrySet()) {
             String folder = entry.getKey();
             List<Commit> folderCommits = entry.getValue();
-            
+
             // Calculate average churn for folder
             double avgChurn = folderCommits.stream()
                     .filter(c -> c.getComputedMetrics() != null && c.getComputedMetrics().workTypeBreakdown() != null)
@@ -541,7 +530,8 @@ public class BottleneckDetectionService {
             }
         }
 
-        if (affectedFolders.isEmpty()) return null;
+        if (affectedFolders.isEmpty())
+            return null;
 
         // Sort by churn percentage
         affectedFolders.sort((a, b) -> Double.compare(b.getChurnPercent(), a.getChurnPercent()));
@@ -564,7 +554,7 @@ public class BottleneckDetectionService {
     private BottleneckItem detectLargeCommits(List<Commit> commits, RuleSelections ruleSelections) {
         int warningLines = ruleSelections.getWarningThreshold("LARGE_COMMITS").intValue();
         int criticalLines = ruleSelections.getCriticalThreshold("LARGE_COMMITS").intValue();
-        
+
         List<Commit> affected = commits.stream()
                 .filter(c -> c.getComputedMetrics() != null)
                 .filter(c -> {
@@ -579,7 +569,8 @@ public class BottleneckDetectionService {
                 .limit(10)
                 .toList();
 
-        if (affected.isEmpty()) return null;
+        if (affected.isEmpty())
+            return null;
 
         boolean hasCritical = affected.stream()
                 .anyMatch(c -> {
@@ -613,7 +604,7 @@ public class BottleneckDetectionService {
     private BottleneckItem detectHotFiles(List<Commit> commits, RuleSelections ruleSelections) {
         int hotFileThreshold = ruleSelections.getWarningThreshold("HOT_FILES").intValue();
         int criticalThreshold = ruleSelections.getCriticalThreshold("HOT_FILES").intValue();
-        
+
         // Count file changes
         Map<String, Integer> fileChangeCounts = new HashMap<>();
 
@@ -638,7 +629,8 @@ public class BottleneckDetectionService {
                         .build())
                 .toList();
 
-        if (hotFiles.isEmpty()) return null;
+        if (hotFiles.isEmpty())
+            return null;
 
         return BottleneckItem.builder()
                 .type(BottleneckType.HOT_FILES)
@@ -715,8 +707,10 @@ public class BottleneckDetectionService {
     }
 
     private String truncate(String str, int maxLength) {
-        if (str == null) return "";
-        if (str.length() <= maxLength) return str;
+        if (str == null)
+            return "";
+        if (str.length() <= maxLength)
+            return str;
         return str.substring(0, maxLength - 3) + "...";
     }
 }
