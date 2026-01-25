@@ -11,11 +11,4 @@ import lombok.Data;
 public class OkStatus {
     private BottleneckType type;
     private String title;
-    
-    public static OkStatus of(BottleneckType type) {
-        return OkStatus.builder()
-                .type(type)
-                .title("No " + type.getTitle())
-                .build();
-    }
 }
