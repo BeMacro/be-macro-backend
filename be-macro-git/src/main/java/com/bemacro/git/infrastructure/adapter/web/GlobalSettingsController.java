@@ -2,8 +2,9 @@ package com.bemacro.git.infrastructure.adapter.web;
 
 import com.bemacro.git.application.port.input.DevelopmentSettingsUseCase;
 import com.bemacro.git.domain.entity.GlobalDevelopmentAnalysisSettings;
-import com.bemacro.git.infrastructure.adapter.web.dto.GlobalSettingsDto;
-import com.bemacro.git.infrastructure.adapter.web.dto.UpdateGlobalSettingsRequest;
+import com.bemacro.git.infrastructure.adapter.web.mapper.GlobalDevelopmentSettingsMapper;
+import com.bemacro.settings.model.dto.GlobalDevelopmentSettingsDto;
+import com.bemacro.settings.model.dto.UpdateGlobalDevelopmentSettingsRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,16 +24,17 @@ import org.springframework.web.bind.annotation.*;
 public class GlobalSettingsController {
 
     private final DevelopmentSettingsUseCase developmentSettingsUseCase;
+    private final GlobalDevelopmentSettingsMapper mapper;
 
     /**
      * Gets current global development settings.
      */
     @GetMapping
-    public ResponseEntity<GlobalSettingsDto> getGlobalSettings() {
+    public ResponseEntity<GlobalDevelopmentSettingsDto> getGlobalSettings() {
         log.debug("Getting global development settings");
 
         GlobalDevelopmentAnalysisSettings settings = developmentSettingsUseCase.getGlobalSettings();
-        return ResponseEntity.ok(GlobalSettingsDto.from(settings));
+        return ResponseEntity.ok(mapper.toDto(settings));
     }
 
     /**
@@ -40,8 +42,8 @@ public class GlobalSettingsController {
      * Only provided fields are updated, null fields are ignored.
      */
     @PutMapping
-    public ResponseEntity<GlobalSettingsDto> updateGlobalSettings(
-            @Valid @RequestBody UpdateGlobalSettingsRequest request,
+    public ResponseEntity<GlobalDevelopmentSettingsDto> updateGlobalSettings(
+            @Valid @RequestBody UpdateGlobalDevelopmentSettingsRequest request,
             @RequestHeader(value = "X-User-Id", required = false) String userId) {
 
         log.info("Updating global development settings by user: {}", userId);
@@ -49,19 +51,19 @@ public class GlobalSettingsController {
         GlobalDevelopmentAnalysisSettings updated = developmentSettingsUseCase.updateGlobalSettings(
                 request.toCommand(userId));
 
-        return ResponseEntity.ok(GlobalSettingsDto.from(updated));
+        return ResponseEntity.ok(mapper.toDto(updated));
     }
 
     /**
      * Resets global settings to factory defaults.
      */
     @PostMapping("/reset")
-    public ResponseEntity<GlobalSettingsDto> resetToDefaults(
+    public ResponseEntity<GlobalDevelopmentSettingsDto> resetToDefaults(
             @RequestHeader(value = "X-User-Id", required = false) String userId) {
 
         log.info("Resetting global development settings to defaults by user: {}", userId);
 
         GlobalDevelopmentAnalysisSettings reset = developmentSettingsUseCase.resetToDefaults();
-        return ResponseEntity.ok(GlobalSettingsDto.from(reset));
+        return ResponseEntity.ok(mapper.toDto(reset));
     }
 }

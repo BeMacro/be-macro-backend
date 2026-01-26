@@ -3,7 +3,7 @@ package com.bemacro.git.application.service;
 import com.bemacro.git.application.port.input.DevelopmentSettingsUseCase;
 import com.bemacro.git.application.port.output.GlobalDevelopmentAnalysisSettingsRepository;
 import com.bemacro.git.domain.entity.GlobalDevelopmentAnalysisSettings;
-import com.bemacro.settings.model.command.UpdateGlobalSettingsCommand;
+import com.bemacro.settings.model.command.UpdateGlobalDevelopmentSettingsCommand;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -24,7 +24,7 @@ public class GlobalSettingsService implements DevelopmentSettingsUseCase {
 
     @Override
     @Transactional
-    public GlobalDevelopmentAnalysisSettings updateGlobalSettings(UpdateGlobalSettingsCommand command) {
+    public GlobalDevelopmentAnalysisSettings updateGlobalSettings(UpdateGlobalDevelopmentSettingsCommand command) {
         log.info("Updating global development settings");
 
         GlobalDevelopmentAnalysisSettings settings = repository.getOrCreateDefault();

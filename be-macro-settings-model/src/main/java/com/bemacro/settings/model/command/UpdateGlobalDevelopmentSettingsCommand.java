@@ -3,10 +3,10 @@ package com.bemacro.settings.model.command;
 import lombok.Builder;
 
 /**
- * Command for updating global settings.
+ * Command for updating global development settings.
  */
 @Builder
-public record UpdateGlobalSettingsCommand(
+public record UpdateGlobalDevelopmentSettingsCommand(
         // Core Threshold
         Integer churnThresholdDays,
 

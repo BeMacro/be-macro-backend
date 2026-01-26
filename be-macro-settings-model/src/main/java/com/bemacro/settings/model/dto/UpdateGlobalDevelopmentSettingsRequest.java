@@ -1,18 +1,18 @@
-package com.bemacro.git.infrastructure.adapter.web.dto;
+package com.bemacro.settings.model.dto;
 
-import com.bemacro.settings.model.command.UpdateGlobalSettingsCommand;
+import com.bemacro.settings.model.command.UpdateGlobalDevelopmentSettingsCommand;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Positive;
 import lombok.Data;
 
 /**
- * Request DTO for updating global settings.
+ * Request DTO for updating global development settings.
  *
  * @author Omer Karabas
  */
 @Data
-public class UpdateGlobalSettingsRequest {
+public class UpdateGlobalDevelopmentSettingsRequest {
 
     // Core Threshold
     @Positive
@@ -102,8 +102,8 @@ public class UpdateGlobalSettingsRequest {
     @Positive @Max(1000)
     private Integer batchSize;
 
-    public UpdateGlobalSettingsCommand toCommand(String updatedBy) {
-        return UpdateGlobalSettingsCommand.builder()
+    public UpdateGlobalDevelopmentSettingsCommand toCommand(String updatedBy) {
+        return UpdateGlobalDevelopmentSettingsCommand.builder()
                 .churnThresholdDays(churnThresholdDays)
                 .newWorkMultiplier(newWorkMultiplier)
                 .refactorMultiplier(refactorMultiplier)
