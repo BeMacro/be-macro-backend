@@ -45,6 +45,14 @@ CREATE TABLE IF NOT EXISTS scheduler_settings (
     retry_delay_ms BIGINT
 );
 
+CREATE TABLE IF NOT EXISTS work_schedule_settings (
+    id UUID PRIMARY KEY,
+    timezone VARCHAR(50) NOT NULL DEFAULT 'UTC',
+    work_days VARCHAR(255) NOT NULL DEFAULT 'MONDAY,TUESDAY,WEDNESDAY,THURSDAY,FRIDAY',
+    work_start_hour INTEGER NOT NULL DEFAULT 9,
+    work_end_hour INTEGER NOT NULL DEFAULT 18
+);
+
 -- 2. Create the new main table
 CREATE TABLE IF NOT EXISTS global_development_analysis_settings (
     id UUID PRIMARY KEY,
@@ -52,6 +60,7 @@ CREATE TABLE IF NOT EXISTS global_development_analysis_settings (
     pr_settings_id UUID REFERENCES pr_settings(id),
     exclusion_settings_id UUID REFERENCES exclusion_settings(id),
     scheduler_settings_id UUID REFERENCES scheduler_settings(id),
+    work_schedule_settings_id UUID REFERENCES work_schedule_settings(id),
 
     max_commits_per_run INTEGER NOT NULL DEFAULT 5000,
     batch_size INTEGER NOT NULL DEFAULT 100,
@@ -66,6 +75,7 @@ CREATE TABLE IF NOT EXISTS global_development_analysis_settings (
     pr_filters_override_allowed BOOLEAN NOT NULL DEFAULT true,
     scheduler_override_allowed BOOLEAN NOT NULL DEFAULT true,
     bottleneck_rules_override_allowed BOOLEAN NOT NULL DEFAULT true,
+    work_schedule_override_allowed BOOLEAN NOT NULL DEFAULT true,
 
     created_at TIMESTAMP NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
@@ -81,6 +91,7 @@ DECLARE
     pr_id UUID := gen_random_uuid();
     excl_id UUID := gen_random_uuid();
     sched_id UUID := gen_random_uuid();
+    work_id UUID := gen_random_uuid();
     main_id UUID := gen_random_uuid();
 BEGIN
     SELECT * INTO old_record FROM global_analysis_settings LIMIT 1;
@@ -102,9 +113,12 @@ BEGIN
         INSERT INTO scheduler_settings (id, scheduler_enabled, fetch_interval_minutes, reanalysis_interval_hours, initial_sync_days, inactive_threshold_days, max_retries, retry_delay_ms)
         VALUES (sched_id, old_record.scheduler_enabled_default, old_record.fetch_interval_minutes, old_record.reanalysis_interval_hours, old_record.initial_sync_days, old_record.inactive_threshold_days, old_record.max_retries, old_record.retry_delay_ms);
 
+        -- Insert Work Schedule Settings (Default values)
+        INSERT INTO work_schedule_settings (id) VALUES (work_id);
+
         -- Insert Main Settings
-        INSERT INTO global_development_analysis_settings (id, efficiency_settings_id, pr_settings_id, exclusion_settings_id, scheduler_settings_id, max_commits_per_run, batch_size, churn_threshold_override_allowed, work_type_multipliers_override_allowed, file_operations_override_allowed, file_exclusions_override_allowed, commit_exclusions_override_allowed, pr_size_override_allowed, pr_time_targets_override_allowed, pr_filters_override_allowed, scheduler_override_allowed, bottleneck_rules_override_allowed, created_at, updated_at, updated_by)
-        VALUES (main_id, eff_id, pr_id, excl_id, sched_id, old_record.max_commits_per_run, old_record.batch_size, old_record.churn_threshold_override_allowed, old_record.work_type_multipliers_override_allowed, old_record.file_operations_override_allowed, old_record.file_exclusions_override_allowed, old_record.commit_exclusions_override_allowed, old_record.pr_size_override_allowed, old_record.pr_time_targets_override_allowed, old_record.pr_filters_override_allowed, old_record.scheduler_override_allowed, old_record.bottleneck_rules_override_allowed, old_record.created_at, old_record.updated_at, old_record.updated_by);
+        INSERT INTO global_development_analysis_settings (id, efficiency_settings_id, pr_settings_id, exclusion_settings_id, scheduler_settings_id, work_schedule_settings_id, max_commits_per_run, batch_size, churn_threshold_override_allowed, work_type_multipliers_override_allowed, file_operations_override_allowed, file_exclusions_override_allowed, commit_exclusions_override_allowed, pr_size_override_allowed, pr_time_targets_override_allowed, pr_filters_override_allowed, scheduler_override_allowed, bottleneck_rules_override_allowed, work_schedule_override_allowed, created_at, updated_at, updated_by)
+        VALUES (main_id, eff_id, pr_id, excl_id, sched_id, work_id, old_record.max_commits_per_run, old_record.batch_size, old_record.churn_threshold_override_allowed, old_record.work_type_multipliers_override_allowed, old_record.file_operations_override_allowed, old_record.file_exclusions_override_allowed, old_record.commit_exclusions_override_allowed, old_record.pr_size_override_allowed, old_record.pr_time_targets_override_allowed, old_record.pr_filters_override_allowed, old_record.scheduler_override_allowed, old_record.bottleneck_rules_override_allowed, true, old_record.created_at, old_record.updated_at, old_record.updated_by);
     END IF;
 END $$;
 

@@ -58,6 +58,12 @@ public record GlobalDevelopmentSettingsDto(
         int maxRetries,
         long retryDelayMs,
 
+        // Work Schedule
+        String timezone,
+        String workDays,
+        int workStartHour,
+        int workEndHour,
+
         // Analysis
         int maxCommitsPerRun,
         int batchSize,
@@ -73,6 +79,7 @@ public record GlobalDevelopmentSettingsDto(
         boolean prFiltersOverrideAllowed,
         boolean schedulerOverrideAllowed,
         boolean bottleneckRulesOverrideAllowed,
+        boolean workScheduleOverrideAllowed,
 
         // Metadata
         Instant createdAt,

@@ -1,9 +1,6 @@
 package com.bemacro.git.domain.entity;
 
-import com.bemacro.git.domain.entity.settings.EfficiencySettings;
-import com.bemacro.git.domain.entity.settings.ExclusionSettings;
-import com.bemacro.git.domain.entity.settings.PrSettings;
-import com.bemacro.git.domain.entity.settings.SchedulerSettings;
+import com.bemacro.git.domain.entity.settings.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -46,6 +43,10 @@ public class GlobalDevelopmentAnalysisSettings {
     @OneToOne(cascade = CascadeType.ALL, fetch = FetchType.EAGER)
     @JoinColumn(name = "scheduler_settings_id")
     private SchedulerSettings schedulerSettings;
+
+    @OneToOne(cascade = CascadeType.ALL, fetch = FetchType.EAGER)
+    @JoinColumn(name = "work_schedule_settings_id")
+    private WorkScheduleSettings workScheduleSettings;
 
     // ============ ANALYSIS LIMITS ============
 
@@ -99,6 +100,10 @@ public class GlobalDevelopmentAnalysisSettings {
     @Builder.Default
     private boolean bottleneckRulesOverrideAllowed = true;
 
+    @Column(name = "work_schedule_override_allowed", nullable = false)
+    @Builder.Default
+    private boolean workScheduleOverrideAllowed = true;
+
     // ============ METADATA ============
 
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -123,6 +128,7 @@ public class GlobalDevelopmentAnalysisSettings {
                 .prSettings(new PrSettings())
                 .exclusionSettings(new ExclusionSettings())
                 .schedulerSettings(new SchedulerSettings())
+                .workScheduleSettings(new WorkScheduleSettings())
                 .build();
     }
 

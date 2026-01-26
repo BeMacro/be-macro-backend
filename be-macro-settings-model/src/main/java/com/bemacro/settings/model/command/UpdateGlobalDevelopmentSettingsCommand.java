@@ -51,6 +51,12 @@ public record UpdateGlobalDevelopmentSettingsCommand(
         Integer maxRetries,
         Long retryDelayMs,
 
+        // Work Schedule
+        String timezone,
+        String workDays,
+        Integer workStartHour,
+        Integer workEndHour,
+
         // Analysis Limits
         Integer maxCommitsPerRun,
         Integer batchSize,
@@ -66,6 +72,7 @@ public record UpdateGlobalDevelopmentSettingsCommand(
         Boolean prFiltersOverrideAllowed,
         Boolean schedulerOverrideAllowed,
         Boolean bottleneckRulesOverrideAllowed,
+        Boolean workScheduleOverrideAllowed,
 
         // Audit
         String updatedBy) {

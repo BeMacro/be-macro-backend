@@ -95,6 +95,16 @@ public class UpdateGlobalDevelopmentSettingsRequest {
     @Positive
     private Long retryDelayMs;
 
+    // Work Schedule
+    private String timezone;
+    private String workDays;
+
+    @Min(0) @Max(23)
+    private Integer workStartHour;
+
+    @Min(0) @Max(23)
+    private Integer workEndHour;
+
     // Analysis Limits
     @Positive
     private Integer maxCommitsPerRun;
@@ -132,6 +142,10 @@ public class UpdateGlobalDevelopmentSettingsRequest {
                 .inactiveThresholdDays(inactiveThresholdDays)
                 .maxRetries(maxRetries)
                 .retryDelayMs(retryDelayMs)
+                .timezone(timezone)
+                .workDays(workDays)
+                .workStartHour(workStartHour)
+                .workEndHour(workEndHour)
                 .maxCommitsPerRun(maxCommitsPerRun)
                 .batchSize(batchSize)
                 .updatedBy(updatedBy)

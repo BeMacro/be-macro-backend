@@ -65,6 +65,12 @@ public class GlobalSettingsService implements DevelopmentSettingsUseCase {
         if (command.maxRetries() != null) settings.getSchedulerSettings().setMaxRetries(command.maxRetries());
         if (command.retryDelayMs() != null) settings.getSchedulerSettings().setRetryDelayMs(command.retryDelayMs());
 
+        // Work Schedule Settings
+        if (command.timezone() != null) settings.getWorkScheduleSettings().setTimezone(command.timezone());
+        if (command.workDays() != null) settings.getWorkScheduleSettings().setWorkDays(command.workDays());
+        if (command.workStartHour() != null) settings.getWorkScheduleSettings().setWorkStartHour(command.workStartHour());
+        if (command.workEndHour() != null) settings.getWorkScheduleSettings().setWorkEndHour(command.workEndHour());
+
         // Analysis Limits
         if (command.maxCommitsPerRun() != null) settings.setMaxCommitsPerRun(command.maxCommitsPerRun());
         if (command.batchSize() != null) settings.setBatchSize(command.batchSize());
@@ -80,6 +86,7 @@ public class GlobalSettingsService implements DevelopmentSettingsUseCase {
         if (command.prFiltersOverrideAllowed() != null) settings.setPrFiltersOverrideAllowed(command.prFiltersOverrideAllowed());
         if (command.schedulerOverrideAllowed() != null) settings.setSchedulerOverrideAllowed(command.schedulerOverrideAllowed());
         if (command.bottleneckRulesOverrideAllowed() != null) settings.setBottleneckRulesOverrideAllowed(command.bottleneckRulesOverrideAllowed());
+        if (command.workScheduleOverrideAllowed() != null) settings.setWorkScheduleOverrideAllowed(command.workScheduleOverrideAllowed());
 
         // Audit
         if (command.updatedBy() != null) settings.setUpdatedBy(command.updatedBy());
