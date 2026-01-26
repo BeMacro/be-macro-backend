@@ -8,5 +8,6 @@ public class UpdateAtomicRuleRequest {
     private Double warningThreshold;
     private Double criticalThreshold;
     private Boolean enabledByDefault;
+    private Boolean allowOverride;
     private String defaultSeverity;
 }

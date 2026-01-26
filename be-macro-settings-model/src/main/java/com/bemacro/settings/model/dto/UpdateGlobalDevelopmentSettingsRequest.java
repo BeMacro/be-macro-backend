@@ -110,6 +110,19 @@ public class UpdateGlobalDevelopmentSettingsRequest {
     @Positive @Max(1000)
     private Integer batchSize;
 
+    // Override Permissions
+    private Boolean churnThresholdOverrideAllowed;
+    private Boolean workTypeMultipliersOverrideAllowed;
+    private Boolean fileOperationsOverrideAllowed;
+    private Boolean fileExclusionsOverrideAllowed;
+    private Boolean commitExclusionsOverrideAllowed;
+    private Boolean prSizeOverrideAllowed;
+    private Boolean prTimeTargetsOverrideAllowed;
+    private Boolean prFiltersOverrideAllowed;
+    private Boolean schedulerOverrideAllowed;
+    private Boolean bottleneckRulesOverrideAllowed;
+    private Boolean workScheduleOverrideAllowed;
+
     public UpdateGlobalDevelopmentSettingsCommand toCommand(String updatedBy) {
         return UpdateGlobalDevelopmentSettingsCommand.builder()
                 .churnThresholdDays(churnThresholdDays)
@@ -147,6 +160,17 @@ public class UpdateGlobalDevelopmentSettingsRequest {
                 .weekStartDay(weekStartDay)
                 .maxCommitsPerRun(maxCommitsPerRun)
                 .batchSize(batchSize)
+                .churnThresholdOverrideAllowed(churnThresholdOverrideAllowed)
+                .workTypeMultipliersOverrideAllowed(workTypeMultipliersOverrideAllowed)
+                .fileOperationsOverrideAllowed(fileOperationsOverrideAllowed)
+                .fileExclusionsOverrideAllowed(fileExclusionsOverrideAllowed)
+                .commitExclusionsOverrideAllowed(commitExclusionsOverrideAllowed)
+                .prSizeOverrideAllowed(prSizeOverrideAllowed)
+                .prTimeTargetsOverrideAllowed(prTimeTargetsOverrideAllowed)
+                .prFiltersOverrideAllowed(prFiltersOverrideAllowed)
+                .schedulerOverrideAllowed(schedulerOverrideAllowed)
+                .bottleneckRulesOverrideAllowed(bottleneckRulesOverrideAllowed)
+                .workScheduleOverrideAllowed(workScheduleOverrideAllowed)
                 .updatedBy(updatedBy)
                 .build();
     }

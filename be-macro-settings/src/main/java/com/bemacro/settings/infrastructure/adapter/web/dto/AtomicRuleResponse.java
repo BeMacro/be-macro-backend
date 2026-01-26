@@ -24,6 +24,7 @@ public class AtomicRuleResponse {
     private Severity defaultSeverity;
     private boolean systemDefined;
     private boolean enabledByDefault;
+    private boolean allowOverride;
 
     public static AtomicRuleResponse from(AtomicRule rule) {
         return AtomicRuleResponse.builder()
@@ -39,6 +40,7 @@ public class AtomicRuleResponse {
                 .defaultSeverity(rule.getDefaultSeverity())
                 .systemDefined(rule.isSystemDefined())
                 .enabledByDefault(rule.isEnabledByDefault())
+                .allowOverride(rule.isAllowOverride())
                 .build();
     }
 }

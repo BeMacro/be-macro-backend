@@ -3,6 +3,7 @@ package com.bemacro.git.application.service.metrics;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.service.EffectiveSettingsService;
+import com.bemacro.git.application.service.ExcludedCommitService;
 import com.bemacro.git.application.service.metrics.dto.*;
 import com.bemacro.git.domain.entity.Commit;
 import com.bemacro.git.domain.entity.DevelopmentAnalysis;
@@ -45,6 +46,7 @@ public class MetricOrchestrationService {
         private final ConfigHashService configHashService;
         private final MetricCacheService metricCacheService;
         private final RuleEvaluationService ruleEvaluationService;
+        private final ExcludedCommitService excludedCommitService;
 
         /**
          * Gets overview metrics for an analysis within a date range.
@@ -72,6 +74,15 @@ public class MetricOrchestrationService {
                 // Get commits and PRs for date range
                 List<Commit> commits = getCommitsInRange(analysisId, startDate, endDate);
                 List<PullRequest> prs = getPrsInRange(analysis.getDatasourceId(), startDate, endDate);
+
+                // Filter out excluded commits
+                Set<String> excludedShas = excludedCommitService.getExcludedCommitShas(analysisId);
+                if (!excludedShas.isEmpty()) {
+                        log.debug("Filtering out {} excluded commits from overview metrics", excludedShas.size());
+                        commits = commits.stream()
+                                        .filter(c -> c.getId() != null && !excludedShas.contains(c.getId().value()))
+                                        .toList();
+                }
 
                 // Check if any commits need recalculation
                 boolean needsRecalc = commits.stream()
@@ -161,6 +172,15 @@ public class MetricOrchestrationService {
                 String currentConfigHash = configHashService.calculateHash(settings);
 
                 List<Commit> commits = getCommitsInRange(analysisId, request.startDate(), request.endDate());
+
+                // Get excluded commit SHAs and filter them out
+                Set<String> excludedShas = excludedCommitService.getExcludedCommitShas(analysisId);
+                if (!excludedShas.isEmpty()) {
+                        log.debug("Filtering out {} excluded commits from analysis {}", excludedShas.size(), analysisId);
+                        commits = commits.stream()
+                                        .filter(c -> c.getId() != null && !excludedShas.contains(c.getId().value()))
+                                        .toList();
+                }
 
                 // Ensure metrics are calculated
                 recalculateCommitMetrics(commits, settings, currentConfigHash);

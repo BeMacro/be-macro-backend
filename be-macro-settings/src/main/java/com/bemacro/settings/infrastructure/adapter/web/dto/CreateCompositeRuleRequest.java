@@ -17,34 +17,35 @@ import java.util.List;
 
 @Data
 public class CreateCompositeRuleRequest {
-    
+
     @NotBlank
     private String name;
-    
+
     private String description;
-    
+
     @NotNull
     private Severity severity;
-    
+
     @NotNull
     private LogicOperator rootLogic;
-    
+
     @NotEmpty
     @Valid
     private List<ConditionGroupRequest> conditionGroups;
-    
+
     private boolean enabled = true;
+    private boolean allowOverride = true;
 
     @Data
     public static class ConditionGroupRequest {
         @NotNull
         private LogicOperator logic;
-        
+
         private boolean negated = false;
-        
+
         @Valid
         private List<ConditionRequest> conditions;
-        
+
         @Valid
         private List<ConditionGroupRequest> nestedGroups;
     }
@@ -53,10 +54,10 @@ public class CreateCompositeRuleRequest {
     public static class ConditionRequest {
         @NotNull
         private MetricType metricType;
-        
+
         @NotNull
         private Operator operator;
-        
+
         @NotNull
         private Double value;
     }
@@ -68,15 +69,16 @@ public class CreateCompositeRuleRequest {
                 .severity(severity)
                 .rootLogic(rootLogic)
                 .enabled(enabled)
+                .allowOverride(allowOverride)
                 .createdBy(createdBy)
                 .build();
-        
+
         if (conditionGroups != null) {
             for (ConditionGroupRequest groupRequest : conditionGroups) {
                 rule.addConditionGroup(mapGroup(groupRequest));
             }
         }
-        
+
         return rule;
     }
 
@@ -85,7 +87,7 @@ public class CreateCompositeRuleRequest {
                 .logic(request.getLogic())
                 .negated(request.isNegated())
                 .build();
-        
+
         if (request.getConditions() != null) {
             for (ConditionRequest condRequest : request.getConditions()) {
                 group.addCondition(RuleCondition.builder()
@@ -95,13 +97,13 @@ public class CreateCompositeRuleRequest {
                         .build());
             }
         }
-        
+
         if (request.getNestedGroups() != null) {
             for (ConditionGroupRequest nestedRequest : request.getNestedGroups()) {
                 group.addNestedGroup(mapGroup(nestedRequest));
             }
         }
-        
+
         return group;
     }
 }

@@ -3,12 +3,16 @@ package com.bemacro.git.infrastructure.adapter.web;
 import com.bemacro.git.application.service.DevelopmentAnalysisService;
 import com.bemacro.git.application.service.DevelopmentAnalysisService.TriggerResult;
 import com.bemacro.git.application.service.EffectiveSettingsService;
+import com.bemacro.git.application.service.ExcludedCommitService;
 import com.bemacro.git.domain.entity.DevelopmentAnalysis;
+import com.bemacro.git.domain.entity.ExcludedCommit;
 import com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings;
 import com.bemacro.git.domain.valueobject.constants.AnalysisStatus;
 import com.bemacro.git.infrastructure.adapter.web.dto.BatchAnalysisCreationResult;
 import com.bemacro.git.infrastructure.adapter.web.dto.CreateDevelopmentAnalysisRequest;
 import com.bemacro.git.infrastructure.adapter.web.dto.DevelopmentAnalysisDto;
+import com.bemacro.git.infrastructure.adapter.web.dto.ExcludeCommitRequest;
+import com.bemacro.git.infrastructure.adapter.web.dto.ExcludedCommitDto;
 import com.bemacro.git.infrastructure.adapter.web.dto.UpdateDevelopmentAnalysisRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -32,6 +36,7 @@ public class DevelopmentAnalysisController {
 
     private final DevelopmentAnalysisService developmentAnalysisService;
     private final EffectiveSettingsService effectiveSettingsService;
+    private final ExcludedCommitService excludedCommitService;
 
     /**
      * Lists all development analyses.
@@ -198,6 +203,55 @@ public class DevelopmentAnalysisController {
         log.info("Deleting analysis: {}", id);
 
         developmentAnalysisService.delete(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    // ============ Excluded Commits Endpoints ============
+
+    /**
+     * Gets all excluded commits for an analysis.
+     */
+    @GetMapping("/{id}/excluded-commits")
+    public ResponseEntity<List<ExcludedCommitDto>> getExcludedCommits(@PathVariable UUID id) {
+        log.debug("Getting excluded commits for analysis: {}", id);
+
+        List<ExcludedCommitDto> excludedCommits = excludedCommitService.getExcludedCommits(id)
+                .stream()
+                .map(ExcludedCommitDto::from)
+                .collect(Collectors.toList());
+
+        return ResponseEntity.ok(excludedCommits);
+    }
+
+    /**
+     * Excludes a commit from an analysis.
+     */
+    @PostMapping("/{id}/excluded-commits")
+    public ResponseEntity<ExcludedCommitDto> excludeCommit(
+            @PathVariable UUID id,
+            @RequestBody ExcludeCommitRequest request) {
+        log.info("Excluding commit {} from analysis {}", request.commitSha(), id);
+
+        ExcludedCommit excluded = excludedCommitService.excludeCommit(
+                id, 
+                request.commitSha(), 
+                null, // TODO: Get from security context
+                request.reason()
+        );
+
+        return ResponseEntity.ok(ExcludedCommitDto.from(excluded));
+    }
+
+    /**
+     * Re-includes a previously excluded commit.
+     */
+    @DeleteMapping("/{id}/excluded-commits/{commitSha}")
+    public ResponseEntity<Void> includeCommit(
+            @PathVariable UUID id,
+            @PathVariable String commitSha) {
+        log.info("Re-including commit {} in analysis {}", commitSha, id);
+
+        excludedCommitService.includeCommit(id, commitSha);
         return ResponseEntity.noContent().build();
     }
 }

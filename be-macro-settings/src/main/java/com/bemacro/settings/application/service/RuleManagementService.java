@@ -42,10 +42,10 @@ public class RuleManagementService {
     }
 
     @Transactional
-    public AtomicRule updateAtomicRuleThresholds(UUID id, Double defaultValue, 
-            Double warningThreshold, Double criticalThreshold, Boolean enabledByDefault) {
+    public AtomicRule updateAtomicRuleThresholds(UUID id, Double defaultValue,
+            Double warningThreshold, Double criticalThreshold, Boolean enabledByDefault, Boolean allowOverride) {
         AtomicRule rule = getAtomicRuleById(id);
-        
+
         if (defaultValue != null) {
             rule.setDefaultValue(defaultValue);
         }
@@ -58,7 +58,10 @@ public class RuleManagementService {
         if (enabledByDefault != null) {
             rule.setEnabledByDefault(enabledByDefault);
         }
-        
+        if (allowOverride != null) {
+            rule.setAllowOverride(allowOverride);
+        }
+
         return atomicRuleRepository.save(rule);
     }
 
@@ -86,19 +89,20 @@ public class RuleManagementService {
     @Transactional
     public CompositeRule updateCompositeRule(UUID id, CompositeRule updatedRule) {
         CompositeRule existing = getCompositeRuleById(id);
-        
+
         existing.setName(updatedRule.getName());
         existing.setDescription(updatedRule.getDescription());
         existing.setSeverity(updatedRule.getSeverity());
         existing.setRootLogic(updatedRule.getRootLogic());
         existing.setEnabled(updatedRule.isEnabled());
-        
+        existing.setAllowOverride(updatedRule.isAllowOverride());
+
         // Clear and re-add condition groups
         existing.getConditionGroups().clear();
         for (ConditionGroup group : updatedRule.getConditionGroups()) {
             existing.addConditionGroup(group);
         }
-        
+
         return compositeRuleRepository.save(existing);
     }
 
@@ -122,14 +126,14 @@ public class RuleManagementService {
     }
 
     @Transactional
-    public List<AnalysisRuleSelection> saveAnalysisRuleSelections(UUID analysisId, 
+    public List<AnalysisRuleSelection> saveAnalysisRuleSelections(UUID analysisId,
             List<AnalysisRuleSelection> selections) {
         // Clear existing selections
         analysisRuleSelectionRepository.deleteByAnalysisId(analysisId);
-        
+
         // Set analysis ID on all selections
         selections.forEach(s -> s.setAnalysisId(analysisId));
-        
+
         return analysisRuleSelectionRepository.saveAll(selections);
     }
 
@@ -138,7 +142,7 @@ public class RuleManagementService {
             Double thresholdOverride, Double warningOverride, Double criticalOverride) {
         AnalysisRuleSelection selection = analysisRuleSelectionRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Rule selection not found: " + id));
-        
+
         if (enabled != null) {
             selection.setEnabled(enabled);
         }
@@ -151,7 +155,7 @@ public class RuleManagementService {
         if (criticalOverride != null) {
             selection.setCriticalOverride(criticalOverride);
         }
-        
+
         return analysisRuleSelectionRepository.save(selection);
     }
 
@@ -162,9 +166,9 @@ public class RuleManagementService {
     public List<AnalysisRuleSelection> initializeDefaultRuleSelections(UUID analysisId) {
         List<AtomicRule> atomicRules = atomicRuleRepository.findAll();
         List<CompositeRule> compositeRules = compositeRuleRepository.findByEnabled(true);
-        
+
         List<AnalysisRuleSelection> selections = new java.util.ArrayList<>();
-        
+
         // Add atomic rules
         for (AtomicRule rule : atomicRules) {
             selections.add(AnalysisRuleSelection.builder()
@@ -174,7 +178,7 @@ public class RuleManagementService {
                     .enabled(rule.isEnabledByDefault())
                     .build());
         }
-        
+
         // Add composite rules
         for (CompositeRule rule : compositeRules) {
             selections.add(AnalysisRuleSelection.builder()
@@ -184,7 +188,7 @@ public class RuleManagementService {
                     .enabled(true)
                     .build());
         }
-        
+
         return analysisRuleSelectionRepository.saveAll(selections);
     }
 }

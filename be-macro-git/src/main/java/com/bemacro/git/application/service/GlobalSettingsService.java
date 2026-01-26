@@ -31,6 +31,9 @@ public class GlobalSettingsService implements DevelopmentSettingsUseCase {
         GlobalDevelopmentAnalysisSettings settings = getGlobalSettings();
 
         // Efficiency Settings
+        if (settings.getEfficiencySettings() == null) {
+            settings.setEfficiencySettings(new com.bemacro.git.domain.entity.settings.EfficiencySettings());
+        }
         if (command.churnThresholdDays() != null) settings.getEfficiencySettings().setChurnThresholdDays(command.churnThresholdDays());
         if (command.newWorkMultiplier() != null) settings.getEfficiencySettings().setNewWorkMultiplier(command.newWorkMultiplier());
         if (command.refactorMultiplier() != null) settings.getEfficiencySettings().setRefactorMultiplier(command.refactorMultiplier());
@@ -58,6 +61,9 @@ public class GlobalSettingsService implements DevelopmentSettingsUseCase {
         if (command.botPatternsDefault() != null) settings.getExclusionSettings().setBotPatterns(command.botPatternsDefault());
 
         // Scheduler Settings
+        if (settings.getSchedulerSettings() == null) {
+            settings.setSchedulerSettings(new com.bemacro.git.domain.entity.settings.SchedulerSettings());
+        }
         if (command.schedulerEnabledDefault() != null) settings.getSchedulerSettings().setSchedulerEnabled(command.schedulerEnabledDefault());
         if (command.fetchIntervalMinutes() != null) settings.getSchedulerSettings().setFetchIntervalMinutes(command.fetchIntervalMinutes());
         if (command.reanalysisIntervalHours() != null) settings.getSchedulerSettings().setReanalysisIntervalHours(command.reanalysisIntervalHours());

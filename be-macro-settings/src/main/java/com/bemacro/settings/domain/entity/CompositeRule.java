@@ -50,6 +50,10 @@ public class CompositeRule {
     @Builder.Default
     private boolean enabled = true;
 
+    @Column(name = "allow_override")
+    @Builder.Default
+    private boolean allowOverride = true;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     @Builder.Default
     private Instant createdAt = Instant.now();

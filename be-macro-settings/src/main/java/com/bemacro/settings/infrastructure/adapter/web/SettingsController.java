@@ -61,7 +61,8 @@ public class SettingsController {
                         request.getDefaultValue(),
                         request.getWarningThreshold(),
                         request.getCriticalThreshold(),
-                        request.getEnabledByDefault())));
+                        request.getEnabledByDefault(),
+                        request.getAllowOverride())));
     }
 
     // ============ DEVELOPMENT COMPOSITE RULES (New Endpoints) ============
@@ -127,7 +128,8 @@ public class SettingsController {
         return ResponseEntity.ok(metrics);
     }
 
-    // ============ LEGACY ENDPOINTS (Deprecated - for backward compatibility) ============
+    // ============ LEGACY ENDPOINTS (Deprecated - for backward compatibility)
+    // ============
 
     @Deprecated
     @GetMapping("/rules/atomic")
