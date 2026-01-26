@@ -54,8 +54,9 @@ public record UpdateGlobalDevelopmentSettingsCommand(
         // Work Schedule
         String timezone,
         String workDays,
-        Integer workStartHour,
-        Integer workEndHour,
+        java.time.LocalTime workStartTime,
+        java.time.LocalTime workEndTime,
+        java.time.DayOfWeek weekStartDay,
 
         // Analysis Limits
         Integer maxCommitsPerRun,

@@ -3,6 +3,8 @@ package com.bemacro.git.domain.entity.settings;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.time.DayOfWeek;
+import java.time.LocalTime;
 import java.util.UUID;
 
 @Entity
@@ -26,11 +28,16 @@ public class WorkScheduleSettings {
     @Builder.Default
     private String workDays = "MONDAY,TUESDAY,WEDNESDAY,THURSDAY,FRIDAY";
 
-    @Column(name = "work_start_hour", nullable = false)
+    @Column(name = "work_start_time", nullable = false)
     @Builder.Default
-    private Integer workStartHour = 9;
+    private LocalTime workStartTime = LocalTime.of(9, 0);
 
-    @Column(name = "work_end_hour", nullable = false)
+    @Column(name = "work_end_time", nullable = false)
     @Builder.Default
-    private Integer workEndHour = 18;
+    private LocalTime workEndTime = LocalTime.of(18, 0);
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "week_start_day", nullable = false)
+    @Builder.Default
+    private DayOfWeek weekStartDay = DayOfWeek.MONDAY;
 }

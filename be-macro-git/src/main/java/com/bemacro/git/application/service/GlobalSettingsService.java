@@ -68,8 +68,9 @@ public class GlobalSettingsService implements DevelopmentSettingsUseCase {
         // Work Schedule Settings
         if (command.timezone() != null) settings.getWorkScheduleSettings().setTimezone(command.timezone());
         if (command.workDays() != null) settings.getWorkScheduleSettings().setWorkDays(command.workDays());
-        if (command.workStartHour() != null) settings.getWorkScheduleSettings().setWorkStartHour(command.workStartHour());
-        if (command.workEndHour() != null) settings.getWorkScheduleSettings().setWorkEndHour(command.workEndHour());
+        if (command.workStartTime() != null) settings.getWorkScheduleSettings().setWorkStartTime(command.workStartTime());
+        if (command.workEndTime() != null) settings.getWorkScheduleSettings().setWorkEndTime(command.workEndTime());
+        if (command.weekStartDay() != null) settings.getWorkScheduleSettings().setWeekStartDay(command.weekStartDay());
 
         // Analysis Limits
         if (command.maxCommitsPerRun() != null) settings.setMaxCommitsPerRun(command.maxCommitsPerRun());

@@ -99,11 +99,9 @@ public class UpdateGlobalDevelopmentSettingsRequest {
     private String timezone;
     private String workDays;
 
-    @Min(0) @Max(23)
-    private Integer workStartHour;
-
-    @Min(0) @Max(23)
-    private Integer workEndHour;
+    private java.time.LocalTime workStartTime;
+    private java.time.LocalTime workEndTime;
+    private java.time.DayOfWeek weekStartDay;
 
     // Analysis Limits
     @Positive
@@ -144,8 +142,9 @@ public class UpdateGlobalDevelopmentSettingsRequest {
                 .retryDelayMs(retryDelayMs)
                 .timezone(timezone)
                 .workDays(workDays)
-                .workStartHour(workStartHour)
-                .workEndHour(workEndHour)
+                .workStartTime(workStartTime)
+                .workEndTime(workEndTime)
+                .weekStartDay(weekStartDay)
                 .maxCommitsPerRun(maxCommitsPerRun)
                 .batchSize(batchSize)
                 .updatedBy(updatedBy)

@@ -49,8 +49,9 @@ CREATE TABLE IF NOT EXISTS work_schedule_settings (
     id UUID PRIMARY KEY,
     timezone VARCHAR(50) NOT NULL DEFAULT 'UTC',
     work_days VARCHAR(255) NOT NULL DEFAULT 'MONDAY,TUESDAY,WEDNESDAY,THURSDAY,FRIDAY',
-    work_start_hour INTEGER NOT NULL DEFAULT 9,
-    work_end_hour INTEGER NOT NULL DEFAULT 18
+    work_start_time TIME NOT NULL DEFAULT '09:00:00',
+    work_end_time TIME NOT NULL DEFAULT '18:00:00',
+    week_start_day VARCHAR(20) NOT NULL DEFAULT 'MONDAY'
 );
 
 -- 2. Create the new main table

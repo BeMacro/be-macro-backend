@@ -61,8 +61,9 @@ public record GlobalDevelopmentSettingsDto(
         // Work Schedule
         String timezone,
         String workDays,
-        int workStartHour,
-        int workEndHour,
+        java.time.LocalTime workStartTime,
+        java.time.LocalTime workEndTime,
+        java.time.DayOfWeek weekStartDay,
 
         // Analysis
         int maxCommitsPerRun,
