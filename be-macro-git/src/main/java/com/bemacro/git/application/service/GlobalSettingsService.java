@@ -3,6 +3,7 @@ package com.bemacro.git.application.service;
 import com.bemacro.git.application.port.input.GlobalSettingsUseCase;
 import com.bemacro.git.application.port.output.GlobalAnalysisSettingsRepository;
 import com.bemacro.git.domain.entity.GlobalAnalysisSettings;
+import com.bemacro.settings.model.command.UpdateGlobalSettingsCommand;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;

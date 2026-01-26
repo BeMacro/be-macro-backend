@@ -1,6 +1,6 @@
 package com.bemacro.git.infrastructure.adapter.web.dto;
 
-import com.bemacro.git.application.port.input.GlobalSettingsUseCase.UpdateGlobalSettingsCommand;
+import com.bemacro.settings.model.command.UpdateGlobalSettingsCommand;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Positive;
