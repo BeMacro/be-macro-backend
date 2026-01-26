@@ -1,6 +1,6 @@
 package com.bemacro.git.application.service;
 
-import com.bemacro.git.application.port.input.GlobalSettingsUseCase;
+import com.bemacro.git.application.port.input.DevelopmentSettingsUseCase;
 import com.bemacro.git.application.port.output.DatasourcePort;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
@@ -50,7 +50,7 @@ public class DevelopmentAnalysisService {
     private final ScmIntegrationPort scmIntegrationPort;
     private final CommitRepository commitRepository;
     private final PullRequestRepository pullRequestRepository;
-    private final GlobalSettingsUseCase globalSettingsUseCase;
+    private final DevelopmentSettingsUseCase developmentSettingsUseCase;
     private final DevelopmentAnalysisRuleConfigRepository ruleConfigRepository;
 
     /**
@@ -387,7 +387,7 @@ public class DevelopmentAnalysisService {
         }
 
         // Check if overrides are allowed globally
-        boolean isAllowed = globalSettingsUseCase.getGlobalSettings().isBottleneckRulesOverrideAllowed();
+        boolean isAllowed = developmentSettingsUseCase.getGlobalSettings().isBottleneckRulesOverrideAllowed();
         if (!isAllowed) {
             log.warn("Bottleneck rule overrides are disabled globally. Ignoring overrides for analysis: {}", analysisId);
             return;

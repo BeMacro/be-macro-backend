@@ -2,13 +2,13 @@ package com.bemacro.git.domain.valueobject;
 
 import com.bemacro.git.domain.entity.AnalysisSettings;
 import com.bemacro.git.domain.entity.ExclusionConfig;
-import com.bemacro.git.domain.entity.GlobalAnalysisSettings;
+import com.bemacro.git.domain.entity.GlobalDevelopmentAnalysisSettings;
 import com.bemacro.git.domain.entity.SchedulerConfig;
 import lombok.Builder;
 
 /**
  * Effective (merged) settings for a DevelopmentAnalysis.
- * Result of merging GlobalAnalysisSettings with DevelopmentAnalysis overrides.
+ * Result of merging GlobalDevelopmentAnalysisSettings with DevelopmentAnalysis overrides.
  *
  * This is an immutable value object used at runtime for metric calculations.
  *
@@ -69,7 +69,7 @@ public record EffectiveAnalysisSettings(
          * Override values take precedence when non-null.
          */
         public static EffectiveAnalysisSettings merge(
-                        GlobalAnalysisSettings global,
+                        GlobalDevelopmentAnalysisSettings global,
                         AnalysisSettings settings,
                         ExclusionConfig exclusions,
                         SchedulerConfig scheduler) {
@@ -79,129 +79,129 @@ public record EffectiveAnalysisSettings(
                                 .churnThresholdDays(
                                                 settings != null && settings.getChurnThresholdDays() != null
                                                                 ? settings.getChurnThresholdDays()
-                                                                : global.getChurnThresholdDays())
+                                                                : global.getEfficiencySettings().getChurnThresholdDays())
 
                                 // Work Type Multipliers
                                 .newWorkMultiplier(
                                                 settings != null && settings.getNewWorkMultiplier() != null
                                                                 ? settings.getNewWorkMultiplier()
-                                                                : global.getNewWorkMultiplier())
+                                                                : global.getEfficiencySettings().getNewWorkMultiplier())
                                 .refactorMultiplier(
                                                 settings != null && settings.getRefactorMultiplier() != null
                                                                 ? settings.getRefactorMultiplier()
-                                                                : global.getRefactorMultiplier())
+                                                                : global.getEfficiencySettings().getRefactorMultiplier())
                                 .churnMultiplier(
                                                 settings != null && settings.getChurnMultiplier() != null
                                                                 ? settings.getChurnMultiplier()
-                                                                : global.getChurnMultiplier())
+                                                                : global.getEfficiencySettings().getChurnMultiplier())
                                 .helpOthersMultiplier(
                                                 settings != null && settings.getHelpOthersMultiplier() != null
                                                                 ? settings.getHelpOthersMultiplier()
-                                                                : global.getHelpOthersMultiplier())
+                                                                : global.getEfficiencySettings().getHelpOthersMultiplier())
 
                                 // Line Impact Multipliers
                                 .additionMultiplier(
                                                 settings != null && settings.getAdditionMultiplier() != null
                                                                 ? settings.getAdditionMultiplier()
-                                                                : global.getAdditionMultiplier())
+                                                                : global.getEfficiencySettings().getAdditionMultiplier())
                                 .deletionMultiplier(
                                                 settings != null && settings.getDeletionMultiplier() != null
                                                                 ? settings.getDeletionMultiplier()
-                                                                : global.getDeletionMultiplier())
+                                                                : global.getEfficiencySettings().getDeletionMultiplier())
 
                                 // PR Size Thresholds
                                 .smallPrLines(
                                                 settings != null && settings.getSmallPrLines() != null
                                                                 ? settings.getSmallPrLines()
-                                                                : global.getSmallPrLines())
+                                                                : global.getPrSettings().getSmallPrLines())
                                 .mediumPrMaxLines(
                                                 settings != null && settings.getMediumPrMaxLines() != null
                                                                 ? settings.getMediumPrMaxLines()
-                                                                : global.getMediumPrMaxLines())
+                                                                : global.getPrSettings().getMediumPrMaxLines())
                                 .largePrLines(
                                                 settings != null && settings.getLargePrLines() != null
                                                                 ? settings.getLargePrLines()
-                                                                : global.getLargePrLines())
+                                                                : global.getPrSettings().getLargePrLines())
 
                                 // PR Time Targets
                                 .firstReviewTargetHours(
                                                 settings != null && settings.getFirstReviewTargetHours() != null
                                                                 ? settings.getFirstReviewTargetHours()
-                                                                : global.getFirstReviewTargetHours())
+                                                                : global.getPrSettings().getFirstReviewTargetHours())
                                 .mergeTimeTargetHours(
                                                 settings != null && settings.getMergeTimeTargetHours() != null
                                                                 ? settings.getMergeTimeTargetHours()
-                                                                : global.getMergeTimeTargetHours())
+                                                                : global.getPrSettings().getMergeTimeTargetHours())
 
                                 // PR Filters
                                 .includeDraftPrs(
                                                 settings != null && settings.getIncludeDraftPrs() != null
                                                                 ? settings.getIncludeDraftPrs()
-                                                                : global.isIncludeDraftPrsDefault())
+                                                                : global.getPrSettings().getIncludeDraftPrs())
                                 .includeClosedPrs(
                                                 settings != null && settings.getIncludeClosedPrs() != null
                                                                 ? settings.getIncludeClosedPrs()
-                                                                : global.isIncludeClosedPrsDefault())
+                                                                : global.getPrSettings().getIncludeClosedPrs())
 
                                 // Exclusions
                                 .excludedExtensions(
                                                 exclusions != null && exclusions.getExcludedExtensions() != null
                                                                 ? exclusions.getExcludedExtensions()
-                                                                : global.getExcludedExtensionsDefault())
+                                                                : global.getExclusionSettings().getExcludedExtensions())
                                 .excludedPaths(
                                                 exclusions != null && exclusions.getExcludedPaths() != null
                                                                 ? exclusions.getExcludedPaths()
-                                                                : global.getExcludedPathsDefault())
+                                                                : global.getExclusionSettings().getExcludedPaths())
                                 .maxFileSizeKb(
                                                 exclusions != null && exclusions.getMaxFileSizeKb() != null
                                                                 ? exclusions.getMaxFileSizeKb()
-                                                                : global.getMaxFileSizeKbDefault())
+                                                                : global.getExclusionSettings().getMaxFileSizeKb())
                                 .maxLinesPerFile(
                                                 exclusions != null && exclusions.getMaxLinesPerFile() != null
                                                                 ? exclusions.getMaxLinesPerFile()
-                                                                : global.getMaxLinesPerFileDefault())
+                                                                : global.getExclusionSettings().getMaxLinesPerFile())
                                 .excludeMergeCommits(
                                                 exclusions != null && exclusions.getExcludeMergeCommits() != null
                                                                 ? exclusions.getExcludeMergeCommits()
-                                                                : global.isExcludeMergeCommitsDefault())
+                                                                : global.getExclusionSettings().getExcludeMergeCommits())
                                 .excludeBotCommits(
                                                 exclusions != null && exclusions.getExcludeBotCommits() != null
                                                                 ? exclusions.getExcludeBotCommits()
-                                                                : global.isExcludeBotCommitsDefault())
+                                                                : global.getExclusionSettings().getExcludeBotCommits())
                                 .botPatterns(
                                                 exclusions != null && exclusions.getBotPatterns() != null
                                                                 ? exclusions.getBotPatterns()
-                                                                : global.getBotPatternsDefault())
+                                                                : global.getExclusionSettings().getBotPatterns())
 
                                 // Scheduler
                                 .schedulerEnabled(
                                                 scheduler != null && scheduler.getSchedulerEnabled() != null
                                                                 ? scheduler.getSchedulerEnabled()
-                                                                : global.isSchedulerEnabledDefault())
+                                                                : global.getSchedulerSettings().getSchedulerEnabled())
                                 .fetchIntervalMinutes(
                                                 scheduler != null && scheduler.getFetchIntervalMinutes() != null
                                                                 ? scheduler.getFetchIntervalMinutes()
-                                                                : global.getFetchIntervalMinutes())
+                                                                : global.getSchedulerSettings().getFetchIntervalMinutes())
                                 .reanalysisIntervalHours(
                                                 scheduler != null && scheduler.getReanalysisIntervalHours() != null
                                                                 ? scheduler.getReanalysisIntervalHours()
-                                                                : global.getReanalysisIntervalHours())
+                                                                : global.getSchedulerSettings().getReanalysisIntervalHours())
                                 .initialSyncDays(
                                                 scheduler != null && scheduler.getInitialSyncDays() != null
                                                                 ? scheduler.getInitialSyncDays()
-                                                                : global.getInitialSyncDays())
+                                                                : global.getSchedulerSettings().getInitialSyncDays())
                                 .inactiveThresholdDays(
                                                 scheduler != null && scheduler.getInactiveThresholdDays() != null
                                                                 ? scheduler.getInactiveThresholdDays()
-                                                                : global.getInactiveThresholdDays())
+                                                                : global.getSchedulerSettings().getInactiveThresholdDays())
                                 .maxRetries(
                                                 scheduler != null && scheduler.getMaxRetries() != null
                                                                 ? scheduler.getMaxRetries()
-                                                                : global.getMaxRetries())
+                                                                : global.getSchedulerSettings().getMaxRetries())
                                 .retryDelayMs(
                                                 scheduler != null && scheduler.getRetryDelayMs() != null
                                                                 ? scheduler.getRetryDelayMs()
-                                                                : global.getRetryDelayMs())
+                                                                : global.getSchedulerSettings().getRetryDelayMs())
 
                                 // Analysis Limits - always from global
                                 .maxCommitsPerRun(global.getMaxCommitsPerRun())
@@ -213,7 +213,7 @@ public record EffectiveAnalysisSettings(
         /**
          * Creates from global settings only (no overrides).
          */
-        public static EffectiveAnalysisSettings fromGlobal(GlobalAnalysisSettings global) {
+        public static EffectiveAnalysisSettings fromGlobal(GlobalDevelopmentAnalysisSettings global) {
                 return merge(global, null, null, null);
         }
 }

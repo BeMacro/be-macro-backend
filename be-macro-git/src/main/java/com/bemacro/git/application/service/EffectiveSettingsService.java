@@ -1,9 +1,9 @@
 package com.bemacro.git.application.service;
 
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
-import com.bemacro.git.application.port.output.GlobalAnalysisSettingsRepository;
+import com.bemacro.git.application.port.output.GlobalDevelopmentAnalysisSettingsRepository;
 import com.bemacro.git.domain.entity.DevelopmentAnalysis;
-import com.bemacro.git.domain.entity.GlobalAnalysisSettings;
+import com.bemacro.git.domain.entity.GlobalDevelopmentAnalysisSettings;
 import com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,7 +24,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class EffectiveSettingsService {
 
-    private final GlobalAnalysisSettingsRepository globalRepository;
+    private final GlobalDevelopmentAnalysisSettingsRepository globalRepository;
     private final DevelopmentAnalysisRepository analysisRepository;
 
     /**
@@ -36,7 +36,7 @@ public class EffectiveSettingsService {
      */
     @Transactional(readOnly = true)
     public EffectiveAnalysisSettings getEffectiveSettings(UUID analysisId) {
-        GlobalAnalysisSettings global = globalRepository.getOrCreateDefault();
+        GlobalDevelopmentAnalysisSettings global = globalRepository.getOrCreateDefault();
 
         DevelopmentAnalysis analysis = analysisRepository.findById(analysisId)
                 .orElseThrow(() -> new IllegalArgumentException("Analysis not found: " + analysisId));
@@ -57,7 +57,7 @@ public class EffectiveSettingsService {
      */
     @Transactional(readOnly = true)
     public EffectiveAnalysisSettings getEffectiveSettings(DevelopmentAnalysis analysis) {
-        GlobalAnalysisSettings global = globalRepository.getOrCreateDefault();
+        GlobalDevelopmentAnalysisSettings global = globalRepository.getOrCreateDefault();
 
         return EffectiveAnalysisSettings.merge(
                 global,
@@ -72,7 +72,7 @@ public class EffectiveSettingsService {
      */
     @Transactional(readOnly = true)
     public EffectiveAnalysisSettings getGlobalEffectiveSettings() {
-        GlobalAnalysisSettings global = globalRepository.getOrCreateDefault();
+        GlobalDevelopmentAnalysisSettings global = globalRepository.getOrCreateDefault();
         return EffectiveAnalysisSettings.fromGlobal(global);
     }
 
@@ -80,7 +80,7 @@ public class EffectiveSettingsService {
      * Gets global settings for default usage.
      */
     @Transactional(readOnly = true)
-    public GlobalAnalysisSettings getGlobalDefaults() {
+    public GlobalDevelopmentAnalysisSettings getGlobalDefaults() {
         return globalRepository.getOrCreateDefault();
     }
 
@@ -93,7 +93,7 @@ public class EffectiveSettingsService {
      */
     @Transactional(readOnly = true)
     public com.bemacro.git.domain.entity.ExclusionConfig getEffectiveExclusionConfig(UUID datasourceId) {
-        GlobalAnalysisSettings global = globalRepository.getOrCreateDefault();
+        GlobalDevelopmentAnalysisSettings global = globalRepository.getOrCreateDefault();
         
         // Try to find analysis by datasource ID (take first if multiple exist)
         List<com.bemacro.git.domain.entity.DevelopmentAnalysis> analyses = 

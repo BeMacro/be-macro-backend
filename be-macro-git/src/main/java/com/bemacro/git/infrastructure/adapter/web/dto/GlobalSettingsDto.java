@@ -1,13 +1,13 @@
 package com.bemacro.git.infrastructure.adapter.web.dto;
 
-import com.bemacro.git.domain.entity.GlobalAnalysisSettings;
+import com.bemacro.git.domain.entity.GlobalDevelopmentAnalysisSettings;
 import lombok.Builder;
 
 import java.time.Instant;
 import java.util.UUID;
 
 /**
- * DTO for GlobalAnalysisSettings.
+ * DTO for GlobalDevelopmentAnalysisSettings.
  *
  * @author Omer Karabas
  */
@@ -73,43 +73,44 @@ public record GlobalSettingsDto(
         boolean prTimeTargetsOverrideAllowed,
         boolean prFiltersOverrideAllowed,
         boolean schedulerOverrideAllowed,
+        boolean bottleneckRulesOverrideAllowed,
 
         // Metadata
         Instant createdAt,
         Instant updatedAt,
         String updatedBy) {
 
-    public static GlobalSettingsDto from(GlobalAnalysisSettings entity) {
+    public static GlobalSettingsDto from(GlobalDevelopmentAnalysisSettings entity) {
         return GlobalSettingsDto.builder()
                 .id(entity.getId())
-                .churnThresholdDays(entity.getChurnThresholdDays())
-                .newWorkMultiplier(entity.getNewWorkMultiplier())
-                .refactorMultiplier(entity.getRefactorMultiplier())
-                .churnMultiplier(entity.getChurnMultiplier())
-                .helpOthersMultiplier(entity.getHelpOthersMultiplier())
-                .additionMultiplier(entity.getAdditionMultiplier())
-                .deletionMultiplier(entity.getDeletionMultiplier())
-                .smallPrLines(entity.getSmallPrLines())
-                .mediumPrMaxLines(entity.getMediumPrMaxLines())
-                .largePrLines(entity.getLargePrLines())
-                .firstReviewTargetHours(entity.getFirstReviewTargetHours())
-                .mergeTimeTargetHours(entity.getMergeTimeTargetHours())
-                .includeDraftPrsDefault(entity.isIncludeDraftPrsDefault())
-                .includeClosedPrsDefault(entity.isIncludeClosedPrsDefault())
-                .excludedExtensionsDefault(entity.getExcludedExtensionsDefault())
-                .excludedPathsDefault(entity.getExcludedPathsDefault())
-                .maxFileSizeKbDefault(entity.getMaxFileSizeKbDefault())
-                .maxLinesPerFileDefault(entity.getMaxLinesPerFileDefault())
-                .excludeMergeCommitsDefault(entity.isExcludeMergeCommitsDefault())
-                .excludeBotCommitsDefault(entity.isExcludeBotCommitsDefault())
-                .botPatternsDefault(entity.getBotPatternsDefault())
-                .schedulerEnabledDefault(entity.isSchedulerEnabledDefault())
-                .fetchIntervalMinutes(entity.getFetchIntervalMinutes())
-                .reanalysisIntervalHours(entity.getReanalysisIntervalHours())
-                .initialSyncDays(entity.getInitialSyncDays())
-                .inactiveThresholdDays(entity.getInactiveThresholdDays())
-                .maxRetries(entity.getMaxRetries())
-                .retryDelayMs(entity.getRetryDelayMs())
+                .churnThresholdDays(entity.getEfficiencySettings().getChurnThresholdDays())
+                .newWorkMultiplier(entity.getEfficiencySettings().getNewWorkMultiplier())
+                .refactorMultiplier(entity.getEfficiencySettings().getRefactorMultiplier())
+                .churnMultiplier(entity.getEfficiencySettings().getChurnMultiplier())
+                .helpOthersMultiplier(entity.getEfficiencySettings().getHelpOthersMultiplier())
+                .additionMultiplier(entity.getEfficiencySettings().getAdditionMultiplier())
+                .deletionMultiplier(entity.getEfficiencySettings().getDeletionMultiplier())
+                .smallPrLines(entity.getPrSettings().getSmallPrLines())
+                .mediumPrMaxLines(entity.getPrSettings().getMediumPrMaxLines())
+                .largePrLines(entity.getPrSettings().getLargePrLines())
+                .firstReviewTargetHours(entity.getPrSettings().getFirstReviewTargetHours())
+                .mergeTimeTargetHours(entity.getPrSettings().getMergeTimeTargetHours())
+                .includeDraftPrsDefault(entity.getPrSettings().getIncludeDraftPrs())
+                .includeClosedPrsDefault(entity.getPrSettings().getIncludeClosedPrs())
+                .excludedExtensionsDefault(entity.getExclusionSettings().getExcludedExtensions())
+                .excludedPathsDefault(entity.getExclusionSettings().getExcludedPaths())
+                .maxFileSizeKbDefault(entity.getExclusionSettings().getMaxFileSizeKb())
+                .maxLinesPerFileDefault(entity.getExclusionSettings().getMaxLinesPerFile())
+                .excludeMergeCommitsDefault(entity.getExclusionSettings().getExcludeMergeCommits())
+                .excludeBotCommitsDefault(entity.getExclusionSettings().getExcludeBotCommits())
+                .botPatternsDefault(entity.getExclusionSettings().getBotPatterns())
+                .schedulerEnabledDefault(entity.getSchedulerSettings().getSchedulerEnabled())
+                .fetchIntervalMinutes(entity.getSchedulerSettings().getFetchIntervalMinutes())
+                .reanalysisIntervalHours(entity.getSchedulerSettings().getReanalysisIntervalHours())
+                .initialSyncDays(entity.getSchedulerSettings().getInitialSyncDays())
+                .inactiveThresholdDays(entity.getSchedulerSettings().getInactiveThresholdDays())
+                .maxRetries(entity.getSchedulerSettings().getMaxRetries())
+                .retryDelayMs(entity.getSchedulerSettings().getRetryDelayMs())
                 .maxCommitsPerRun(entity.getMaxCommitsPerRun())
                 .batchSize(entity.getBatchSize())
                 .churnThresholdOverrideAllowed(entity.isChurnThresholdOverrideAllowed())
@@ -121,6 +122,7 @@ public record GlobalSettingsDto(
                 .prTimeTargetsOverrideAllowed(entity.isPrTimeTargetsOverrideAllowed())
                 .prFiltersOverrideAllowed(entity.isPrFiltersOverrideAllowed())
                 .schedulerOverrideAllowed(entity.isSchedulerOverrideAllowed())
+                .bottleneckRulesOverrideAllowed(entity.isBottleneckRulesOverrideAllowed())
                 .createdAt(entity.getCreatedAt())
                 .updatedAt(entity.getUpdatedAt())
                 .updatedBy(entity.getUpdatedBy())

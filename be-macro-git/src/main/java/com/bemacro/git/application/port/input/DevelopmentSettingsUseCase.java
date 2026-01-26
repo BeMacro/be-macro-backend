@@ -1,0 +1,27 @@
+package com.bemacro.git.application.port.input;
+
+import com.bemacro.git.domain.entity.GlobalDevelopmentAnalysisSettings;
+import com.bemacro.settings.model.command.UpdateGlobalSettingsCommand;
+
+/**
+ * Use Case for managing global development analysis settings.
+ *
+ * @author Omer Karabas
+ */
+public interface DevelopmentSettingsUseCase {
+
+    /**
+     * Gets current global settings, creating defaults if not exists.
+     */
+    GlobalDevelopmentAnalysisSettings getGlobalSettings();
+
+    /**
+     * Updates global settings.
+     */
+    GlobalDevelopmentAnalysisSettings updateGlobalSettings(UpdateGlobalSettingsCommand command);
+
+    /**
+     * Resets settings to factory defaults.
+     */
+    GlobalDevelopmentAnalysisSettings resetToDefaults();
+}
