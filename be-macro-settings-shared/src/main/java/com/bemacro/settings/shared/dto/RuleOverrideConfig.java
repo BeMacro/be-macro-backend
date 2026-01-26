@@ -1,9 +1,10 @@
-package com.bemacro.settings.application.dto;
+package com.bemacro.settings.shared.dto;
 
 import lombok.Builder;
 
 /**
- * DTO for applying rule overrides to an analysis.
+ * Shared DTO for applying rule overrides.
+ * Used for transferring override configuration between modules.
  */
 @Builder
 public record RuleOverrideConfig(

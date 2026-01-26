@@ -4,7 +4,6 @@ import com.bemacro.settings.application.port.output.AnalysisRuleSelectionReposit
 import com.bemacro.settings.application.port.output.AtomicRuleRepository;
 import com.bemacro.settings.application.port.output.CompositeRuleRepository;
 import com.bemacro.settings.domain.entity.*;
-import com.bemacro.settings.application.dto.RuleOverrideConfig;
 import com.bemacro.settings.domain.valueobject.RuleType;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -187,73 +186,5 @@ public class RuleManagementService {
         }
         
         return analysisRuleSelectionRepository.saveAll(selections);
-    }
-
-    /**
-     * Applies rule overrides to an analysis.
-     * Initializes default selections if none exist, then applies overrides.
-     */
-    @Transactional
-    public void applyRuleOverrides(UUID analysisId, List<RuleOverrideConfig> overrides) {
-        if (overrides == null || overrides.isEmpty()) {
-            // Ensure defaults exist if no overrides provided
-            if (analysisRuleSelectionRepository.countByAnalysisId(analysisId) == 0) {
-                initializeDefaultRuleSelections(analysisId);
-            }
-            return;
-        }
-
-        // 1. Get existing selections
-        List<AnalysisRuleSelection> existingSelections = analysisRuleSelectionRepository.findByAnalysisId(analysisId);
-
-        // 2. If no selections exist, initialize defaults
-        if (existingSelections.isEmpty()) {
-            existingSelections = initializeDefaultRuleSelections(analysisId);
-        }
-
-        // 3. Map rule code to selection for efficient lookup
-        // Use atomicRuleRepository to look up rule IDs by code if needed,
-        // but selections only store ruleId.
-        // We need to fetch rules to map code -> id
-        List<AtomicRule> allAtomicRules = atomicRuleRepository.findAll();
-        java.util.Map<String, UUID> ruleCodeToId = allAtomicRules.stream()
-                .collect(java.util.stream.Collectors.toMap(AtomicRule::getCode, AtomicRule::getId));
-
-        java.util.Map<UUID, AnalysisRuleSelection> selectionByRuleId = existingSelections.stream()
-                .collect(java.util.stream.Collectors.toMap(AnalysisRuleSelection::getRuleId, s -> s));
-
-        // 4. Apply overrides
-        boolean anyChanged = false;
-        for (RuleOverrideConfig override : overrides) {
-            UUID ruleId = ruleCodeToId.get(override.ruleCode());
-            if (ruleId != null) {
-                AnalysisRuleSelection selection = selectionByRuleId.get(ruleId);
-                if (selection != null) {
-                    if (override.enabled() != null) {
-                        selection.setEnabled(override.enabled());
-                        anyChanged = true;
-                    }
-                    if (override.threshold() != null) {
-                        selection.setThresholdOverride(override.threshold());
-                        anyChanged = true;
-                    }
-                    if (override.warningThreshold() != null) {
-                        selection.setWarningOverride(override.warningThreshold());
-                        anyChanged = true;
-                    }
-                    if (override.criticalThreshold() != null) {
-                        selection.setCriticalOverride(override.criticalThreshold());
-                        anyChanged = true;
-                    }
-                }
-            } else {
-                log.warn("Rule with code {} not found, skipping override", override.ruleCode());
-            }
-        }
-
-        // 5. Save changes if any
-        if (anyChanged) {
-            analysisRuleSelectionRepository.saveAll(existingSelections);
-        }
     }
 }

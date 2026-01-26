@@ -38,6 +38,11 @@
             <groupId>com.bemacro</groupId>
             <artifactId>be-macro-settings</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.bemacro</groupId>
+            <artifactId>be-macro-settings-shared</artifactId>
+            <version>0.0.1-SNAPSHOT</version>
+        </dependency>
         
         <!-- JGit -->
         <dependency>

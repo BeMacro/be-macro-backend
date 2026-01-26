@@ -1,12 +1,14 @@
 package com.bemacro.git.application.service.bottleneck;
 
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
+import com.bemacro.git.application.port.output.DevelopmentAnalysisRuleConfigRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.service.EffectiveSettingsService;
 import com.bemacro.git.application.service.bottleneck.dto.*;
 import com.bemacro.git.application.service.i18n.BottleneckMessageResolver;
 import com.bemacro.git.domain.entity.Commit;
 import com.bemacro.git.domain.entity.DevelopmentAnalysis;
+import com.bemacro.git.domain.entity.DevelopmentAnalysisRuleConfig;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings;
@@ -39,6 +41,7 @@ public class BottleneckDetectionService {
         private final EffectiveSettingsService effectiveSettingsService;
         private final RuleEvaluationService ruleEvaluationService;
         private final BottleneckMessageResolver messageResolver;
+        private final DevelopmentAnalysisRuleConfigRepository ruleConfigRepository;
 
         // Note: All thresholds come from DB (atomic_rules table in be-macro-settings
         // module)
@@ -136,21 +139,53 @@ public class BottleneckDetectionService {
         }
 
         /**
-         * Loads rule selections for an analysis using RuleEvaluationService.
+         * Loads rule selections for an analysis.
+         * Merges Global Rules (from Settings) with Overrides (from Git).
          */
         private RuleSelections loadRuleSelections(UUID analysisId) {
-                List<RuleEvaluationService.AtomicRuleWithSelection> rules = ruleEvaluationService
+                // 1. Fetch Global Rules
+                List<RuleEvaluationService.AtomicRuleWithSelection> globalRules = ruleEvaluationService
                                 .getAtomicRulesWithSelections(analysisId);
 
-                // Create a map of rule code to selection
+                // 2. Fetch Overrides
+                List<DevelopmentAnalysisRuleConfig> overrides = ruleConfigRepository.findByDevelopmentAnalysisId(analysisId);
+                Map<String, DevelopmentAnalysisRuleConfig> overrideMap = overrides.stream()
+                        .collect(Collectors.toMap(DevelopmentAnalysisRuleConfig::getRuleCode, c -> c));
+
+                // 3. Merge
                 Map<String, RuleConfig> configs = new HashMap<>();
 
-                for (RuleEvaluationService.AtomicRuleWithSelection rule : rules) {
-                        configs.put(rule.getRule().getCode(), RuleConfig.builder()
-                                        .enabled(rule.isEnabled())
-                                        .threshold(rule.getEffectiveThreshold())
-                                        .warningThreshold(rule.getEffectiveWarningThreshold())
-                                        .criticalThreshold(rule.getEffectiveCriticalThreshold())
+                for (RuleEvaluationService.AtomicRuleWithSelection rule : globalRules) {
+                        String ruleCode = rule.getRule().getCode();
+                        DevelopmentAnalysisRuleConfig override = overrideMap.get(ruleCode);
+
+                        // Determine enabled status
+                        boolean enabled = rule.isEnabled();
+                        if (override != null && override.getEnabled() != null) {
+                                enabled = override.getEnabled();
+                        }
+
+                        // Determine thresholds (Override > Global)
+                        Double threshold = rule.getEffectiveThreshold();
+                        if (override != null && override.getThreshold() != null) {
+                                threshold = override.getThreshold();
+                        }
+
+                        Double warningThreshold = rule.getEffectiveWarningThreshold();
+                        if (override != null && override.getWarningThreshold() != null) {
+                                warningThreshold = override.getWarningThreshold();
+                        }
+
+                        Double criticalThreshold = rule.getEffectiveCriticalThreshold();
+                        if (override != null && override.getCriticalThreshold() != null) {
+                                criticalThreshold = override.getCriticalThreshold();
+                        }
+
+                        configs.put(ruleCode, RuleConfig.builder()
+                                        .enabled(enabled)
+                                        .threshold(threshold)
+                                        .warningThreshold(warningThreshold)
+                                        .criticalThreshold(criticalThreshold)
                                         .build());
                 }
 

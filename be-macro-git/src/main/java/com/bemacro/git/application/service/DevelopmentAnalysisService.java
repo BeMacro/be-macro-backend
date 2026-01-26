@@ -14,13 +14,13 @@ import com.bemacro.git.domain.entity.SchedulerConfig;
 import com.bemacro.git.domain.valueobject.constants.AnalysisStatus;
 import com.bemacro.git.domain.valueobject.constants.SCMPlatform;
 import com.bemacro.git.infrastructure.adapter.web.dto.BatchAnalysisCreationResult;
+import com.bemacro.git.application.port.output.DevelopmentAnalysisRuleConfigRepository;
+import com.bemacro.git.domain.entity.DevelopmentAnalysisRuleConfig;
 import com.bemacro.git.infrastructure.adapter.web.dto.BottleneckRuleOverride;
 import com.bemacro.git.infrastructure.adapter.web.dto.CreateDevelopmentAnalysisRequest;
 import com.bemacro.git.infrastructure.adapter.web.dto.UpdateDevelopmentAnalysisRequest;
 import com.bemacro.integration.core.model.OrganizationResponse;
 import com.bemacro.integration.core.model.RepositoryResponse;
-import com.bemacro.settings.application.dto.RuleOverrideConfig;
-import com.bemacro.settings.application.service.RuleManagementService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -50,8 +50,8 @@ public class DevelopmentAnalysisService {
     private final ScmIntegrationPort scmIntegrationPort;
     private final CommitRepository commitRepository;
     private final PullRequestRepository pullRequestRepository;
-    private final RuleManagementService ruleManagementService;
     private final GlobalSettingsUseCase globalSettingsUseCase;
+    private final DevelopmentAnalysisRuleConfigRepository ruleConfigRepository;
 
     /**
      * Creates development analysis/analyses based on request configuration.
@@ -379,9 +379,10 @@ public class DevelopmentAnalysisService {
      * Checks global permission before applying.
      */
     private void handleBottleneckOverrides(UUID analysisId, List<BottleneckRuleOverride> overrides) {
+        // Clear existing overrides first (for updates)
+        ruleConfigRepository.deleteByDevelopmentAnalysisId(analysisId);
+
         if (overrides == null || overrides.isEmpty()) {
-            // Ensure defaults are initialized even if no overrides
-            ruleManagementService.initializeDefaultRuleSelections(analysisId);
             return;
         }
 
@@ -389,14 +390,14 @@ public class DevelopmentAnalysisService {
         boolean isAllowed = globalSettingsUseCase.getGlobalSettings().isBottleneckRulesOverrideAllowed();
         if (!isAllowed) {
             log.warn("Bottleneck rule overrides are disabled globally. Ignoring overrides for analysis: {}", analysisId);
-            // Initialize defaults ignoring the overrides
-            ruleManagementService.initializeDefaultRuleSelections(analysisId);
             return;
         }
 
-        // Map web DTOs to service DTOs
-        List<RuleOverrideConfig> configOverrides = overrides.stream()
-                .map(o -> RuleOverrideConfig.builder()
+        DevelopmentAnalysis analysis = getById(analysisId);
+
+        List<DevelopmentAnalysisRuleConfig> configs = overrides.stream()
+                .map(o -> DevelopmentAnalysisRuleConfig.builder()
+                        .developmentAnalysis(analysis)
                         .ruleCode(o.ruleCode())
                         .enabled(o.enabled())
                         .threshold(o.threshold())
@@ -405,7 +406,7 @@ public class DevelopmentAnalysisService {
                         .build())
                 .collect(Collectors.toList());
 
-        ruleManagementService.applyRuleOverrides(analysisId, configOverrides);
+        ruleConfigRepository.saveAll(configs);
     }
 
     @Transactional(readOnly = true)

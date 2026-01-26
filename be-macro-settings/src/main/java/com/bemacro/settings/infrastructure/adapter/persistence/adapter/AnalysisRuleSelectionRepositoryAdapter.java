@@ -57,9 +57,4 @@ public class AnalysisRuleSelectionRepositoryAdapter implements AnalysisRuleSelec
     public void deleteById(UUID id) {
         jpaRepository.deleteById(id);
     }
-
-    @Override
-    public long countByAnalysisId(UUID analysisId) {
-        return jpaRepository.countByAnalysisId(analysisId);
-    }
 }
