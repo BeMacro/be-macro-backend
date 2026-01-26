@@ -36,7 +36,8 @@ public class EffectiveSettingsService {
      */
     @Transactional(readOnly = true)
     public EffectiveAnalysisSettings getEffectiveSettings(UUID analysisId) {
-        GlobalDevelopmentAnalysisSettings global = globalRepository.getOrCreateDefault();
+        GlobalDevelopmentAnalysisSettings global = globalRepository.find()
+                .orElseThrow(() -> new IllegalStateException("Global development settings not found."));
 
         DevelopmentAnalysis analysis = analysisRepository.findById(analysisId)
                 .orElseThrow(() -> new IllegalArgumentException("Analysis not found: " + analysisId));
@@ -57,7 +58,8 @@ public class EffectiveSettingsService {
      */
     @Transactional(readOnly = true)
     public EffectiveAnalysisSettings getEffectiveSettings(DevelopmentAnalysis analysis) {
-        GlobalDevelopmentAnalysisSettings global = globalRepository.getOrCreateDefault();
+        GlobalDevelopmentAnalysisSettings global = globalRepository.find()
+                .orElseThrow(() -> new IllegalStateException("Global development settings not found."));
 
         return EffectiveAnalysisSettings.merge(
                 global,
@@ -72,7 +74,8 @@ public class EffectiveSettingsService {
      */
     @Transactional(readOnly = true)
     public EffectiveAnalysisSettings getGlobalEffectiveSettings() {
-        GlobalDevelopmentAnalysisSettings global = globalRepository.getOrCreateDefault();
+        GlobalDevelopmentAnalysisSettings global = globalRepository.find()
+                .orElseThrow(() -> new IllegalStateException("Global development settings not found."));
         return EffectiveAnalysisSettings.fromGlobal(global);
     }
 
@@ -81,7 +84,8 @@ public class EffectiveSettingsService {
      */
     @Transactional(readOnly = true)
     public GlobalDevelopmentAnalysisSettings getGlobalDefaults() {
-        return globalRepository.getOrCreateDefault();
+        return globalRepository.find()
+                .orElseThrow(() -> new IllegalStateException("Global development settings not found."));
     }
 
     /**
@@ -93,7 +97,8 @@ public class EffectiveSettingsService {
      */
     @Transactional(readOnly = true)
     public com.bemacro.git.domain.entity.ExclusionConfig getEffectiveExclusionConfig(UUID datasourceId) {
-        GlobalDevelopmentAnalysisSettings global = globalRepository.getOrCreateDefault();
+        GlobalDevelopmentAnalysisSettings global = globalRepository.find()
+                .orElseThrow(() -> new IllegalStateException("Global development settings not found."));
         
         // Try to find analysis by datasource ID (take first if multiple exist)
         List<com.bemacro.git.domain.entity.DevelopmentAnalysis> analyses = 

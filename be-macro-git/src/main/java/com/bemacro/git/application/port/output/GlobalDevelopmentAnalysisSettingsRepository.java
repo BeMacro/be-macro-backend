@@ -7,5 +7,4 @@ import java.util.Optional;
 public interface GlobalDevelopmentAnalysisSettingsRepository {
     GlobalDevelopmentAnalysisSettings save(GlobalDevelopmentAnalysisSettings settings);
     Optional<GlobalDevelopmentAnalysisSettings> find();
-    GlobalDevelopmentAnalysisSettings getOrCreateDefault();
 }

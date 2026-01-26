@@ -23,9 +23,4 @@ public class GlobalDevelopmentAnalysisSettingsRepositoryAdapter implements Globa
     public Optional<GlobalDevelopmentAnalysisSettings> find() {
         return jpaRepository.findAll().stream().findFirst();
     }
-
-    @Override
-    public GlobalDevelopmentAnalysisSettings getOrCreateDefault() {
-        return find().orElseGet(() -> save(GlobalDevelopmentAnalysisSettings.createDefault()));
-    }
 }

@@ -19,7 +19,8 @@ public class GlobalSettingsService implements DevelopmentSettingsUseCase {
     @Override
     @Transactional(readOnly = true)
     public GlobalDevelopmentAnalysisSettings getGlobalSettings() {
-        return repository.getOrCreateDefault();
+        return repository.find()
+                .orElseThrow(() -> new IllegalStateException("Global development settings not found. Bootstrap should have initialized them."));
     }
 
     @Override
@@ -27,7 +28,7 @@ public class GlobalSettingsService implements DevelopmentSettingsUseCase {
     public GlobalDevelopmentAnalysisSettings updateGlobalSettings(UpdateGlobalDevelopmentSettingsCommand command) {
         log.info("Updating global development settings");
 
-        GlobalDevelopmentAnalysisSettings settings = repository.getOrCreateDefault();
+        GlobalDevelopmentAnalysisSettings settings = getGlobalSettings();
 
         // Efficiency Settings
         if (command.churnThresholdDays() != null) settings.getEfficiencySettings().setChurnThresholdDays(command.churnThresholdDays());
