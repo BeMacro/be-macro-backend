@@ -339,6 +339,13 @@ public class GlobalAnalysisSettings {
     @Builder.Default
     private boolean schedulerOverrideAllowed = true;
 
+    /**
+     * Allow per-analysis override of bottleneck rules (atomic rules).
+     */
+    @Column(name = "bottleneck_rules_override_allowed", nullable = false)
+    @Builder.Default
+    private boolean bottleneckRulesOverrideAllowed = true;
+
     // ============ METADATA ============
 
     @Column(name = "created_at", nullable = false, updatable = false)

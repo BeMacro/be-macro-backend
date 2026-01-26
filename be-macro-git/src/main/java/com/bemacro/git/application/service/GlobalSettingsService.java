@@ -169,6 +169,9 @@ public class GlobalSettingsService implements GlobalSettingsUseCase {
         if (command.schedulerOverrideAllowed() != null) {
             settings.setSchedulerOverrideAllowed(command.schedulerOverrideAllowed());
         }
+        if (command.bottleneckRulesOverrideAllowed() != null) {
+            settings.setBottleneckRulesOverrideAllowed(command.bottleneckRulesOverrideAllowed());
+        }
 
         // Audit
         if (command.updatedBy() != null) {

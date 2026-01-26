@@ -24,4 +24,6 @@ public interface AnalysisRuleSelectionJpaRepository extends JpaRepository<Analys
     @Modifying
     @Transactional
     void deleteByAnalysisId(UUID analysisId);
+
+    long countByAnalysisId(UUID analysisId);
 }

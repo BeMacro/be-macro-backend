@@ -87,6 +87,7 @@ public interface GlobalSettingsUseCase {
             Boolean prTimeTargetsOverrideAllowed,
             Boolean prFiltersOverrideAllowed,
             Boolean schedulerOverrideAllowed,
+            Boolean bottleneckRulesOverrideAllowed,
 
             // Audit
             String updatedBy) {

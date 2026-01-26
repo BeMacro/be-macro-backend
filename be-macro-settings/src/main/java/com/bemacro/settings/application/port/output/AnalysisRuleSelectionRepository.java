@@ -28,4 +28,6 @@ public interface AnalysisRuleSelectionRepository {
     void deleteByAnalysisId(UUID analysisId);
 
     void deleteById(UUID id);
+
+    long countByAnalysisId(UUID analysisId);
 }
