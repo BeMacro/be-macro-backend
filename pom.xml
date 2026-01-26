@@ -38,7 +38,6 @@
         <module>be-macro-specification-model</module>
         <module>be-macro-specification</module>
         <module>be-macro-server</module>
-        <module>be-macro-settings-shared</module>
         <module>be-macro-settings-model</module>
     </modules>
     
