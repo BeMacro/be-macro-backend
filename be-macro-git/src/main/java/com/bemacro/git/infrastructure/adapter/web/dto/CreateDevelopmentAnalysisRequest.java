@@ -57,6 +57,9 @@ public record CreateDevelopmentAnalysisRequest(
         
         // Step 4: SCHEDULE
         SchedulerConfig schedulerConfig,
+
+        // Step 5: BOTTLENECKS
+        java.util.List<BottleneckRuleOverride> bottleneckOverrides,
         
         // Audit
         String createdBy) {

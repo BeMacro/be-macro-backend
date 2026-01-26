@@ -1,9 +1,10 @@
 package com.bemacro.git.infrastructure.adapter.web;
 
-import com.bemacro.git.application.port.input.GlobalSettingsUseCase;
-import com.bemacro.git.domain.entity.GlobalAnalysisSettings;
-import com.bemacro.git.infrastructure.adapter.web.dto.GlobalSettingsDto;
-import com.bemacro.git.infrastructure.adapter.web.dto.UpdateGlobalSettingsRequest;
+import com.bemacro.git.application.port.input.DevelopmentSettingsUseCase;
+import com.bemacro.git.domain.entity.GlobalDevelopmentAnalysisSettings;
+import com.bemacro.git.infrastructure.adapter.web.mapper.GlobalDevelopmentSettingsMapper;
+import com.bemacro.settings.model.dto.GlobalDevelopmentSettingsDto;
+import com.bemacro.settings.model.dto.UpdateGlobalDevelopmentSettingsRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -11,57 +12,58 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 /**
- * REST controller for global analysis settings.
- * Admin-level settings management.
+ * REST controller for global development analysis settings.
+ * Admin-level settings management for Development domain.
  *
  * @author Omer Karabas
  */
 @Slf4j
 @RestController
-@RequestMapping("/api/v1/settings/global")
+@RequestMapping("/api/v1/settings/global-development")
 @RequiredArgsConstructor
 public class GlobalSettingsController {
 
-    private final GlobalSettingsUseCase globalSettingsUseCase;
+    private final DevelopmentSettingsUseCase developmentSettingsUseCase;
+    private final GlobalDevelopmentSettingsMapper mapper;
 
     /**
-     * Gets current global settings.
+     * Gets current global development settings.
      */
     @GetMapping
-    public ResponseEntity<GlobalSettingsDto> getGlobalSettings() {
-        log.debug("Getting global settings");
+    public ResponseEntity<GlobalDevelopmentSettingsDto> getGlobalSettings() {
+        log.debug("Getting global development settings");
 
-        GlobalAnalysisSettings settings = globalSettingsUseCase.getGlobalSettings();
-        return ResponseEntity.ok(GlobalSettingsDto.from(settings));
+        GlobalDevelopmentAnalysisSettings settings = developmentSettingsUseCase.getGlobalSettings();
+        return ResponseEntity.ok(mapper.toDto(settings));
     }
 
     /**
-     * Updates global settings.
+     * Updates global development settings.
      * Only provided fields are updated, null fields are ignored.
      */
     @PutMapping
-    public ResponseEntity<GlobalSettingsDto> updateGlobalSettings(
-            @Valid @RequestBody UpdateGlobalSettingsRequest request,
+    public ResponseEntity<GlobalDevelopmentSettingsDto> updateGlobalSettings(
+            @Valid @RequestBody UpdateGlobalDevelopmentSettingsRequest request,
             @RequestHeader(value = "X-User-Id", required = false) String userId) {
 
-        log.info("Updating global settings by user: {}", userId);
+        log.info("Updating global development settings by user: {}", userId);
 
-        GlobalAnalysisSettings updated = globalSettingsUseCase.updateGlobalSettings(
+        GlobalDevelopmentAnalysisSettings updated = developmentSettingsUseCase.updateGlobalSettings(
                 request.toCommand(userId));
 
-        return ResponseEntity.ok(GlobalSettingsDto.from(updated));
+        return ResponseEntity.ok(mapper.toDto(updated));
     }
 
     /**
      * Resets global settings to factory defaults.
      */
     @PostMapping("/reset")
-    public ResponseEntity<GlobalSettingsDto> resetToDefaults(
+    public ResponseEntity<GlobalDevelopmentSettingsDto> resetToDefaults(
             @RequestHeader(value = "X-User-Id", required = false) String userId) {
 
-        log.info("Resetting global settings to defaults by user: {}", userId);
+        log.info("Resetting global development settings to defaults by user: {}", userId);
 
-        GlobalAnalysisSettings reset = globalSettingsUseCase.resetToDefaults();
-        return ResponseEntity.ok(GlobalSettingsDto.from(reset));
+        GlobalDevelopmentAnalysisSettings reset = developmentSettingsUseCase.resetToDefaults();
+        return ResponseEntity.ok(mapper.toDto(reset));
     }
 }

@@ -1,5 +1,6 @@
 package com.bemacro.git.application.service;
 
+import com.bemacro.git.application.port.input.DevelopmentSettingsUseCase;
 import com.bemacro.git.application.port.output.DatasourcePort;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
@@ -13,6 +14,9 @@ import com.bemacro.git.domain.entity.SchedulerConfig;
 import com.bemacro.git.domain.valueobject.constants.AnalysisStatus;
 import com.bemacro.git.domain.valueobject.constants.SCMPlatform;
 import com.bemacro.git.infrastructure.adapter.web.dto.BatchAnalysisCreationResult;
+import com.bemacro.git.application.port.output.DevelopmentAnalysisRuleConfigRepository;
+import com.bemacro.git.domain.entity.DevelopmentAnalysisRuleConfig;
+import com.bemacro.git.infrastructure.adapter.web.dto.BottleneckRuleOverride;
 import com.bemacro.git.infrastructure.adapter.web.dto.CreateDevelopmentAnalysisRequest;
 import com.bemacro.git.infrastructure.adapter.web.dto.UpdateDevelopmentAnalysisRequest;
 import com.bemacro.integration.core.model.OrganizationResponse;
@@ -46,6 +50,8 @@ public class DevelopmentAnalysisService {
     private final ScmIntegrationPort scmIntegrationPort;
     private final CommitRepository commitRepository;
     private final PullRequestRepository pullRequestRepository;
+    private final DevelopmentSettingsUseCase developmentSettingsUseCase;
+    private final DevelopmentAnalysisRuleConfigRepository ruleConfigRepository;
 
     /**
      * Creates development analysis/analyses based on request configuration.
@@ -124,6 +130,9 @@ public class DevelopmentAnalysisService {
         DevelopmentAnalysis saved = repository.save(analysis);
         log.info("Created development analysis with ID: {}, selectionMode: {}", saved.getId(), selectionMode);
 
+        // Apply bottleneck overrides if present
+        handleBottleneckOverrides(saved.getId(), request.bottleneckOverrides());
+
         // Schedule sync to run after transaction commits
         scheduleSyncAfterCommit(saved.getId());
 
@@ -200,6 +209,10 @@ public class DevelopmentAnalysisService {
                         analysisName);
 
                 DevelopmentAnalysis saved = repository.save(analysis);
+
+                // Apply bottleneck overrides if present
+                handleBottleneckOverrides(saved.getId(), request.bottleneckOverrides());
+
                 scheduleSyncAfterCommit(saved.getId());
 
                 createdAnalyses.add(BatchAnalysisCreationResult.CreatedAnalysisSummary.builder()
@@ -353,7 +366,47 @@ public class DevelopmentAnalysisService {
             analysis.setSchedulerConfig(request.schedulerConfig());
         }
 
+        // Apply bottleneck overrides if present
+        if (request.bottleneckOverrides() != null) {
+            handleBottleneckOverrides(analysis.getId(), request.bottleneckOverrides());
+        }
+
         return repository.save(analysis);
+    }
+
+    /**
+     * Handles the application of bottleneck rule overrides.
+     * Checks global permission before applying.
+     */
+    private void handleBottleneckOverrides(UUID analysisId, List<BottleneckRuleOverride> overrides) {
+        // Clear existing overrides first (for updates)
+        ruleConfigRepository.deleteByDevelopmentAnalysisId(analysisId);
+
+        if (overrides == null || overrides.isEmpty()) {
+            return;
+        }
+
+        // Check if overrides are allowed globally
+        boolean isAllowed = developmentSettingsUseCase.getGlobalSettings().isBottleneckRulesOverrideAllowed();
+        if (!isAllowed) {
+            log.warn("Bottleneck rule overrides are disabled globally. Ignoring overrides for analysis: {}", analysisId);
+            return;
+        }
+
+        DevelopmentAnalysis analysis = getById(analysisId);
+
+        List<DevelopmentAnalysisRuleConfig> configs = overrides.stream()
+                .map(o -> DevelopmentAnalysisRuleConfig.builder()
+                        .developmentAnalysis(analysis)
+                        .ruleCode(o.ruleCode())
+                        .enabled(o.enabled())
+                        .threshold(o.threshold())
+                        .warningThreshold(o.warningThreshold())
+                        .criticalThreshold(o.criticalThreshold())
+                        .build())
+                .collect(Collectors.toList());
+
+        ruleConfigRepository.saveAll(configs);
     }
 
     @Transactional(readOnly = true)

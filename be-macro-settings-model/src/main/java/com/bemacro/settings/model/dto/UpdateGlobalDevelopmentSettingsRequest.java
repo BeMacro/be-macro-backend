@@ -1,18 +1,18 @@
-package com.bemacro.git.infrastructure.adapter.web.dto;
+package com.bemacro.settings.model.dto;
 
-import com.bemacro.git.application.port.input.GlobalSettingsUseCase.UpdateGlobalSettingsCommand;
+import com.bemacro.settings.model.command.UpdateGlobalDevelopmentSettingsCommand;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Positive;
 import lombok.Data;
 
 /**
- * Request DTO for updating global settings.
+ * Request DTO for updating global development settings.
  *
  * @author Omer Karabas
  */
 @Data
-public class UpdateGlobalSettingsRequest {
+public class UpdateGlobalDevelopmentSettingsRequest {
 
     // Core Threshold
     @Positive
@@ -95,6 +95,14 @@ public class UpdateGlobalSettingsRequest {
     @Positive
     private Long retryDelayMs;
 
+    // Work Schedule
+    private String timezone;
+    private String workDays;
+
+    private java.time.LocalTime workStartTime;
+    private java.time.LocalTime workEndTime;
+    private java.time.DayOfWeek weekStartDay;
+
     // Analysis Limits
     @Positive
     private Integer maxCommitsPerRun;
@@ -102,8 +110,8 @@ public class UpdateGlobalSettingsRequest {
     @Positive @Max(1000)
     private Integer batchSize;
 
-    public UpdateGlobalSettingsCommand toCommand(String updatedBy) {
-        return UpdateGlobalSettingsCommand.builder()
+    public UpdateGlobalDevelopmentSettingsCommand toCommand(String updatedBy) {
+        return UpdateGlobalDevelopmentSettingsCommand.builder()
                 .churnThresholdDays(churnThresholdDays)
                 .newWorkMultiplier(newWorkMultiplier)
                 .refactorMultiplier(refactorMultiplier)
@@ -132,6 +140,11 @@ public class UpdateGlobalSettingsRequest {
                 .inactiveThresholdDays(inactiveThresholdDays)
                 .maxRetries(maxRetries)
                 .retryDelayMs(retryDelayMs)
+                .timezone(timezone)
+                .workDays(workDays)
+                .workStartTime(workStartTime)
+                .workEndTime(workEndTime)
+                .weekStartDay(weekStartDay)
                 .maxCommitsPerRun(maxCommitsPerRun)
                 .batchSize(batchSize)
                 .updatedBy(updatedBy)

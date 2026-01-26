@@ -18,5 +18,6 @@ public record UpdateDevelopmentAnalysisRequest(
         String defaultBranch,
         AnalysisSettings settings,
         ExclusionConfig exclusionConfig,
-        SchedulerConfig schedulerConfig) {
+        SchedulerConfig schedulerConfig,
+        java.util.List<BottleneckRuleOverride> bottleneckOverrides) {
 }
