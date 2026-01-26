@@ -52,6 +52,7 @@ public class DevelopmentAnalysisService {
     private final PullRequestRepository pullRequestRepository;
     private final DevelopmentSettingsUseCase developmentSettingsUseCase;
     private final DevelopmentAnalysisRuleConfigRepository ruleConfigRepository;
+    private final com.bemacro.settings.application.service.WorkScheduleService workScheduleService;
 
     /**
      * Creates development analysis/analyses based on request configuration.
@@ -133,6 +134,13 @@ public class DevelopmentAnalysisService {
         // Apply bottleneck overrides if present
         handleBottleneckOverrides(saved.getId(), request.bottleneckOverrides());
 
+        // Apply Work Schedule override if present
+        if (request.workScheduleOverride() != null) {
+            String contextName = "analysis:" + saved.getId();
+            log.info("Applying Work Schedule override for analysis: {}", saved.getId());
+            workScheduleService.updateWorkSchedule(contextName, request.workScheduleOverride());
+        }
+
         // Schedule sync to run after transaction commits
         scheduleSyncAfterCommit(saved.getId());
 
@@ -212,6 +220,12 @@ public class DevelopmentAnalysisService {
 
                 // Apply bottleneck overrides if present
                 handleBottleneckOverrides(saved.getId(), request.bottleneckOverrides());
+
+                // Apply Work Schedule override if present
+                if (request.workScheduleOverride() != null) {
+                    String contextName = "analysis:" + saved.getId();
+                    workScheduleService.updateWorkSchedule(contextName, request.workScheduleOverride());
+                }
 
                 scheduleSyncAfterCommit(saved.getId());
 
@@ -389,7 +403,8 @@ public class DevelopmentAnalysisService {
         // Check if overrides are allowed globally
         boolean isAllowed = developmentSettingsUseCase.getGlobalSettings().isBottleneckRulesOverrideAllowed();
         if (!isAllowed) {
-            log.warn("Bottleneck rule overrides are disabled globally. Ignoring overrides for analysis: {}", analysisId);
+            log.warn("Bottleneck rule overrides are disabled globally. Ignoring overrides for analysis: {}",
+                    analysisId);
             return;
         }
 

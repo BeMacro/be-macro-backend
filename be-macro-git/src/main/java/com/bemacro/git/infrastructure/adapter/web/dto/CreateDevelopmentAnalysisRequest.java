@@ -24,7 +24,8 @@ import java.util.UUID;
  * - REPOSITORIES: One analysis per repository
  * 
  * Wizard Steps:
- * 1. SOURCE: datasourceId, name, platform, selectionMode, analysisMode, separateBy, organization, repositoryFullName, repositoryUrl
+ * 1. SOURCE: datasourceId, name, platform, selectionMode, analysisMode,
+ * separateBy, organization, repositoryFullName, repositoryUrl
  * 2. METRICS: settings (churnThresholdDays, multipliers, PR thresholds)
  * 3. EXCLUSIONS: exclusionConfig (extensions, paths, size limits, bot filters)
  * 4. SCHEDULE: schedulerConfig (intervals, timeframe, activity threshold)
@@ -40,41 +41,46 @@ public record CreateDevelopmentAnalysisRequest(
         String name,
         String description,
         String platform,
-        String selectionMode,  // all_accessible, filter_by (from frontend)
-        String filterMode,     // url, org_all, org_repo (from frontend, used with filter_by)
-        String analysisMode,   // combined, separate (only for multi-repo selections)
-        String separateBy,     // organizations, repositories (only when analysisMode = separate)
+        String selectionMode, // all_accessible, filter_by (from frontend)
+        String filterMode, // url, org_all, org_repo (from frontend, used with filter_by)
+        String analysisMode, // combined, separate (only for multi-repo selections)
+        String separateBy, // organizations, repositories (only when analysisMode = separate)
         String organization,
         String repositoryFullName,
         String repositoryUrl,
         String defaultBranch,
-        
+
         // Step 2 & 5: METRICS & PR_SETTINGS
         AnalysisSettings settings,
-        
+
         // Step 3: EXCLUSIONS
         ExclusionConfig exclusionConfig,
-        
+
         // Step 4: SCHEDULE
         SchedulerConfig schedulerConfig,
 
         // Step 5: BOTTLENECKS
         java.util.List<BottleneckRuleOverride> bottleneckOverrides,
-        
+
+        // Step 6: WORK SCHEDULE
+        com.bemacro.settings.domain.entity.WorkScheduleConfig workScheduleOverride,
+
         // Audit
         String createdBy) {
-    
+
     /**
      * Determines if this request will create multiple analyses.
+     * 
      * @return true if SEPARATE mode is selected
      */
     public boolean isSeparateMode() {
         return "separate".equalsIgnoreCase(analysisMode) || "SEPARATE".equals(analysisMode);
     }
-    
+
     /**
      * Determines if separation should be by organizations or repositories.
      * Defaults to REPOSITORIES if not specified.
+     * 
      * @return true if separating by organizations
      */
     public boolean isSeparateByOrganizations() {
