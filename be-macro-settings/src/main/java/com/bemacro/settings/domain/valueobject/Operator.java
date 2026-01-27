@@ -1,5 +1,8 @@
 package com.bemacro.settings.domain.valueobject;
 
+import com.bemacro.exception.Assert;
+import com.bemacro.exception.ErrorCode;
+
 /**
  * Comparison operators for rule conditions.
  */
@@ -38,6 +41,7 @@ public enum Operator {
                 return op;
             }
         }
-        throw new IllegalArgumentException("Unknown operator: " + symbol);
+        Assert.requireState(false, ErrorCode.BAD_REQUEST, "error.unknownOperator", symbol);
+        return null; // Unreachable, but required by compiler
     }
 }

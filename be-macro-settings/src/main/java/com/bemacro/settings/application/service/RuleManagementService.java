@@ -1,5 +1,7 @@
 package com.bemacro.settings.application.service;
 
+import com.bemacro.exception.Assert;
+import com.bemacro.exception.ErrorCode;
 import com.bemacro.settings.application.port.output.AnalysisRuleSelectionRepository;
 import com.bemacro.settings.application.port.output.AtomicRuleRepository;
 import com.bemacro.settings.application.port.output.CompositeRuleRepository;
@@ -108,9 +110,7 @@ public class RuleManagementService {
 
     @Transactional
     public void deleteCompositeRule(UUID id) {
-        if (!compositeRuleRepository.existsById(id)) {
-            throw new IllegalArgumentException("Composite rule not found: " + id);
-        }
+        Assert.requireState(compositeRuleRepository.existsById(id), ErrorCode.NOT_FOUND, "error.compositeRuleNotFound", id);
         log.info("Deleting composite rule: {}", id);
         compositeRuleRepository.deleteById(id);
     }
