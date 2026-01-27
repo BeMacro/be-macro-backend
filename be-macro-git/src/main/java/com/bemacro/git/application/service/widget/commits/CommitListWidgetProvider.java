@@ -66,8 +66,8 @@ public class CommitListWidgetProvider extends AbstractGitWidgetProvider<TableWid
 
         // Pagination
         PageCriteria pageCriteria = request.getPage();
-        int page = pageCriteria != null ? pageCriteria.getPage() : 0;
-        int size = pageCriteria != null ? pageCriteria.getSize() : 10;
+        int page = pageCriteria.getPage();
+        int size = pageCriteria.getSize();
 
         int from = page * size;
         int to = Math.min(from + size, sorted.size());

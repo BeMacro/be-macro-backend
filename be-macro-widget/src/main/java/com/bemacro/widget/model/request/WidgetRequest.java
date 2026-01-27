@@ -27,7 +27,9 @@ public abstract class WidgetRequest {
     @lombok.Builder.Default
     private Map<String, Object> filters = new HashMap<>();
 
-    private PageCriteria page;
+    @lombok.Builder.Default
+    private PageCriteria page = PageCriteria.builder().build();
+
     private SortCriteria sort;
     private SearchCriteria search;
 
