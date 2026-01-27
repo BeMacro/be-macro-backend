@@ -33,6 +33,11 @@ public interface PullRequestJpaRepository extends JpaRepository<PullRequestJpaEn
 
         List<PullRequestJpaEntity> findByDatasourceIdAndState(UUID datasourceId, PullRequestState state);
 
+        List<PullRequestJpaEntity> findByDatasourceIdAndCreatedAtBetween(UUID datasourceId, Instant start, Instant end);
+
+        List<PullRequestJpaEntity> findByDatasourceIdAndTargetRepoFullNameAndCreatedAtBetween(
+                        UUID datasourceId, String targetRepoFullName, Instant start, Instant end);
+
         @Query(value = "SELECT * FROM pull_requests p WHERE :commitSha = ANY(p.commit_shas)", nativeQuery = true)
         List<PullRequestJpaEntity> findByCommitSha(@Param("commitSha") String commitSha);
 
