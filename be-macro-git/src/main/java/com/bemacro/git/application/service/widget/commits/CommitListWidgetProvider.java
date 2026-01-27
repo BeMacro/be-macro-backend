@@ -5,7 +5,7 @@ import com.bemacro.git.application.service.widget.GitWidgetType;
 
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
-import com.bemacro.git.application.service.widget.constants.TableColumnKey;
+import com.bemacro.git.domain.valueobject.constants.TableColumnKey;
 import com.bemacro.git.domain.entity.Commit;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.widget.domain.SortDirection;

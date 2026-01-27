@@ -8,7 +8,7 @@ import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.service.EffectiveSettingsService;
 import com.bemacro.git.application.service.ConfigHashService;
 import com.bemacro.git.application.service.WorkTypeCalculator;
-import com.bemacro.git.application.service.widget.constants.ChartDataField;
+import com.bemacro.git.domain.valueobject.constants.ChartDataField;
 import com.bemacro.git.domain.entity.Commit;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings;

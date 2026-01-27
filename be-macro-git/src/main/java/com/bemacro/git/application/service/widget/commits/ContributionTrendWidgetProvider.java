@@ -5,7 +5,7 @@ import com.bemacro.git.application.service.widget.GitWidgetType;
 
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
-import com.bemacro.git.application.service.widget.constants.ChartDataField;
+import com.bemacro.git.domain.valueobject.constants.ChartDataField;
 import com.bemacro.git.application.service.EffectiveSettingsService;
 import com.bemacro.git.application.service.ConfigHashService;
 import com.bemacro.git.application.service.WorkTypeCalculator;
