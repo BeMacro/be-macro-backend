@@ -7,8 +7,8 @@ import com.bemacro.ai.domain.entity.AiAccount;
 import com.bemacro.ai.domain.entity.AiInteraction;
 import com.bemacro.ai.domain.entity.AiOrganization;
 import com.bemacro.datasource.model.enums.IntegrationType;
-import com.bemacro.integration.core.model.AiInteractionResponse;
-import com.bemacro.integration.core.model.AiUserResponse;
+import com.bemacro.ai.model.AiInteractionResponse;
+import com.bemacro.ai.model.AiUserResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -32,7 +32,7 @@ public class AiAnalysisService {
     public void collectData(UUID datasourceId) {
         log.info("Starting AI data collection for datasource: {}", datasourceId);
 
-        String token = datasourcePort.getToken(datasourceId);
+        // No need to fetch token here, integration service fetches it.
         IntegrationType type = datasourcePort.getIntegrationType(datasourceId);
 
         // Fetch last 30 days or based on last sync (omitted for MVP, fetching last 24h)
@@ -40,7 +40,7 @@ public class AiAnalysisService {
         Instant until = Instant.now();
 
         List<AiInteractionResponse> interactions = integrationPort.fetchInteractions(
-                token, type.name(), since, until);
+                datasourceId, type, since, until);
 
         log.info("Fetched {} interactions", interactions.size());
 

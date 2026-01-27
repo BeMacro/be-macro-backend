@@ -32,6 +32,7 @@
         <module>be-macro-integration-azure</module>
         <module>be-macro-integration-jira</module>
         <module>be-macro-integration-google</module>
+        <module>be-macro-ai-common-model</module>
         <module>be-macro-ai</module>
         <module>be-macro-datasource-model</module>
         <module>be-macro-settings</module>
@@ -151,6 +152,11 @@
             <dependency>
                 <groupId>com.bemacro</groupId>
                 <artifactId>be-macro-integration-google</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.bemacro</groupId>
+                <artifactId>be-macro-ai-common-model</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

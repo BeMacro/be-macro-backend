@@ -1,4 +1,4 @@
-package com.bemacro.integration.core.model;
+package com.bemacro.ai.model;
 
 import lombok.Builder;
 
