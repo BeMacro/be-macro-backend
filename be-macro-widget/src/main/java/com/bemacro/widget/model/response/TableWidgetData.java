@@ -14,8 +14,8 @@ import java.util.Map;
 @AllArgsConstructor
 public class TableWidgetData implements WidgetData {
 
-    // The actual rows
-    private List<Map<String, Object>> dataSource;
+    // The actual rows (Renamed from dataSource to avoid confusion)
+    private List<Map<String, Object>> rows;
 
     // Server-side pagination total
     private long total;
@@ -32,5 +32,18 @@ public class TableWidgetData implements WidgetData {
         private String dataIndex;
         private String key;
         private boolean sorter;
+
+        // Filter capabilities (for AntD Table filters)
+        private List<FilterOption> filterOptions;
+        private boolean filterMultiple;
+    }
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class FilterOption {
+        private String text;  // Display label (e.g., "Merged")
+        private String value; // Filter value (e.g., "MERGED")
     }
 }
