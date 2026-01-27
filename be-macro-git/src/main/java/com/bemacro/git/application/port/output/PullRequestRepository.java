@@ -36,6 +36,11 @@ public interface PullRequestRepository {
 
     List<PullRequest> findByCommitSha(String commitSha);
 
+    List<PullRequest> findByDatasourceIdAndCreatedAtBetween(UUID datasourceId, Instant start, Instant end);
+
+    List<PullRequest> findByDatasourceIdAndTargetRepoFullNameAndCreatedAtBetween(
+            UUID datasourceId, String targetRepoFullName, Instant start, Instant end);
+
     long countByDatasourceId(UUID datasourceId);
 
     long countByDatasourceIdAndRepositoryFullName(UUID datasourceId, String repositoryFullName);
