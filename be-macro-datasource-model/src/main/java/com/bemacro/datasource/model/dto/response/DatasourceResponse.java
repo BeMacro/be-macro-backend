@@ -1,7 +1,7 @@
 package com.bemacro.datasource.model.dto.response;
 
 import com.bemacro.datasource.model.enums.DatasourceStatus;
-import com.bemacro.datasource.model.enums.SCMType;
+import com.bemacro.datasource.model.enums.IntegrationType;
 import lombok.Builder;
 import lombok.Value;
 
@@ -13,7 +13,7 @@ import java.util.UUID;
 public class DatasourceResponse {
     UUID id;
     String name;
-    SCMType scmType;
+    IntegrationType integrationType;
     String url;
     String description;
     DatasourceStatus status;

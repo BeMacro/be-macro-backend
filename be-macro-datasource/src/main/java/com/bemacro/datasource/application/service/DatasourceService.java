@@ -146,7 +146,7 @@ public class DatasourceService {
     }
 
     private void validateCredentials(CreateDatasourceRequest request) {
-        List<String> missingFields = request.getScmType().validateCredentials(request.getCredentials());
+        List<String> missingFields = request.getIntegrationType().validateCredentials(request.getCredentials());
         if (!missingFields.isEmpty()) {
             throw new DatasourceException(DatasourceErrorCode.DATASOURCE_VALIDATION_ERROR,
                     "Missing required credential fields: " + String.join(", ", missingFields));
@@ -172,8 +172,8 @@ public class DatasourceService {
         try {
             Map<String, String> currentCredentials = parseCredentials(datasource.getCredentialsJson());
 
-            String currentToken = datasource.getScmType().extractToken(currentCredentials);
-            String newToken = datasource.getScmType().extractToken(newCredentials);
+            String currentToken = datasource.getIntegrationType().extractToken(currentCredentials);
+            String newToken = datasource.getIntegrationType().extractToken(newCredentials);
 
             // If tokens are different, return true
             if (currentToken == null && newToken != null) {
@@ -212,7 +212,7 @@ public class DatasourceService {
         Datasource datasource = datasourceMapper.toEntity(request);
         datasource.setUrl(parseUrl(request.getUrl()));
         datasource.setStatus(DatasourceStatus.ACTIVE);
-        datasource.setAddonId(request.getScmType().name().toLowerCase());
+        datasource.setAddonId(request.getIntegrationType().name().toLowerCase());
         datasource.setCredentialsJson(serializeCredentials(request.getCredentials()));
         return datasource;
     }
@@ -252,7 +252,7 @@ public class DatasourceService {
         DatasourceDeletionAudit audit = DatasourceDeletionAudit.builder()
                 .deletedDatasourceId(datasource.getId())
                 .deletedDatasourceName(datasource.getName())
-                .scmType(datasource.getScmType() != null ? datasource.getScmType().name() : null)
+                .integrationType(datasource.getIntegrationType() != null ? datasource.getIntegrationType().name() : null)
                 .deletedBy("system") // TODO: Get from SecurityContext
                 .deletedByUserId(null) // TODO: Get from SecurityContext
                 .deletionReason("User requested deletion")
@@ -283,7 +283,7 @@ public class DatasourceService {
                     "Datasource credentials are missing");
         }
         Map<String, String> credentials = parseCredentials(datasource.getCredentialsJson());
-        String token = datasource.getScmType().extractToken(credentials);
+        String token = datasource.getIntegrationType().extractToken(credentials);
         if (token == null || token.isBlank()) {
             throw new DatasourceException(DatasourceErrorCode.DATASOURCE_VALIDATION_ERROR,
                     "Token not found in datasource credentials");

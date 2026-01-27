@@ -40,7 +40,17 @@
         </dependency>
         <dependency>
             <groupId>com.bemacro</groupId>
+            <artifactId>be-macro-integration-google</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.bemacro</groupId>
             <artifactId>be-macro-git</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.bemacro</groupId>
+            <artifactId>be-macro-ai</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>

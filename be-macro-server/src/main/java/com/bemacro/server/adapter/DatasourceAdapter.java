@@ -2,7 +2,7 @@ package com.bemacro.server.adapter;
 
 import com.bemacro.datasource.application.service.DatasourceService;
 import com.bemacro.datasource.domain.entity.Datasource;
-import com.bemacro.datasource.model.enums.SCMType;
+import com.bemacro.datasource.model.enums.IntegrationType;
 import com.bemacro.git.application.port.output.DatasourcePort;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -27,9 +27,9 @@ public class DatasourceAdapter implements DatasourcePort {
     private final ObjectMapper objectMapper;
 
     @Override
-    public SCMType getScmType(UUID datasourceId) {
+    public IntegrationType getIntegrationType(UUID datasourceId) {
         Datasource datasource = datasourceService.getDatasourceEntity(datasourceId);
-        return datasource.getScmType();
+        return datasource.getIntegrationType();
     }
 
     @Override

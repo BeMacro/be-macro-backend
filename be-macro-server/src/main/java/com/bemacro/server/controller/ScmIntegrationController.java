@@ -2,7 +2,7 @@ package com.bemacro.server.controller;
 
 import com.bemacro.datasource.application.service.DatasourceService;
 import com.bemacro.datasource.domain.entity.Datasource;
-import com.bemacro.datasource.model.enums.SCMType;
+import com.bemacro.datasource.model.enums.IntegrationType;
 import com.bemacro.exception.BusinessException;
 import com.bemacro.exception.ErrorCode;
 import com.bemacro.integration.core.model.OrganizationResponse;
@@ -54,11 +54,12 @@ public class ScmIntegrationController {
             String token = datasourceService.getToken(datasourceId);
             validateToken(token, datasourceId);
 
-            List<OrganizationResponse> organizations = switch (datasource.getScmType()) {
+            List<OrganizationResponse> organizations = switch (datasource.getIntegrationType()) {
                 case GITHUB -> gitHubService.listOrganizations(token);
                 case GITLAB -> gitLabService.listGroups(token);
                 case BITBUCKET -> bitbucketService.listWorkspaces(token);
                 case AZURE_DEVOPS -> azureDevOpsService.listOrganizations(token);
+                default -> throw new BusinessException(ErrorCode.NOT_IMPLEMENTED, "List organizations not supported for " + datasource.getIntegrationType());
             };
             return ResponseEntity.ok(organizations);
         } catch (BusinessException e) {
@@ -86,11 +87,12 @@ public class ScmIntegrationController {
             String token = datasourceService.getToken(datasourceId);
             validateToken(token, datasourceId);
 
-            List<RepositoryResponse> repositories = switch (datasource.getScmType()) {
+            List<RepositoryResponse> repositories = switch (datasource.getIntegrationType()) {
                 case GITHUB -> gitHubService.listRepositories(token, orgId, isPersonal);
                 case GITLAB -> gitLabService.listProjects(token, orgId, isPersonal);
                 case BITBUCKET -> bitbucketService.listRepositories(token, orgId, isPersonal);
                 case AZURE_DEVOPS -> azureDevOpsService.listRepositories(token, orgId, isPersonal);
+                default -> throw new BusinessException(ErrorCode.NOT_IMPLEMENTED, "List repositories not supported for " + datasource.getIntegrationType());
             };
             return ResponseEntity.ok(repositories);
         } catch (BusinessException e) {
@@ -119,11 +121,12 @@ public class ScmIntegrationController {
             String token = datasourceService.getToken(datasourceId);
             validateToken(token, datasourceId);
 
-            List<RepositoryResponse> repositories = switch (datasource.getScmType()) {
+            List<RepositoryResponse> repositories = switch (datasource.getIntegrationType()) {
                 case GITHUB -> gitHubService.searchRepositories(token, orgId, query, isPersonal);
                 case GITLAB -> gitLabService.listProjects(token, orgId, isPersonal); // GitLab uses same endpoint with search param
                 case BITBUCKET -> bitbucketService.listRepositories(token, orgId, isPersonal); // TODO: Add search support
                 case AZURE_DEVOPS -> azureDevOpsService.listRepositories(token, orgId, isPersonal); // TODO: Add search support
+                default -> throw new BusinessException(ErrorCode.NOT_IMPLEMENTED, "Search repositories not supported for " + datasource.getIntegrationType());
             };
             return ResponseEntity.ok(repositories);
         } catch (BusinessException e) {
@@ -149,15 +152,16 @@ public class ScmIntegrationController {
             String token = datasourceService.getToken(datasourceId);
             validateToken(token, datasourceId);
 
-            List<RepositoryResponse> repositories = switch (datasource.getScmType()) {
+            List<RepositoryResponse> repositories = switch (datasource.getIntegrationType()) {
                 case GITHUB -> gitHubService.listAccessibleRepositories(token);
                 case GITLAB -> gitLabService.listAccessibleProjects(token);
                 case BITBUCKET, AZURE_DEVOPS -> {
-                    log.warn("All accessible repositories not supported for platform: {}", datasource.getScmType());
+                    log.warn("All accessible repositories not supported for platform: {}", datasource.getIntegrationType());
                     throw new BusinessException(ErrorCode.NOT_IMPLEMENTED,
-                            "All accessible repositories not supported for " + datasource.getScmType() +
+                            "All accessible repositories not supported for " + datasource.getIntegrationType() +
                             ". Please select an organization first.");
                 }
+                default -> throw new BusinessException(ErrorCode.NOT_IMPLEMENTED, "List accessible repositories not supported for " + datasource.getIntegrationType());
             };
             return ResponseEntity.ok(repositories);
         } catch (BusinessException e) {
@@ -184,14 +188,15 @@ public class ScmIntegrationController {
             String token = datasourceService.getToken(datasourceId);
             validateToken(token, datasourceId);
 
-            List<RepositoryResponse> repositories = switch (datasource.getScmType()) {
+            List<RepositoryResponse> repositories = switch (datasource.getIntegrationType()) {
                 case GITHUB -> gitHubService.searchAccessibleRepositories(token, query);
                 case GITLAB -> gitLabService.searchAccessibleProjects(token, query);
                 case BITBUCKET, AZURE_DEVOPS -> {
-                    log.warn("Search accessible repositories not supported for platform: {}", datasource.getScmType());
+                    log.warn("Search accessible repositories not supported for platform: {}", datasource.getIntegrationType());
                     throw new BusinessException(ErrorCode.NOT_IMPLEMENTED,
-                            "Search accessible repositories not supported for " + datasource.getScmType());
+                            "Search accessible repositories not supported for " + datasource.getIntegrationType());
                 }
+                default -> throw new BusinessException(ErrorCode.NOT_IMPLEMENTED, "Search accessible repositories not supported for " + datasource.getIntegrationType());
             };
             return ResponseEntity.ok(repositories);
         } catch (BusinessException e) {
@@ -218,11 +223,12 @@ public class ScmIntegrationController {
             String token = datasourceService.getToken(datasourceId);
             validateToken(token, datasourceId);
 
-            RepositoryVerificationResponse response = switch (datasource.getScmType()) {
+            RepositoryVerificationResponse response = switch (datasource.getIntegrationType()) {
                 case GITHUB -> gitHubService.verifyRepository(token, request.repositoryUrl());
                 case GITLAB -> gitLabService.verifyRepository(token, request.repositoryUrl());
                 case BITBUCKET -> bitbucketService.verifyRepository(token, request.repositoryUrl());
                 case AZURE_DEVOPS -> azureDevOpsService.verifyRepository(token, request.repositoryUrl());
+                default -> throw new BusinessException(ErrorCode.NOT_IMPLEMENTED, "Verify repository not supported for " + datasource.getIntegrationType());
             };
             return ResponseEntity.ok(response);
         } catch (BusinessException e) {

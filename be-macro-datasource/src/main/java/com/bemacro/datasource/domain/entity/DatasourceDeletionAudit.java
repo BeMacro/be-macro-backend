@@ -38,7 +38,7 @@ public class DatasourceDeletionAudit extends BaseEntity {
      * SCM type of the deleted datasource
      */
     @Column(name = "scm_type", length = 50)
-    private String scmType;
+    private String integrationType;
 
     /**
      * User who deleted the datasource

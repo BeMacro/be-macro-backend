@@ -94,13 +94,13 @@ public class DatasourceConnectionService {
         log.info("Testing new connection for: {}", request.getName());
 
         // Validate credentials
-        List<String> missingFields = request.getScmType().validateCredentials(request.getCredentials());
+        List<String> missingFields = request.getIntegrationType().validateCredentials(request.getCredentials());
         if (!missingFields.isEmpty()) {
             throw new DatasourceException(DatasourceErrorCode.DATASOURCE_VALIDATION_ERROR,
                     "Missing required credential fields: " + String.join(", ", missingFields));
         }
 
-        String addonId = request.getScmType().name().toLowerCase();
+        String addonId = request.getIntegrationType().name().toLowerCase();
         IntegrationAdapter adapter = adapterRegistry.getAdapter(addonId);
 
         TestConnectionRequest testRequest = TestConnectionRequest.builder()

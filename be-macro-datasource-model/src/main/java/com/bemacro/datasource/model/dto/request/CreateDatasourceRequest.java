@@ -1,6 +1,6 @@
 package com.bemacro.datasource.model.dto.request;
 
-import com.bemacro.datasource.model.enums.SCMType;
+import com.bemacro.datasource.model.enums.IntegrationType;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -17,8 +17,8 @@ public class CreateDatasourceRequest {
     @NotBlank(message = "Name is required")
     private String name;
 
-    @NotNull(message = "SCM type is required")
-    private SCMType scmType;
+    @NotNull(message = "Integration type is required")
+    private IntegrationType integrationType;
 
     private String url;
 
@@ -26,7 +26,7 @@ public class CreateDatasourceRequest {
 
     /**
      * Credentials as key-value pairs.
-     * Required fields depend on scmType - see {@link SCMType#getRequiredFields()}.
+     * Required fields depend on integrationType - see {@link IntegrationType#getRequiredFields()}.
      * 
      * Examples:
      * - GitHub/GitLab/Bitbucket: {"token": "ghp_xxx..."}

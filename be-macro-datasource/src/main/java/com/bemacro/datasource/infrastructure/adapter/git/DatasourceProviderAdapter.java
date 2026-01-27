@@ -57,7 +57,7 @@ public class DatasourceProviderAdapter implements DatasourceProvider {
 
         return new DatasourceInfo(
                 ds.getId(),
-                ds.getScmType() != null ? ds.getScmType().name().toLowerCase() : null,
+                ds.getIntegrationType() != null ? ds.getIntegrationType().name().toLowerCase() : null,
                 urlString,
                 owner,
                 repo,

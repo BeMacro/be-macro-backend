@@ -14,7 +14,7 @@ public class DatasourceMapper {
         }
         Datasource datasource = new Datasource();
         datasource.setName(request.getName());
-        datasource.setScmType(request.getScmType());
+        datasource.setIntegrationType(request.getIntegrationType());
         datasource.setDescription(request.getDescription());
         return datasource;
     }
@@ -32,7 +32,7 @@ public class DatasourceMapper {
         return DatasourceResponse.builder()
                 .id(datasource.getId())
                 .name(datasource.getName())
-                .scmType(datasource.getScmType())
+                .integrationType(datasource.getIntegrationType())
                 .url(url)
                 .description(datasource.getDescription())
                 .status(datasource.getStatus())

@@ -1,6 +1,6 @@
 package com.bemacro.git.application.port.output;
 
-import com.bemacro.datasource.model.enums.SCMType;
+import com.bemacro.datasource.model.enums.IntegrationType;
 
 import java.util.Map;
 import java.util.UUID;
@@ -12,9 +12,9 @@ import java.util.UUID;
 public interface DatasourcePort {
     
     /**
-     * Get datasource SCM type.
+     * Get datasource Integration type.
      */
-    SCMType getScmType(UUID datasourceId);
+    IntegrationType getIntegrationType(UUID datasourceId);
     
     /**
      * Get authentication token for datasource.

@@ -1,7 +1,7 @@
 package com.bemacro.datasource.domain.entity;
 
 import com.bemacro.datasource.model.enums.DatasourceStatus;
-import com.bemacro.datasource.model.enums.SCMType;
+import com.bemacro.datasource.model.enums.IntegrationType;
 import com.bemacro.domain.entity.BaseEntity;
 import com.bemacro.domain.valueobject.Url;
 import jakarta.persistence.*;
@@ -21,7 +21,7 @@ public class Datasource extends BaseEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "scm_type", nullable = false, length = 50)
-    private SCMType scmType;
+    private IntegrationType integrationType;
 
     @Embedded
     @AttributeOverride(name = "value", column = @Column(name = "url", nullable = true, length = 500))

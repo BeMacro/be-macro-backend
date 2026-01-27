@@ -48,7 +48,7 @@ public class PullRequestCollectionService implements PullRequestCollectionUseCas
 
                 try {
                         // Get platform type and token through port
-                        var scmType = datasourcePort.getScmType(command.getDatasourceId());
+                        var integrationType = datasourcePort.getIntegrationType(command.getDatasourceId());
                         String token = command.getCredentialsKey() != null ? command.getCredentialsKey()
                                         : datasourcePort.getToken(command.getDatasourceId());
 
@@ -57,7 +57,7 @@ public class PullRequestCollectionService implements PullRequestCollectionUseCas
 
                         // Fetch PRs through SCM integration port
                         List<PullRequestResponse> prResponses = scmIntegrationPort.fetchPullRequests(
-                                        token, scmType.name(), owner, repo, "all");
+                                        token, integrationType.name(), owner, repo, "all");
 
                         // Convert and save to database
                         int newCount = 0;
@@ -77,7 +77,7 @@ public class PullRequestCollectionService implements PullRequestCollectionUseCas
                                 } else {
                                         // Create new
                                         pullRequest = createFromResponse(pr, command.getDatasourceId(),
-                                                        owner + "/" + repo, scmType.name());
+                                                        owner + "/" + repo, integrationType.name());
                                         newCount++;
                                 }
 

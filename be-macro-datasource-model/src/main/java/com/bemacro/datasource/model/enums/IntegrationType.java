@@ -3,24 +3,22 @@ package com.bemacro.datasource.model.enums;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * Supported Source Code Management (SCM) types.
- * Each SCM type defines its required credential fields, optional fields, token field key, and default URL.
+ * Supported Integration types (SCM, AI, etc.).
+ * Each integration type defines its required credential fields, optional fields, token field key, and default URL.
  */
 @Getter
 @RequiredArgsConstructor
-public enum SCMType {
+public enum IntegrationType {
     
     /**
      * GitHub - Uses Personal Access Token (PAT) or Fine-grained Token.
      * Cloud URL: https://api.github.com
      * Enterprise: https://{hostname}/api/v3
-     * @see <a href="https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens">GitHub PAT docs</a>
      */
     GITHUB(
         "GitHub", 
@@ -35,7 +33,6 @@ public enum SCMType {
      * GitLab - Uses Personal Access Token with PRIVATE-TOKEN header.
      * Cloud URL: https://gitlab.com
      * Self-hosted: https://{hostname}
-     * @see <a href="https://docs.gitlab.com/ee/user/profile/personal_access_tokens.html">GitLab PAT docs</a>
      */
     GITLAB(
         "GitLab", 
@@ -50,7 +47,6 @@ public enum SCMType {
      * Bitbucket Cloud - Uses Username + App Password for API access.
      * Cloud URL: https://api.bitbucket.org
      * Server: https://{hostname}
-     * @see <a href="https://support.atlassian.com/bitbucket-cloud/docs/app-passwords/">Bitbucket App Passwords</a>
      */
     BITBUCKET(
         "Bitbucket", 
@@ -65,7 +61,6 @@ public enum SCMType {
      * Azure DevOps - Uses Personal Access Token with Basic Auth.
      * Cloud URL: https://dev.azure.com/{organization}
      * Server: https://{hostname}/{collection}
-     * @see <a href="https://learn.microsoft.com/en-us/azure/devops/organizations/accounts/use-personal-access-tokens-to-authenticate">Azure DevOps PAT docs</a>
      */
     AZURE_DEVOPS(
         "Azure DevOps", 
@@ -74,6 +69,19 @@ public enum SCMType {
         List.of(CredentialField.URL, CredentialField.VERSION),
         "https://dev.azure.com",
         true
+    ),
+
+    /**
+     * Google Gemini - Uses API Key.
+     * Cloud URL: https://generativelanguage.googleapis.com
+     */
+    GOOGLE_GEMINI(
+            "Google Gemini",
+            CredentialField.TOKEN, // Reusing TOKEN as API Key for simplicity
+            List.of(CredentialField.TOKEN),
+            List.of(CredentialField.URL),
+            "https://generativelanguage.googleapis.com",
+            true
     );
 
     private final String displayName;
