@@ -1,5 +1,6 @@
 package com.bemacro.git.domain.valueobject.metrics;
 
+import com.bemacro.git.domain.valueobject.constants.WorkType;
 import lombok.Builder;
 
 /**
@@ -99,15 +100,5 @@ public record WorkTypeBreakdown(
                 .helpOthersLines(this.helpOthersLines + other.helpOthersLines)
                 .deletedLines(this.deletedLines + other.deletedLines)
                 .build();
-    }
-
-    /**
-     * Work type enum.
-     */
-    public enum WorkType {
-        NEW_WORK,
-        REFACTOR,
-        CHURN,
-        HELP_OTHERS
     }
 }
