@@ -1,5 +1,7 @@
 package com.bemacro.datasource.infrastructure.adapter.integration;
 
+import com.bemacro.exception.Assert;
+import com.bemacro.exception.ErrorCode;
 import com.bemacro.integration.core.adapter.IntegrationAdapter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -21,9 +23,7 @@ public class IntegrationAdapterRegistry {
 
     public IntegrationAdapter getAdapter(String addonId) {
         IntegrationAdapter adapter = adapters.get(addonId);
-        if (adapter == null) {
-            throw new IllegalArgumentException("No adapter found for addon: " + addonId);
-        }
+        Assert.requireNotNull(adapter, ErrorCode.NOT_FOUND, "error.adapterNotFound", addonId);
         return adapter;
     }
 
