@@ -142,18 +142,22 @@ public class DatasourceService {
     // ========================
 
     private void validateNameUnique(String name) {
-        if (datasourceRepository.existsByName(name)) {
-            throw new DatasourceException(DatasourceErrorCode.DATASOURCE_NAME_CONFLICT,
-                    "Datasource name conflict", name);
-        }
+        Assert.requireState(
+                !datasourceRepository.existsByName(name),
+                DatasourceErrorCode.DATASOURCE_NAME_CONFLICT,
+                "error.datasourceNameConflict",
+                name
+        );
     }
 
     private void validateCredentials(CreateDatasourceRequest request) {
         List<String> missingFields = request.getScmType().validateCredentials(request.getCredentials());
-        if (!missingFields.isEmpty()) {
-            throw new DatasourceException(DatasourceErrorCode.DATASOURCE_VALIDATION_ERROR,
-                    "Missing required credential fields: " + String.join(", ", missingFields));
-        }
+        Assert.requireState(
+                missingFields.isEmpty(),
+                DatasourceErrorCode.DATASOURCE_VALIDATION_ERROR,
+                "error.missingCredentialFields",
+                String.join(", ", missingFields)
+        );
     }
 
     private void validateNoDependencies(UUID datasourceId) {
@@ -200,11 +204,11 @@ public class DatasourceService {
      * Throws exception if tokens are the same.
      */
     private void validateTokenChanged(Datasource datasource, Map<String, String> newCredentials) {
-        if (!isTokenChanged(datasource, newCredentials)) {
-            log.warn("Attempted to update datasource {} with same token", datasource.getId());
-            throw new DatasourceException(DatasourceErrorCode.DATASOURCE_TOKEN_NOT_CHANGED,
-                    "The provided token is the same as the current token. Please provide a different token.");
-        }
+        Assert.requireState(
+                isTokenChanged(datasource, newCredentials),
+                DatasourceErrorCode.DATASOURCE_TOKEN_NOT_CHANGED,
+                "error.tokenNotChanged"
+        );
     }
 
     // ========================
