@@ -5,7 +5,7 @@ import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.service.EffectiveSettingsService;
 import com.bemacro.git.application.service.ConfigHashService;
 import com.bemacro.git.application.service.WorkTypeCalculator;
-import com.bemacro.git.application.service.widget.constants.TableColumnKey;
+import com.bemacro.git.domain.valueobject.constants.TableColumnKey;
 import com.bemacro.git.domain.entity.Commit;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.port.output.CommitRepository;
@@ -103,7 +103,7 @@ public class TopContributorsWidgetProvider extends AbstractGitWidgetProvider<Tab
                     row.put(TableColumnKey.COMMITS.getKey(), commitCount);
                     row.put(TableColumnKey.PRS.getKey(), prCount);
                     row.put(TableColumnKey.IMPACT.getKey(), totalScore);
-                    row.put(TableColumnKey.WORK_TYPE.getKey(), totalBreakdown.dominantWorkType().name());
+                    row.put(TableColumnKey.WORK_TYPE.getKey(), totalBreakdown.dominantWorkType().getLabel());
 
                     return row;
                 })
