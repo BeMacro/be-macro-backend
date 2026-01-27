@@ -247,7 +247,11 @@ public class SpecificationAnalysisService {
     // ═══════════════════════════════════════════════════════════════
 
     private SpecificationAnalysis findEntityById(UUID id) {
-        return repository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("SpecificationAnalysis not found: " + id));
+        return Assert.requirePresent(
+                repository.findById(id),
+                ErrorCode.NOT_FOUND,
+                "error.specificationAnalysisNotFound",
+                id
+        );
     }
 }
