@@ -20,6 +20,10 @@ public class ChartWidgetData implements WidgetData {
     private String xField;
     private String yField;
     private String seriesField;
+    
+    // Pie chart specific fields
+    private String angleField;
+    private String colorField;
 
     // Rich metadata for formatting axes/legends
     private Map<String, Object> meta;
