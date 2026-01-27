@@ -1,4 +1,4 @@
-package com.bemacro.server.controller;
+package com.bemacro.ai.presentation.controller;
 
 import com.bemacro.ai.application.service.AiAnalysisService;
 import com.bemacro.common.model.ApiResponse;

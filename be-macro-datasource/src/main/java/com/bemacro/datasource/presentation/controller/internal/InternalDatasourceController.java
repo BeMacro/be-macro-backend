@@ -1,6 +1,8 @@
-package com.bemacro.server.controller.internal;
+package com.bemacro.datasource.presentation.controller.internal;
 
 import com.bemacro.datasource.application.service.DatasourceService;
+import com.bemacro.datasource.domain.entity.Datasource;
+import com.bemacro.datasource.model.dto.response.DatasourceMetadataResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -35,5 +37,14 @@ public class InternalDatasourceController {
             log.error("Failed to fetch credentials internally", e);
             throw e;
         }
+    }
+
+    @GetMapping("/{datasourceId}/metadata")
+    public DatasourceMetadataResponse getDatasourceMetadata(@PathVariable UUID datasourceId) {
+        log.debug("Internal request for metadata: {}", datasourceId);
+        Datasource datasource = datasourceService.getDatasourceEntity(datasourceId);
+        return DatasourceMetadataResponse.builder()
+                .integrationType(datasource.getIntegrationType())
+                .build();
     }
 }
