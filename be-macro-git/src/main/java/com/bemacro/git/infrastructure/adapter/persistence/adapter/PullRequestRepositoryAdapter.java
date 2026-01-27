@@ -122,6 +122,22 @@ public class PullRequestRepositoryAdapter implements PullRequestRepository {
     }
 
     @Override
+    public List<PullRequest> findByDatasourceIdAndCreatedAtBetween(UUID datasourceId, Instant start, Instant end) {
+        return pullRequestJpaRepository.findByDatasourceIdAndCreatedAtBetween(datasourceId, start, end).stream()
+                .map(this::mapToDomainWithReviews)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<PullRequest> findByDatasourceIdAndTargetRepoFullNameAndCreatedAtBetween(
+            UUID datasourceId, String targetRepoFullName, Instant start, Instant end) {
+        return pullRequestJpaRepository.findByDatasourceIdAndTargetRepoFullNameAndCreatedAtBetween(
+                        datasourceId, targetRepoFullName, start, end).stream()
+                .map(this::mapToDomainWithReviews)
+                .collect(Collectors.toList());
+    }
+
+    @Override
     public long countByDatasourceId(UUID datasourceId) {
         return pullRequestJpaRepository.countByDatasourceId(datasourceId);
     }
