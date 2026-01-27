@@ -1,5 +1,6 @@
 package com.bemacro.widget.service;
 
+import com.bemacro.exception.Assert;
 import com.bemacro.widget.math.StatisticsCalculator;
 import com.bemacro.widget.model.request.WidgetRequest;
 import com.bemacro.widget.model.response.WidgetData;
@@ -19,8 +20,6 @@ public abstract class BaseWidgetProvider<T extends WidgetData, R extends WidgetR
      * Helper to validate common request fields if needed.
      */
     protected void validateRequest(R request) {
-        if (request.getAnalysisId() == null) {
-            throw new IllegalArgumentException("Analysis ID is required");
-        }
+        Assert.validateNotNull(request.getAnalysisId(), "error.analysisIdRequired");
     }
 }

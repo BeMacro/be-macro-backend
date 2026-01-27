@@ -1,5 +1,7 @@
 package com.bemacro.widget.math;
 
+import com.bemacro.exception.Assert;
+import com.bemacro.exception.ErrorCode;
 import com.bemacro.widget.domain.TrendDirection;
 import org.springframework.stereotype.Component;
 
@@ -93,9 +95,7 @@ public class StatisticsCalculator {
         if (values == null || values.isEmpty()) {
             return 0.0;
         }
-        if (percentile < 0 || percentile > 100) {
-            throw new IllegalArgumentException("Percentile must be between 0 and 100");
-        }
+        Assert.isTrue(percentile >= 0 && percentile <= 100, ErrorCode.VALIDATION_ERROR, "error.percentileOutOfRange", percentile);
 
         List<Double> sorted = values.stream()
                 .filter(Objects::nonNull)

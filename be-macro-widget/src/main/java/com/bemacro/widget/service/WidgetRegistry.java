@@ -1,5 +1,7 @@
 package com.bemacro.widget.service;
 
+import com.bemacro.exception.Assert;
+import com.bemacro.exception.ErrorCode;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.exception.WidgetNotFoundException;
 import com.bemacro.widget.model.request.WidgetRequest;
@@ -33,7 +35,8 @@ public class WidgetRegistry {
                         Function.identity(),
                         (existing, replacement) -> {
                             log.error("Duplicate widget type detected: {}", existing.getType().getFullType());
-                            throw new IllegalStateException("Duplicate widget type: " + existing.getType().getFullType());
+                            Assert.requireState(false, ErrorCode.CONFLICT, "error.duplicateWidgetType", existing.getType().getFullType());
+                            return existing; // Unreachable, but required by compiler
                         }
                 ));
 
