@@ -9,6 +9,7 @@ import com.bemacro.datasource.domain.exception.DatasourceNotFoundException;
 import com.bemacro.datasource.infrastructure.adapter.integration.IntegrationAdapterRegistry;
 import com.bemacro.datasource.model.dto.request.CreateDatasourceRequest;
 import com.bemacro.datasource.model.enums.DatasourceStatus;
+import com.bemacro.exception.Assert;
 import com.bemacro.exception.BusinessException;
 import com.bemacro.exception.ErrorCode;
 import com.bemacro.integration.core.adapter.IntegrationAdapter;
@@ -176,8 +177,18 @@ public class DatasourceConnectionService {
     }
 
     private Datasource findById(UUID id) {
-        return datasourceRepository.findById(id)
-                .orElseThrow(() -> new DatasourceNotFoundException(id));
+        return Assert.requirePresent(
+                datasourceRepository.findById(id),
+                DatasourceErrorCode.DATASOURCE_NOT_FOUND,
+                "error.datasourceNotFound",
+                (code, msg, params) -> {
+                    UUID datasourceId = params != null && params.length > 0 && params[0] instanceof UUID 
+                            ? (UUID) params[0] 
+                            : id;
+                    return new DatasourceNotFoundException(datasourceId);
+                },
+                id
+        );
     }
 
     private Map<String, String> parseCredentials(String credentialsJson) {

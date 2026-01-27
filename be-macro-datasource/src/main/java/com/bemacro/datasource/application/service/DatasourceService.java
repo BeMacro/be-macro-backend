@@ -15,9 +15,12 @@ import com.bemacro.datasource.model.dto.request.UpdateDatasourceRequest;
 import com.bemacro.datasource.model.dto.response.DatasourceResponse;
 import com.bemacro.datasource.model.enums.DatasourceStatus;
 import com.bemacro.datasource.presentation.mapper.DatasourceMapper;
+import com.bemacro.datasource.domain.exception.DatasourceErrorCode;
 import com.bemacro.domain.valueobject.Url;
+import com.bemacro.exception.Assert;
 import com.bemacro.exception.BusinessException;
 import com.bemacro.exception.ErrorCode;
+import com.bemacro.exception.ExceptionFactory;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -261,8 +264,18 @@ public class DatasourceService {
     }
 
     private Datasource findById(UUID id) {
-        return datasourceRepository.findById(id)
-                .orElseThrow(() -> new DatasourceNotFoundException(id));
+        return Assert.requirePresent(
+                datasourceRepository.findById(id),
+                DatasourceErrorCode.DATASOURCE_NOT_FOUND,
+                "error.datasourceNotFound",
+                (code, msg, params) -> {
+                    UUID datasourceId = params != null && params.length > 0 && params[0] instanceof UUID 
+                            ? (UUID) params[0] 
+                            : id;
+                    return new DatasourceNotFoundException(datasourceId);
+                },
+                id
+        );
     }
 
     // ========================
@@ -278,16 +291,18 @@ public class DatasourceService {
     @Transactional(readOnly = true)
     public String getToken(UUID datasourceId) {
         Datasource datasource = findById(datasourceId);
-        if (datasource.getCredentialsJson() == null || datasource.getCredentialsJson().isBlank()) {
-            throw new DatasourceException(DatasourceErrorCode.DATASOURCE_VALIDATION_ERROR,
-                    "Datasource credentials are missing");
-        }
+        Assert.notBlank(
+                datasource.getCredentialsJson(),
+                DatasourceErrorCode.DATASOURCE_VALIDATION_ERROR,
+                "error.datasourceCredentialsMissing"
+        );
         Map<String, String> credentials = parseCredentials(datasource.getCredentialsJson());
         String token = datasource.getScmType().extractToken(credentials);
-        if (token == null || token.isBlank()) {
-            throw new DatasourceException(DatasourceErrorCode.DATASOURCE_VALIDATION_ERROR,
-                    "Token not found in datasource credentials");
-        }
+        Assert.notBlank(
+                token,
+                DatasourceErrorCode.DATASOURCE_VALIDATION_ERROR,
+                "error.tokenNotFound"
+        );
         return token;
     }
 
