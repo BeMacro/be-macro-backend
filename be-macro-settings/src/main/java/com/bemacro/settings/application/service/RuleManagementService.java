@@ -34,13 +34,21 @@ public class RuleManagementService {
     }
 
     public AtomicRule getAtomicRuleById(UUID id) {
-        return atomicRuleRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Atomic rule not found: " + id));
+        return Assert.requirePresent(
+                atomicRuleRepository.findById(id),
+                ErrorCode.NOT_FOUND,
+                "error.atomicRuleNotFound",
+                id
+        );
     }
 
     public AtomicRule getAtomicRuleByCode(String code) {
-        return atomicRuleRepository.findByCode(code)
-                .orElseThrow(() -> new IllegalArgumentException("Atomic rule not found: " + code));
+        return Assert.requirePresent(
+                atomicRuleRepository.findByCode(code),
+                ErrorCode.NOT_FOUND,
+                "error.atomicRuleNotFound",
+                code
+        );
     }
 
     @Transactional
@@ -78,8 +86,12 @@ public class RuleManagementService {
     }
 
     public CompositeRule getCompositeRuleById(UUID id) {
-        return compositeRuleRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Composite rule not found: " + id));
+        return Assert.requirePresent(
+                compositeRuleRepository.findById(id),
+                ErrorCode.NOT_FOUND,
+                "error.compositeRuleNotFound",
+                id
+        );
     }
 
     @Transactional
@@ -140,8 +152,12 @@ public class RuleManagementService {
     @Transactional
     public AnalysisRuleSelection updateRuleSelection(UUID id, Boolean enabled,
             Double thresholdOverride, Double warningOverride, Double criticalOverride) {
-        AnalysisRuleSelection selection = analysisRuleSelectionRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Rule selection not found: " + id));
+        AnalysisRuleSelection selection = Assert.requirePresent(
+                analysisRuleSelectionRepository.findById(id),
+                ErrorCode.NOT_FOUND,
+                "error.ruleSelectionNotFound",
+                id
+        );
 
         if (enabled != null) {
             selection.setEnabled(enabled);
