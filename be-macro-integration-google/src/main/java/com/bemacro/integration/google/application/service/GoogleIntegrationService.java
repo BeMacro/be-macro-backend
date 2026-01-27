@@ -55,10 +55,19 @@ public class GoogleIntegrationService {
             .externalId("evt_" + UUID.randomUUID())
             .timestamp(Instant.now().minusSeconds(3600))
             .model("gemini-1.5-pro")
+            .conversationId("conv_" + UUID.randomUUID())
             .user(AiUserResponse.builder().id("u1").name("Alice Developer").email("alice@company.com").build())
             .usage(AiUsageResponse.builder().promptTokens(150).completionTokens(300).totalTokens(450).build())
             .durationMs(2300)
             .type("chat")
+            .rawData(Map.of(
+                "contents", List.of(Map.of("role", "user", "parts", List.of(Map.of("text", "Hello Gemini")))),
+                "generationConfig", Map.of("temperature", 0.9)
+            ))
+            .providerSpecificMetadata(Map.of(
+                "safetyRatings", List.of(Map.of("category", "HARM_CATEGORY_HATE_SPEECH", "probability", "NEGLIGIBLE")),
+                "finishReason", "STOP"
+            ))
             .build());
 
         return interactions;

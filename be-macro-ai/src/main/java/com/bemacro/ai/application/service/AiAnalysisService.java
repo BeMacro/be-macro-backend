@@ -95,6 +95,10 @@ public class AiAnalysisService {
         interaction.setModel(resp.model());
         interaction.setInteractionType(resp.type());
         interaction.setDurationMs(resp.durationMs());
+        interaction.setConversationId(resp.conversationId());
+        interaction.setProvider(organization.getName().contains("Google") ? "GOOGLE" : "UNKNOWN"); // TODO: Pass provider properly
+        interaction.setRawData(resp.rawData());
+        interaction.setMetadata(resp.providerSpecificMetadata());
 
         if (resp.usage() != null) {
             interaction.setPromptTokens(resp.usage().promptTokens());

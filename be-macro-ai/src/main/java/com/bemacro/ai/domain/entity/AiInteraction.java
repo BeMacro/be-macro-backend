@@ -8,8 +8,11 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
+import java.util.Map;
 
 @Entity
 @Table(name = "ai_interactions")
@@ -27,6 +30,9 @@ public class AiInteraction extends BaseEntity {
     @Column(length = 100)
     private String model;
 
+    @Column(length = 50)
+    private String provider;
+
     @Column(name = "prompt_tokens")
     private int promptTokens;
 
@@ -42,6 +48,17 @@ public class AiInteraction extends BaseEntity {
     @Column(name = "external_id", unique = true)
     private String externalId;
 
+    @Column(name = "conversation_id")
+    private String conversationId;
+
     @Column(name = "interaction_type")
     private String interactionType;
+
+    @Column(name = "raw_data", columnDefinition = "jsonb")
+    @JdbcTypeCode(SqlTypes.JSON)
+    private Map<String, Object> rawData;
+
+    @Column(name = "metadata", columnDefinition = "jsonb")
+    @JdbcTypeCode(SqlTypes.JSON)
+    private Map<String, Object> metadata;
 }
