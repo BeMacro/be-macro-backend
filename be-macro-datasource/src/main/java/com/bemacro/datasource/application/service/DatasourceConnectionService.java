@@ -96,10 +96,12 @@ public class DatasourceConnectionService {
 
         // Validate credentials
         List<String> missingFields = request.getScmType().validateCredentials(request.getCredentials());
-        if (!missingFields.isEmpty()) {
-            throw new DatasourceException(DatasourceErrorCode.DATASOURCE_VALIDATION_ERROR,
-                    "Missing required credential fields: " + String.join(", ", missingFields));
-        }
+        Assert.requireState(
+                missingFields.isEmpty(),
+                DatasourceErrorCode.DATASOURCE_VALIDATION_ERROR,
+                "error.missingCredentialFields",
+                String.join(", ", missingFields)
+        );
 
         String addonId = request.getScmType().name().toLowerCase();
         IntegrationAdapter adapter = adapterRegistry.getAdapter(addonId);

@@ -86,9 +86,12 @@ public class SpecificationAnalysisService {
     public void deleteAnalysis(UUID id) {
         log.info("Deleting specification analysis: {}", id);
 
-        if (!repository.existsById(id)) {
-            throw new EntityNotFoundException("SpecificationAnalysis not found: " + id);
-        }
+        Assert.requireState(
+                repository.existsById(id),
+                ErrorCode.NOT_FOUND,
+                "error.specificationAnalysisNotFound",
+                id
+        );
         repository.deleteById(id);
 
         log.info("Deleted specification analysis: {}", id);
