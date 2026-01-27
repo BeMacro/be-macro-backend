@@ -15,7 +15,8 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo;
 @JsonSubTypes({
     @JsonSubTypes.Type(value = ChartWidgetData.class, name = "CHART"),
     @JsonSubTypes.Type(value = TableWidgetData.class, name = "TABLE"),
-    @JsonSubTypes.Type(value = MetricWidgetData.class, name = "METRIC")
+    @JsonSubTypes.Type(value = ScorecardWidgetData.class, name = "SCORECARD"),
+    @JsonSubTypes.Type(value = CardListWidgetData.class, name = "CARD_LIST")
 })
 public interface WidgetData {
     // Marker interface

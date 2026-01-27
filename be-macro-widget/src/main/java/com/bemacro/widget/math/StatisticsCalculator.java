@@ -1,5 +1,6 @@
 package com.bemacro.widget.math;
 
+import com.bemacro.widget.domain.TrendDirection;
 import org.springframework.stereotype.Component;
 
 import java.util.Collections;
@@ -118,5 +119,18 @@ public class StatisticsCalculator {
             return current == 0 ? 0.0 : 100.0;
         }
         return ((current - previous) / previous) * 100.0;
+    }
+
+    /**
+     * Determines the direction of the trend based on the change value.
+     *
+     * @param change The calculated change (absolute or percentage)
+     * @return INCREASED if positive, DECREASED if negative, STABLE if 0.
+     */
+    public TrendDirection calculateTrendDirection(double change) {
+        if (Math.abs(change) < 0.0001) { // Epsilon for double comparison
+            return TrendDirection.STABLE;
+        }
+        return change > 0 ? TrendDirection.INCREASED : TrendDirection.DECREASED;
     }
 }

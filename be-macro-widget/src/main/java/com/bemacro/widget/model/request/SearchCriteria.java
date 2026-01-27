@@ -12,6 +12,6 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 public class SearchCriteria {
-    private String query;
-    private List<String> fields; // Fields to search in (e.g., ["title", "description"])
+    // List of specific field searches
+    private List<SearchAttribute> attributes;
 }

@@ -20,4 +20,10 @@ public class ChartWidgetData implements WidgetData {
     private String xField;
     private String yField;
     private String seriesField;
+
+    // Rich metadata for formatting axes/legends
+    private Map<String, Object> meta;
+
+    // Tooltip configuration (e.g. custom formatters)
+    private Map<String, Object> tooltip;
 }

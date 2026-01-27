@@ -1,5 +1,6 @@
 package com.bemacro.widget.model.request;
 
+import com.bemacro.widget.domain.SortDirection;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -11,5 +12,5 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class SortCriteria {
     private String field;
-    private String direction; // "ASC" or "DESC"
+    private SortDirection direction;
 }
