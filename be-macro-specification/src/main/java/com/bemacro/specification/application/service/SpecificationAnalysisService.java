@@ -1,5 +1,7 @@
 package com.bemacro.specification.application.service;
 
+import com.bemacro.exception.Assert;
+import com.bemacro.exception.ErrorCode;
 import com.bemacro.specification.domain.entity.SpecificationAnalysis;
 import com.bemacro.specification.infrastructure.mapper.SpecificationAnalysisMapper;
 import com.bemacro.specification.infrastructure.repository.SpecificationAnalysisRepository;
@@ -144,9 +146,7 @@ public class SpecificationAnalysisService {
 
         SpecificationAnalysis entity = findEntityById(id);
 
-        if (entity.getStatus() == AnalysisStatus.RUNNING) {
-            throw new IllegalStateException("Analysis is already running");
-        }
+        Assert.requireState(entity.getStatus() != AnalysisStatus.RUNNING, ErrorCode.CONFLICT, "error.analysisAlreadyRunning");
 
         entity.setStatus(AnalysisStatus.RUNNING);
         entity.setLastError(null);
@@ -199,9 +199,7 @@ public class SpecificationAnalysisService {
 
         SpecificationAnalysis entity = findEntityById(id);
 
-        if (entity.getStatus() != AnalysisStatus.PAUSED) {
-            throw new IllegalStateException("Analysis is not paused");
-        }
+        Assert.requireState(entity.getStatus() == AnalysisStatus.PAUSED, ErrorCode.BAD_REQUEST, "error.analysisNotPaused");
 
         entity.setStatus(AnalysisStatus.IDLE);
 
