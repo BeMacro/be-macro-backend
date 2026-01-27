@@ -1,0 +1,73 @@
+package com.bemacro.widget.service;
+
+import com.bemacro.widget.domain.WidgetMetadata;
+import com.bemacro.widget.exception.WidgetNotFoundException;
+import com.bemacro.widget.model.request.WidgetRequest;
+import com.bemacro.widget.model.response.WidgetData;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+/**
+ * Central registry that discovers and manages all Widget Providers.
+ * It eliminates the need for manual Factory classes.
+ */
+@Slf4j
+@Component
+public class WidgetRegistry {
+
+    private final Map<String, WidgetProvider<?, ?>> providers;
+    private final Map<String, WidgetMetadata> metadataMap;
+
+    /**
+     * Spring automatically injects ALL beans that implement WidgetProvider.
+     */
+    public WidgetRegistry(List<WidgetProvider<?, ?>> widgetProviders) {
+        this.providers = widgetProviders.stream()
+                .collect(Collectors.toMap(
+                        p -> p.getType().getFullType(),
+                        Function.identity(),
+                        (existing, replacement) -> {
+                            log.error("Duplicate widget type detected: {}", existing.getType().getFullType());
+                            throw new IllegalStateException("Duplicate widget type: " + existing.getType().getFullType());
+                        }
+                ));
+
+        this.metadataMap = widgetProviders.stream()
+                .collect(Collectors.toMap(
+                        p -> p.getType().getFullType(),
+                        WidgetProvider::getMetadata
+                ));
+
+        log.info("Initialized WidgetRegistry with {} widgets", providers.size());
+    }
+
+    /**
+     * Dispatching method that finds the correct provider and executes it.
+     */
+    @SuppressWarnings("unchecked")
+    public <T extends WidgetData, R extends WidgetRequest> T getData(R request) {
+        String type = request.getWidgetType();
+        WidgetProvider<T, R> provider = (WidgetProvider<T, R>) providers.get(type);
+
+        if (provider == null) {
+            log.warn("Widget not found: {}", type);
+            throw new WidgetNotFoundException(type);
+        }
+
+        return provider.getData(request);
+    }
+
+    /**
+     * Returns metadata for all available widgets, optionally filtered by namespace.
+     */
+    public List<WidgetMetadata> getAvailableWidgets(String namespace) {
+        return metadataMap.values().stream()
+                .filter(m -> namespace == null || m.getType().startsWith(namespace + "."))
+                .collect(Collectors.toList());
+    }
+}
