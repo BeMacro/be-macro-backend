@@ -40,6 +40,7 @@
         <module>be-macro-server</module>
         <module>be-macro-settings-model</module>
         <module>be-macro-widget</module>
+        <module>be-macro-query</module>
     </modules>
     
     <properties>
@@ -155,6 +156,11 @@
             <dependency>
                 <groupId>com.bemacro</groupId>
                 <artifactId>be-macro-widget</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.bemacro</groupId>
+                <artifactId>be-macro-query</artifactId>
                 <version>${project.version}</version>
             </dependency>
 
