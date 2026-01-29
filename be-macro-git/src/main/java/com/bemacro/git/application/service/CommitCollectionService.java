@@ -94,7 +94,7 @@ public class CommitCollectionService implements CommitCollectionUseCase {
 
                         // 3. Get already analyzed commit SHAs (for incremental sync)
                         Set<String> existingCommitShas = commitRepository
-                                        .findShasByDatasourceId(command.datasourceId());
+                                        .findShasByDevelopmentAnalysisId(command.analysisId());
 
                         log.info("Found {} existing commits for datasource", existingCommitShas.size());
                         // #region agent log

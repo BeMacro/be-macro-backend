@@ -12,7 +12,7 @@ public interface PullRequestSyncStateRepository {
 
     PullRequestSyncState save(PullRequestSyncState state);
 
-    Optional<PullRequestSyncState> findByDatasourceId(UUID datasourceId);
+    Optional<PullRequestSyncState> findByDevelopmentAnalysisId(UUID developmentAnalysisId);
 
-    void deleteByDatasourceId(UUID datasourceId);
+    void deleteByDevelopmentAnalysisId(UUID developmentAnalysisId);
 }

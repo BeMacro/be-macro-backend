@@ -1,11 +1,10 @@
 package com.bemacro.git.application.port.output;
 
 import com.bemacro.git.domain.entity.PullRequest;
-import com.bemacro.integration.core.model.PullRequestState;
+import com.bemacro.git.domain.query.PullRequestFilterCriteria;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
-import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -21,35 +20,23 @@ public interface PullRequestRepository {
 
     Optional<PullRequest> findById(UUID id);
 
-    Optional<PullRequest> findByDatasourceIdAndExternalId(UUID datasourceId, String externalId);
+    Optional<PullRequest> findByDevelopmentAnalysisIdAndExternalId(UUID analysisId, String externalId);
 
-    List<PullRequest> findByDatasourceId(UUID datasourceId);
+    /**
+     * Finds pull requests by filter criteria with pagination.
+     */
+    Page<PullRequest> find(PullRequestFilterCriteria criteria, Pageable pageable);
 
-    Page<PullRequest> findByDatasourceId(UUID datasourceId, Pageable pageable);
-
-    Page<PullRequest> findByDatasourceIdAndTargetRepoFullName(UUID datasourceId, String targetRepoFullName,
-            Pageable pageable);
-
-    List<PullRequest> findByDatasourceIdAndUpdatedAtAfter(UUID datasourceId, Instant after);
-
-    List<PullRequest> findByDatasourceIdAndState(UUID datasourceId, PullRequestState state);
+    /**
+     * Counts pull requests matching the filter criteria.
+     */
+    long count(PullRequestFilterCriteria criteria);
 
     List<PullRequest> findByCommitSha(String commitSha);
 
-    List<PullRequest> findByDatasourceIdAndCreatedAtBetween(UUID datasourceId, Instant start, Instant end);
+    void deleteByDevelopmentAnalysisIdAndTargetRepoFullName(UUID analysisId, String targetRepoFullName);
 
-    List<PullRequest> findByDatasourceIdAndTargetRepoFullNameAndCreatedAtBetween(
-            UUID datasourceId, String targetRepoFullName, Instant start, Instant end);
-
-    long countByDatasourceId(UUID datasourceId);
-
-    long countByDatasourceIdAndRepositoryFullName(UUID datasourceId, String repositoryFullName);
-
-    long countByDatasourceIdAndTargetRepoFullNameStartingWith(UUID datasourceId, String prefix);
-
-    void deleteByDatasourceIdAndTargetRepoFullName(UUID datasourceId, String targetRepoFullName);
-
-    void deleteByDatasourceId(UUID datasourceId);
+    void deleteByDevelopmentAnalysisId(UUID analysisId);
 
     void deleteById(UUID id);
 

@@ -1,10 +1,10 @@
 package com.bemacro.git.domain.port.output;
 
 import com.bemacro.git.domain.entity.Commit;
+import com.bemacro.git.domain.query.CommitFilterCriteria;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
-import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -32,20 +32,14 @@ public interface CommitRepository {
     Optional<Commit> findBySha(String sha);
 
     /**
-     * Finds all commits for a datasource.
+     * Finds commits by filter criteria with pagination.
      */
-    List<Commit> findByDatasourceId(UUID datasourceId);
+    Page<Commit> find(CommitFilterCriteria criteria, Pageable pageable);
 
     /**
-     * Finds all commits for a datasource with pagination.
+     * Counts commits matching the filter criteria.
      */
-    Page<Commit> findByDatasourceId(UUID datasourceId, Pageable pageable);
-
-    /**
-     * Finds commits for a datasource and repository with pagination.
-     */
-    Page<Commit> findByDatasourceIdAndRepositoryFullName(UUID datasourceId, String repositoryFullName,
-            Pageable pageable);
+    long count(CommitFilterCriteria criteria);
 
     /**
      * Checks if a commit exists.
@@ -58,14 +52,14 @@ public interface CommitRepository {
     void deleteBySha(String sha);
 
     /**
-     * Deletes commits for a datasource and repository.
+     * Deletes commits for a development analysis and repository.
      */
-    void deleteByDatasourceIdAndRepositoryFullName(UUID datasourceId, String repositoryFullName);
+    void deleteByDevelopmentAnalysisIdAndRepositoryFullName(UUID developmentAnalysisId, String repositoryFullName);
 
     /**
-     * Deletes all commits for a datasource.
+     * Deletes all commits for a development analysis.
      */
-    void deleteByDatasourceId(UUID datasourceId);
+    void deleteByDevelopmentAnalysisId(UUID developmentAnalysisId);
 
     /**
      * Counts commits by repository full name.
@@ -73,43 +67,23 @@ public interface CommitRepository {
     long countByRepositoryFullName(String repositoryFullName);
 
     /**
-     * Counts commits by datasource ID.
+     * Finds commit SHAs matching the criteria (widget or sync).
+     * One criteria, one spec – use {@link com.bemacro.git.domain.query.CommitFilterCriteria#byAnalysis(UUID)}
+     * or {@link com.bemacro.git.domain.query.CommitFilterCriteria#byAnalysisAndRepo(UUID, String)} for sync.
      */
-    long countByDatasourceId(UUID datasourceId);
+    java.util.Set<String> findShas(CommitFilterCriteria criteria);
 
     /**
-     * Counts commits by datasource ID and repository full name.
+     * Finds all commit SHAs for a development analysis (for incremental sync).
+     * @deprecated Prefer {@link #findShas(CommitFilterCriteria)} with {@link com.bemacro.git.domain.query.CommitFilterCriteria#byAnalysis(UUID)}.
      */
-    long countByDatasourceIdAndRepositoryFullName(UUID datasourceId, String repositoryFullName);
+    @Deprecated
+    java.util.Set<String> findShasByDevelopmentAnalysisId(UUID developmentAnalysisId);
 
     /**
-     * Counts commits by datasource ID and repository full name prefix.
+     * Finds all commit SHAs for a development analysis and repository.
+     * @deprecated Prefer {@link #findShas(CommitFilterCriteria)} with {@link com.bemacro.git.domain.query.CommitFilterCriteria#byAnalysisAndRepo(UUID, String)}.
      */
-    long countByDatasourceIdAndRepositoryFullNameStartingWith(UUID datasourceId, String prefix);
-
-    /**
-     * Finds all commit SHAs for a datasource (for incremental sync).
-     * Returns only SHAs to minimize memory usage.
-     */
-    java.util.Set<String> findShasByDatasourceId(UUID datasourceId);
-
-    /**
-     * Finds all commit SHAs for a datasource and repository.
-     */
-    java.util.Set<String> findShasByDatasourceIdAndRepositoryFullName(UUID datasourceId, String repositoryFullName);
-
-    /**
-     * Finds commits by development analysis ID and date range.
-     */
-    List<Commit> findByDevelopmentAnalysisIdAndDateRange(UUID analysisId, Instant startDate, Instant endDate);
-
-    /**
-     * Finds commits by development analysis ID.
-     */
-    List<Commit> findByDevelopmentAnalysisId(UUID analysisId);
-
-    /**
-     * Finds commits by analysis ID and author date range.
-     */
-    List<Commit> findByAnalysisIdAndAuthorDateBetween(UUID analysisId, Instant start, Instant end);
+    @Deprecated
+    java.util.Set<String> findShasByDevelopmentAnalysisIdAndRepositoryFullName(UUID developmentAnalysisId, String repositoryFullName);
 }

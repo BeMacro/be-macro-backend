@@ -39,11 +39,6 @@ public class Commit {
     private CommitSha id;
 
     /**
-     * Datasource ID this commit belongs to.
-     */
-    private UUID datasourceId;
-
-    /**
      * Analysis ID this commit belongs to.
      */
     private UUID developmentAnalysisId;

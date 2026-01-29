@@ -20,7 +20,7 @@ import java.util.UUID;
 public class PullRequestSyncState {
 
     private UUID id;
-    private UUID datasourceId;
+    private UUID developmentAnalysisId;
     private Instant lastSyncAt;
     private Instant lastPrUpdatedAt;
     private String syncCursor;

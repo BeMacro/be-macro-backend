@@ -7,6 +7,8 @@ import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.port.output.ScmIntegrationPort;
 import com.bemacro.git.domain.entity.DevelopmentAnalysis;
 import com.bemacro.git.domain.port.output.CommitRepository;
+import com.bemacro.git.domain.query.CommitFilterCriteria;
+import com.bemacro.git.domain.query.PullRequestFilterCriteria;
 import com.bemacro.integration.core.model.RepositoryResponse;
 
 import lombok.RequiredArgsConstructor;
@@ -106,6 +108,7 @@ public class AnalysisSyncService {
                     try {
                         var prCommand = PullRequestCollectionUseCase.CollectCommand.builder()
                                 .datasourceId(analysis.getDatasourceId())
+                                .developmentAnalysisId(analysis.getId())
                                 .provider(analysis.getPlatform().name().toLowerCase())
                                 .repositoryUrl(repoUrl)
                                 .owner(owner)
@@ -129,62 +132,72 @@ public class AnalysisSyncService {
 
             // Mark sync as completed with TOTAL counts from database
             analysis = repository.findById(analysisId).orElseThrow();
-            UUID datasourceId = analysis.getDatasourceId();
+            UUID analysisUuid = analysis.getId();
 
-            // Count commits/PRs based on selection mode
             long totalCommitCount = 0;
             long totalPrCount = 0;
 
             switch (selectionMode) {
                 case "ALL_ACCESSIBLE" -> {
-                    totalCommitCount = commitRepository.countByDatasourceId(datasourceId);
-                    totalPrCount = pullRequestRepository.countByDatasourceId(datasourceId);
+                    totalCommitCount = commitRepository.count(CommitFilterCriteria.builder().developmentAnalysisId(analysisUuid).build());
+                    totalPrCount = pullRequestRepository.count(PullRequestFilterCriteria.builder().developmentAnalysisId(analysisUuid).build());
                 }
                 case "FILTER_BY_ORG" -> {
                     String org = analysis.getOrganization();
-                    // Assumes repos are named "Org/Repo"
                     String prefix = org + "/";
-                    totalCommitCount = commitRepository
-                            .countByDatasourceIdAndRepositoryFullNameStartingWith(datasourceId, prefix);
-                    totalPrCount = pullRequestRepository
-                            .countByDatasourceIdAndTargetRepoFullNameStartingWith(datasourceId, prefix);
+                    totalCommitCount = commitRepository.count(CommitFilterCriteria.builder()
+                            .developmentAnalysisId(analysisUuid)
+                            .repositoryFullNamePrefix(prefix)
+                            .build());
+                    totalPrCount = pullRequestRepository.count(PullRequestFilterCriteria.builder()
+                            .developmentAnalysisId(analysisUuid)
+                            .targetRepoFullNamePrefix(prefix)
+                            .build());
                 }
                 case "SINGLE_REPO" -> {
                     String repoName = analysis.getRepositoryFullName();
-                    totalCommitCount = commitRepository.countByDatasourceIdAndRepositoryFullName(datasourceId,
-                            repoName);
-                    totalPrCount = pullRequestRepository.countByDatasourceIdAndRepositoryFullName(datasourceId,
-                            repoName);
+                    totalCommitCount = commitRepository.count(CommitFilterCriteria.builder()
+                            .developmentAnalysisId(analysisUuid)
+                            .repositoryFullName(repoName)
+                            .build());
+                    totalPrCount = pullRequestRepository.count(PullRequestFilterCriteria.builder()
+                            .developmentAnalysisId(analysisUuid)
+                            .targetRepoFullName(repoName)
+                            .build());
                 }
                 default -> {
-                    // Check if we can infer mode from other fields
                     String repoName = analysis.getRepositoryFullName();
                     String org = analysis.getOrganization();
 
                     if (repoName != null && !repoName.equals("*") && !repoName.contains("*")) {
-                        // Infer SINGLE_REPO
                         log.warn("Unknown selectionMode '{}' for analysis {}, inferring SINGLE_REPO for {}",
                                 selectionMode, analysisId, repoName);
-                        totalCommitCount = commitRepository.countByDatasourceIdAndRepositoryFullName(datasourceId,
-                                repoName);
-                        totalPrCount = pullRequestRepository.countByDatasourceIdAndRepositoryFullName(datasourceId,
-                                repoName);
+                        totalCommitCount = commitRepository.count(CommitFilterCriteria.builder()
+                                .developmentAnalysisId(analysisUuid)
+                                .repositoryFullName(repoName)
+                                .build());
+                        totalPrCount = pullRequestRepository.count(PullRequestFilterCriteria.builder()
+                                .developmentAnalysisId(analysisUuid)
+                                .targetRepoFullName(repoName)
+                                .build());
                     } else if (org != null && !org.equals("*")
                             && (repoName == null || repoName.equals("*") || repoName.startsWith(org + "/*"))) {
-                        // Infer FILTER_BY_ORG
                         log.warn("Unknown selectionMode '{}' for analysis {}, inferring FILTER_BY_ORG for {}",
                                 selectionMode, analysisId, org);
                         String prefix = org + "/";
-                        totalCommitCount = commitRepository
-                                .countByDatasourceIdAndRepositoryFullNameStartingWith(datasourceId, prefix);
-                        totalPrCount = pullRequestRepository
-                                .countByDatasourceIdAndTargetRepoFullNameStartingWith(datasourceId, prefix);
+                        totalCommitCount = commitRepository.count(CommitFilterCriteria.builder()
+                                .developmentAnalysisId(analysisUuid)
+                                .repositoryFullNamePrefix(prefix)
+                                .build());
+                        totalPrCount = pullRequestRepository.count(PullRequestFilterCriteria.builder()
+                                .developmentAnalysisId(analysisUuid)
+                                .targetRepoFullNamePrefix(prefix)
+                                .build());
                     } else {
-                        // Fallback to all if really unknown
                         log.warn("Unknown selectionMode '{}' for analysis {}, falling back to ALL count", selectionMode,
                                 analysisId);
-                        totalCommitCount = commitRepository.countByDatasourceId(datasourceId);
-                        totalPrCount = pullRequestRepository.countByDatasourceId(datasourceId);
+                        totalCommitCount = commitRepository.count(CommitFilterCriteria.builder().developmentAnalysisId(analysisUuid).build());
+                        totalPrCount = pullRequestRepository.count(PullRequestFilterCriteria.builder().developmentAnalysisId(analysisUuid).build());
                     }
                 }
             }

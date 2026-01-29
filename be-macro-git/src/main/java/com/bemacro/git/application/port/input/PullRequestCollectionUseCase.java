@@ -21,6 +21,8 @@ public interface PullRequestCollectionUseCase {
     @Builder
     class CollectCommand {
         private UUID datasourceId;
+        /** Development analysis ID for storing PRs (scope). */
+        private UUID developmentAnalysisId;
         private String provider;
         private String repositoryUrl;
         private String owner;

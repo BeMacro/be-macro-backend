@@ -29,7 +29,7 @@ import java.util.UUID;
 public class PullRequest {
 
     private UUID id;
-    private UUID datasourceId;
+    private UUID developmentAnalysisId;
     private String externalId;
     private Integer number;
     private String title;

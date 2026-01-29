@@ -11,6 +11,8 @@ import com.bemacro.git.domain.entity.DevelopmentAnalysis;
 import com.bemacro.git.domain.entity.DevelopmentAnalysisRuleConfig;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.port.output.CommitRepository;
+import com.bemacro.git.domain.query.CommitFilterCriteria;
+import com.bemacro.git.domain.query.PullRequestFilterCriteria;
 import com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings;
 import com.bemacro.git.domain.valueobject.metrics.PrSizeCategory;
 import com.bemacro.settings.application.service.RuleEvaluationService;
@@ -51,72 +53,44 @@ public class BottleneckDetectionService {
         public BottleneckResponse detectBottlenecks(UUID analysisId, LocalDate startDate, LocalDate endDate) {
                 log.info("Detecting bottlenecks for analysis {} from {} to {}", analysisId, startDate, endDate);
 
-                // Get the analysis to find datasourceId
                 DevelopmentAnalysis analysis = developmentAnalysisRepository.findById(analysisId)
                                 .orElseThrow(() -> new IllegalArgumentException("Analysis not found: " + analysisId));
 
                 EffectiveAnalysisSettings settings = effectiveSettingsService.getEffectiveSettings(analysisId);
 
-                // Get enabled rule selections for this analysis
                 RuleSelections ruleSelections = loadRuleSelections(analysisId);
 
                 Instant startInstant = startDate.atStartOfDay().toInstant(ZoneOffset.UTC);
                 Instant endInstant = endDate.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC);
 
-                // Fetch data using datasourceId
-                List<PullRequest> allPrs = pullRequestRepository.findByDatasourceId(analysis.getDatasourceId());
+                PullRequestFilterCriteria.PullRequestFilterCriteriaBuilder prBuilder = PullRequestFilterCriteria.builder()
+                                .developmentAnalysisId(analysis.getId())
+                                .createdAtFrom(startInstant)
+                                .createdAtTo(endInstant);
                 String selectionMode = analysis.getSelectionMode();
+                if ("SINGLE_REPO".equals(selectionMode) ||
+                                (selectionMode == null && analysis.getRepositoryFullName() != null
+                                                && !"*".equals(analysis.getRepositoryFullName()))) {
+                        prBuilder.targetRepoFullName(analysis.getRepositoryFullName());
+                } else if ("FILTER_BY_ORG".equals(selectionMode) && analysis.getOrganization() != null) {
+                        prBuilder.targetRepoFullNamePrefix(analysis.getOrganization() + "/");
+                }
+                List<PullRequest> prs = pullRequestRepository.find(prBuilder.build(),
+                                org.springframework.data.domain.Pageable.unpaged()).getContent();
 
-                // Filter PRs by scope and date
-                List<PullRequest> prs = allPrs.stream()
-                                .filter(pr -> {
-                                        // Filter by Repository
-                                        if ("SINGLE_REPO".equals(selectionMode) ||
-                                                        (selectionMode == null
-                                                                        && analysis.getRepositoryFullName() != null
-                                                                        && !"*".equals(analysis
-                                                                                        .getRepositoryFullName()))) {
-                                                return pr.getTargetRepoFullName() != null &&
-                                                                pr.getTargetRepoFullName().equals(
-                                                                                analysis.getRepositoryFullName());
-                                        }
-                                        // Filter by Organization
-                                        if ("FILTER_BY_ORG".equals(selectionMode)) {
-                                                String org = analysis.getOrganization();
-                                                return org != null && pr.getTargetRepoFullName() != null &&
-                                                                pr.getTargetRepoFullName().startsWith(org + "/");
-                                        }
-                                        return true;
-                                })
-                                .filter(pr -> pr.getCreatedAt() != null)
-                                .filter(pr -> !pr.getCreatedAt().isBefore(startInstant)
-                                                && pr.getCreatedAt().isBefore(endInstant))
-                                .collect(Collectors.toList());
-
-                // Fetch commits and safeguard filter by scope
-                List<Commit> rawCommits = commitRepository.findByDevelopmentAnalysisIdAndDateRange(
-                                analysisId, startInstant, endInstant);
-
-                List<Commit> commits = rawCommits.stream()
-                                .filter(c -> {
-                                        // Filter by Repository
-                                        if ("SINGLE_REPO".equals(selectionMode) ||
-                                                        (selectionMode == null
-                                                                        && analysis.getRepositoryFullName() != null
-                                                                        && !"*".equals(analysis
-                                                                                        .getRepositoryFullName()))) {
-                                                return analysis.getRepositoryFullName()
-                                                                .equals(c.getRepositoryFullName());
-                                        }
-                                        // Filter by Organization
-                                        if ("FILTER_BY_ORG".equals(selectionMode)) {
-                                                String org = analysis.getOrganization();
-                                                return org != null && c.getRepositoryFullName() != null &&
-                                                                c.getRepositoryFullName().startsWith(org + "/");
-                                        }
-                                        return true;
-                                })
-                                .collect(Collectors.toList());
+                CommitFilterCriteria.CommitFilterCriteriaBuilder commitBuilder = CommitFilterCriteria.builder()
+                                .developmentAnalysisId(analysisId)
+                                .authorDateFrom(startInstant)
+                                .authorDateTo(endInstant);
+                if ("SINGLE_REPO".equals(selectionMode) ||
+                                (selectionMode == null && analysis.getRepositoryFullName() != null
+                                                && !"*".equals(analysis.getRepositoryFullName()))) {
+                        commitBuilder.repositoryFullName(analysis.getRepositoryFullName());
+                } else if ("FILTER_BY_ORG".equals(selectionMode) && analysis.getOrganization() != null) {
+                        commitBuilder.repositoryFullNamePrefix(analysis.getOrganization() + "/");
+                }
+                List<Commit> commits = commitRepository.find(commitBuilder.build(),
+                                org.springframework.data.domain.Pageable.unpaged()).getContent();
 
                 // Detect PR bottlenecks (only for enabled rules)
                 List<BottleneckItem> prBottlenecks = detectPrBottlenecks(prs, settings, ruleSelections);

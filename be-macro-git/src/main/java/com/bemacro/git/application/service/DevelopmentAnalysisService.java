@@ -525,48 +525,40 @@ public class DevelopmentAnalysisService {
         DevelopmentAnalysis analysis = repository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Analysis not found: " + id));
 
-        UUID datasourceId = analysis.getDatasourceId();
+        UUID analysisId = analysis.getId();
         String selectionMode = analysis.getSelectionMode();
 
-        log.info("Deleting associated data for analysis: {} (datasource: {}, mode: {})",
-                id, datasourceId, selectionMode);
+        log.info("Deleting associated data for analysis: {} (mode: {})", id, selectionMode);
 
-        // Delete commits and PRs based on selection mode
         int deletedCommits = 0;
         int deletedPRs = 0;
 
         switch (selectionMode) {
             case "SINGLE_REPO":
-                // Delete commits/PRs for specific repository
                 String repoFullName = analysis.getRepositoryFullName();
                 if (repoFullName != null && !repoFullName.equals("*")) {
-                    deletedCommits = deleteCommitsForRepository(datasourceId, repoFullName);
-                    deletedPRs = deletePRsForRepository(datasourceId, repoFullName);
+                    deletedCommits = deleteCommitsForRepository(analysisId, repoFullName);
+                    deletedPRs = deletePRsForRepository(analysisId, repoFullName);
                     log.info("Deleted {} commits and {} PRs for repository: {}",
                             deletedCommits, deletedPRs, repoFullName);
                 }
                 break;
 
             case "FILTER_BY_ORG":
-                // Delete commits/PRs for all repositories in the organization
                 String org = analysis.getOrganization();
                 if (org != null && !org.equals("*")) {
-                    deletedCommits = deleteCommitsForOrganization(datasourceId, org);
-                    deletedPRs = deletePRsForOrganization(datasourceId, org);
+                    deletedCommits = deleteCommitsForOrganization(analysisId, org);
+                    deletedPRs = deletePRsForOrganization(analysisId, org);
                     log.info("Deleted {} commits and {} PRs for organization: {}",
                             deletedCommits, deletedPRs, org);
                 }
                 break;
 
             case "ALL_ACCESSIBLE":
-                // Delete all commits/PRs for this datasource
-                // WARNING: This will delete data for ALL repositories accessible by this
-                // datasource
-                // Only safe if this is the only analysis for this datasource
-                deletedCommits = deleteAllCommitsForDatasource(datasourceId);
-                deletedPRs = deleteAllPRsForDatasource(datasourceId);
-                log.warn("Deleted ALL commits ({}) and PRs ({}) for datasource: {} (ALL_ACCESSIBLE mode)",
-                        deletedCommits, deletedPRs, datasourceId);
+                deletedCommits = deleteAllCommitsForAnalysis(analysisId);
+                deletedPRs = deleteAllPRsForAnalysis(analysisId);
+                log.warn("Deleted ALL commits ({}) and PRs ({}) for analysis: {} (ALL_ACCESSIBLE mode)",
+                        deletedCommits, deletedPRs, analysisId);
                 break;
 
             default:
@@ -578,61 +570,43 @@ public class DevelopmentAnalysisService {
         log.info("Deleted analysis: {} (removed {} commits, {} PRs)", id, deletedCommits, deletedPRs);
     }
 
-    /**
-     * Deletes commits for a specific repository.
-     */
-    private int deleteCommitsForRepository(UUID datasourceId, String repositoryFullName) {
-        long count = commitRepository.countByDatasourceIdAndRepositoryFullName(datasourceId, repositoryFullName);
-        commitRepository.deleteByDatasourceIdAndRepositoryFullName(datasourceId, repositoryFullName);
+    private int deleteCommitsForRepository(UUID analysisId, String repositoryFullName) {
+        com.bemacro.git.domain.query.CommitFilterCriteria criteria = com.bemacro.git.domain.query.CommitFilterCriteria.builder()
+                .developmentAnalysisId(analysisId)
+                .repositoryFullName(repositoryFullName)
+                .build();
+        long count = commitRepository.count(criteria);
+        commitRepository.deleteByDevelopmentAnalysisIdAndRepositoryFullName(analysisId, repositoryFullName);
         return (int) count;
     }
 
-    /**
-     * Deletes PRs for a specific repository.
-     */
-    private int deletePRsForRepository(UUID datasourceId, String repositoryFullName) {
-        long count = pullRequestRepository.countByDatasourceIdAndRepositoryFullName(datasourceId, repositoryFullName);
-        pullRequestRepository.deleteByDatasourceIdAndTargetRepoFullName(datasourceId, repositoryFullName);
+    private int deletePRsForRepository(UUID analysisId, String repositoryFullName) {
+        com.bemacro.git.domain.query.PullRequestFilterCriteria criteria = com.bemacro.git.domain.query.PullRequestFilterCriteria.builder()
+                .developmentAnalysisId(analysisId)
+                .targetRepoFullName(repositoryFullName)
+                .build();
+        long count = pullRequestRepository.count(criteria);
+        pullRequestRepository.deleteByDevelopmentAnalysisIdAndTargetRepoFullName(analysisId, repositoryFullName);
         return (int) count;
     }
 
-    /**
-     * Deletes commits for all repositories in an organization.
-     */
-    private int deleteCommitsForOrganization(UUID datasourceId, String organization) {
-        // Get all commits for datasource
-        List<com.bemacro.git.domain.entity.Commit> allCommits = commitRepository
-                .findByDatasourceId(datasourceId);
-
-        // Filter by organization (repositoryFullName starts with "org/")
-        List<com.bemacro.git.domain.entity.Commit> orgCommits = allCommits.stream()
-                .filter(commit -> {
-                    String repoFullName = commit.getRepositoryFullName();
-                    return repoFullName != null && repoFullName.startsWith(organization + "/");
-                })
-                .collect(Collectors.toList());
-
+    private int deleteCommitsForOrganization(UUID analysisId, String organization) {
+        com.bemacro.git.domain.query.CommitFilterCriteria criteria = com.bemacro.git.domain.query.CommitFilterCriteria.builder()
+                .developmentAnalysisId(analysisId)
+                .repositoryFullNamePrefix(organization + "/")
+                .build();
+        List<com.bemacro.git.domain.entity.Commit> orgCommits = commitRepository.find(criteria, org.springframework.data.domain.Pageable.unpaged()).getContent();
         int count = orgCommits.size();
         orgCommits.forEach(commit -> commitRepository.deleteBySha(commit.getId().value()));
         return count;
     }
 
-    /**
-     * Deletes PRs for all repositories in an organization.
-     */
-    private int deletePRsForOrganization(UUID datasourceId, String organization) {
-        // Get all PRs for datasource
-        List<com.bemacro.git.domain.entity.PullRequest> allPRs = pullRequestRepository
-                .findByDatasourceId(datasourceId);
-
-        // Filter by organization
-        List<com.bemacro.git.domain.entity.PullRequest> orgPRs = allPRs.stream()
-                .filter(pr -> {
-                    String targetRepo = pr.getTargetRepoFullName();
-                    return targetRepo != null && targetRepo.startsWith(organization + "/");
-                })
-                .collect(Collectors.toList());
-
+    private int deletePRsForOrganization(UUID analysisId, String organization) {
+        com.bemacro.git.domain.query.PullRequestFilterCriteria criteria = com.bemacro.git.domain.query.PullRequestFilterCriteria.builder()
+                .developmentAnalysisId(analysisId)
+                .targetRepoFullNamePrefix(organization + "/")
+                .build();
+        List<com.bemacro.git.domain.entity.PullRequest> orgPRs = pullRequestRepository.find(criteria, org.springframework.data.domain.Pageable.unpaged()).getContent();
         int count = orgPRs.size();
         if (count > 0) {
             pullRequestRepository.deleteAll(orgPRs);
@@ -640,21 +614,21 @@ public class DevelopmentAnalysisService {
         return count;
     }
 
-    /**
-     * Deletes all commits for a datasource.
-     */
-    private int deleteAllCommitsForDatasource(UUID datasourceId) {
-        long count = commitRepository.countByDatasourceId(datasourceId);
-        commitRepository.deleteByDatasourceId(datasourceId);
+    private int deleteAllCommitsForAnalysis(UUID analysisId) {
+        com.bemacro.git.domain.query.CommitFilterCriteria criteria = com.bemacro.git.domain.query.CommitFilterCriteria.builder()
+                .developmentAnalysisId(analysisId)
+                .build();
+        long count = commitRepository.count(criteria);
+        commitRepository.deleteByDevelopmentAnalysisId(analysisId);
         return (int) count;
     }
 
-    /**
-     * Deletes all PRs for a datasource.
-     */
-    private int deleteAllPRsForDatasource(UUID datasourceId) {
-        long count = pullRequestRepository.countByDatasourceId(datasourceId);
-        pullRequestRepository.deleteByDatasourceId(datasourceId);
+    private int deleteAllPRsForAnalysis(UUID analysisId) {
+        com.bemacro.git.domain.query.PullRequestFilterCriteria criteria = com.bemacro.git.domain.query.PullRequestFilterCriteria.builder()
+                .developmentAnalysisId(analysisId)
+                .build();
+        long count = pullRequestRepository.count(criteria);
+        pullRequestRepository.deleteByDevelopmentAnalysisId(analysisId);
         return (int) count;
     }
 

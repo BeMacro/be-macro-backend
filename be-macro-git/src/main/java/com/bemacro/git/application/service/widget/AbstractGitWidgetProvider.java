@@ -6,6 +6,8 @@ import com.bemacro.git.domain.entity.Commit;
 import com.bemacro.git.domain.entity.DevelopmentAnalysis;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.port.output.CommitRepository;
+import com.bemacro.git.domain.query.CommitFilterCriteria;
+import com.bemacro.git.domain.query.PullRequestFilterCriteria;
 import com.bemacro.widget.model.request.WidgetRequest;
 import com.bemacro.widget.model.response.WidgetData;
 import com.bemacro.widget.service.WidgetProvider;
@@ -14,8 +16,12 @@ import lombok.RequiredArgsConstructor;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @RequiredArgsConstructor
 public abstract class AbstractGitWidgetProvider<T extends WidgetData> implements WidgetProvider<T, WidgetRequest> {
@@ -33,8 +39,45 @@ public abstract class AbstractGitWidgetProvider<T extends WidgetData> implements
         Instant start = request.getDateRange().getStartDate().atStartOfDay(ZoneId.systemDefault()).toInstant();
         Instant end = request.getDateRange().getEndDate().atStartOfDay(ZoneId.systemDefault()).toInstant();
 
-        return commitRepository.findByAnalysisIdAndAuthorDateBetween(
-                request.getAnalysisId(), start, end);
+        CommitFilterCriteria.CommitFilterCriteriaBuilder criteriaBuilder = CommitFilterCriteria.builder()
+                .developmentAnalysisId(request.getAnalysisId())
+                .authorDateFrom(start)
+                .authorDateTo(end);
+
+        Set<String> authorEmails = authorEmailsFromFilters(request);
+        if (!authorEmails.isEmpty()) {
+            criteriaBuilder.authorEmails(authorEmails);
+        }
+
+        CommitFilterCriteria criteria = criteriaBuilder.build();
+        return commitRepository.find(criteria, org.springframework.data.domain.Pageable.unpaged()).getContent();
+    }
+
+    /**
+     * Reads author email filter from request filters.
+     * Supports keys "authorEmails" and "author_emails"; value can be List or Set of strings.
+     */
+    private static Set<String> authorEmailsFromFilters(WidgetRequest request) {
+        if (request.getFilters() == null) {
+            return Set.of();
+        }
+        Object value = request.getFilters().get("authorEmails");
+        if (value == null) {
+            value = request.getFilters().get("author_emails");
+        }
+        if (value == null) {
+            return Set.of();
+        }
+        if (value instanceof Collection<?> col) {
+            return col.stream()
+                    .filter(e -> e != null && !e.toString().isBlank())
+                    .map(e -> e.toString().trim().toLowerCase())
+                    .collect(Collectors.toSet());
+        }
+        return Stream.of(value.toString().trim())
+                .filter(s -> !s.isBlank())
+                .map(String::toLowerCase)
+                .collect(Collectors.toSet());
     }
 
     protected List<PullRequest> fetchPullRequests(WidgetRequest request) {
@@ -45,25 +88,22 @@ public abstract class AbstractGitWidgetProvider<T extends WidgetData> implements
         Instant end = request.getDateRange().getEndDate().plusDays(1).atStartOfDay(ZoneOffset.UTC).minusNanos(1)
                 .toInstant();
 
-        UUID datasourceId = analysis.getDatasourceId();
+        PullRequestFilterCriteria.PullRequestFilterCriteriaBuilder builder = PullRequestFilterCriteria.builder()
+                .developmentAnalysisId(analysis.getId())
+                .createdAtFrom(start)
+                .createdAtTo(end);
+
         String repoFullName = analysis.getRepositoryFullName();
         String selectionMode = analysis.getSelectionMode();
 
-        // If SINGLE_REPO mode and repoFullName is set, use specific filter
         if ("SINGLE_REPO".equals(selectionMode) && repoFullName != null && !repoFullName.isEmpty()) {
-            return pullRequestRepository.findByDatasourceIdAndTargetRepoFullNameAndCreatedAtBetween(
-                    datasourceId, repoFullName, start, end);
-        }
-
-        List<PullRequest> prs = pullRequestRepository.findByDatasourceIdAndCreatedAtBetween(datasourceId, start, end);
-
-        if ("FILTER_BY_ORG".equals(selectionMode) && repoFullName != null && repoFullName.endsWith("/*")) {
+            builder.targetRepoFullName(repoFullName);
+        } else if ("FILTER_BY_ORG".equals(selectionMode) && repoFullName != null && repoFullName.endsWith("/*")) {
             String prefix = repoFullName.substring(0, repoFullName.length() - 2);
-            return prs.stream()
-                    .filter(pr -> pr.getTargetRepoFullName() != null && pr.getTargetRepoFullName().startsWith(prefix))
-                    .toList();
+            builder.targetRepoFullNamePrefix(prefix);
         }
 
-        return prs;
+        PullRequestFilterCriteria criteria = builder.build();
+        return pullRequestRepository.find(criteria, org.springframework.data.domain.Pageable.unpaged()).getContent();
     }
 }

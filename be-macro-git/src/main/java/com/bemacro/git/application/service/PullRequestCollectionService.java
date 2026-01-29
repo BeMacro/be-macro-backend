@@ -64,19 +64,20 @@ public class PullRequestCollectionService implements PullRequestCollectionUseCas
                         int updatedCount = 0;
                         List<PullRequest> savedPrs = new ArrayList<>();
 
+                        UUID analysisId = command.getDevelopmentAnalysisId() != null
+                                        ? command.getDevelopmentAnalysisId()
+                                        : command.getDatasourceId();
                         for (PullRequestResponse pr : prResponses) {
-                                var existingOpt = pullRequestRepository.findByDatasourceIdAndExternalId(
-                                                command.getDatasourceId(), pr.externalId());
+                                var existingOpt = pullRequestRepository.findByDevelopmentAnalysisIdAndExternalId(
+                                                analysisId, pr.externalId());
 
                                 PullRequest pullRequest;
                                 if (existingOpt.isPresent()) {
-                                        // Update existing
                                         pullRequest = existingOpt.get();
                                         updateFromResponse(pullRequest, pr);
                                         updatedCount++;
                                 } else {
-                                        // Create new
-                                        pullRequest = createFromResponse(pr, command.getDatasourceId(),
+                                        pullRequest = createFromResponse(pr, analysisId,
                                                         owner + "/" + repo, scmType.name());
                                         newCount++;
                                 }
@@ -131,11 +132,11 @@ public class PullRequestCollectionService implements PullRequestCollectionUseCas
                                 .build();
         }
 
-        private PullRequest createFromResponse(PullRequestResponse pr, UUID datasourceId,
+        private PullRequest createFromResponse(PullRequestResponse pr, UUID developmentAnalysisId,
                         String repositoryFullName, String platform) {
                 return PullRequest.builder()
                                 .id(UUID.randomUUID())
-                                .datasourceId(datasourceId)
+                                .developmentAnalysisId(developmentAnalysisId)
                                 .externalId(pr.externalId())
                                 .number(pr.number())
                                 .title(pr.title())
