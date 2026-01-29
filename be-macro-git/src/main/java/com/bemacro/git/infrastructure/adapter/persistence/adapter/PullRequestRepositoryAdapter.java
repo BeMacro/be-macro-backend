@@ -10,11 +10,11 @@ import com.bemacro.git.infrastructure.adapter.persistence.mapper.PullRequestData
 import com.bemacro.git.infrastructure.adapter.persistence.repository.PullRequestJpaRepository;
 import com.bemacro.git.infrastructure.adapter.persistence.repository.PullRequestReviewJpaRepository;
 import com.bemacro.git.infrastructure.adapter.persistence.specification.PullRequestSpecificationFactory;
+import com.bemacro.query.specification.JpaSpecification;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -67,7 +67,7 @@ public class PullRequestRepositoryAdapter implements PullRequestRepository {
 
     @Override
     public Page<PullRequest> find(PullRequestFilterCriteria criteria, Pageable pageable) {
-        Specification<PullRequestJpaEntity> spec = PullRequestSpecificationFactory.toSpecification(criteria);
+        JpaSpecification<PullRequestJpaEntity> spec = PullRequestSpecificationFactory.toSpecification(criteria);
         Page<PullRequestJpaEntity> entitiesPage = pullRequestJpaRepository.findAll(spec, pageable);
         List<PullRequest> content = entitiesPage.getContent().stream()
                 .map(this::mapToDomainWithReviews)
@@ -77,7 +77,7 @@ public class PullRequestRepositoryAdapter implements PullRequestRepository {
 
     @Override
     public long count(PullRequestFilterCriteria criteria) {
-        Specification<PullRequestJpaEntity> spec = PullRequestSpecificationFactory.toSpecification(criteria);
+        JpaSpecification<PullRequestJpaEntity> spec = PullRequestSpecificationFactory.toSpecification(criteria);
         return pullRequestJpaRepository.count(spec);
     }
 

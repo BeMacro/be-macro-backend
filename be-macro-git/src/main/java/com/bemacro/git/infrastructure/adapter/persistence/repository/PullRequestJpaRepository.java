@@ -13,7 +13,7 @@ import java.util.UUID;
 
 /**
  * JPA Repository for PullRequestJpaEntity.
- * Query by criteria via {@link org.springframework.data.jpa.domain.Specification} (findAll/count).
+ * Query by criteria via {@link com.bemacro.query.specification.JpaSpecification} from {@link com.bemacro.git.infrastructure.adapter.persistence.specification.PullRequestSpecificationFactory} (findAll/count).
  */
 @Repository
 public interface PullRequestJpaRepository extends JpaRepository<PullRequestJpaEntity, UUID>, JpaSpecificationExecutor<PullRequestJpaEntity> {

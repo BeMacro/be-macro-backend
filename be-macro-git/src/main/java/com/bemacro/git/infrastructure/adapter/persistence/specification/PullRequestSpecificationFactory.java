@@ -6,14 +6,15 @@ import com.bemacro.git.infrastructure.adapter.persistence.entity.PullRequestJpaE
 import com.bemacro.query.predicate.FieldPredicate;
 import com.bemacro.query.predicate.LogicalPredicate;
 import com.bemacro.query.predicate.Predicate;
+import com.bemacro.query.specification.JpaSpecification;
 import com.bemacro.query.specification.SpecificationConverter;
-import org.springframework.data.jpa.domain.Specification;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Builds JPA Specification for PullRequest from {@link PullRequestFilterCriteria}.
+ * Uses be-macro-query {@link JpaSpecification} (same as {@link CommitSpecificationFactory}).
  */
 public final class PullRequestSpecificationFactory {
 
@@ -22,9 +23,9 @@ public final class PullRequestSpecificationFactory {
     private PullRequestSpecificationFactory() {
     }
 
-    public static Specification<PullRequestJpaEntity> toSpecification(PullRequestFilterCriteria criteria) {
+    public static JpaSpecification<PullRequestJpaEntity> toSpecification(PullRequestFilterCriteria criteria) {
         if (criteria == null || criteria.getDevelopmentAnalysisId() == null) {
-            return Specification.where(null);
+            return CONVERTER.toSpecification(null);
         }
         List<Predicate> predicates = new ArrayList<>();
         predicates.add(FieldPredicate.equals(PullRequestField.DEVELOPMENT_ANALYSIS_ID.getCode(), criteria.getDevelopmentAnalysisId()));
@@ -51,6 +52,6 @@ public final class PullRequestSpecificationFactory {
         Predicate root = predicates.size() == 1
                 ? predicates.get(0)
                 : LogicalPredicate.and(predicates);
-        return CONVERTER.<PullRequestJpaEntity>toSpecification(root);
+        return CONVERTER.toSpecification(root);
     }
 }
