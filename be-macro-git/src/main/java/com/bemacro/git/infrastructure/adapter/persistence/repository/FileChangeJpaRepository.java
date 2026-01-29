@@ -22,10 +22,10 @@ public interface FileChangeJpaRepository extends JpaRepository<FileChangeJpaEnti
     void deleteByCommitSha(String commitSha);
 
     @Modifying
-    @Query("DELETE FROM FileChangeJpaEntity fc WHERE fc.commitSha IN (SELECT c.sha FROM CommitJpaEntity c WHERE c.datasourceId = :datasourceId)")
-    void deleteByDatasourceId(UUID datasourceId);
+    @Query("DELETE FROM FileChangeJpaEntity fc WHERE fc.commitSha IN (SELECT c.sha FROM CommitJpaEntity c WHERE c.developmentAnalysisId = :developmentAnalysisId)")
+    void deleteByDevelopmentAnalysisId(UUID developmentAnalysisId);
 
     @Modifying
-    @Query("DELETE FROM FileChangeJpaEntity fc WHERE fc.commitSha IN (SELECT c.sha FROM CommitJpaEntity c WHERE c.datasourceId = :datasourceId AND c.repositoryFullName = :repositoryFullName)")
-    void deleteByDatasourceIdAndRepositoryFullName(UUID datasourceId, String repositoryFullName);
+    @Query("DELETE FROM FileChangeJpaEntity fc WHERE fc.commitSha IN (SELECT c.sha FROM CommitJpaEntity c WHERE c.developmentAnalysisId = :developmentAnalysisId AND c.repositoryFullName = :repositoryFullName)")
+    void deleteByDevelopmentAnalysisIdAndRepositoryFullName(UUID developmentAnalysisId, String repositoryFullName);
 }

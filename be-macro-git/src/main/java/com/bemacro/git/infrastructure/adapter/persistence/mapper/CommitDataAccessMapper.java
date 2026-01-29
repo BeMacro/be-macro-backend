@@ -30,7 +30,7 @@ public class CommitDataAccessMapper {
     public CommitJpaEntity toJpaEntity(Commit commit) {
         return CommitJpaEntity.builder()
                 .sha(commit.getId().value())
-                .datasourceId(commit.getDatasourceId())
+                .developmentAnalysisId(commit.getDevelopmentAnalysisId())
                 .repositoryFullName(commit.getRepositoryFullName())
                 .message(commit.getMessage())
                 .author(toContributorJson(commit.getAuthor()))
@@ -52,7 +52,7 @@ public class CommitDataAccessMapper {
 
     public Commit toDomain(CommitJpaEntity entity, List<FileChange> fileChanges) {
         Commit commit = Commit.builder()
-                .datasourceId(entity.getDatasourceId())
+                .developmentAnalysisId(entity.getDevelopmentAnalysisId())
                 .repositoryFullName(entity.getRepositoryFullName())
                 .message(entity.getMessage())
                 .author(toContributor(entity.getAuthor()))

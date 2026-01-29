@@ -196,7 +196,6 @@ public class CommitAnalyzer {
         }
 
         Commit commit = Commit.builder()
-                .datasourceId(datasourceId)
                 .developmentAnalysisId(analysisId)
                 .repositoryFullName(repositoryFullName)
                 .author(author)

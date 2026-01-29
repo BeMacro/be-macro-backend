@@ -28,14 +28,14 @@ public class PullRequestSyncStateRepositoryAdapter implements PullRequestSyncSta
     }
 
     @Override
-    public Optional<PullRequestSyncState> findByDatasourceId(UUID datasourceId) {
-        return repository.findByDatasourceId(datasourceId)
+    public Optional<PullRequestSyncState> findByDevelopmentAnalysisId(UUID developmentAnalysisId) {
+        return repository.findByDevelopmentAnalysisId(developmentAnalysisId)
                 .map(mapper::toDomain);
     }
 
     @Override
     @Transactional
-    public void deleteByDatasourceId(UUID datasourceId) {
-        repository.deleteByDatasourceId(datasourceId);
+    public void deleteByDevelopmentAnalysisId(UUID developmentAnalysisId) {
+        repository.deleteByDevelopmentAnalysisId(developmentAnalysisId);
     }
 }

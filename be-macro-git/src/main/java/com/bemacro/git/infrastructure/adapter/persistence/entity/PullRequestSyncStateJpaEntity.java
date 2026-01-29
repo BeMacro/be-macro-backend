@@ -9,7 +9,7 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "pull_request_sync_state", indexes = {
-        @Index(name = "idx_sync_state_datasource", columnList = "datasource_id", unique = true),
+        @Index(name = "idx_sync_state_analysis", columnList = "development_analysis_id", unique = true),
         @Index(name = "idx_sync_state_status", columnList = "status")
 })
 @Getter
@@ -23,8 +23,8 @@ public class PullRequestSyncStateJpaEntity {
     @Column(name = "id")
     private UUID id;
 
-    @Column(name = "datasource_id", nullable = false, unique = true)
-    private UUID datasourceId;
+    @Column(name = "development_analysis_id", nullable = false, unique = true)
+    private UUID developmentAnalysisId;
 
     @Column(name = "last_sync_at")
     private Instant lastSyncAt;

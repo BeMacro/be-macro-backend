@@ -22,7 +22,7 @@ public class PullRequestDataAccessMapper {
 
         return PullRequest.builder()
                 .id(entity.getId())
-                .datasourceId(entity.getDatasourceId())
+                .developmentAnalysisId(entity.getDevelopmentAnalysisId())
                 .externalId(entity.getExternalId())
                 .number(entity.getNumber())
                 .title(entity.getTitle())
@@ -53,7 +53,7 @@ public class PullRequestDataAccessMapper {
 
         return PullRequestJpaEntity.builder()
                 .id(domain.getId())
-                .datasourceId(domain.getDatasourceId())
+                .developmentAnalysisId(domain.getDevelopmentAnalysisId())
                 .externalId(domain.getExternalId())
                 .number(domain.getNumber())
                 .title(domain.getTitle())
@@ -112,7 +112,7 @@ public class PullRequestDataAccessMapper {
 
         return PullRequestSyncState.builder()
                 .id(entity.getId())
-                .datasourceId(entity.getDatasourceId())
+                .developmentAnalysisId(entity.getDevelopmentAnalysisId())
                 .lastSyncAt(entity.getLastSyncAt())
                 .lastPrUpdatedAt(entity.getLastPrUpdatedAt())
                 .syncCursor(entity.getSyncCursor())
@@ -127,7 +127,7 @@ public class PullRequestDataAccessMapper {
 
         return PullRequestSyncStateJpaEntity.builder()
                 .id(domain.getId())
-                .datasourceId(domain.getDatasourceId())
+                .developmentAnalysisId(domain.getDevelopmentAnalysisId())
                 .lastSyncAt(domain.getLastSyncAt())
                 .lastPrUpdatedAt(domain.getLastPrUpdatedAt())
                 .syncCursor(domain.getSyncCursor())

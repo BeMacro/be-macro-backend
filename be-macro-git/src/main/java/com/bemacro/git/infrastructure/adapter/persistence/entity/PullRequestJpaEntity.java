@@ -15,7 +15,7 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "pull_requests", indexes = {
-        @Index(name = "idx_pr_datasource", columnList = "datasource_id"),
+        @Index(name = "idx_pr_analysis", columnList = "development_analysis_id"),
         @Index(name = "idx_pr_state", columnList = "state"),
         @Index(name = "idx_pr_updated_at", columnList = "updated_at"),
         @Index(name = "idx_pr_created_at", columnList = "created_at")
@@ -31,10 +31,7 @@ public class PullRequestJpaEntity {
     @Column(name = "id")
     private UUID id;
 
-    @Column(name = "datasource_id", nullable = false)
-    private UUID datasourceId;
-
-    @Column(name = "development_analysis_id")
+    @Column(name = "development_analysis_id", nullable = false)
     private UUID developmentAnalysisId;
 
     @Column(name = "external_id", nullable = false, length = 100)

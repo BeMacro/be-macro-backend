@@ -20,7 +20,7 @@ import java.util.UUID;
  */
 @Entity
 @Table(name = "commits", indexes = {
-        @Index(name = "idx_commit_datasource", columnList = "datasource_id"),
+        @Index(name = "idx_commit_analysis", columnList = "development_analysis_id"),
         @Index(name = "idx_commit_author_date", columnList = "author_date"),
         @Index(name = "idx_commit_branch", columnList = "branch_name")
 })
@@ -38,10 +38,7 @@ public class CommitJpaEntity {
     @Column(name = "sha", length = 40, nullable = false)
     private String sha;
 
-    @Column(name = "datasource_id", nullable = false)
-    private UUID datasourceId;
-
-    @Column(name = "development_analysis_id")
+    @Column(name = "development_analysis_id", nullable = false)
     private UUID developmentAnalysisId;
 
     @Column(name = "repository_full_name", length = 255)

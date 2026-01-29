@@ -10,7 +10,7 @@ import java.util.UUID;
 @Repository
 public interface PullRequestSyncStateJpaRepository extends JpaRepository<PullRequestSyncStateJpaEntity, UUID> {
 
-    Optional<PullRequestSyncStateJpaEntity> findByDatasourceId(UUID datasourceId);
+    Optional<PullRequestSyncStateJpaEntity> findByDevelopmentAnalysisId(UUID developmentAnalysisId);
 
-    void deleteByDatasourceId(UUID datasourceId);
+    void deleteByDevelopmentAnalysisId(UUID developmentAnalysisId);
 }
