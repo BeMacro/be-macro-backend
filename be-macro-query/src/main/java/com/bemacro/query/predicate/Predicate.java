@@ -19,6 +19,8 @@ public interface Predicate {
     enum PredicateType {
         FIELD,
         LOGICAL,
-        COMPOSITE
+        COMPOSITE,
+        /** EXISTS / NOT EXISTS subquery. */
+        SUBQUERY
     }
 }

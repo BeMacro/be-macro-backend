@@ -1,11 +1,14 @@
 package com.bemacro.query.specification;
 
 import com.bemacro.query.predicate.*;
-import jakarta.persistence.criteria.*;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Path;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import org.springframework.data.jpa.domain.Specification;
 
-import java.time.Instant;
-import java.util.Collection;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -14,14 +17,15 @@ import java.util.List;
 public class SpecificationConverter {
 
     /**
-     * Convert a predicate to a JPA Specification.
+     * Convert a predicate to a JPA Specification (be-macro-query type).
      */
-    public <T> Specification<T> toSpecification(com.bemacro.query.predicate.Predicate predicate) {
+    @SuppressWarnings("unchecked")
+    public <T> JpaSpecification<T> toSpecification(com.bemacro.query.predicate.Predicate predicate) {
         if (predicate == null) {
-            return Specification.where(null);
+            return (JpaSpecification<T>) Specification.where(null);
         }
-
-        return (root, query, criteriaBuilder) -> convertPredicate(predicate, root, query, criteriaBuilder);
+        return (JpaSpecification<T>) (root, query, criteriaBuilder) ->
+                convertPredicate(predicate, root, query, criteriaBuilder);
     }
 
     /**
@@ -42,11 +46,48 @@ public class SpecificationConverter {
                 return convertFieldPredicate((FieldPredicate) predicate, root, cb);
             case LOGICAL:
                 return convertLogicalPredicate((LogicalPredicate) predicate, root, query, cb);
+            case SUBQUERY:
+                return convertExistsSubqueryPredicate((ExistsSubqueryPredicate) predicate, root, query, cb);
             case COMPOSITE:
                 throw new IllegalArgumentException("COMPOSITE predicate type not yet supported");
             default:
                 throw new IllegalArgumentException("Unknown predicate type: " + predicate.getType());
         }
+    }
+
+    /**
+     * Convert ExistsSubqueryPredicate to JPA EXISTS / NOT EXISTS subquery.
+     */
+    private jakarta.persistence.criteria.Predicate convertExistsSubqueryPredicate(
+            ExistsSubqueryPredicate predicate,
+            Root<?> outerRoot,
+            CriteriaQuery<?> query,
+            CriteriaBuilder cb) {
+
+        Subquery<Long> sq = query.subquery(Long.class);
+        Root<?> subqueryRoot = sq.from(predicate.getSubqueryEntityClass());
+        sq.select(subqueryRoot.get("id"));
+
+        List<jakarta.persistence.criteria.Predicate> sqPredicates = new ArrayList<>();
+
+        for (CorrelationPair corr : predicate.getCorrelations()) {
+            sqPredicates.add(cb.equal(
+                    outerRoot.get(corr.getRootFieldName()),
+                    subqueryRoot.get(corr.getSubqueryFieldName())));
+        }
+
+        for (com.bemacro.query.predicate.Predicate p : predicate.getSubqueryWhere()) {
+            jakarta.persistence.criteria.Predicate jp = convertPredicate(p, subqueryRoot, query, cb);
+            if (jp != null) {
+                sqPredicates.add(jp);
+            }
+        }
+
+        sq.where(cb.and(sqPredicates.toArray(new jakarta.persistence.criteria.Predicate[0])));
+
+        return predicate.isNotExists()
+                ? cb.not(cb.exists(sq))
+                : cb.exists(sq);
     }
 
     /**
