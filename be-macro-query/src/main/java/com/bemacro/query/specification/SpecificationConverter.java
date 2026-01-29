@@ -16,15 +16,18 @@ import java.util.List;
  */
 public class SpecificationConverter {
 
+    @SuppressWarnings("rawtypes")
+    private static final JpaSpecification NULL_SPEC = (root, query, criteriaBuilder) -> null;
+
     /**
      * Convert a predicate to a JPA Specification (be-macro-query type).
      */
     @SuppressWarnings("unchecked")
     public <T> JpaSpecification<T> toSpecification(com.bemacro.query.predicate.Predicate predicate) {
         if (predicate == null) {
-            return (JpaSpecification<T>) Specification.where(null);
+            return (JpaSpecification<T>) NULL_SPEC;
         }
-        return (JpaSpecification<T>) (root, query, criteriaBuilder) ->
+        return (root, query, criteriaBuilder) ->
                 convertPredicate(predicate, root, query, criteriaBuilder);
     }
 
