@@ -48,6 +48,10 @@
             <artifactId>be-macro-widget</artifactId>
             <version>0.0.1-SNAPSHOT</version>
         </dependency>
+        <dependency>
+            <groupId>com.bemacro</groupId>
+            <artifactId>be-macro-query</artifactId>
+        </dependency>
         
         <!-- JGit -->
         <dependency>
