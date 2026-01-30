@@ -12,6 +12,7 @@ import com.bemacro.widget.model.request.WidgetRequest;
 import com.bemacro.widget.model.response.WidgetData;
 import com.bemacro.widget.service.WidgetProvider;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import java.time.Instant;
 import java.time.ZoneId;
@@ -19,10 +20,10 @@ import java.time.ZoneOffset;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
-import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+@Slf4j
 @RequiredArgsConstructor
 public abstract class AbstractGitWidgetProvider<T extends WidgetData> implements WidgetProvider<T, WidgetRequest> {
 
@@ -36,6 +37,11 @@ public abstract class AbstractGitWidgetProvider<T extends WidgetData> implements
     }
 
     protected List<Commit> fetchCommits(WidgetRequest request) {
+        if (request.getDateRange() == null || request.getDateRange().getStartDate() == null
+                || request.getDateRange().getEndDate() == null) {
+            log.warn("Date range is missing for analysis: {}", request.getAnalysisId());
+            return List.of();
+        }
         Instant start = request.getDateRange().getStartDate().atStartOfDay(ZoneId.systemDefault()).toInstant();
         Instant end = request.getDateRange().getEndDate().atStartOfDay(ZoneId.systemDefault()).toInstant();
 
@@ -55,7 +61,8 @@ public abstract class AbstractGitWidgetProvider<T extends WidgetData> implements
 
     /**
      * Reads author email filter from request filters.
-     * Supports keys "authorEmails" and "author_emails"; value can be List or Set of strings.
+     * Supports keys "authorEmails" and "author_emails"; value can be List or Set of
+     * strings.
      */
     private static Set<String> authorEmailsFromFilters(WidgetRequest request) {
         if (request.getFilters() == null) {
@@ -84,6 +91,11 @@ public abstract class AbstractGitWidgetProvider<T extends WidgetData> implements
         DevelopmentAnalysis analysis = analysisRepository.findById(request.getAnalysisId())
                 .orElseThrow(() -> new IllegalArgumentException("Analysis not found: " + request.getAnalysisId()));
 
+        if (request.getDateRange() == null || request.getDateRange().getStartDate() == null
+                || request.getDateRange().getEndDate() == null) {
+            log.warn("Date range is missing in fetchPullRequests for analysis: {}", request.getAnalysisId());
+            return List.of();
+        }
         Instant start = request.getDateRange().getStartDate().atStartOfDay(ZoneOffset.UTC).toInstant();
         Instant end = request.getDateRange().getEndDate().plusDays(1).atStartOfDay(ZoneOffset.UTC).minusNanos(1)
                 .toInstant();
