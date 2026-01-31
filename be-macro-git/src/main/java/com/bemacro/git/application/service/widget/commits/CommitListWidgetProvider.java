@@ -45,6 +45,19 @@ public class CommitListWidgetProvider extends AbstractGitWidgetProvider<TableWid
 
     @Override
     public TableWidgetData getData(WidgetRequest request) {
+        try {
+            return getDataInternal(request);
+        } catch (Exception e) {
+            log.error("Error building commit list widget for analysis {}", request.getAnalysisId(), e);
+            return TableWidgetData.builder()
+                    .rows(List.of())
+                    .total(0)
+                    .columns(getColumns())
+                    .build();
+        }
+    }
+
+    private TableWidgetData getDataInternal(WidgetRequest request) {
         List<Commit> commits = fetchCommits(request);
 
         Comparator<Commit> comparator;
@@ -64,8 +77,11 @@ public class CommitListWidgetProvider extends AbstractGitWidgetProvider<TableWid
 
         List<Commit> sorted = commits.stream().sorted(comparator).toList();
 
-        // Pagination
+        // Pagination (request.getPage() may be null when not bound from query)
         PageCriteria pageCriteria = request.getPage();
+        if (pageCriteria == null) {
+            pageCriteria = PageCriteria.builder().page(0).size(20).build();
+        }
         int page = pageCriteria.getPage();
         int size = pageCriteria.getSize();
 
@@ -92,12 +108,16 @@ public class CommitListWidgetProvider extends AbstractGitWidgetProvider<TableWid
 
     private Map<String, Object> mapToRow(Commit commit) {
         Map<String, Object> row = new HashMap<>();
-        row.put(TableColumnKey.ID.getKey(), commit.getId().value());
-        row.put(TableColumnKey.SHORT_SHA.getKey(), commit.shortSha());
-        row.put(TableColumnKey.MESSAGE.getKey(), commit.getMessage());
-        row.put(TableColumnKey.AUTHOR.getKey(),
-                commit.getAuthor().name() != null ? commit.getAuthor().name() : commit.getAuthor().email());
-        row.put(TableColumnKey.DATE.getKey(), commit.getAuthorDate().toString());
+        row.put(TableColumnKey.ID.getKey(), commit.getId() != null ? commit.getId().value() : "");
+        row.put(TableColumnKey.SHORT_SHA.getKey(), commit.shortSha() != null ? commit.shortSha() : "");
+        row.put(TableColumnKey.MESSAGE.getKey(), commit.getMessage() != null ? commit.getMessage() : "");
+        String authorDisplay = "";
+        if (commit.getAuthor() != null) {
+            authorDisplay = commit.getAuthor().name() != null && !commit.getAuthor().name().isBlank()
+                    ? commit.getAuthor().name() : (commit.getAuthor().email() != null ? commit.getAuthor().email() : "");
+        }
+        row.put(TableColumnKey.AUTHOR.getKey(), authorDisplay);
+        row.put(TableColumnKey.DATE.getKey(), commit.getAuthorDate() != null ? commit.getAuthorDate().toString() : "");
         row.put(TableColumnKey.FILES.getKey(), commit.fileCount());
 
         if (commit.hasComputedMetrics()) {

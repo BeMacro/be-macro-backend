@@ -31,11 +31,29 @@ public class MetricsController {
     public ResponseEntity<WidgetData> getMetrics(
             @PathVariable UUID analysisId,
             @PathVariable String widgetType,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
             @ModelAttribute GetMetricsRequest request) {
         try {
-            log.info("GET metrics for analysis: {}, widget: {}", analysisId, widgetType);
+            // Explicit binding: query params may not bind to @ModelAttribute in some setups
             request.setAnalysisId(analysisId);
             request.setWidgetType(widgetType);
+            if (startDate != null) {
+                request.setStartDate(startDate);
+            }
+            if (endDate != null) {
+                request.setEndDate(endDate);
+            }
+            // Varsayılan: tarih yoksa son 30 gün (widget'ın boş dönmemesi için, find-all ile uyumlu)
+            if (request.getDateRange() == null) {
+                LocalDate end = endDate != null ? endDate : LocalDate.now();
+                LocalDate start = startDate != null ? startDate : end.minusDays(30);
+                request.setStartDate(start);
+                request.setEndDate(end);
+                log.debug("Metrics date range not provided, using default: {} to {}", start, end);
+            }
+            log.info("GET metrics for analysis: {}, widget: {}, range: {} to {}", analysisId, widgetType,
+                    request.getStartDate(), request.getEndDate());
             WidgetData widgetData = widgetRegistry.getData(request);
             return ResponseEntity.ok(widgetData);
         } catch (Exception e) {

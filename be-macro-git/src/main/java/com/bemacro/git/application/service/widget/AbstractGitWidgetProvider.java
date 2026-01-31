@@ -43,7 +43,8 @@ public abstract class AbstractGitWidgetProvider<T extends WidgetData> implements
             return List.of();
         }
         Instant start = request.getDateRange().getStartDate().atStartOfDay(ZoneId.systemDefault()).toInstant();
-        Instant end = request.getDateRange().getEndDate().atStartOfDay(ZoneId.systemDefault()).toInstant();
+        // End date inclusive: end of day so "last 30 days" includes today's commits
+        Instant end = request.getDateRange().getEndDate().plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().minusNanos(1);
 
         CommitFilterCriteria.CommitFilterCriteriaBuilder criteriaBuilder = CommitFilterCriteria.builder()
                 .developmentAnalysisId(request.getAnalysisId())
