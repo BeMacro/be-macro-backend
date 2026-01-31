@@ -105,14 +105,39 @@ public class CommitRepositoryAdapter implements CommitRepository {
         Pageable effectivePageable = effectivePageable(criteria, pageable);
         Page<CommitJpaEntity> entitiesPage = commitJpaRepository.findAll(spec, effectivePageable);
 
+        if (entitiesPage.isEmpty()) {
+            return Page.empty(effectivePageable);
+        }
+
+        // Batch fetch file changes for all commits in the page (fixes N+1 problem)
+        List<String> shas = entitiesPage.getContent().stream()
+                .map(CommitJpaEntity::getSha)
+                .collect(Collectors.toList());
+
+        List<FileChangeJpaEntity> allFileChanges = fileChangeJpaRepository.findByCommitShaIn(shas);
+
+        // Group by SHA
+        java.util.Map<String, List<FileChangeJpaEntity>> fileChangesBySha = allFileChanges.stream()
+                .collect(Collectors.groupingBy(FileChangeJpaEntity::getCommitSha));
+
         List<Commit> content = entitiesPage.getContent().stream()
-                .map(this::mapEntityToDomainWithFileChanges)
+                .map(entity -> {
+                    List<FileChangeJpaEntity> fileChangeEntities = fileChangesBySha.getOrDefault(entity.getSha(),
+                            java.util.Collections.emptyList());
+                    List<FileChange> fileChanges = fileChangeEntities.stream()
+                            .map(mapper::toDomain)
+                            .collect(Collectors.toList());
+                    return mapper.toDomain(entity, fileChanges);
+                })
                 .collect(Collectors.toList());
 
         return new PageImpl<>(content, effectivePageable, entitiesPage.getTotalElements());
     }
 
-    /** Uses criteria sort when present; otherwise keeps pageable as is (pagination + optional sort). */
+    /**
+     * Uses criteria sort when present; otherwise keeps pageable as is (pagination +
+     * optional sort).
+     */
     private static Pageable effectivePageable(CommitFilterCriteria criteria, Pageable pageable) {
         if (criteria == null) {
             return pageable;
@@ -141,10 +166,11 @@ public class CommitRepositoryAdapter implements CommitRepository {
     @Transactional
     public void deleteBySha(String sha) {
         log.debug("Deleting commit: {}", sha);
-        commitJpaRepository.findOne(CommitSpecificationFactory.toSpecification(CommitFilterCriteria.bySha(sha))).ifPresent(entity -> {
-            fileChangeJpaRepository.deleteByCommitSha(sha);
-            commitJpaRepository.delete(entity);
-        });
+        commitJpaRepository.findOne(CommitSpecificationFactory.toSpecification(CommitFilterCriteria.bySha(sha)))
+                .ifPresent(entity -> {
+                    fileChangeJpaRepository.deleteByCommitSha(sha);
+                    commitJpaRepository.delete(entity);
+                });
     }
 
     @Override
@@ -166,7 +192,8 @@ public class CommitRepositoryAdapter implements CommitRepository {
     @Override
     @Transactional(readOnly = true)
     public long countByRepositoryFullName(String repositoryFullName) {
-        return commitJpaRepository.count(CommitSpecificationFactory.toSpecification(CommitFilterCriteria.byRepositoryFullName(repositoryFullName)));
+        return commitJpaRepository.count(CommitSpecificationFactory
+                .toSpecification(CommitFilterCriteria.byRepositoryFullName(repositoryFullName)));
     }
 
     @Override

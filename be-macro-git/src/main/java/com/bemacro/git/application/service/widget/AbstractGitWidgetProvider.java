@@ -37,27 +37,48 @@ public abstract class AbstractGitWidgetProvider<T extends WidgetData> implements
     }
 
     protected List<Commit> fetchCommits(WidgetRequest request) {
-        if (request.getDateRange() == null || request.getDateRange().getStartDate() == null
-                || request.getDateRange().getEndDate() == null) {
-            log.warn("Date range is missing for analysis: {}", request.getAnalysisId());
-            return List.of();
-        }
-        Instant start = request.getDateRange().getStartDate().atStartOfDay(ZoneId.systemDefault()).toInstant();
-        // End date inclusive: end of day so "last 30 days" includes today's commits
-        Instant end = request.getDateRange().getEndDate().plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().minusNanos(1);
+        CommitFilterCriteria criteria = buildCommitCriteria(request);
+        List<Commit> content = commitRepository.find(criteria, org.springframework.data.domain.Pageable.unpaged()).getContent();
 
+        // Tarih aralığında commit yoksa fallback: tarih filtresi olmadan getir (en azından veri görünsün)
+        if (content.isEmpty() && request.getDateRange() != null && request.getDateRange().getStartDate() != null
+                && request.getDateRange().getEndDate() != null) {
+            log.info("fetchCommits: no commits in range {}..{}, falling back to all commits for analysis {}",
+                    request.getDateRange().getStartDate(), request.getDateRange().getEndDate(), request.getAnalysisId());
+            criteria = buildCommitCriteriaWithoutDate(request);
+            content = commitRepository.find(criteria, org.springframework.data.domain.Pageable.unpaged()).getContent();
+        }
+
+        log.info("fetchCommits analysis={} -> {} commits", request.getAnalysisId(), content.size());
+        return content;
+    }
+
+    private CommitFilterCriteria buildCommitCriteria(WidgetRequest request) {
         CommitFilterCriteria.CommitFilterCriteriaBuilder criteriaBuilder = CommitFilterCriteria.builder()
-                .developmentAnalysisId(request.getAnalysisId())
-                .authorDateFrom(start)
-                .authorDateTo(end);
+                .developmentAnalysisId(request.getAnalysisId());
+
+        if (request.getDateRange() != null && request.getDateRange().getStartDate() != null
+                && request.getDateRange().getEndDate() != null) {
+            Instant start = request.getDateRange().getStartDate().atStartOfDay(ZoneId.systemDefault()).toInstant();
+            Instant end = request.getDateRange().getEndDate().plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().minusNanos(1);
+            criteriaBuilder.authorDateFrom(start).authorDateTo(end);
+        }
 
         Set<String> authorEmails = authorEmailsFromFilters(request);
         if (!authorEmails.isEmpty()) {
             criteriaBuilder.authorEmails(authorEmails);
         }
+        return criteriaBuilder.build();
+    }
 
-        CommitFilterCriteria criteria = criteriaBuilder.build();
-        return commitRepository.find(criteria, org.springframework.data.domain.Pageable.unpaged()).getContent();
+    private CommitFilterCriteria buildCommitCriteriaWithoutDate(WidgetRequest request) {
+        CommitFilterCriteria.CommitFilterCriteriaBuilder criteriaBuilder = CommitFilterCriteria.builder()
+                .developmentAnalysisId(request.getAnalysisId());
+        Set<String> authorEmails = authorEmailsFromFilters(request);
+        if (!authorEmails.isEmpty()) {
+            criteriaBuilder.authorEmails(authorEmails);
+        }
+        return criteriaBuilder.build();
     }
 
     /**

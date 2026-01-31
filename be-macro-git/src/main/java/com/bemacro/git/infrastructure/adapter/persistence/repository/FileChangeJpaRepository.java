@@ -19,6 +19,8 @@ public interface FileChangeJpaRepository extends JpaRepository<FileChangeJpaEnti
 
     List<FileChangeJpaEntity> findByCommitSha(String commitSha);
 
+    List<FileChangeJpaEntity> findByCommitShaIn(java.util.Collection<String> commitShas);
+
     void deleteByCommitSha(String commitSha);
 
     @Modifying
