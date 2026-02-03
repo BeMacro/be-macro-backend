@@ -14,7 +14,8 @@ public enum ChartDataField implements ColumnKey {
     TYPE("type", "Type"),
     DATE("date", "Date"),
     SHA("sha", "SHA"),
-    AUTHOR("author", "Author");
+    AUTHOR("author", "Author"),
+    COUNT("count", "Count");
 
     private final String key;
     private final String label;
