@@ -106,15 +106,15 @@ public class PullRequest {
         if (reviews.isEmpty()) {
             return 0;
         }
-        
+
         int rounds = 1; // At least one round if there are reviews
         long changesRequestedCount = reviews.stream()
                 .filter(r -> r.getState() == ReviewState.CHANGES_REQUESTED)
                 .count();
-        
+
         // Each CHANGES_REQUESTED typically leads to another round
         rounds += (int) changesRequestedCount;
-        
+
         return rounds;
     }
 
