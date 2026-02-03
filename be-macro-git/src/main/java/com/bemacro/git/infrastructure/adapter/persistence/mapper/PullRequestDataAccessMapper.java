@@ -12,13 +12,15 @@ import org.springframework.stereotype.Component;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Component
 public class PullRequestDataAccessMapper {
 
     public PullRequest toDomain(PullRequestJpaEntity entity) {
-        if (entity == null) return null;
+        if (entity == null)
+            return null;
 
         return PullRequest.builder()
                 .id(entity.getId())
@@ -48,12 +50,14 @@ public class PullRequestDataAccessMapper {
                 .build();
     }
 
-    public PullRequestJpaEntity toEntity(PullRequest domain) {
-        if (domain == null) return null;
+    public PullRequestJpaEntity toEntity(PullRequest domain, UUID datasourceId) {
+        if (domain == null)
+            return null;
 
         return PullRequestJpaEntity.builder()
                 .id(domain.getId())
                 .developmentAnalysisId(domain.getDevelopmentAnalysisId())
+                .datasourceId(datasourceId)
                 .externalId(domain.getExternalId())
                 .number(domain.getNumber())
                 .title(domain.getTitle())
@@ -80,7 +84,8 @@ public class PullRequestDataAccessMapper {
     }
 
     public PullRequestReview toDomain(PullRequestReviewJpaEntity entity) {
-        if (entity == null) return null;
+        if (entity == null)
+            return null;
 
         return PullRequestReview.builder()
                 .id(entity.getId())
@@ -94,7 +99,8 @@ public class PullRequestDataAccessMapper {
     }
 
     public PullRequestReviewJpaEntity toEntity(PullRequestReview domain) {
-        if (domain == null) return null;
+        if (domain == null)
+            return null;
 
         return PullRequestReviewJpaEntity.builder()
                 .id(domain.getId())
@@ -108,7 +114,8 @@ public class PullRequestDataAccessMapper {
     }
 
     public PullRequestSyncState toDomain(PullRequestSyncStateJpaEntity entity) {
-        if (entity == null) return null;
+        if (entity == null)
+            return null;
 
         return PullRequestSyncState.builder()
                 .id(entity.getId())
@@ -123,7 +130,8 @@ public class PullRequestDataAccessMapper {
     }
 
     public PullRequestSyncStateJpaEntity toEntity(PullRequestSyncState domain) {
-        if (domain == null) return null;
+        if (domain == null)
+            return null;
 
         return PullRequestSyncStateJpaEntity.builder()
                 .id(domain.getId())
@@ -138,26 +146,22 @@ public class PullRequestDataAccessMapper {
     }
 
     public List<PullRequest> toDomainList(List<PullRequestJpaEntity> entities) {
-        if (entities == null) return null;
+        if (entities == null)
+            return null;
         return entities.stream()
                 .map(this::toDomain)
                 .collect(Collectors.toList());
     }
 
-    public List<PullRequestJpaEntity> toEntityList(List<PullRequest> domains) {
-        if (domains == null) return null;
-        return domains.stream()
-                .map(this::toEntity)
-                .collect(Collectors.toList());
-    }
-
     private Contributor toContributor(ContributorJson json) {
-        if (json == null) return null;
+        if (json == null)
+            return null;
         return new Contributor(json.getName(), json.getEmail());
     }
 
     private ContributorJson toContributorJson(Contributor contributor) {
-        if (contributor == null) return null;
+        if (contributor == null)
+            return null;
         return new ContributorJson(contributor.name(), contributor.email());
     }
 }
