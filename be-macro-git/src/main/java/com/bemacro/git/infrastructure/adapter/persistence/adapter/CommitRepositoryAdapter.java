@@ -8,6 +8,7 @@ import com.bemacro.git.infrastructure.adapter.persistence.entity.CommitJpaEntity
 import com.bemacro.git.infrastructure.adapter.persistence.entity.FileChangeJpaEntity;
 import com.bemacro.git.infrastructure.adapter.persistence.mapper.CommitDataAccessMapper;
 import com.bemacro.git.infrastructure.adapter.persistence.repository.CommitJpaRepository;
+import com.bemacro.git.infrastructure.adapter.persistence.repository.DevelopmentAnalysisJpaRepository;
 import com.bemacro.git.infrastructure.adapter.persistence.repository.FileChangeJpaRepository;
 import com.bemacro.git.infrastructure.adapter.persistence.specification.CommitSpecificationFactory;
 import lombok.RequiredArgsConstructor;
@@ -37,6 +38,7 @@ import java.util.stream.Collectors;
 public class CommitRepositoryAdapter implements CommitRepository {
 
     private final CommitJpaRepository commitJpaRepository;
+    private final DevelopmentAnalysisJpaRepository analysisJpaRepository;
     private final FileChangeJpaRepository fileChangeJpaRepository;
     private final CommitDataAccessMapper mapper;
 
@@ -45,7 +47,12 @@ public class CommitRepositoryAdapter implements CommitRepository {
     public Commit save(Commit commit) {
         log.debug("Saving commit: {}", commit.getId());
 
-        CommitJpaEntity commitEntity = mapper.toJpaEntity(commit);
+        UUID datasourceId = analysisJpaRepository.findById(commit.getDevelopmentAnalysisId())
+                .map(a -> a.getDatasourceId())
+                .orElseThrow(() -> new IllegalStateException(
+                        "DevelopmentAnalysis not found: " + commit.getDevelopmentAnalysisId()));
+
+        CommitJpaEntity commitEntity = mapper.toJpaEntity(commit, datasourceId);
         commitJpaRepository.save(commitEntity);
 
         if (commit.getFileChanges() != null && !commit.getFileChanges().isEmpty()) {
@@ -66,11 +73,19 @@ public class CommitRepositoryAdapter implements CommitRepository {
     public List<Commit> saveAll(List<Commit> commits) {
         log.debug("Saving {} commits", commits.size());
 
+        // Cache datasourceId lookups to avoid N+1 queries
+        java.util.Map<UUID, UUID> datasourceIdCache = new java.util.HashMap<>();
+
         java.util.List<CommitJpaEntity> commitEntities = new java.util.ArrayList<>();
         java.util.List<FileChangeJpaEntity> allFileChangeEntities = new java.util.ArrayList<>();
 
         for (Commit commit : commits) {
-            commitEntities.add(mapper.toJpaEntity(commit));
+            UUID analysisId = commit.getDevelopmentAnalysisId();
+            UUID datasourceId = datasourceIdCache.computeIfAbsent(analysisId, id -> analysisJpaRepository.findById(id)
+                    .map(a -> a.getDatasourceId())
+                    .orElseThrow(() -> new IllegalStateException("DevelopmentAnalysis not found: " + id)));
+
+            commitEntities.add(mapper.toJpaEntity(commit, datasourceId));
             if (commit.getFileChanges() != null) {
                 for (FileChange fc : commit.getFileChanges()) {
                     fc.setCommitSha(commit.getId().value());
@@ -120,10 +135,26 @@ public class CommitRepositoryAdapter implements CommitRepository {
         java.util.Map<String, List<FileChangeJpaEntity>> fileChangesBySha = allFileChanges.stream()
                 .collect(Collectors.groupingBy(FileChangeJpaEntity::getCommitSha));
 
+        log.info("DEBUG: Fetched {} file changes for {} commits", allFileChanges.size(), shas.size());
+
         List<Commit> content = entitiesPage.getContent().stream()
                 .map(entity -> {
                     List<FileChangeJpaEntity> fileChangeEntities = fileChangesBySha.getOrDefault(entity.getSha(),
                             java.util.Collections.emptyList());
+
+                    if (fileChangeEntities.isEmpty()) {
+                        log.warn("DEBUG: No file changes found for commit {}", entity.getSha());
+                    } else {
+                        log.info("DEBUG: Commit {} has {} file changes", entity.getSha(), fileChangeEntities.size());
+                        // Log first file change details
+                        if (!fileChangeEntities.get(0).getChangedLines().isEmpty()) {
+                            log.info("DEBUG: First file change for commit {} has {} lines", entity.getSha(),
+                                    fileChangeEntities.get(0).getChangedLines().size());
+                        } else {
+                            log.warn("DEBUG: First file change for commit {} has EMPTY lines", entity.getSha());
+                        }
+                    }
+
                     List<FileChange> fileChanges = fileChangeEntities.stream()
                             .map(mapper::toDomain)
                             .collect(Collectors.toList());

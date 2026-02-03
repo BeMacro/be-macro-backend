@@ -7,6 +7,7 @@ import com.bemacro.git.domain.query.PullRequestFilterCriteria;
 import com.bemacro.git.infrastructure.adapter.persistence.entity.PullRequestJpaEntity;
 import com.bemacro.git.infrastructure.adapter.persistence.entity.PullRequestReviewJpaEntity;
 import com.bemacro.git.infrastructure.adapter.persistence.mapper.PullRequestDataAccessMapper;
+import com.bemacro.git.infrastructure.adapter.persistence.repository.DevelopmentAnalysisJpaRepository;
 import com.bemacro.git.infrastructure.adapter.persistence.repository.PullRequestJpaRepository;
 import com.bemacro.git.infrastructure.adapter.persistence.repository.PullRequestReviewJpaRepository;
 import com.bemacro.git.infrastructure.adapter.persistence.specification.PullRequestSpecificationFactory;
@@ -27,12 +28,18 @@ import java.util.stream.Collectors;
 public class PullRequestRepositoryAdapter implements PullRequestRepository {
 
     private final PullRequestJpaRepository pullRequestJpaRepository;
+    private final DevelopmentAnalysisJpaRepository analysisJpaRepository;
     private final PullRequestReviewJpaRepository reviewJpaRepository;
     private final PullRequestDataAccessMapper mapper;
 
     @Override
     public PullRequest save(PullRequest pullRequest) {
-        PullRequestJpaEntity entity = mapper.toEntity(pullRequest);
+        java.util.UUID datasourceId = analysisJpaRepository.findById(pullRequest.getDevelopmentAnalysisId())
+                .map(a -> a.getDatasourceId())
+                .orElseThrow(() -> new IllegalStateException(
+                        "DevelopmentAnalysis not found: " + pullRequest.getDevelopmentAnalysisId()));
+
+        PullRequestJpaEntity entity = mapper.toEntity(pullRequest, datasourceId);
         PullRequestJpaEntity savedEntity = pullRequestJpaRepository.save(entity);
 
         if (pullRequest.getReviews() != null && !pullRequest.getReviews().isEmpty()) {
