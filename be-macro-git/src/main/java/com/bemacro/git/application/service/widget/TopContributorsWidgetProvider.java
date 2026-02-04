@@ -2,15 +2,14 @@ package com.bemacro.git.application.service.widget;
 
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
+import com.bemacro.git.application.service.CommitMetricsCalculator;
+import com.bemacro.git.application.service.CommitMetricsCalculator.GitWorkTypeMetrics;
 import com.bemacro.git.application.service.EffectiveSettingsService;
-import com.bemacro.git.application.service.ConfigHashService;
-import com.bemacro.git.application.service.WorkTypeCalculator;
-import com.bemacro.git.domain.valueobject.constants.TableColumnKey;
 import com.bemacro.git.domain.entity.Commit;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings;
-import com.bemacro.git.domain.valueobject.metrics.ComputedCommitMetrics;
+import com.bemacro.git.domain.valueobject.constants.TableColumnKey;
 import com.bemacro.git.domain.valueobject.metrics.WorkTypeBreakdown;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
@@ -32,21 +31,16 @@ public class TopContributorsWidgetProvider extends AbstractGitWidgetProvider<Tab
 
     private static final String KEY_EMAIL = "email";
 
-    private final WorkTypeCalculator workTypeCalculator;
-    private final EffectiveSettingsService effectiveSettingsService;
-    private final ConfigHashService configHashService;
+    private final CommitMetricsCalculator commitMetricsCalculator;
 
     public TopContributorsWidgetProvider(
             CommitRepository commitRepository,
             PullRequestRepository pullRequestRepository,
             DevelopmentAnalysisRepository analysisRepository,
-            WorkTypeCalculator workTypeCalculator,
             EffectiveSettingsService effectiveSettingsService,
-            ConfigHashService configHashService) {
-        super(commitRepository, pullRequestRepository, analysisRepository);
-        this.workTypeCalculator = workTypeCalculator;
-        this.effectiveSettingsService = effectiveSettingsService;
-        this.configHashService = configHashService;
+            CommitMetricsCalculator commitMetricsCalculator) {
+        super(commitRepository, pullRequestRepository, analysisRepository, effectiveSettingsService);
+        this.commitMetricsCalculator = commitMetricsCalculator;
     }
 
     @Override
@@ -58,8 +52,7 @@ public class TopContributorsWidgetProvider extends AbstractGitWidgetProvider<Tab
     public TableWidgetData getData(WidgetRequest request) {
         List<Commit> commits = fetchCommits(request);
         List<PullRequest> prs = fetchPullRequests(request);
-        EffectiveAnalysisSettings settings = effectiveSettingsService.getEffectiveSettings(request.getAnalysisId());
-        String configHash = configHashService.calculateHash(settings);
+        EffectiveAnalysisSettings settings = getEffectiveSettings(request);
 
         // Group commits by author email
         Map<String, List<Commit>> commitsByAuthor = commits.stream()
@@ -84,17 +77,11 @@ public class TopContributorsWidgetProvider extends AbstractGitWidgetProvider<Tab
                     WorkTypeBreakdown totalBreakdown = WorkTypeBreakdown.empty();
 
                     for (Commit commit : authorCommits) {
-                        ComputedCommitMetrics metrics;
-                        if (commit.needsMetricRecalculation(configHash)) {
-                            metrics = workTypeCalculator.calculateForCommit(commit, settings, configHash);
-                        } else {
-                            metrics = commit.getComputedMetrics();
-                        }
+                        GitWorkTypeMetrics metrics = commitMetricsCalculator.calculate(commit, settings);
+                        WorkTypeBreakdown breakdown = metrics.toWorkTypeBreakdown();
 
-                        if (metrics != null) {
-                            totalScore += metrics.contributionScore();
-                            totalBreakdown = totalBreakdown.add(metrics.workTypeBreakdown());
-                        }
+                        totalBreakdown = totalBreakdown.add(breakdown);
+                        totalScore += calculateContributionScore(breakdown, settings);
                     }
 
                     Map<String, Object> row = new HashMap<>();
@@ -132,6 +119,14 @@ public class TopContributorsWidgetProvider extends AbstractGitWidgetProvider<Tab
                 .total(rows.size())
                 .columns(getColumns())
                 .build();
+    }
+
+    // Logic from WorkTypeCalculator.calculateContributionScore
+    private double calculateContributionScore(WorkTypeBreakdown breakdown, EffectiveAnalysisSettings settings) {
+        return (breakdown.newWorkLines() * settings.newWorkMultiplier())
+                + (breakdown.refactorLines() * settings.refactorMultiplier())
+                + (breakdown.churnLines() * settings.churnMultiplier())
+                + (breakdown.helpOthersLines() * settings.helpOthersMultiplier());
     }
 
     private List<TableWidgetData.ColumnDef> getColumns() {

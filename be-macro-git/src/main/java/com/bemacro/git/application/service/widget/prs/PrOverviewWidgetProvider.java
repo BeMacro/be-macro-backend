@@ -5,6 +5,7 @@ import com.bemacro.git.application.service.widget.GitWidgetType;
 
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
+import com.bemacro.git.application.service.EffectiveSettingsService;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.integration.core.model.PullRequestState;
@@ -26,8 +27,9 @@ public class PrOverviewWidgetProvider extends AbstractGitWidgetProvider<Scorecar
     public PrOverviewWidgetProvider(
             CommitRepository commitRepository,
             PullRequestRepository pullRequestRepository,
-            DevelopmentAnalysisRepository analysisRepository) {
-        super(commitRepository, pullRequestRepository, analysisRepository);
+            DevelopmentAnalysisRepository analysisRepository,
+            EffectiveSettingsService effectiveSettingsService) {
+        super(commitRepository, pullRequestRepository, analysisRepository, effectiveSettingsService);
     }
 
     @Override

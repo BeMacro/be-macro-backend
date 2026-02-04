@@ -1,18 +1,17 @@
 package com.bemacro.git.application.service.widget.commits;
 
-import com.bemacro.git.application.service.widget.AbstractGitWidgetProvider;
-import com.bemacro.git.application.service.widget.GitWidgetType;
-
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
-import com.bemacro.git.domain.valueobject.constants.ChartDataField;
+import com.bemacro.git.application.service.CommitMetricsCalculator;
+import com.bemacro.git.application.service.CommitMetricsCalculator.GitWorkTypeMetrics;
 import com.bemacro.git.application.service.EffectiveSettingsService;
-import com.bemacro.git.application.service.ConfigHashService;
-import com.bemacro.git.application.service.WorkTypeCalculator;
+import com.bemacro.git.application.service.widget.AbstractGitWidgetProvider;
+import com.bemacro.git.application.service.widget.GitWidgetType;
 import com.bemacro.git.domain.entity.Commit;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings;
-import com.bemacro.git.domain.valueobject.metrics.ComputedCommitMetrics;
+import com.bemacro.git.domain.valueobject.constants.ChartDataField;
+import com.bemacro.git.domain.valueobject.metrics.WorkTypeBreakdown;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.model.request.WidgetRequest;
@@ -32,21 +31,16 @@ public class ContributionTrendWidgetProvider extends AbstractGitWidgetProvider<C
 
     private static final String ALIAS_IMPACT_SCORE = "Impact Score";
 
-    private final WorkTypeCalculator workTypeCalculator;
-    private final EffectiveSettingsService effectiveSettingsService;
-    private final ConfigHashService configHashService;
+    private final CommitMetricsCalculator commitMetricsCalculator;
 
     public ContributionTrendWidgetProvider(
             CommitRepository commitRepository,
             PullRequestRepository pullRequestRepository,
             DevelopmentAnalysisRepository analysisRepository,
-            WorkTypeCalculator workTypeCalculator,
             EffectiveSettingsService effectiveSettingsService,
-            ConfigHashService configHashService) {
-        super(commitRepository, pullRequestRepository, analysisRepository);
-        this.workTypeCalculator = workTypeCalculator;
-        this.effectiveSettingsService = effectiveSettingsService;
-        this.configHashService = configHashService;
+            CommitMetricsCalculator commitMetricsCalculator) {
+        super(commitRepository, pullRequestRepository, analysisRepository, effectiveSettingsService);
+        this.commitMetricsCalculator = commitMetricsCalculator;
     }
 
     @Override
@@ -57,8 +51,7 @@ public class ContributionTrendWidgetProvider extends AbstractGitWidgetProvider<C
     @Override
     public ChartWidgetData getData(WidgetRequest request) {
         List<Commit> commits = fetchCommits(request);
-        EffectiveAnalysisSettings settings = effectiveSettingsService.getEffectiveSettings(request.getAnalysisId());
-        String configHash = configHashService.calculateHash(settings);
+        EffectiveAnalysisSettings settings = getEffectiveSettings(request);
 
         // Sort by date for trend
         commits.sort(Comparator.comparing(Commit::getAuthorDate));
@@ -66,17 +59,14 @@ public class ContributionTrendWidgetProvider extends AbstractGitWidgetProvider<C
         List<Map<String, Object>> data = new ArrayList<>();
 
         for (Commit commit : commits) {
-            ComputedCommitMetrics metrics;
-            if (commit.needsMetricRecalculation(configHash)) {
-                metrics = workTypeCalculator.calculateForCommit(commit, settings, configHash);
-            } else {
-                metrics = commit.getComputedMetrics();
-            }
+            GitWorkTypeMetrics metrics = commitMetricsCalculator.calculate(commit, settings);
+            WorkTypeBreakdown breakdown = metrics.toWorkTypeBreakdown();
+            double score = calculateContributionScore(breakdown, settings);
 
-            if (metrics != null && metrics.contributionScore() > 0) {
+            if (score > 0) {
                 Map<String, Object> point = new HashMap<>();
                 point.put(ChartDataField.DATE.getKey(), commit.getAuthorDate().toString());
-                point.put(ChartDataField.VALUE.getKey(), metrics.contributionScore());
+                point.put(ChartDataField.VALUE.getKey(), score);
                 point.put(ChartDataField.TYPE.getKey(), ALIAS_IMPACT_SCORE);
                 point.put(ChartDataField.SHA.getKey(), commit.shortSha());
                 point.put(ChartDataField.AUTHOR.getKey(), commit.getAuthor().name());
@@ -92,6 +82,13 @@ public class ContributionTrendWidgetProvider extends AbstractGitWidgetProvider<C
                 .meta(Map.of(ChartDataField.VALUE.getKey(), Map.of("alias", ALIAS_IMPACT_SCORE)))
                 .tooltip(Map.of("showMarkers", false))
                 .build();
+    }
+
+    private double calculateContributionScore(WorkTypeBreakdown breakdown, EffectiveAnalysisSettings settings) {
+        return (breakdown.newWorkLines() * settings.newWorkMultiplier())
+                + (breakdown.refactorLines() * settings.refactorMultiplier())
+                + (breakdown.churnLines() * settings.churnMultiplier())
+                + (breakdown.helpOthersLines() * settings.helpOthersMultiplier());
     }
 
     @Override
