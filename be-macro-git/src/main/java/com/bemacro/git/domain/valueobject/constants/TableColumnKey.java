@@ -33,7 +33,13 @@ public enum TableColumnKey implements ColumnKey {
     MERGED_AT("mergedAt", "Merged At"),
     CYCLE_TIME("cycleTime", "Cycle Time"),
     PRS_MERGED("prsMerged", "PRs Merged"),
-    PRS_OPENED("prsOpened", "PRs Opened");
+    PRS_OPENED("prsOpened", "PRs Opened"),
+    REFACTOR("refactor", "Refactor"),
+    HELP("help", "Help"),
+    CHURN("churn", "Churn"),
+    OTHER("other", "Other"),
+    EDIT("edit", "Edit"),
+    NET("net", "Net");
 
     private final String key;
     private final String label;

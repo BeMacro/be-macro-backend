@@ -26,6 +26,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -35,17 +36,15 @@ public class CommitListWidgetProvider extends AbstractGitWidgetProvider<TableWid
     private static final String SORT_FIELD_CONTRIBUTION_SCORE = "contributionScore";
 
     private final CommitMetricsCalculator commitMetricsCalculator;
-    private final EffectiveSettingsService effectiveSettingsService;
 
     public CommitListWidgetProvider(
             CommitRepository commitRepository,
             PullRequestRepository pullRequestRepository,
             DevelopmentAnalysisRepository analysisRepository,
-            CommitMetricsCalculator commitMetricsCalculator,
-            EffectiveSettingsService effectiveSettingsService) {
-        super(commitRepository, pullRequestRepository, analysisRepository);
+            EffectiveSettingsService effectiveSettingsService,
+            CommitMetricsCalculator commitMetricsCalculator) {
+        super(commitRepository, pullRequestRepository, analysisRepository, effectiveSettingsService);
         this.commitMetricsCalculator = commitMetricsCalculator;
-        this.effectiveSettingsService = effectiveSettingsService;
     }
 
     @Override
@@ -69,9 +68,22 @@ public class CommitListWidgetProvider extends AbstractGitWidgetProvider<TableWid
 
     private TableWidgetData getDataInternal(WidgetRequest request) {
         List<Commit> commits = fetchCommits(request);
+        EffectiveAnalysisSettings settings = getEffectiveSettings(request);
 
-        // Apply Work Type Filter
+        // Apply Filters
         if (request.getFilters() != null) {
+            // 1. Filter by specific commit IDs (root cause filtering)
+            Object idsFilter = request.getFilters().get("ids");
+            if (idsFilter instanceof List<?> idList) {
+                Set<String> idSet = idList.stream()
+                        .map(Object::toString)
+                        .collect(java.util.stream.Collectors.toSet());
+                commits = commits.stream()
+                        .filter(c -> c.getId() != null && idSet.contains(c.getId().value()))
+                        .toList();
+            }
+
+            // 2. Filter by Work Type
             Object filterVal = request.getFilters().get("workType");
             if (filterVal == null)
                 filterVal = request.getFilters().get("work_type");
@@ -80,7 +92,7 @@ public class CommitListWidgetProvider extends AbstractGitWidgetProvider<TableWid
                 String filter = filterVal.toString().trim();
                 commits = commits.stream()
                         .filter(c -> {
-                            GitWorkTypeMetrics m = commitMetricsCalculator.calculate(c);
+                            GitWorkTypeMetrics m = commitMetricsCalculator.calculate(c, settings);
                             WorkTypeBreakdown b = m.toWorkTypeBreakdown();
                             return b.dominantWorkType().name().equalsIgnoreCase(filter)
                                     || b.dominantWorkType().getLabel().equalsIgnoreCase(filter);
@@ -88,7 +100,6 @@ public class CommitListWidgetProvider extends AbstractGitWidgetProvider<TableWid
                         .toList();
             }
         }
-        EffectiveAnalysisSettings settings = effectiveSettingsService.getEffectiveSettings(request.getAnalysisId());
 
         Comparator<Commit> comparator;
         SortCriteria sort = request.getSort();
@@ -97,16 +108,18 @@ public class CommitListWidgetProvider extends AbstractGitWidgetProvider<TableWid
             String field = sort.getField();
             if (SORT_FIELD_CONTRIBUTION_SCORE.equals(field) || "impact".equals(field)) {
                 comparator = Comparator.comparingDouble(c -> {
-                    GitWorkTypeMetrics metrics = commitMetricsCalculator.calculate(c);
+                    GitWorkTypeMetrics metrics = commitMetricsCalculator.calculate(c, settings);
                     return calculateContributionScore(metrics.toWorkTypeBreakdown(), settings);
                 });
             } else if ("additions".equals(field)) {
-                comparator = Comparator.comparingInt(c -> commitMetricsCalculator.calculate(c).linesAdded());
+                comparator = Comparator.comparingInt(c -> commitMetricsCalculator.calculate(c, settings).linesAdded());
             } else if ("deletions".equals(field)) {
-                comparator = Comparator.comparingInt(c -> commitMetricsCalculator.calculate(c).linesDeleted());
+                comparator = Comparator
+                        .comparingInt(c -> commitMetricsCalculator.calculate(c, settings).linesDeleted());
             } else if ("workType".equals(field)) {
                 comparator = Comparator.comparing(
-                        c -> commitMetricsCalculator.calculate(c).toWorkTypeBreakdown().dominantWorkType().getLabel());
+                        (Commit c) -> commitMetricsCalculator.calculate(c, settings).toWorkTypeBreakdown()
+                                .dominantWorkType().getLabel());
             } else if ("files".equals(field)) {
                 comparator = Comparator.comparingInt(Commit::fileCount);
             } else if ("date".equals(field) || "authorDate".equals(field)) {
@@ -173,7 +186,7 @@ public class CommitListWidgetProvider extends AbstractGitWidgetProvider<TableWid
         row.put(TableColumnKey.DATE.getKey(), commit.getAuthorDate() != null ? commit.getAuthorDate().toString() : "");
         row.put(TableColumnKey.FILES.getKey(), commit.fileCount());
 
-        GitWorkTypeMetrics metrics = commitMetricsCalculator.calculate(commit);
+        GitWorkTypeMetrics metrics = commitMetricsCalculator.calculate(commit, settings);
         WorkTypeBreakdown breakdown = metrics.toWorkTypeBreakdown();
         double score = calculateContributionScore(breakdown, settings);
 
