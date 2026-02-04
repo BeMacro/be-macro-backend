@@ -34,6 +34,9 @@ public class PullRequestJpaEntity {
     @Column(name = "development_analysis_id", nullable = false)
     private UUID developmentAnalysisId;
 
+    @Column(name = "datasource_id", nullable = false)
+    private UUID datasourceId;
+
     @Column(name = "external_id", nullable = false, length = 100)
     private String externalId;
 

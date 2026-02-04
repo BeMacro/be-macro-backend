@@ -57,6 +57,7 @@ public class FileChangeJpaEntity {
     @Column(name = "changed_lines", columnDefinition = "jsonb")
     @JdbcTypeCode(SqlTypes.JSON)
     @Convert(converter = ChangedLineListJsonConverter.class)
+    @Builder.Default
     private List<ChangedLineJson> changedLines = new ArrayList<>();
 
     @Column(name = "created_at")

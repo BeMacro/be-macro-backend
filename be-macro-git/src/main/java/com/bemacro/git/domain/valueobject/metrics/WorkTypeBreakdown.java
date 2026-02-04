@@ -14,14 +14,19 @@ import lombok.Builder;
  *
  * @author Ömer Karabaş
  */
+@lombok.Data
+@lombok.AllArgsConstructor
+@lombok.NoArgsConstructor
+@lombok.experimental.Accessors(fluent = true)
+@com.fasterxml.jackson.annotation.JsonAutoDetect(fieldVisibility = com.fasterxml.jackson.annotation.JsonAutoDetect.Visibility.ANY)
 @Builder
-public record WorkTypeBreakdown(
-        int newWorkLines,
-        int refactorLines,
-        int churnLines,
-        int helpOthersLines,
-        int deletedLines
-) {
+public class WorkTypeBreakdown {
+    private int newWorkLines;
+    private int refactorLines;
+    private int churnLines;
+    private int helpOthersLines;
+    private int deletedLines;
+
     /**
      * Creates an empty breakdown with all zeros.
      */
@@ -79,13 +84,17 @@ public record WorkTypeBreakdown(
      * Returns the dominant work type.
      */
     public WorkType dominantWorkType() {
-        int max = Math.max(Math.max(newWorkLines, refactorLines), 
-                          Math.max(churnLines, helpOthersLines));
-        
-        if (max == 0) return WorkType.NEW_WORK;
-        if (max == newWorkLines) return WorkType.NEW_WORK;
-        if (max == refactorLines) return WorkType.REFACTOR;
-        if (max == churnLines) return WorkType.CHURN;
+        int max = Math.max(Math.max(newWorkLines, refactorLines),
+                Math.max(churnLines, helpOthersLines));
+
+        if (max == 0)
+            return WorkType.NEW_WORK;
+        if (max == newWorkLines)
+            return WorkType.NEW_WORK;
+        if (max == refactorLines)
+            return WorkType.REFACTOR;
+        if (max == churnLines)
+            return WorkType.CHURN;
         return WorkType.HELP_OTHERS;
     }
 

@@ -41,6 +41,9 @@ public class CommitJpaEntity {
     @Column(name = "development_analysis_id", nullable = false)
     private UUID developmentAnalysisId;
 
+    @Column(name = "datasource_id", nullable = false)
+    private UUID datasourceId;
+
     @Column(name = "repository_full_name", length = 255)
     private String repositoryFullName;
 
