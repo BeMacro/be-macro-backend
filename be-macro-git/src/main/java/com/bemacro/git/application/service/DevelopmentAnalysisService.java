@@ -18,9 +18,11 @@ import com.bemacro.git.application.port.output.DevelopmentAnalysisRuleConfigRepo
 import com.bemacro.git.domain.entity.DevelopmentAnalysisRuleConfig;
 import com.bemacro.git.infrastructure.adapter.web.dto.BottleneckRuleOverride;
 import com.bemacro.git.infrastructure.adapter.web.dto.CreateDevelopmentAnalysisRequest;
+import com.bemacro.git.infrastructure.adapter.web.dto.SourceDisplayDto;
 import com.bemacro.git.infrastructure.adapter.web.dto.UpdateDevelopmentAnalysisRequest;
 import com.bemacro.integration.core.model.OrganizationResponse;
 import com.bemacro.integration.core.model.RepositoryResponse;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -31,6 +33,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -128,6 +131,14 @@ public class DevelopmentAnalysisService {
 
         DevelopmentAnalysis analysis = buildAnalysis(request, selectionMode, organization, repositoryFullName,
                 repositoryUrl, request.name());
+        List<SourceDisplayDto> sourceDisplays = computeSourceDisplays(request, selectionMode, organization, repositoryFullName);
+        if (sourceDisplays != null && !sourceDisplays.isEmpty()) {
+            try {
+                analysis.setSourceDisplays(new ObjectMapper().writeValueAsString(sourceDisplays));
+            } catch (Exception e) {
+                log.warn("Could not serialize source displays for analysis", e);
+            }
+        }
         DevelopmentAnalysis saved = repository.save(analysis);
         log.info("Created development analysis with ID: {}, selectionMode: {}", saved.getId(), selectionMode);
 
@@ -215,7 +226,13 @@ public class DevelopmentAnalysisService {
                         org.id() + "/*",
                         null,
                         analysisName);
-
+                boolean personal = org.name() != null && org.name().contains("(personal)");
+                List<SourceDisplayDto> displayList = List.of(new SourceDisplayDto(org.id(), org.avatarUrl(), personal));
+                try {
+                    analysis.setSourceDisplays(new ObjectMapper().writeValueAsString(displayList));
+                } catch (Exception e) {
+                    log.warn("Could not serialize source displays for org {}", org.id(), e);
+                }
                 DevelopmentAnalysis saved = repository.save(analysis);
 
                 // Apply bottleneck overrides if present
@@ -322,6 +339,60 @@ public class DevelopmentAnalysisService {
                         : SchedulerConfig.defaultEnabled())
                 .createdBy(request.createdBy())
                 .build();
+    }
+
+    /**
+     * Computes source display list (org/user avatars for card) from SCM.
+     * Personal = do not show user avatar on frontend. Only GITHUB/GITLAB supported.
+     */
+    private List<SourceDisplayDto> computeSourceDisplays(CreateDevelopmentAnalysisRequest request,
+            String selectionMode, String organization, String repositoryFullName) {
+        String platform = request.platform() != null ? request.platform().toUpperCase() : "";
+        if (!"GITHUB".equals(platform) && !"GITLAB".equals(platform)) {
+            return List.of();
+        }
+        String token;
+        try {
+            token = datasourcePort.getToken(request.datasourceId());
+        } catch (Exception e) {
+            log.debug("Could not get token for source displays: {}", e.getMessage());
+            return List.of();
+        }
+        List<OrganizationResponse> orgs;
+        try {
+            orgs = scmIntegrationPort.listOrganizations(token, platform);
+        } catch (Exception e) {
+            log.warn("Could not list organizations for source displays", e);
+            return List.of();
+        }
+        if (orgs == null || orgs.isEmpty()) {
+            return List.of();
+        }
+        if ("ALL_ACCESSIBLE".equals(selectionMode)) {
+            return orgs.stream()
+                    .filter(o -> o.name() != null && !o.name().contains("(personal)"))
+                    .limit(10)
+                    .map(o -> new SourceDisplayDto(o.id(), o.avatarUrl(), false))
+                    .toList();
+        }
+        if ("FILTER_BY_ORG".equals(selectionMode) && organization != null && !organization.isBlank()) {
+            Optional<OrganizationResponse> match = orgs.stream()
+                    .filter(o -> organization.equals(o.id()) || organization.equals(o.name()))
+                    .findFirst();
+            return match.map(o -> List.of(new SourceDisplayDto(o.id(), o.avatarUrl(), o.name() != null && o.name().contains("(personal)"))))
+                    .orElse(List.of(new SourceDisplayDto(organization, null, true)));
+        }
+        if ("SINGLE_REPO".equals(selectionMode) && repositoryFullName != null && repositoryFullName.contains("/")) {
+            String owner = repositoryFullName.split("/")[0].trim();
+            Optional<OrganizationResponse> match = orgs.stream()
+                    .filter(o -> owner.equals(o.id()))
+                    .findFirst();
+            boolean personal = match.map(o -> o.name() != null && o.name().contains("(personal)") || o.avatarUrl() == null || o.avatarUrl().isBlank())
+                    .orElse(true);
+            String avatarUrl = (match.isPresent() && !personal) ? match.get().avatarUrl() : null;
+            return List.of(new SourceDisplayDto(owner, avatarUrl, personal));
+        }
+        return List.of();
     }
 
     /**
