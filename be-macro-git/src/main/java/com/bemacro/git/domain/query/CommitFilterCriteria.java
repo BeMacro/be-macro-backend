@@ -10,12 +10,16 @@ import java.util.UUID;
 
 /**
  * Rich filter criteria for commits.
- * Used for both widget data (filtering charts/tables) and sync operations (incremental fetch, bulk delete).
+ * Used for both widget data (filtering charts/tables) and sync operations
+ * (incremental fetch, bulk delete).
  * One criteria object, one specification – no scattered JPA method names.
  *
- * Branch: use {@link #branchName} for exact filter (e.g. dropdown selection), {@link #branchNameContains} for free-text search (LIKE).
- * Excluded: use {@link #excludeExcludedCommits} to hide excluded, or {@link #includeOnlyExcludedCommits} to show only excluded.
- * Author: use {@link #authorEmails} to return only commits whose author email is in the given set (e.g. filter by contributor).
+ * Branch: use {@link #branchName} for exact filter (e.g. dropdown selection),
+ * {@link #branchNameContains} for free-text search (LIKE).
+ * Excluded: use {@link #excludeExcludedCommits} to hide excluded, or
+ * {@link #includeOnlyExcludedCommits} to show only excluded.
+ * Author: use {@link #authorEmails} to return only commits whose author email
+ * is in the given set (e.g. filter by contributor).
  */
 @Getter
 @Builder
@@ -49,6 +53,9 @@ public class CommitFilterCriteria {
     /** Multiple SHAs (IN clause) – e.g. list of commit IDs to fetch. */
     private final Set<String> commitShas;
 
+    /** Commit SHA starts with (LIKE value%). */
+    private final String commitShaStartsWith;
+
     /** Message contains – free-text search (ILIKE %value%). */
     private final String messageContains;
 
@@ -76,7 +83,8 @@ public class CommitFilterCriteria {
     private final Boolean excludeExcludedCommits;
 
     /**
-     * When true, return only commits that are in excluded_commits (requires analysis scope).
+     * When true, return only commits that are in excluded_commits (requires
+     * analysis scope).
      */
     private final Boolean includeOnlyExcludedCommits;
 

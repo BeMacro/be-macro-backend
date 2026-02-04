@@ -20,8 +20,10 @@ import java.util.UUID;
 
 /**
  * Builds JPA Specification from {@link CommitFilterCriteria}.
- * Standard: be-macro-query (Predicate + SpecificationConverter), including EXISTS/NOT EXISTS subquery.
- * Extension: raw Jakarta only for JSONB author email (path not supported by query yet).
+ * Standard: be-macro-query (Predicate + SpecificationConverter), including
+ * EXISTS/NOT EXISTS subquery.
+ * Extension: raw Jakarta only for JSONB author email (path not supported by
+ * query yet).
  */
 public final class CommitSpecificationFactory {
 
@@ -39,28 +41,38 @@ public final class CommitSpecificationFactory {
 
         // --- be-macro-query: standard predicates ---
         if (nonEmpty(criteria.getDevelopmentAnalysisIds())) {
-            predicates.add(FieldPredicate.in(CommitField.DEVELOPMENT_ANALYSIS_ID.getCode(), new ArrayList<>(criteria.getDevelopmentAnalysisIds())));
+            predicates.add(FieldPredicate.in(CommitField.DEVELOPMENT_ANALYSIS_ID.getCode(),
+                    new ArrayList<>(criteria.getDevelopmentAnalysisIds())));
         } else if (criteria.getDevelopmentAnalysisId() != null) {
-            predicates.add(FieldPredicate.equals(CommitField.DEVELOPMENT_ANALYSIS_ID.getCode(), criteria.getDevelopmentAnalysisId()));
+            predicates.add(FieldPredicate.equals(CommitField.DEVELOPMENT_ANALYSIS_ID.getCode(),
+                    criteria.getDevelopmentAnalysisId()));
         }
 
         if (nonEmpty(criteria.getRepositoryFullNames())) {
-            predicates.add(FieldPredicate.in(CommitField.REPOSITORY_FULL_NAME.getCode(), new ArrayList<>(criteria.getRepositoryFullNames())));
+            predicates.add(FieldPredicate.in(CommitField.REPOSITORY_FULL_NAME.getCode(),
+                    new ArrayList<>(criteria.getRepositoryFullNames())));
         } else if (notBlank(criteria.getRepositoryFullName())) {
-            predicates.add(FieldPredicate.equals(CommitField.REPOSITORY_FULL_NAME.getCode(), criteria.getRepositoryFullName()));
+            predicates.add(FieldPredicate.equals(CommitField.REPOSITORY_FULL_NAME.getCode(),
+                    criteria.getRepositoryFullName()));
         } else if (notBlank(criteria.getRepositoryFullNamePrefix())) {
-            predicates.add(FieldPredicate.startsWith(CommitField.REPOSITORY_FULL_NAME.getCode(), criteria.getRepositoryFullNamePrefix()));
+            predicates.add(FieldPredicate.startsWith(CommitField.REPOSITORY_FULL_NAME.getCode(),
+                    criteria.getRepositoryFullNamePrefix()));
         }
 
         if (criteria.getAuthorDateFrom() != null) {
-            predicates.add(FieldPredicate.greaterThanOrEqual(CommitField.AUTHOR_DATE.getCode(), criteria.getAuthorDateFrom()));
+            predicates.add(
+                    FieldPredicate.greaterThanOrEqual(CommitField.AUTHOR_DATE.getCode(), criteria.getAuthorDateFrom()));
         }
         if (criteria.getAuthorDateTo() != null) {
-            predicates.add(FieldPredicate.lessThanOrEqual(CommitField.AUTHOR_DATE.getCode(), criteria.getAuthorDateTo()));
+            predicates
+                    .add(FieldPredicate.lessThanOrEqual(CommitField.AUTHOR_DATE.getCode(), criteria.getAuthorDateTo()));
         }
 
         if (notBlank(criteria.getCommitSha())) {
             predicates.add(FieldPredicate.equals(CommitField.SHA.getCode(), criteria.getCommitSha()));
+        }
+        if (notBlank(criteria.getCommitShaStartsWith())) {
+            predicates.add(FieldPredicate.startsWith(CommitField.SHA.getCode(), criteria.getCommitShaStartsWith()));
         }
         if (nonEmpty(criteria.getCommitShas())) {
             predicates.add(FieldPredicate.in(CommitField.SHA.getCode(), new ArrayList<>(criteria.getCommitShas())));
@@ -73,10 +85,12 @@ public final class CommitSpecificationFactory {
             predicates.add(FieldPredicate.equals(CommitField.BRANCH_NAME.getCode(), criteria.getBranchName()));
         }
         if (notBlank(criteria.getBranchNameContains())) {
-            predicates.add(FieldPredicate.contains(CommitField.BRANCH_NAME.getCode(), criteria.getBranchNameContains()));
+            predicates
+                    .add(FieldPredicate.contains(CommitField.BRANCH_NAME.getCode(), criteria.getBranchNameContains()));
         }
         if (notBlank(criteria.getBranchNamePrefix())) {
-            predicates.add(FieldPredicate.startsWith(CommitField.BRANCH_NAME.getCode(), criteria.getBranchNamePrefix()));
+            predicates
+                    .add(FieldPredicate.startsWith(CommitField.BRANCH_NAME.getCode(), criteria.getBranchNamePrefix()));
         }
 
         if (criteria.getIsMergeCommit() != null) {
@@ -90,7 +104,8 @@ public final class CommitSpecificationFactory {
         }
 
         // --- be-macro-query: EXISTS / NOT EXISTS subquery (excluded commits) ---
-        boolean hasAnalysisScope = criteria.getDevelopmentAnalysisId() != null || nonEmpty(criteria.getDevelopmentAnalysisIds());
+        boolean hasAnalysisScope = criteria.getDevelopmentAnalysisId() != null
+                || nonEmpty(criteria.getDevelopmentAnalysisIds());
         if (hasAnalysisScope) {
             List<Predicate> subqueryWhere = subqueryWhereForExcluded(
                     criteria.getDevelopmentAnalysisId(),
@@ -98,12 +113,14 @@ public final class CommitSpecificationFactory {
             if (Boolean.TRUE.equals(criteria.getExcludeExcludedCommits())) {
                 predicates.add(ExistsSubqueryPredicate.notExists(
                         ExcludedCommit.class,
-                        List.of(CorrelationPair.of(CommitField.SHA.getCode(), ExcludedCommitField.COMMIT_SHA.getCode())),
+                        List.of(CorrelationPair.of(CommitField.SHA.getCode(),
+                                ExcludedCommitField.COMMIT_SHA.getCode())),
                         subqueryWhere));
             } else if (Boolean.TRUE.equals(criteria.getIncludeOnlyExcludedCommits())) {
                 predicates.add(ExistsSubqueryPredicate.exists(
                         ExcludedCommit.class,
-                        List.of(CorrelationPair.of(CommitField.SHA.getCode(), ExcludedCommitField.COMMIT_SHA.getCode())),
+                        List.of(CorrelationPair.of(CommitField.SHA.getCode(),
+                                ExcludedCommitField.COMMIT_SHA.getCode())),
                         subqueryWhere));
             }
         }
@@ -131,7 +148,8 @@ public final class CommitSpecificationFactory {
     }
 
     /**
-     * Author emails IN – JSONB (author->>'email'); not supported by be-macro-query path, so Jakarta extension.
+     * Author emails IN – JSONB (author->>'email'); not supported by be-macro-query
+     * path, so Jakarta extension.
      */
     private static JpaSpecification<CommitJpaEntity> authorEmailsSpec(Set<String> authorEmails) {
         if (authorEmails == null || authorEmails.isEmpty()) {
@@ -139,7 +157,8 @@ public final class CommitSpecificationFactory {
         }
         return (JpaSpecification<CommitJpaEntity>) (root, query, cb) -> {
             try {
-                var emailPath = cb.function("jsonb_extract_path_text", String.class, root.get(CommitField.AUTHOR_JSON.getCode()), cb.literal("email"));
+                var emailPath = cb.function("jsonb_extract_path_text", String.class,
+                        root.get(CommitField.AUTHOR_JSON.getCode()), cb.literal("email"));
                 return emailPath.in(authorEmails);
             } catch (Exception e) {
                 return cb.conjunction();
