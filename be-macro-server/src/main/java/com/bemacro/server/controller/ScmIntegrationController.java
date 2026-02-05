@@ -12,7 +12,7 @@ import com.bemacro.integration.core.model.VerifyRepositoryRequest;
 import com.bemacro.integration.github.application.service.GitHubService;
 import com.bemacro.integration.gitlab.application.service.GitLabService;
 import com.bemacro.integration.bitbucket.application.service.BitbucketService;
-import com.bemacro.integration.azure.application.service.AzureDevOpsService;
+import com.bemacro.integration.azure.scm.application.service.AzureDevOpsScmService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -38,7 +38,7 @@ public class ScmIntegrationController {
     private final GitHubService gitHubService;
     private final GitLabService gitLabService;
     private final BitbucketService bitbucketService;
-    private final AzureDevOpsService azureDevOpsService;
+    private final AzureDevOpsScmService azureDevOpsScmService;
 
     /**
      * Lists organizations for a datasource.
@@ -58,7 +58,7 @@ public class ScmIntegrationController {
                 case GITHUB -> gitHubService.listOrganizations(token);
                 case GITLAB -> gitLabService.listGroups(token);
                 case BITBUCKET -> bitbucketService.listWorkspaces(token);
-                case AZURE_DEVOPS -> azureDevOpsService.listOrganizations(token);
+                case AZURE_DEVOPS -> azureDevOpsScmService.listOrganizations(token);
             };
             return ResponseEntity.ok(organizations);
         } catch (BusinessException e) {
@@ -90,7 +90,7 @@ public class ScmIntegrationController {
                 case GITHUB -> gitHubService.listRepositories(token, orgId, isPersonal);
                 case GITLAB -> gitLabService.listProjects(token, orgId, isPersonal);
                 case BITBUCKET -> bitbucketService.listRepositories(token, orgId, isPersonal);
-                case AZURE_DEVOPS -> azureDevOpsService.listRepositories(token, orgId, isPersonal);
+                case AZURE_DEVOPS -> azureDevOpsScmService.listRepositories(token, orgId, isPersonal);
             };
             return ResponseEntity.ok(repositories);
         } catch (BusinessException e) {
@@ -123,7 +123,7 @@ public class ScmIntegrationController {
                 case GITHUB -> gitHubService.searchRepositories(token, orgId, query, isPersonal);
                 case GITLAB -> gitLabService.listProjects(token, orgId, isPersonal); // GitLab uses same endpoint with search param
                 case BITBUCKET -> bitbucketService.listRepositories(token, orgId, isPersonal); // TODO: Add search support
-                case AZURE_DEVOPS -> azureDevOpsService.listRepositories(token, orgId, isPersonal); // TODO: Add search support
+                case AZURE_DEVOPS -> azureDevOpsScmService.listRepositories(token, orgId, isPersonal); // TODO: Add search support
             };
             return ResponseEntity.ok(repositories);
         } catch (BusinessException e) {
@@ -222,7 +222,7 @@ public class ScmIntegrationController {
                 case GITHUB -> gitHubService.verifyRepository(token, request.repositoryUrl());
                 case GITLAB -> gitLabService.verifyRepository(token, request.repositoryUrl());
                 case BITBUCKET -> bitbucketService.verifyRepository(token, request.repositoryUrl());
-                case AZURE_DEVOPS -> azureDevOpsService.verifyRepository(token, request.repositoryUrl());
+                case AZURE_DEVOPS -> azureDevOpsScmService.verifyRepository(token, request.repositoryUrl());
             };
             return ResponseEntity.ok(response);
         } catch (BusinessException e) {
