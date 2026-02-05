@@ -47,6 +47,14 @@ public class PullRequestDataAccessMapper {
                 .webUrl(entity.getWebUrl())
                 .provider(entity.getProvider())
                 .commitShas(entity.getCommitShas() != null ? new HashSet<>(entity.getCommitShas()) : new HashSet<>())
+                .hasMergeConflicts(entity.getHasMergeConflicts())
+                .mergeableState(entity.getMergeableState())
+                .conflictsCheckedAt(entity.getConflictsCheckedAt())
+                .isQuickFix(entity.getIsQuickFix())
+                .quickFixPatternMatched(entity.getQuickFixPatternMatched())
+                .hotspotFileCount(entity.getHotspotFileCount())
+                .hotspotFiles(entity.getHotspotFiles())
+                .bottlenecks(entity.getBottlenecks())
                 .build();
     }
 
@@ -80,6 +88,14 @@ public class PullRequestDataAccessMapper {
                 .webUrl(domain.getWebUrl())
                 .provider(domain.getProvider())
                 .commitShas(domain.getCommitShas() != null ? new HashSet<>(domain.getCommitShas()) : new HashSet<>())
+                .hasMergeConflicts(domain.getHasMergeConflicts())
+                .mergeableState(domain.getMergeableState())
+                .conflictsCheckedAt(domain.getConflictsCheckedAt())
+                .isQuickFix(domain.getIsQuickFix())
+                .quickFixPatternMatched(domain.getQuickFixPatternMatched())
+                .hotspotFileCount(domain.getHotspotFileCount())
+                .hotspotFiles(domain.getHotspotFiles())
+                .bottlenecks(domain.getBottlenecks())
                 .build();
     }
 

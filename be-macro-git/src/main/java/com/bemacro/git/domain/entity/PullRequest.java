@@ -65,6 +65,53 @@ public class PullRequest {
      */
     private ComputedPrMetrics computedMetrics;
 
+    // ============ PR BOTTLENECK & FLAG FIELDS ============
+
+    /**
+     * Whether this PR has merge conflicts.
+     * Detected during PR sync from Git API.
+     */
+    private Boolean hasMergeConflicts;
+
+    /**
+     * Mergeable state from Git API (clean, dirty, unstable, unknown).
+     */
+    private String mergeableState;
+
+    /**
+     * When merge conflicts were last checked.
+     */
+    private Instant conflictsCheckedAt;
+
+    /**
+     * Whether this PR is a quick fix based on title pattern matching.
+     */
+    private Boolean isQuickFix;
+
+    /**
+     * The quick fix pattern that matched (if any).
+     */
+    private String quickFixPatternMatched;
+
+    /**
+     * Number of hotspot files in this PR.
+     * Hotspot files are files with high churn rate.
+     */
+    private Integer hotspotFileCount;
+
+    /**
+     * List of hotspot file paths.
+     * Stored as JSON in database.
+     */
+    private List<String> hotspotFiles;
+
+    /**
+     * List of bottleneck types detected for this PR.
+     * Examples: HIGH_CHURN, LARGE_COMMITS, WORK_TYPE_IMBALANCE, MIXED_BOTTLENECKS
+     * Stored as JSON in database.
+     */
+    private List<String> bottlenecks;
+
     public Long timeToMergeHours() {
         if (mergedAt == null || createdAt == null)
             return null;
