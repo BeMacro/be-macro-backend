@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Service for managing Specification Analysis configurations.
@@ -30,6 +31,7 @@ public class SpecificationAnalysisService {
 
     private final SpecificationAnalysisRepository repository;
     private final SpecificationAnalysisMapper mapper;
+    private final WorkItemCollectorService collectorService;
 
     // ═══════════════════════════════════════════════════════════════
     // CRUD OPERATIONS
@@ -46,6 +48,9 @@ public class SpecificationAnalysisService {
 
         SpecificationAnalysis saved = repository.save(entity);
         log.info("Created specification analysis with ID: {}", saved.getId());
+        
+        // Auto-trigger sync on creation
+        triggerSync(saved.getId());
 
         return mapper.toResponse(saved);
     }
@@ -149,14 +154,18 @@ public class SpecificationAnalysisService {
 
         SpecificationAnalysis entity = findEntityById(id);
 
-        Assert.requireState(entity.getStatus() != AnalysisStatus.RUNNING, ErrorCode.CONFLICT, "error.analysisAlreadyRunning");
+        // Allow retry if FAILED
+        if (entity.getStatus() == AnalysisStatus.RUNNING) {
+            throw new com.bemacro.exception.BusinessException(ErrorCode.CONFLICT, "Analysis is already running");
+        }
 
         entity.setStatus(AnalysisStatus.RUNNING);
         entity.setLastError(null);
 
         SpecificationAnalysis saved = repository.save(entity);
 
-        // TODO: Trigger async sync job via messaging
+        // Async execution
+        CompletableFuture.runAsync(() -> collectorService.syncAnalysis(id));
 
         return mapper.toResponse(saved);
     }

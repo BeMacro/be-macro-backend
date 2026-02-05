@@ -1,0 +1,72 @@
+package com.bemacro.specification.application.service;
+
+import com.bemacro.datasource.application.port.output.DatasourceRepository;
+import com.bemacro.datasource.application.service.DatasourceService;
+import com.bemacro.datasource.domain.entity.Datasource;
+import com.bemacro.datasource.domain.exception.DatasourceNotFoundException;
+import com.bemacro.integration.core.adapter.IntegrationSpecificationAdapter;
+import com.bemacro.integration.core.model.specification.Board;
+import com.bemacro.integration.core.model.specification.BoardConfig;
+import com.bemacro.integration.core.model.specification.Project;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Specification module's own discovery service for boards/projects/config.
+ * Used only by specification/board-centric integrations (e.g. Jira, Azure Boards).
+ * Separation of concerns: this is not "SCM discovery"; source code discovery
+ * lives in server/git (ScmIntegrationPort, repositories/commits/PRs).
+ */
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class SpecificationDiscoveryService {
+
+    private final DatasourceRepository datasourceRepository;
+    private final DatasourceService datasourceService;
+    private final Map<String, IntegrationSpecificationAdapter> specificationAdapters;
+
+    public List<Project> listProjects(UUID datasourceId, String query) {
+        Datasource datasource = getDatasource(datasourceId);
+        IntegrationSpecificationAdapter adapter = getSpecAdapter(datasource);
+        String url = datasource.getUrl() != null ? datasource.getUrl().getValue() : null;
+        String token = datasourceService.getToken(datasourceId);
+        return adapter.listProjects(url, token, query);
+    }
+
+    public List<Board> listBoards(UUID datasourceId, String query) {
+        Datasource datasource = getDatasource(datasourceId);
+        IntegrationSpecificationAdapter adapter = getSpecAdapter(datasource);
+        String url = datasource.getUrl() != null ? datasource.getUrl().getValue() : null;
+        String token = datasourceService.getToken(datasourceId);
+        return adapter.listBoards(url, token, query);
+    }
+
+    public BoardConfig getBoardConfiguration(UUID datasourceId, String boardId) {
+        Datasource datasource = getDatasource(datasourceId);
+        IntegrationSpecificationAdapter adapter = getSpecAdapter(datasource);
+        String url = datasource.getUrl() != null ? datasource.getUrl().getValue() : null;
+        String token = datasourceService.getToken(datasourceId);
+        return adapter.getBoardConfiguration(url, token, boardId);
+    }
+
+    private Datasource getDatasource(UUID id) {
+        return datasourceRepository.findById(id)
+                .orElseThrow(() -> new DatasourceNotFoundException(id));
+    }
+
+    private IntegrationSpecificationAdapter getSpecAdapter(Datasource datasource) {
+        String beanName = datasource.getScmType().name().toLowerCase();
+        IntegrationSpecificationAdapter adapter = specificationAdapters.get(beanName);
+        if (adapter == null) {
+            throw new IllegalArgumentException(
+                    "Specification discovery is not supported for this integration: " + datasource.getScmType());
+        }
+        return adapter;
+    }
+}
