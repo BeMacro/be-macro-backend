@@ -3,6 +3,11 @@ package com.bemacro.integration.bitbucket.application.service;
 import com.bemacro.exception.BusinessException;
 import com.bemacro.exception.ErrorCode;
 import com.bemacro.integration.core.adapter.IntegrationAdapter;
+import com.bemacro.integration.core.adapter.IntegrationSourceCodeManagementAdapter;
+import com.bemacro.integration.core.model.CommitResponse;
+import com.bemacro.integration.core.model.OrganizationResponse;
+import com.bemacro.integration.core.model.PullRequestResponse;
+import com.bemacro.integration.core.model.RepositoryResponse;
 import com.bemacro.integration.core.model.TestConnectionRequest;
 import com.bemacro.integration.core.model.TestConnectionResponse;
 import com.bemacro.integration.bitbucket.application.handler.ConnectionHandler;
@@ -11,14 +16,18 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Bitbucket integration service.
- * Registered as "bitbucket" for IntegrationAdapterRegistry.
+ * Implements base + SCM adapter. Registered as "bitbucket".
  */
 @Service("bitbucket")
 @RequiredArgsConstructor
 @Slf4j
-public class BitbucketService implements IntegrationAdapter {
+public class BitbucketService implements IntegrationAdapter, IntegrationSourceCodeManagementAdapter {
 
     private final ConnectionHandler connectionHandler;
     private final com.bemacro.integration.bitbucket.application.handler.WorkspaceHandler workspaceHandler;
@@ -33,7 +42,8 @@ public class BitbucketService implements IntegrationAdapter {
         return connectionHandler.testConnection(request);
     }
 
-    public java.util.List<com.bemacro.integration.core.model.OrganizationResponse> listWorkspaces(String token) {
+    @Override
+    public List<OrganizationResponse> listOrganizations(String token) {
         var validation = validateToken(token);
         if (!validation.valid()) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED, "Invalid token");
@@ -41,9 +51,28 @@ public class BitbucketService implements IntegrationAdapter {
         return workspaceHandler.listWorkspaces(token);
     }
 
-    public java.util.List<com.bemacro.integration.core.model.RepositoryResponse> listRepositories(String token,
-            String workspace, boolean isPersonal) {
-        return repositoryHandler.listRepositories(token, workspace);
+    @Override
+    public List<RepositoryResponse> listRepositories(String token, String organization, boolean isPersonal) {
+        return repositoryHandler.listRepositories(token, organization);
+    }
+
+    @Override
+    public List<RepositoryResponse> listAccessibleRepositories(String token) {
+        return new ArrayList<>(); // Bitbucket requires workspace; use listOrganizations then listRepositories per org
+    }
+
+    @Override
+    public List<CommitResponse> fetchCommits(String token, String owner, String repo, Instant since, Instant until) {
+        return new ArrayList<>(); // TODO: implement
+    }
+
+    @Override
+    public List<PullRequestResponse> fetchPullRequests(String token, String owner, String repo, String state) {
+        return new ArrayList<>(); // TODO: implement
+    }
+
+    public List<OrganizationResponse> listWorkspaces(String token) {
+        return listOrganizations(token);
     }
 
     /**

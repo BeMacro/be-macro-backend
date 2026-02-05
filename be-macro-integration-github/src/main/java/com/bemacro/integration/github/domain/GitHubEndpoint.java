@@ -31,6 +31,7 @@ public enum GitHubEndpoint {
     PULL_REQUESTS("/repos/{owner}/{repo}/pulls"),
     PULL_REQUEST("/repos/{owner}/{repo}/pulls/{number}"),
     PULL_REQUEST_REVIEWS("/repos/{owner}/{repo}/pulls/{number}/reviews"),
+    PULL_REQUEST_COMMITS("/repos/{owner}/{repo}/pulls/{number}/commits"),
     PULL_REQUEST_FILES("/repos/{owner}/{repo}/pulls/{number}/files");
 
     private static final String DEFAULT_BASE_URL = "https://api.github.com";

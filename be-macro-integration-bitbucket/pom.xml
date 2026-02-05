@@ -21,6 +21,14 @@
             <groupId>com.bemacro</groupId>
             <artifactId>be-macro-common</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.bemacro</groupId>
+            <artifactId>be-macro-datasource</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.bemacro</groupId>
+            <artifactId>be-macro-exception</artifactId>
+        </dependency>
 
         <!-- Resilience4j for circuit breaker -->
         <dependency>

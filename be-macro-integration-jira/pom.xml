@@ -16,20 +16,19 @@
         <dependency>
             <groupId>com.bemacro</groupId>
             <artifactId>be-macro-integration-core</artifactId>
+            <version>${project.version}</version>
         </dependency>
         <dependency>
             <groupId>com.bemacro</groupId>
-            <artifactId>be-macro-common</artifactId>
+            <artifactId>be-macro-datasource</artifactId>
+            <version>${project.version}</version>
         </dependency>
-
-        <!-- Resilience4j for circuit breaker -->
         <dependency>
-            <groupId>io.github.resilience4j</groupId>
-            <artifactId>resilience4j-spring-boot3</artifactId>
-            <version>${resilience4j.version}</version>
+            <groupId>com.bemacro</groupId>
+            <artifactId>be-macro-exception</artifactId>
         </dependency>
 
-        <!-- Web -->
+        <!-- Spring Boot -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>

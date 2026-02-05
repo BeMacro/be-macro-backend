@@ -1,22 +1,25 @@
 package com.bemacro.integration.bitbucket.presentation.controller;
 
 import com.bemacro.common.model.ApiResponse;
+import com.bemacro.datasource.application.service.DatasourceService;
+import com.bemacro.exception.BusinessException;
+import com.bemacro.exception.ErrorCode;
+import com.bemacro.integration.core.model.OrganizationResponse;
+import com.bemacro.integration.core.model.RepositoryResponse;
 import com.bemacro.integration.core.model.RepositoryVerificationResponse;
 import com.bemacro.integration.core.model.TestConnectionRequest;
 import com.bemacro.integration.core.model.TestConnectionResponse;
 import com.bemacro.integration.core.model.VerifyRepositoryRequest;
 import com.bemacro.integration.bitbucket.application.service.BitbucketService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
 
 /**
  * REST controller for Bitbucket integration endpoints.
+ * All endpoints use datasource ID; token is resolved internally.
  */
 @RestController
 @RequestMapping("/api/v1/integrations/bitbucket")
@@ -24,36 +27,41 @@ import org.springframework.web.server.ResponseStatusException;
 public class BitbucketController {
 
     private final BitbucketService bitbucketService;
+    private final DatasourceService datasourceService;
 
     @PostMapping("/test-connection")
     public TestConnectionResponse testConnection(@RequestBody TestConnectionRequest request) {
         return bitbucketService.testConnection(request);
     }
 
-    @org.springframework.web.bind.annotation.GetMapping("/workspaces")
-    public com.bemacro.common.model.ApiResponse<java.util.List<com.bemacro.integration.core.model.OrganizationResponse>> listWorkspaces(
-            @org.springframework.web.bind.annotation.RequestHeader("Authorization") String token) {
-        return com.bemacro.common.model.ApiResponse.success(bitbucketService.listWorkspaces(token));
+    @GetMapping("/datasources/{datasourceId}/workspaces")
+    public ApiResponse<List<OrganizationResponse>> listWorkspaces(@PathVariable UUID datasourceId) {
+        String token = datasourceService.getToken(datasourceId);
+        validateToken(token, datasourceId);
+        return ApiResponse.success(bitbucketService.listWorkspaces(token));
     }
 
-    @org.springframework.web.bind.annotation.GetMapping("/repositories")
-    public com.bemacro.common.model.ApiResponse<java.util.List<com.bemacro.integration.core.model.RepositoryResponse>> listRepositories(
-            @org.springframework.web.bind.annotation.RequestHeader("Authorization") String token,
-            @org.springframework.web.bind.annotation.RequestParam String workspace) {
-        return com.bemacro.common.model.ApiResponse.success(bitbucketService.listRepositories(token, workspace, false));
+    @GetMapping("/datasources/{datasourceId}/repositories")
+    public ApiResponse<List<RepositoryResponse>> listRepositories(
+            @PathVariable UUID datasourceId,
+            @RequestParam String workspace) {
+        String token = datasourceService.getToken(datasourceId);
+        validateToken(token, datasourceId);
+        return ApiResponse.success(bitbucketService.listRepositories(token, workspace, false));
     }
 
-    /**
-     * Verifies if the token has access to a repository specified by URL.
-     * Returns repository details if accessible, error otherwise.
-     */
-    @PostMapping("/repositories/verify")
+    @PostMapping("/datasources/{datasourceId}/repositories/verify")
     public ApiResponse<RepositoryVerificationResponse> verifyRepository(
-            @RequestHeader("Authorization") String token,
+            @PathVariable UUID datasourceId,
             @RequestBody VerifyRepositoryRequest request) {
-        if (token == null || token.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Bitbucket token is required");
-        }
+        String token = datasourceService.getToken(datasourceId);
+        validateToken(token, datasourceId);
         return ApiResponse.success(bitbucketService.verifyRepository(token, request.repositoryUrl()));
+    }
+
+    private void validateToken(String token, UUID datasourceId) {
+        if (token == null || token.isBlank()) {
+            throw new BusinessException(ErrorCode.UNAUTHORIZED, "Token not found for datasource");
+        }
     }
 }
