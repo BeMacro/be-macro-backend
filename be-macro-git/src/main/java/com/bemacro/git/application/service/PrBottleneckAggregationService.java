@@ -1,6 +1,6 @@
 package com.bemacro.git.application.service;
 
-import com.bemacro.git.application.port.output.CommitRepository;
+import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.application.port.output.PrBottleneckRepository;
 import com.bemacro.git.application.port.output.PullRequestCommitRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
@@ -70,7 +70,7 @@ public class PrBottleneckAggregationService {
         // Calculate each bottleneck type
         aggregateHighChurnBottleneck(pr, commits, settings);
         aggregateLargeCommitsBottleneck(pr, commits);
-        aggregateWorkTypeImbalanceBottleneck(pr, commits);
+        aggregateWorkTypeImbalanceBottleneck(pr, commits, settings);
         aggregateMixedBottlenecks(pr, commits, settings);
 
         // Update PR's bottleneck list
@@ -104,7 +104,7 @@ public class PrBottleneckAggregationService {
                         return "CHURN".equals(metrics.dominantWorkType());
                     })
                     .limit(100)
-                    .map(c -> c.getId().sha())
+                    .map(c -> c.getId().value())
                     .collect(Collectors.toList());
 
             savePrBottleneck(
@@ -143,7 +143,7 @@ public class PrBottleneckAggregationService {
 
             List<String> affectedShas = largeCommits.stream()
                     .limit(100)
-                    .map(c -> c.getId().sha())
+                    .map(c -> c.getId().value())
                     .collect(Collectors.toList());
 
             savePrBottleneck(
@@ -194,7 +194,7 @@ public class PrBottleneckAggregationService {
                             return dominant.getKey().equals(metrics.dominantWorkType());
                         })
                         .limit(100)
-                        .map(c -> c.getId().sha())
+                        .map(c -> c.getId().value())
                         .collect(Collectors.toList());
 
                 savePrBottleneck(
@@ -292,8 +292,7 @@ public class PrBottleneckAggregationService {
         // Load commits from repository
         List<Commit> commits = new ArrayList<>();
         for (String sha : shas) {
-            commitRepository.findById(new com.bemacro.git.domain.valueobject.CommitSha(sha))
-                    .ifPresent(commits::add);
+            commitRepository.findBySha(sha).ifPresent(commits::add);
         }
 
         return commits;

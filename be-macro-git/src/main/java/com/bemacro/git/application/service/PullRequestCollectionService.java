@@ -3,10 +3,13 @@ package com.bemacro.git.application.service;
 import com.bemacro.git.application.port.input.PullRequestCollectionUseCase;
 import com.bemacro.git.application.port.output.*;
 import com.bemacro.git.application.service.EffectiveSettingsService;
+import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.entity.PullRequestCommit;
+import com.bemacro.git.domain.entity.PullRequestReview;
 import com.bemacro.git.domain.valueobject.Contributor;
 import com.bemacro.integration.core.model.PullRequestResponse;
+import com.bemacro.integration.core.model.ReviewState;
 import com.bemacro.integration.core.model.PullRequestState;
 import com.bemacro.messaging.event.HistoryEventType;
 import com.bemacro.messaging.event.HistoryStatus;
@@ -101,11 +104,10 @@ public class PullRequestCollectionService implements PullRequestCollectionUseCas
                                         savePrCommitRelationships(savedPr, pr.commitShas());
                                 }
 
-                                // Detect PR-level flags (mergeable, quick fix, hotspots)
+                                // Set PR-level flags (quick fix, conflict from integration)
                                 prFlagDetectionService.detectPrFlags(
                                         savedPr,
-                                        pr.mergeable(),
-                                        pr.mergeableState(),
+                                        pr.hasConflicts(),
                                         effectiveSettings
                                 );
 
@@ -201,6 +203,7 @@ public class PullRequestCollectionService implements PullRequestCollectionUseCas
                                 .webUrl(pr.webUrl())
                                 .provider(platform)
                                 .commitShas(pr.commitShas() != null ? new HashSet<>(pr.commitShas()) : new HashSet<>())
+                                .reviews(toReviews(pr.reviews()))
                                 .build();
         }
 
@@ -217,6 +220,29 @@ public class PullRequestCollectionService implements PullRequestCollectionUseCas
                 if (response.commitShas() != null) {
                         pr.setCommitShas(new HashSet<>(response.commitShas()));
                 }
+                if (response.reviews() != null) {
+                        pr.setReviews(toReviews(response.reviews()));
+                }
+        }
+
+        private List<PullRequestReview> toReviews(List<PullRequestResponse.ReviewResponse> from) {
+                if (from == null || from.isEmpty()) return new ArrayList<>();
+                List<PullRequestReview> list = new ArrayList<>();
+                for (PullRequestResponse.ReviewResponse r : from) {
+                        String name = r.reviewerName() != null ? r.reviewerName() : "unknown";
+                        String email = (r.reviewerEmail() != null && !r.reviewerEmail().isBlank())
+                                ? r.reviewerEmail() : "unknown@email.com";
+                        list.add(PullRequestReview.builder()
+                                .id(UUID.randomUUID())
+                                .pullRequestId(null)
+                                .externalId(null)
+                                .reviewer(new Contributor(name, email))
+                                .state(r.state() != null ? r.state() : ReviewState.PENDING)
+                                .body(r.body())
+                                .submittedAt(r.submittedAt())
+                                .build());
+                }
+                return list;
         }
 
         /**

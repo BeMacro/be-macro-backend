@@ -22,8 +22,7 @@ import java.util.UUID;
         @Index(name = "idx_pr_updated_at", columnList = "updated_at"),
         @Index(name = "idx_pr_created_at", columnList = "created_at"),
         @Index(name = "idx_pr_quick_fix", columnList = "is_quick_fix"),
-        @Index(name = "idx_pr_conflicts", columnList = "has_merge_conflicts"),
-        @Index(name = "idx_pr_hotspots", columnList = "hotspot_file_count")
+        @Index(name = "idx_pr_conflicts", columnList = "has_merge_conflicts")
 })
 @Getter
 @Setter
@@ -123,12 +122,6 @@ public class PullRequestJpaEntity {
     private Boolean hasMergeConflicts;
 
     /**
-     * Mergeable state from Git API (clean, dirty, unstable, unknown).
-     */
-    @Column(name = "mergeable_state", length = 50)
-    private String mergeableState;
-
-    /**
      * When merge conflicts were last checked.
      */
     @Column(name = "conflicts_checked_at")
@@ -145,21 +138,6 @@ public class PullRequestJpaEntity {
      */
     @Column(name = "quick_fix_pattern_matched", length = 255)
     private String quickFixPatternMatched;
-
-    /**
-     * Number of hotspot files in this PR.
-     * Hotspot files are files with high churn rate.
-     */
-    @Column(name = "hotspot_file_count")
-    private Integer hotspotFileCount;
-
-    /**
-     * List of hotspot file paths.
-     * Stored as JSONB in database.
-     */
-    @Column(name = "hotspot_files", columnDefinition = "jsonb")
-    @JdbcTypeCode(SqlTypes.JSON)
-    private List<String> hotspotFiles;
 
     /**
      * List of bottleneck types detected for this PR.

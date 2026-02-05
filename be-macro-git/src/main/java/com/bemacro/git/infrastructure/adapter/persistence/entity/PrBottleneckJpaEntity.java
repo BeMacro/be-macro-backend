@@ -46,7 +46,7 @@ public class PrBottleneckJpaEntity {
     @Column(name = "affected_commits", nullable = false)
     private int affectedCommits;
 
-    @Column(name = "affected_percentage", nullable = false, precision = 5, scale = 2)
+    @Column(name = "affected_percentage", nullable = false, columnDefinition = "double precision")
     private double affectedPercentage;
 
     @Column(name = "affected_commit_shas", columnDefinition = "jsonb", nullable = false)

@@ -123,6 +123,18 @@ public class CommitMetricsCalculator {
             return total > 0 ? (double) churnLines / total : 0.0;
         }
 
+        /**
+         * Dominant work type by line count (NEW_WORK, CHURN, REFACTOR, HELP_OTHERS).
+         */
+        public String dominantWorkType() {
+            int max = Math.max(Math.max(newLines, churnLines), Math.max(refactorLines, helpOthersLines));
+            if (max == 0) return "NEW_WORK";
+            if (newLines == max) return "NEW_WORK";
+            if (churnLines == max) return "CHURN";
+            if (refactorLines == max) return "REFACTOR";
+            return "HELP_OTHERS";
+        }
+
         public com.bemacro.git.domain.valueobject.metrics.WorkTypeBreakdown toWorkTypeBreakdown() {
             return com.bemacro.git.domain.valueobject.metrics.WorkTypeBreakdown.builder()
                     .newWorkLines(newLines)

@@ -68,15 +68,9 @@ public class PullRequest {
     // ============ PR BOTTLENECK & FLAG FIELDS ============
 
     /**
-     * Whether this PR has merge conflicts.
-     * Detected during PR sync from Git API.
+     * Whether this PR had merge conflicts when checked (from integration API).
      */
     private Boolean hasMergeConflicts;
-
-    /**
-     * Mergeable state from Git API (clean, dirty, unstable, unknown).
-     */
-    private String mergeableState;
 
     /**
      * When merge conflicts were last checked.
@@ -92,18 +86,6 @@ public class PullRequest {
      * The quick fix pattern that matched (if any).
      */
     private String quickFixPatternMatched;
-
-    /**
-     * Number of hotspot files in this PR.
-     * Hotspot files are files with high churn rate.
-     */
-    private Integer hotspotFileCount;
-
-    /**
-     * List of hotspot file paths.
-     * Stored as JSON in database.
-     */
-    private List<String> hotspotFiles;
 
     /**
      * List of bottleneck types detected for this PR.

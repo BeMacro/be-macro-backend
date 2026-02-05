@@ -17,8 +17,7 @@ import java.util.UUID;
 @Entity
 @Table(name = "pull_request_commits", indexes = {
         @Index(name = "idx_pr_commits_pr", columnList = "pr_id"),
-        @Index(name = "idx_pr_commits_commit", columnList = "commit_sha"),
-        @UniqueConstraint(name = "uk_pr_commit", columnNames = {"pr_id", "commit_sha"})
+        @Index(name = "idx_pr_commits_commit", columnList = "commit_sha")
 })
 @Getter
 @Setter

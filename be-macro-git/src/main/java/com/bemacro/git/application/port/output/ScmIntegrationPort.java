@@ -9,8 +9,19 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * Output port for SCM integration operations.
- * Implemented by adapter in be-macro-server module.
+ * Output port for source code (SCM) data: commits, PRs, repos, organizations.
+ * <p>
+ * <b>Dependency direction (hexagonal):</b> This port is <i>defined</i> by the core
+ * (be-macro-git). The core never calls integration modules directly. The <i>implementor</i>
+ * (ScmIntegrationAdapter in be-macro-server) fulfills this contract by delegating to
+ * integration services (GitHub, GitLab, etc.). So: core depends only on this interface
+ * and on integration-core DTOs; the adapter depends on core (port) and on integration-*.
+ * <p>
+ * Contract = DTOs from integration-core (e.g. PullRequestResponse, RepositoryResponse).
+ * This module maps DTO → entity and persists. Specification/board discovery is
+ * separate (SpecificationDiscoveryService, /api/v1/specification-discovery).
+ * <p>
+ * See: be-macro-docs/architecture/source_code_integration_philosophy.md
  */
 public interface ScmIntegrationPort {
     
