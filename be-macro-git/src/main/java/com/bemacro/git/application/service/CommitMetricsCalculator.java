@@ -8,16 +8,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /**
- * Service for calculating work type metrics from raw commit data.
- * All calculations are done at runtime - no pre-computed values stored.
- * 
- * Work Type Classification (aligned with Pluralsight Flow):
- * - NEW_WORK: Completely new lines added
- * - CHURN: Same author modifying their own recent code (within threshold)
- * - HELP_OTHERS: Different author modifying someone's recent code (within
- * threshold)
- * - REFACTOR: Any modification to code older than threshold (regardless of
- * author)
+ * Work type metriklerini commit verisinden hesaplar (runtime).
+ * Temel kriter: churnThresholdDays (örn. 21 gün). 21 gün içinde: kendi kodu=CHURN, başkası=HELP_OTHERS.
+ * 21 gün dışında: yeni satır=NEW_WORK, mevcut satır=REFACTOR. Bkz. docs/WORK_TYPE_CLASSIFICATION.md
  *
  * @author Ömer Karabaş
  */
@@ -33,7 +26,14 @@ public class CommitMetricsCalculator {
      * @return calculated metrics
      */
     public GitWorkTypeMetrics calculate(Commit commit, EffectiveAnalysisSettings settings) {
-        String authorEmail = commit.getAuthor().email();
+        if (commit.getFileChanges() == null || commit.getFileChanges().isEmpty()) {
+            log.debug("Commit {} has no file changes; returning zero metrics", commit.shortSha());
+            return GitWorkTypeMetrics.builder()
+                    .linesAdded(0).linesDeleted(0).linesEdited(0)
+                    .newLines(0).churnLines(0).refactorLines(0).helpOthersLines(0)
+                    .build();
+        }
+        String authorEmail = commit.getAuthor() != null ? commit.getAuthor().email() : "";
         int churnThreshold = settings.churnThresholdDays();
 
         int newLines = 0;
@@ -44,6 +44,7 @@ public class CommitMetricsCalculator {
         int helpOthersLines = 0;
 
         for (var file : commit.getFileChanges()) {
+            if (file.getChangedLines() == null) continue;
             for (ChangedLine line : file.getChangedLines()) {
                 switch (line.type()) {
                     case NEW -> newLines++;
@@ -73,8 +74,13 @@ public class CommitMetricsCalculator {
                     "Metrics for commit {}: fileCount={}, new={}, deleted={}, modified={}, churn={}, help={}, refactor={}",
                     commit.shortSha(), commit.getFileChanges().size(),
                     newLines, deletedLines, modifiedLines, churnLines, helpOthersLines, refactorLines);
+            if (modifiedLines > 0 && refactorLines == 0) {
+                log.debug("Commit {}: modified={} but refactor=0 (all within churn threshold {} days or help others)",
+                        commit.shortSha(), modifiedLines, churnThreshold);
+            }
         } else {
-            log.warn("Metrics: Commit {} has NO file changes", commit.shortSha());
+            log.warn("Metrics: Commit {} has NO file changes (blame may have been skipped; refactor/churn will be 0)",
+                    commit.shortSha());
         }
 
         return GitWorkTypeMetrics.builder()

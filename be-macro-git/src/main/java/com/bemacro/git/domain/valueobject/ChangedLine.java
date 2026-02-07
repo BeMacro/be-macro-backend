@@ -78,11 +78,7 @@ public record ChangedLine(
     }
 
     /**
-     * Checks if this line represents churn (same author, within threshold days).
-     *
-     * @param currentAuthorEmail the author of the current commit
-     * @param churnThresholdDays the threshold in days to consider as churn
-     * @return true if this is a churn line
+     * Churn mu? Satır 21 gün (veya threshold) içinde değişmiş ve son değişikliği yapan = mevcut commit yazarı.
      */
     public boolean isChurn(String currentAuthorEmail, int churnThresholdDays) {
         if (type != ChangeLineType.MODIFIED || previousState == null) {
@@ -110,13 +106,7 @@ public record ChangedLine(
     }
 
     /**
-     * Checks if this line modifies someone else's recent code.
-     * Help Others = Different author AND within threshold days.
-     * If older than threshold, it's considered Refactor instead.
-     *
-     * @param currentAuthorEmail the author of the current commit
-     * @param thresholdDays      the threshold in days to consider as "recent"
-     * @return true if this is helping others (different author, within threshold)
+     * Help others mu? Satır threshold (örn. 21 gün) içinde değişmiş ve son değişikliği başkası yapmış.
      */
     public boolean isHelpOthers(String currentAuthorEmail, int thresholdDays) {
         if (type != ChangeLineType.MODIFIED || previousState == null) {
