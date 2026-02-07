@@ -32,6 +32,7 @@ public enum TableColumnKey implements ColumnKey {
     NUMBER("number", "#"),
     MERGED_AT("mergedAt", "Merged At"),
     CYCLE_TIME("cycleTime", "Cycle Time"),
+    CONTRIBUTION_SCORE("contributionScore", "Contribution Score"),
     PRS_MERGED("prsMerged", "PRs Merged"),
     PRS_OPENED("prsOpened", "PRs Opened"),
     REFACTOR("refactor", "Refactor"),

@@ -3,6 +3,7 @@ package com.bemacro.git.infrastructure.adapter.jgit.parser;
 import com.bemacro.git.domain.exception.BlameException;
 import com.bemacro.git.domain.valueobject.ChangedLine;
 import com.bemacro.git.domain.valueobject.LineBlameState;
+import com.bemacro.git.domain.valueobject.constants.ChangeLineType;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.jgit.api.BlameCommand;
 import org.eclipse.jgit.api.Git;
@@ -160,10 +161,13 @@ public class BlameExtractor {
             LineBlameState currentState = buildBlameState(currentBlame, sourceCommit, i);
             LineBlameState previousState = buildPreviousState(parentBlame, i);
 
+            // Explicit MODIFIED: this line was changed in current commit (file diff was MODIFY).
+            // If previousState is null (e.g. parent blame missing), type would default to NEW and we'd lose refactor.
             changedLines.add(ChangedLine.builder()
                     .lineNumber(i + 1)
                     .previousState(previousState)
                     .currentState(currentState)
+                    .type(ChangeLineType.MODIFIED)
                     .build());
         }
 

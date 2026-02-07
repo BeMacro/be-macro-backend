@@ -68,7 +68,7 @@ public abstract class AbstractGitWidgetProvider<T extends WidgetData> implements
         return content;
     }
 
-    private CommitFilterCriteria buildCommitCriteria(WidgetRequest request) {
+    protected CommitFilterCriteria buildCommitCriteria(WidgetRequest request) {
         CommitFilterCriteria.CommitFilterCriteriaBuilder criteriaBuilder = CommitFilterCriteria.builder()
                 .developmentAnalysisId(request.getAnalysisId());
 
@@ -105,7 +105,7 @@ public abstract class AbstractGitWidgetProvider<T extends WidgetData> implements
         return criteriaBuilder.build();
     }
 
-    private CommitFilterCriteria buildCommitCriteriaWithoutDate(WidgetRequest request) {
+    protected CommitFilterCriteria buildCommitCriteriaWithoutDate(WidgetRequest request) {
         CommitFilterCriteria.CommitFilterCriteriaBuilder criteriaBuilder = CommitFilterCriteria.builder()
                 .developmentAnalysisId(request.getAnalysisId());
         Set<String> authorEmails = authorEmailsFromFilters(request);

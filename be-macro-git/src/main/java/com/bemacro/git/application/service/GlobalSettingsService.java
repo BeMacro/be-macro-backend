@@ -3,6 +3,10 @@ package com.bemacro.git.application.service;
 import com.bemacro.git.application.port.input.DevelopmentSettingsUseCase;
 import com.bemacro.git.application.port.output.GlobalDevelopmentAnalysisSettingsRepository;
 import com.bemacro.git.domain.entity.GlobalDevelopmentAnalysisSettings;
+import com.bemacro.git.domain.entity.settings.SchedulerSettings;
+import com.bemacro.git.infrastructure.adapter.web.mapper.SchedulerSettingsMapper;
+import com.bemacro.scheduler.model.dto.SchedulerSettingsDto;
+import com.bemacro.scheduler.model.request.UpdateSchedulerSettingsRequest;
 import com.bemacro.settings.model.command.UpdateGlobalDevelopmentSettingsCommand;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -15,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class GlobalSettingsService implements DevelopmentSettingsUseCase {
 
     private final GlobalDevelopmentAnalysisSettingsRepository repository;
+    private final SchedulerSettingsMapper schedulerSettingsMapper;
 
     @Override
     @Transactional(readOnly = true)
@@ -34,6 +39,10 @@ public class GlobalSettingsService implements DevelopmentSettingsUseCase {
         if (settings.getEfficiencySettings() == null) {
             settings.setEfficiencySettings(new com.bemacro.git.domain.entity.settings.EfficiencySettings());
         }
+        if (settings.getPrSettings() == null) settings.setPrSettings(new com.bemacro.git.domain.entity.settings.PrSettings());
+        if (settings.getExclusionSettings() == null) settings.setExclusionSettings(new com.bemacro.git.domain.entity.settings.ExclusionSettings());
+        if (settings.getWorkScheduleSettings() == null) settings.setWorkScheduleSettings(new com.bemacro.git.domain.entity.settings.WorkScheduleSettings());
+
         if (command.churnThresholdDays() != null) settings.getEfficiencySettings().setChurnThresholdDays(command.churnThresholdDays());
         if (command.newWorkMultiplier() != null) settings.getEfficiencySettings().setNewWorkMultiplier(command.newWorkMultiplier());
         if (command.refactorMultiplier() != null) settings.getEfficiencySettings().setRefactorMultiplier(command.refactorMultiplier());
@@ -59,18 +68,6 @@ public class GlobalSettingsService implements DevelopmentSettingsUseCase {
         if (command.excludeMergeCommitsDefault() != null) settings.getExclusionSettings().setExcludeMergeCommits(command.excludeMergeCommitsDefault());
         if (command.excludeBotCommitsDefault() != null) settings.getExclusionSettings().setExcludeBotCommits(command.excludeBotCommitsDefault());
         if (command.botPatternsDefault() != null) settings.getExclusionSettings().setBotPatterns(command.botPatternsDefault());
-
-        // Scheduler Settings
-        if (settings.getSchedulerSettings() == null) {
-            settings.setSchedulerSettings(new com.bemacro.git.domain.entity.settings.SchedulerSettings());
-        }
-        if (command.schedulerEnabledDefault() != null) settings.getSchedulerSettings().setSchedulerEnabled(command.schedulerEnabledDefault());
-        if (command.fetchIntervalMinutes() != null) settings.getSchedulerSettings().setFetchIntervalMinutes(command.fetchIntervalMinutes());
-        if (command.reanalysisIntervalHours() != null) settings.getSchedulerSettings().setReanalysisIntervalHours(command.reanalysisIntervalHours());
-        if (command.initialSyncDays() != null) settings.getSchedulerSettings().setInitialSyncDays(command.initialSyncDays());
-        if (command.inactiveThresholdDays() != null) settings.getSchedulerSettings().setInactiveThresholdDays(command.inactiveThresholdDays());
-        if (command.maxRetries() != null) settings.getSchedulerSettings().setMaxRetries(command.maxRetries());
-        if (command.retryDelayMs() != null) settings.getSchedulerSettings().setRetryDelayMs(command.retryDelayMs());
 
         // Work Schedule Settings
         if (command.timezone() != null) settings.getWorkScheduleSettings().setTimezone(command.timezone());
@@ -127,5 +124,30 @@ public class GlobalSettingsService implements DevelopmentSettingsUseCase {
         }
 
         return repository.save(defaults);
+    }
+
+    @Override
+    @Transactional
+    public SchedulerSettingsDto getSchedulerSettings() {
+        GlobalDevelopmentAnalysisSettings global = getGlobalSettings();
+        SchedulerSettings s = global.getSchedulerSettings();
+        if (s == null) {
+            global.setSchedulerSettings(new SchedulerSettings());
+            s = global.getSchedulerSettings();
+            repository.save(global); // persist lazy-created scheduler so provider and next GET see it
+        }
+        return schedulerSettingsMapper.toDto(s);
+    }
+
+    @Override
+    @Transactional
+    public SchedulerSettingsDto updateSchedulerSettings(UpdateSchedulerSettingsRequest request) {
+        GlobalDevelopmentAnalysisSettings global = getGlobalSettings();
+        if (global.getSchedulerSettings() == null) {
+            global.setSchedulerSettings(new SchedulerSettings());
+        }
+        schedulerSettingsMapper.applyToEntity(request, global.getSchedulerSettings());
+        repository.save(global);
+        return schedulerSettingsMapper.toDto(global.getSchedulerSettings());
     }
 }

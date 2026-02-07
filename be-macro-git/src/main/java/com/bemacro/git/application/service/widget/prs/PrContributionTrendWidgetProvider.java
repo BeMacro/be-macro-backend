@@ -1,0 +1,120 @@
+package com.bemacro.git.application.service.widget.prs;
+
+import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
+import com.bemacro.git.application.port.output.PullRequestRepository;
+import com.bemacro.git.application.service.EffectiveSettingsService;
+import com.bemacro.git.application.service.PrMetricsCalculator;
+import com.bemacro.git.application.service.widget.AbstractGitWidgetProvider;
+import com.bemacro.git.application.service.widget.GitWidgetType;
+import com.bemacro.git.domain.entity.PullRequest;
+import com.bemacro.git.domain.port.output.CommitRepository;
+import com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings;
+import com.bemacro.git.domain.valueobject.constants.ChartDataField;
+import com.bemacro.git.domain.valueobject.metrics.WorkTypeBreakdown;
+import com.bemacro.widget.domain.WidgetMetadata;
+import com.bemacro.widget.domain.WidgetType;
+import com.bemacro.widget.model.request.WidgetRequest;
+import com.bemacro.widget.model.response.ChartWidgetData;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Widget provider for Pull Request Contribution Trend.
+ * Shows the trend of value creation (Impact Score) over time based on Pull Requests.
+ *
+ * Similar to ContributionTrendWidgetProvider but aggregates at PR level.
+ *
+ * @author Ömer Karabaş
+ */
+@Slf4j
+@Component
+public class PrContributionTrendWidgetProvider extends AbstractGitWidgetProvider<ChartWidgetData> {
+
+    private static final String ALIAS_IMPACT_SCORE = "Impact Score";
+
+    private final PrMetricsCalculator prMetricsCalculator;
+
+    public PrContributionTrendWidgetProvider(
+            CommitRepository commitRepository,
+            PullRequestRepository pullRequestRepository,
+            DevelopmentAnalysisRepository analysisRepository,
+            EffectiveSettingsService effectiveSettingsService,
+            PrMetricsCalculator prMetricsCalculator) {
+        super(commitRepository, pullRequestRepository, analysisRepository, effectiveSettingsService);
+        this.prMetricsCalculator = prMetricsCalculator;
+    }
+
+    @Override
+    public WidgetType getType() {
+        return GitWidgetType.PR_CONTRIBUTION_TREND;
+    }
+
+    @Override
+    public ChartWidgetData getData(WidgetRequest request) {
+        List<PullRequest> prs = fetchPullRequests(request);
+        EffectiveAnalysisSettings settings = getEffectiveSettings(request);
+
+        // Sort by date for trend
+        prs.sort(Comparator.comparing(PullRequest::getCreatedAt, Comparator.nullsLast(Comparator.naturalOrder())));
+
+        List<Map<String, Object>> data = new ArrayList<>();
+
+        for (PullRequest pr : prs) {
+            if (pr.getCreatedAt() == null) {
+                continue;
+            }
+
+            PrMetricsCalculator.PrWorkTypeMetrics metrics =
+                    prMetricsCalculator.calculate(pr, settings);
+            WorkTypeBreakdown breakdown = metrics.workTypeBreakdown();
+            double score = calculateContributionScore(breakdown, settings);
+
+            if (score > 0) {
+                Map<String, Object> point = new HashMap<>();
+                point.put(ChartDataField.DATE.getKey(), pr.getCreatedAt().toString());
+                point.put(ChartDataField.VALUE.getKey(), score);
+                point.put(ChartDataField.TYPE.getKey(), ALIAS_IMPACT_SCORE);
+                point.put(ChartDataField.PR_NUMBER.getKey(), pr.getNumber());
+                point.put(ChartDataField.TITLE.getKey(), pr.getTitle());
+
+                // Safely extract author name
+                String authorName = null;
+                if (pr.getAuthor() != null) {
+                    authorName = pr.getAuthor().name() != null ? pr.getAuthor().name() : pr.getAuthor().email();
+                }
+                point.put(ChartDataField.AUTHOR.getKey(), authorName);
+                data.add(point);
+            }
+        }
+
+        return ChartWidgetData.builder()
+                .data(data)
+                .xField(ChartDataField.DATE.getKey())
+                .yField(ChartDataField.VALUE.getKey())
+                .seriesField(ChartDataField.TYPE.getKey())
+                .meta(Map.of(ChartDataField.VALUE.getKey(), Map.of("alias", ALIAS_IMPACT_SCORE)))
+                .tooltip(Map.of("showMarkers", false))
+                .build();
+    }
+
+    private double calculateContributionScore(WorkTypeBreakdown breakdown, EffectiveAnalysisSettings settings) {
+        return (breakdown.newWorkLines() * settings.newWorkMultiplier())
+                + (breakdown.refactorLines() * settings.refactorMultiplier())
+                + (breakdown.churnLines() * settings.churnMultiplier())
+                + (breakdown.helpOthersLines() * settings.helpOthersMultiplier());
+    }
+
+    @Override
+    public WidgetMetadata getMetadata() {
+        return WidgetMetadata.builder()
+                .title(GitWidgetType.PR_CONTRIBUTION_TREND.getTitle())
+                .description(GitWidgetType.PR_CONTRIBUTION_TREND.getDescription())
+                .build();
+    }
+}

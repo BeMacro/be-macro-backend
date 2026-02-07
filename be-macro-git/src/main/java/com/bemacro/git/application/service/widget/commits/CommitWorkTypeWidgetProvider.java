@@ -8,6 +8,7 @@ import com.bemacro.git.application.service.EffectiveSettingsService;
 import com.bemacro.git.application.service.widget.AbstractGitWidgetProvider;
 import com.bemacro.git.application.service.widget.GitWidgetType;
 import com.bemacro.git.domain.entity.Commit;
+import com.bemacro.git.domain.entity.Commit;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings;
 import com.bemacro.git.domain.valueobject.constants.ChartDataField;
@@ -17,6 +18,10 @@ import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.model.request.WidgetRequest;
 import com.bemacro.widget.model.response.ChartWidgetData;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -47,7 +52,6 @@ public class CommitWorkTypeWidgetProvider extends AbstractGitWidgetProvider<Char
 
     @Override
     public ChartWidgetData getData(WidgetRequest request) {
-        List<Commit> commits = fetchCommits(request);
         EffectiveAnalysisSettings settings = getEffectiveSettings(request);
 
         long newWorkLines = 0;
@@ -63,18 +67,54 @@ public class CommitWorkTypeWidgetProvider extends AbstractGitWidgetProvider<Char
             commitIdsByType.put(type, new ArrayList<>());
         }
 
-        for (Commit commit : commits) {
-            GitWorkTypeMetrics metrics = commitMetricsCalculator.calculate(commit, settings);
+        int pageNumber = 0;
+        int pageSize = 100;
+        boolean hasMore = true;
 
-            newWorkLines += metrics.newLines();
-            refactorLines += metrics.refactorLines();
-            churnLines += metrics.churnLines();
-            helpOthersLines += metrics.helpOthersLines();
+        // Build criteria once
+        var criteria = buildCommitCriteria(request);
 
-            // Count commit towards its dominant work type and track ID
-            WorkType dominant = metrics.toWorkTypeBreakdown().dominantWorkType();
-            commitCounts.merge(dominant, 1, Integer::sum);
-            commitIdsByType.get(dominant).add(commit.getId().value());
+        // Initial check to see if we need to fallback (no date range results)
+        if (request.getDateRange() != null && commitRepository.count(criteria) == 0) {
+            log.info("getData: no commits in range, falling back to all commits for analysis {}",
+                    request.getAnalysisId());
+            criteria = buildCommitCriteriaWithoutDate(request);
+        }
+
+        while (hasMore) {
+            Pageable pageable = PageRequest.of(pageNumber, pageSize, Sort.by(Sort.Direction.DESC, "authorDate"));
+            Page<Commit> page = commitRepository.find(criteria, pageable);
+
+            List<Commit> commits = page.getContent();
+            if (commits.isEmpty()) {
+                break;
+            }
+
+            log.debug("Processing batch {} with {} commits for analysis {}", pageNumber, commits.size(),
+                    request.getAnalysisId());
+
+            for (Commit commit : commits) {
+                GitWorkTypeMetrics metrics = commitMetricsCalculator.calculate(commit, settings);
+
+                newWorkLines += metrics.newLines();
+                refactorLines += metrics.refactorLines();
+                churnLines += metrics.churnLines();
+                helpOthersLines += metrics.helpOthersLines();
+
+                // Count commit towards its dominant work type and track ID
+                WorkType dominant = metrics.toWorkTypeBreakdown().dominantWorkType();
+                commitCounts.merge(dominant, 1, Integer::sum);
+                // Only store up to 100 IDs per type to avoid huge JSON response
+                if (commitIdsByType.get(dominant).size() < 100) {
+                    commitIdsByType.get(dominant).add(commit.getId().value());
+                }
+            }
+
+            if (page.hasNext()) {
+                pageNumber++;
+            } else {
+                hasMore = false;
+            }
         }
 
         List<Map<String, Object>> data = new ArrayList<>();

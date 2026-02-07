@@ -1,7 +1,6 @@
 package com.bemacro.git.application.service.bottleneck;
 
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
-import com.bemacro.git.application.port.output.DevelopmentAnalysisRuleConfigRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.service.EffectiveSettingsService;
 import com.bemacro.git.application.service.bottleneck.dto.*;
@@ -10,14 +9,13 @@ import com.bemacro.git.application.service.CommitMetricsCalculator;
 import com.bemacro.git.application.service.CommitMetricsCalculator.GitWorkTypeMetrics;
 import com.bemacro.git.domain.entity.Commit;
 import com.bemacro.git.domain.entity.DevelopmentAnalysis;
-import com.bemacro.git.domain.entity.DevelopmentAnalysisRuleConfig;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.query.CommitFilterCriteria;
 import com.bemacro.git.domain.query.PullRequestFilterCriteria;
 import com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings;
 import com.bemacro.git.domain.valueobject.metrics.PrSizeCategory;
-import com.bemacro.settings.application.service.RuleEvaluationService;
+import com.bemacro.bottleneck.application.service.RuleEvaluationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -45,12 +43,9 @@ public class BottleneckDetectionService {
         private final EffectiveSettingsService effectiveSettingsService;
         private final RuleEvaluationService ruleEvaluationService;
         private final BottleneckMessageResolver messageResolver;
-        private final DevelopmentAnalysisRuleConfigRepository ruleConfigRepository;
         private final CommitMetricsCalculator commitMetricsCalculator;
 
-        // Note: All thresholds come from DB (atomic_rules table in be-macro-settings
-        // module)
-        // No hardcoded defaults here - single source of truth is the database
+        // Note: Rules and selections come from be-macro-bottleneck-core (atomic_rules + rule_selections)
 
         @Transactional(readOnly = true)
         public BottleneckResponse detectBottlenecks(UUID analysisId, LocalDate startDate, LocalDate endDate) {
@@ -117,57 +112,22 @@ public class BottleneckDetectionService {
         }
 
         /**
-         * Loads rule selections for an analysis.
-         * Merges Global Rules (from Settings) with Overrides (from Git).
+         * Loads rule selections for an analysis from bottleneck-core (rule_selections, scope ANALYIS).
          */
         private RuleSelections loadRuleSelections(UUID analysisId) {
-                // 1. Fetch Global Rules
-                List<RuleEvaluationService.AtomicRuleWithSelection> globalRules = ruleEvaluationService
-                                .getAtomicRulesWithSelections(analysisId);
+                List<RuleEvaluationService.AtomicRuleWithSelection> rulesWithSelections = ruleEvaluationService
+                                .getAtomicRulesWithSelections("ANALYSIS", analysisId);
 
-                // 2. Fetch Overrides
-                List<DevelopmentAnalysisRuleConfig> overrides = ruleConfigRepository
-                                .findByDevelopmentAnalysisId(analysisId);
-                Map<String, DevelopmentAnalysisRuleConfig> overrideMap = overrides.stream()
-                                .collect(Collectors.toMap(DevelopmentAnalysisRuleConfig::getRuleCode, c -> c));
-
-                // 3. Merge
                 Map<String, RuleConfig> configs = new HashMap<>();
-
-                for (RuleEvaluationService.AtomicRuleWithSelection rule : globalRules) {
-                        String ruleCode = rule.getRule().getCode();
-                        DevelopmentAnalysisRuleConfig override = overrideMap.get(ruleCode);
-
-                        // Determine enabled status
-                        boolean enabled = rule.isEnabled();
-                        if (override != null && override.getEnabled() != null) {
-                                enabled = override.getEnabled();
-                        }
-
-                        // Determine thresholds (Override > Global)
-                        Double threshold = rule.getEffectiveThreshold();
-                        if (override != null && override.getThreshold() != null) {
-                                threshold = override.getThreshold();
-                        }
-
-                        Double warningThreshold = rule.getEffectiveWarningThreshold();
-                        if (override != null && override.getWarningThreshold() != null) {
-                                warningThreshold = override.getWarningThreshold();
-                        }
-
-                        Double criticalThreshold = rule.getEffectiveCriticalThreshold();
-                        if (override != null && override.getCriticalThreshold() != null) {
-                                criticalThreshold = override.getCriticalThreshold();
-                        }
-
+                for (RuleEvaluationService.AtomicRuleWithSelection r : rulesWithSelections) {
+                        String ruleCode = r.getRule().getCode();
                         configs.put(ruleCode, RuleConfig.builder()
-                                        .enabled(enabled)
-                                        .threshold(threshold)
-                                        .warningThreshold(warningThreshold)
-                                        .criticalThreshold(criticalThreshold)
+                                        .enabled(r.isEnabled())
+                                        .threshold(r.getEffectiveThreshold())
+                                        .warningThreshold(r.getEffectiveWarningThreshold())
+                                        .criticalThreshold(r.getEffectiveCriticalThreshold())
                                         .build());
                 }
-
                 return new RuleSelections(configs);
         }
 

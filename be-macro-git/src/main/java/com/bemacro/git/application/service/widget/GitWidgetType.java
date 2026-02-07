@@ -19,6 +19,14 @@ public enum GitWidgetType implements WidgetType {
     GIT_SUMMARY_SCORECARD("GIT_SUMMARY_SCORECARD", "Total Impact Score",
             "Sum of impact score for the selected period."),
 
+    // PR Widgets (based on commit metrics)
+    PR_WORK_TYPE_BREAKDOWN("PR_WORK_TYPE_BREAKDOWN", "PR Work Type Breakdown",
+            "Breakdown of work types (New Work, Legacy Refactor, Help Others, Churn) for Pull Requests"),
+    PR_CONTRIBUTION_TREND("PR_CONTRIBUTION_TREND", "PR Contribution Trend",
+            "Trend of value creation (Impact Score) from Pull Requests over time."),
+    PR_SUMMARY_SCORECARD("PR_SUMMARY_SCORECARD", "Total PR Impact Score",
+            "Sum of PR impact score for the selected period."),
+
     // New widgets
     GIT_PR_LIST("GIT_PR_LIST", "Pull Requests", "List of Pull Requests within the selected period."),
     GIT_COMMIT_LIST("GIT_COMMIT_LIST", "Commits", "List of Commits within the selected period."),

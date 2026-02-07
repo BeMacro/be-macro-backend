@@ -8,7 +8,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -44,12 +43,6 @@ public class PullRequestCommitRepositoryAdapter implements PullRequestCommitRepo
     }
 
     @Override
-    public Optional<PullRequestCommit> findById(UUID id) {
-        return jpaRepository.findById(id)
-                .map(mapper::toDomain);
-    }
-
-    @Override
     public List<PullRequestCommit> findByPrIdOrderByOrderIndexAsc(UUID prId) {
         return jpaRepository.findByPrIdOrderByOrderIndexAsc(prId).stream()
                 .map(mapper::toDomain)
@@ -57,30 +50,8 @@ public class PullRequestCommitRepositoryAdapter implements PullRequestCommitRepo
     }
 
     @Override
-    public List<PullRequestCommit> findByCommitSha(String commitSha) {
-        return jpaRepository.findByCommitSha(commitSha).stream()
-                .map(mapper::toDomain)
-                .collect(Collectors.toList());
-    }
-
-    @Override
-    public boolean existsByPrIdAndCommitSha(UUID prId, String commitSha) {
-        return jpaRepository.existsByPrIdAndCommitSha(prId, commitSha);
-    }
-
-    @Override
     public void deleteByPrId(UUID prId) {
         jpaRepository.deleteByPrId(prId);
-    }
-
-    @Override
-    public void deleteByPrIdAndCommitSha(UUID prId, String commitSha) {
-        jpaRepository.deleteByPrIdAndCommitSha(prId, commitSha);
-    }
-
-    @Override
-    public void deleteById(UUID id) {
-        jpaRepository.deleteById(id);
     }
 
     @Override

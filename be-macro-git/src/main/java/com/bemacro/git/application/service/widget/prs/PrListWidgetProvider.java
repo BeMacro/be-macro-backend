@@ -1,14 +1,15 @@
 package com.bemacro.git.application.service.widget.prs;
 
-import com.bemacro.git.application.service.widget.AbstractGitWidgetProvider;
-import com.bemacro.git.application.service.widget.GitWidgetType;
-
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.service.EffectiveSettingsService;
-import com.bemacro.git.domain.valueobject.constants.TableColumnKey;
+import com.bemacro.git.application.service.PrMetricsCalculator;
+import com.bemacro.git.application.service.widget.AbstractGitWidgetProvider;
+import com.bemacro.git.application.service.widget.GitWidgetType;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.port.output.CommitRepository;
+import com.bemacro.git.domain.valueobject.constants.TableColumnKey;
+import com.bemacro.git.domain.valueobject.metrics.WorkTypeBreakdown;
 import com.bemacro.widget.domain.SortDirection;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
@@ -29,12 +30,16 @@ import java.util.stream.Collectors;
 @Component
 public class PrListWidgetProvider extends AbstractGitWidgetProvider<TableWidgetData> {
 
+    private final PrMetricsCalculator prMetricsCalculator;
+
     public PrListWidgetProvider(
             CommitRepository commitRepository,
             PullRequestRepository pullRequestRepository,
             DevelopmentAnalysisRepository analysisRepository,
-            EffectiveSettingsService effectiveSettingsService) {
+            EffectiveSettingsService effectiveSettingsService,
+            PrMetricsCalculator prMetricsCalculator) {
         super(commitRepository, pullRequestRepository, analysisRepository, effectiveSettingsService);
+        this.prMetricsCalculator = prMetricsCalculator;
     }
 
     @Override
@@ -128,9 +133,18 @@ public class PrListWidgetProvider extends AbstractGitWidgetProvider<TableWidgetD
         row.put(TableColumnKey.TIME_TO_MERGE.getKey(), pr.timeToMergeHours());
         row.put(TableColumnKey.REVIEW_ROUNDS.getKey(), pr.countReviewRounds());
 
+        // Use pre-computed metrics if available
         if (pr.hasComputedMetrics()) {
             row.put(TableColumnKey.SIZE.getKey(), pr.getComputedMetrics().sizeCategory().name());
             row.put(TableColumnKey.CYCLE_TIME.getKey(), pr.getComputedMetrics().cycleTimeBreakdown().totalHours());
+            row.put(TableColumnKey.CONTRIBUTION_SCORE.getKey(), pr.getComputedMetrics().contributionScore());
+        } else {
+            // Fallback to runtime calculation if needed (for backward compatibility)
+            // Note: This requires EffectiveAnalysisSettings which we don't have in this method
+            // For now, we'll set null if pre-computed metrics are not available
+            row.put(TableColumnKey.SIZE.getKey(), null);
+            row.put(TableColumnKey.CYCLE_TIME.getKey(), null);
+            row.put(TableColumnKey.CONTRIBUTION_SCORE.getKey(), null);
         }
 
         return row;

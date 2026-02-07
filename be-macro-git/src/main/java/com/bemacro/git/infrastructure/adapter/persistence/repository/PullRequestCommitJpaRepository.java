@@ -22,24 +22,9 @@ public interface PullRequestCommitJpaRepository extends JpaRepository<PullReques
     List<PullRequestCommitJpaEntity> findByPrIdOrderByOrderIndexAsc(UUID prId);
 
     /**
-     * Find all PR relationships for a specific commit.
-     */
-    List<PullRequestCommitJpaEntity> findByCommitSha(String commitSha);
-
-    /**
-     * Check if a relationship exists.
-     */
-    boolean existsByPrIdAndCommitSha(UUID prId, String commitSha);
-
-    /**
      * Delete all relationships for a PR.
      */
     void deleteByPrId(UUID prId);
-
-    /**
-     * Delete a specific relationship.
-     */
-    void deleteByPrIdAndCommitSha(UUID prId, String commitSha);
 
     /**
      * Count commits in a PR.

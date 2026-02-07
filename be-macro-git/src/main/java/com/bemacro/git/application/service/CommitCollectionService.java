@@ -5,6 +5,7 @@ import com.bemacro.git.application.port.output.DatasourcePort;
 import com.bemacro.git.domain.entity.Commit;
 import com.bemacro.git.domain.entity.ExclusionConfig;
 import com.bemacro.git.domain.port.output.CommitRepository;
+import com.bemacro.git.domain.query.CommitFilterCriteria;
 import com.bemacro.git.infrastructure.adapter.jgit.CommitAnalyzer;
 import com.bemacro.git.infrastructure.adapter.jgit.RepositorySession;
 import com.bemacro.messaging.event.DatasourceHistoryEvent;
@@ -15,11 +16,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.CollectionUtils;
 
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -56,8 +59,6 @@ public class CommitCollectionService implements CommitCollectionUseCase {
         @Override
         @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
         public List<Commit> collectCommits(CollectCommitsCommand command) {
-                log.error("DEBUG: CommitCollectionService.collectCommits CALLED for datasource: {} AnalysisId: {}",
-                                command.datasourceId(), command.analysisId());
                 log.info("Collecting commits via JGit for datasource: {}, dateRange: {} to {}",
                                 command.datasourceId(), command.startDate(), command.endDate());
 
@@ -65,8 +66,8 @@ public class CommitCollectionService implements CommitCollectionUseCase {
                 List<Commit> collectedCommits = new ArrayList<>();
 
                 try {
-                        // 1. Get token and repository URL
-                        String token = command.authToken() != null ? command.authToken()
+                        String token = Objects.nonNull(command.authToken())
+                                        ? command.authToken()
                                         : datasourcePort.getToken(command.datasourceId());
                         String repositoryUrl = command.repositoryUrl();
 
@@ -79,8 +80,8 @@ public class CommitCollectionService implements CommitCollectionUseCase {
                                         exclusionConfig.getExcludeBotCommits());
 
                         // 3. Get already analyzed commit SHAs (for incremental sync)
-                        Set<String> existingCommitShas = commitRepository
-                                        .findShasByDevelopmentAnalysisId(command.analysisId());
+                        Set<String> existingCommitShas = commitRepository.findShas(
+                                        CommitFilterCriteria.byAnalysis(command.analysisId()));
 
                         log.info("Found {} existing commits for datasource {}", existingCommitShas.size(),
                                         command.datasourceId());
@@ -229,8 +230,7 @@ public class CommitCollectionService implements CommitCollectionUseCase {
                         return true;
                 }
 
-                // Bot commit filter
-                if (commit.getAuthor() != null && config.shouldExcludeAuthor(commit.getAuthor().name())) {
+                if (Objects.nonNull(commit.getAuthor()) && config.shouldExcludeAuthor(commit.getAuthor().name())) {
                         log.info("Excluding bot commit by {}: {}", commit.getAuthor().name(), commit.getId());
                         return true;
                 }
@@ -239,19 +239,19 @@ public class CommitCollectionService implements CommitCollectionUseCase {
         }
 
         /**
-         * Filters file changes based on exclusion patterns.
-         * Removes files that match excluded extensions or paths.
+         * Removes file changes that match exclusion patterns (extensions or paths).
          */
         private void filterFileChanges(Commit commit, ExclusionConfig config) {
-                if (commit.getFileChanges() == null || commit.getFileChanges().isEmpty()) {
+                List<com.bemacro.git.domain.entity.FileChange> fileChanges = commit.getFileChanges();
+                if (CollectionUtils.isEmpty(fileChanges)) {
                         return;
                 }
 
-                List<com.bemacro.git.domain.entity.FileChange> filteredChanges = commit.getFileChanges().stream()
-                                .filter(fc -> !config.shouldExcludeFile(fc.getFilePath()))
+                List<com.bemacro.git.domain.entity.FileChange> filteredChanges = fileChanges.stream()
+                                .filter(fileChange -> !config.shouldExcludeFile(fileChange.getFilePath()))
                                 .collect(Collectors.toList());
 
-                int removedCount = commit.getFileChanges().size() - filteredChanges.size();
+                int removedCount = fileChanges.size() - filteredChanges.size();
                 if (removedCount > 0) {
                         log.debug("Filtered {} file changes from commit {} based on exclusion patterns",
                                         removedCount, commit.getId());

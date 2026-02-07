@@ -38,4 +38,21 @@ public class SchedulerSettings {
 
     @Column(name = "retry_delay_ms")
     private Long retryDelayMs;
+
+    /**
+     * How often the runner wakes up (minutes). Single value for sync and reanalysis checks.
+     * Source for {@link com.bemacro.scheduler.port.SchedulerRunIntervalProvider#getRunIntervalMinutes()}.
+     */
+    @Column(name = "run_interval_minutes")
+    private Integer runIntervalMinutes;
+
+    /** @deprecated Prefer {@link #runIntervalMinutes}. Kept for backward compatibility. */
+    @Deprecated
+    @Column(name = "scheduler_check_interval_minutes")
+    private Integer schedulerCheckIntervalMinutes;
+
+    /** @deprecated Replaced by single {@link #runIntervalMinutes}. */
+    @Deprecated
+    @Column(name = "reanalysis_check_interval_minutes")
+    private Integer reanalysisCheckIntervalMinutes;
 }
