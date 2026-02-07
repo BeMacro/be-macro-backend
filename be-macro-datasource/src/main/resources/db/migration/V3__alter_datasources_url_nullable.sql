@@ -1,1 +1,0 @@
-ALTER TABLE datasources ALTER COLUMN url DROP NOT NULL;

@@ -1,3 +1,4 @@
+-- Datasources (SCM connections)
 CREATE TABLE datasources (
     id UUID PRIMARY KEY,
     created_at TIMESTAMP NOT NULL,

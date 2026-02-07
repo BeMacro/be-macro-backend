@@ -1,4 +1,4 @@
--- Create datasource_history table (was missing from initial migration)
+-- Datasource history and audit
 CREATE TABLE IF NOT EXISTS datasource_history (
     id UUID PRIMARY KEY,
     created_at TIMESTAMP NOT NULL,
@@ -16,17 +16,14 @@ CREATE TABLE IF NOT EXISTS datasource_history (
     CONSTRAINT fk_history_datasource FOREIGN KEY (datasource_id) REFERENCES datasources(id) ON DELETE CASCADE
 );
 
--- Create indexes for better query performance
 CREATE INDEX IF NOT EXISTS idx_history_datasource_id ON datasource_history(datasource_id);
 CREATE INDEX IF NOT EXISTS idx_history_occurred_at ON datasource_history(occurred_at);
 CREATE INDEX IF NOT EXISTS idx_history_event_type ON datasource_history(event_type);
 CREATE INDEX IF NOT EXISTS idx_history_status ON datasource_history(status);
 
--- Add event_type constraint
 ALTER TABLE datasource_history ADD CONSTRAINT datasource_history_event_type_check
     CHECK (event_type IN (
-        'DATASOURCE_LIFECYCLE',
-        'CONNECTION_TEST',
-        'SYNC',
-        'WEBHOOK'
+        'CONNECTION_TEST', 'COMMIT_SYNC', 'PR_SYNC', 'PULL_REQUEST_SYNC',
+        'ANALYSIS_STARTED', 'ANALYSIS_COMPLETED', 'ANALYSIS_FAILED',
+        'SCHEDULER_TRIGGERED', 'SCHEDULER_PAUSED', 'SCHEDULER_RESUMED'
     ));
