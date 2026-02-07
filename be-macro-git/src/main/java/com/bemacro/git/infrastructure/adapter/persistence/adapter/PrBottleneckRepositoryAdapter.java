@@ -45,12 +45,6 @@ public class PrBottleneckRepositoryAdapter implements PrBottleneckRepository {
     }
 
     @Override
-    public Optional<PrBottleneck> findById(UUID id) {
-        return jpaRepository.findById(id)
-                .map(mapper::toDomain);
-    }
-
-    @Override
     public List<PrBottleneck> findByPrId(UUID prId) {
         return jpaRepository.findByPrId(prId).stream()
                 .map(mapper::toDomain)
@@ -74,19 +68,14 @@ public class PrBottleneckRepositoryAdapter implements PrBottleneckRepository {
     }
 
     @Override
+    public void deleteByDevelopmentAnalysisId(UUID developmentAnalysisId) {
+        jpaRepository.deleteByDevelopmentAnalysisId(developmentAnalysisId);
+    }
+
+    @Override
     public List<PrBottleneck> findByAnalysisIdAndDateRange(UUID analysisId, Instant startDate, Instant endDate) {
         return jpaRepository.findByAnalysisIdAndDateRange(analysisId, startDate, endDate).stream()
                 .map(mapper::toDomain)
                 .collect(Collectors.toList());
-    }
-
-    @Override
-    public long countByAnalysisIdAndBottleneckType(UUID analysisId, String bottleneckType) {
-        return jpaRepository.countByAnalysisIdAndBottleneckType(analysisId, bottleneckType);
-    }
-
-    @Override
-    public void deleteById(UUID id) {
-        jpaRepository.deleteById(id);
     }
 }

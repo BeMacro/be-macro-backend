@@ -17,6 +17,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
+import org.springframework.util.CollectionUtils;
 
 import java.util.List;
 import java.util.Optional;
@@ -34,18 +35,19 @@ public class PullRequestRepositoryAdapter implements PullRequestRepository {
 
     @Override
     public PullRequest save(PullRequest pullRequest) {
-        java.util.UUID datasourceId = analysisJpaRepository.findById(pullRequest.getDevelopmentAnalysisId())
-                .map(a -> a.getDatasourceId())
-                .orElseThrow(() -> new IllegalStateException(
-                        "DevelopmentAnalysis not found: " + pullRequest.getDevelopmentAnalysisId()));
+        UUID analysisId = pullRequest.getDevelopmentAnalysisId();
+        UUID datasourceId = analysisJpaRepository.findById(analysisId)
+                .map(analysis -> analysis.getDatasourceId())
+                .orElseThrow(() -> new IllegalStateException("DevelopmentAnalysis not found: " + analysisId));
 
         PullRequestJpaEntity entity = mapper.toEntity(pullRequest, datasourceId);
         PullRequestJpaEntity savedEntity = pullRequestJpaRepository.save(entity);
 
-        if (pullRequest.getReviews() != null && !pullRequest.getReviews().isEmpty()) {
+        List<PullRequestReview> reviews = pullRequest.getReviews();
+        if (!CollectionUtils.isEmpty(reviews)) {
             reviewJpaRepository.deleteByPullRequestId(savedEntity.getId());
-            List<PullRequestReviewJpaEntity> reviewEntities = pullRequest.getReviews().stream()
-                    .map((PullRequestReview review) -> {
+            List<PullRequestReviewJpaEntity> reviewEntities = reviews.stream()
+                    .map(review -> {
                         PullRequestReviewJpaEntity reviewEntity = mapper.toEntity(review);
                         reviewEntity.setPullRequestId(savedEntity.getId());
                         return reviewEntity;
@@ -90,20 +92,9 @@ public class PullRequestRepositoryAdapter implements PullRequestRepository {
     }
 
     @Override
-    public List<PullRequest> findByCommitSha(String commitSha) {
-        return pullRequestJpaRepository.findByCommitSha(commitSha).stream()
-                .map(this::mapToDomainWithReviews)
-                .collect(Collectors.toList());
-    }
-
-    @Override
     public void deleteByDevelopmentAnalysisId(UUID analysisId) {
+        reviewJpaRepository.deleteByDevelopmentAnalysisId(analysisId);
         pullRequestJpaRepository.deleteByDevelopmentAnalysisId(analysisId);
-    }
-
-    @Override
-    public void deleteByDevelopmentAnalysisIdAndTargetRepoFullName(UUID analysisId, String targetRepoFullName) {
-        pullRequestJpaRepository.deleteByDevelopmentAnalysisIdAndTargetRepoFullName(analysisId, targetRepoFullName);
     }
 
     @Override

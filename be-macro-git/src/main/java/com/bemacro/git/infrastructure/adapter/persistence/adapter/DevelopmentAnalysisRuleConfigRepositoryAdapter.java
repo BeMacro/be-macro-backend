@@ -26,11 +26,6 @@ public class DevelopmentAnalysisRuleConfigRepositoryAdapter implements Developme
     }
 
     @Override
-    public List<DevelopmentAnalysisRuleConfig> findByDevelopmentAnalysisId(UUID analysisId) {
-        return jpaRepository.findByDevelopmentAnalysisId(analysisId);
-    }
-
-    @Override
     public void deleteByDevelopmentAnalysisId(UUID analysisId) {
         jpaRepository.deleteByDevelopmentAnalysisId(analysisId);
     }

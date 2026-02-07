@@ -52,38 +52,14 @@ public interface CommitRepository {
     void deleteBySha(String sha);
 
     /**
-     * Deletes commits for a development analysis and repository.
-     */
-    void deleteByDevelopmentAnalysisIdAndRepositoryFullName(UUID developmentAnalysisId, String repositoryFullName);
-
-    /**
-     * Deletes all commits for a development analysis.
+     * Deletes all commits (and file changes) for the given development analysis id.
      */
     void deleteByDevelopmentAnalysisId(UUID developmentAnalysisId);
 
     /**
-     * Counts commits by repository full name.
-     */
-    long countByRepositoryFullName(String repositoryFullName);
-
-    /**
      * Finds commit SHAs matching the criteria (widget or sync).
-     * One criteria, one spec – use {@link com.bemacro.git.domain.query.CommitFilterCriteria#byAnalysis(UUID)}
+     * Use {@link com.bemacro.git.domain.query.CommitFilterCriteria#byAnalysis(UUID)}
      * or {@link com.bemacro.git.domain.query.CommitFilterCriteria#byAnalysisAndRepo(UUID, String)} for sync.
      */
     java.util.Set<String> findShas(CommitFilterCriteria criteria);
-
-    /**
-     * Finds all commit SHAs for a development analysis (for incremental sync).
-     * @deprecated Prefer {@link #findShas(CommitFilterCriteria)} with {@link com.bemacro.git.domain.query.CommitFilterCriteria#byAnalysis(UUID)}.
-     */
-    @Deprecated
-    java.util.Set<String> findShasByDevelopmentAnalysisId(UUID developmentAnalysisId);
-
-    /**
-     * Finds all commit SHAs for a development analysis and repository.
-     * @deprecated Prefer {@link #findShas(CommitFilterCriteria)} with {@link com.bemacro.git.domain.query.CommitFilterCriteria#byAnalysisAndRepo(UUID, String)}.
-     */
-    @Deprecated
-    java.util.Set<String> findShasByDevelopmentAnalysisIdAndRepositoryFullName(UUID developmentAnalysisId, String repositoryFullName);
 }

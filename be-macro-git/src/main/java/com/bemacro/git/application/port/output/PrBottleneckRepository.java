@@ -24,11 +24,6 @@ public interface PrBottleneckRepository {
     List<PrBottleneck> saveAll(List<PrBottleneck> bottlenecks);
 
     /**
-     * Find by ID.
-     */
-    Optional<PrBottleneck> findById(UUID id);
-
-    /**
      * Find all bottlenecks for a specific PR.
      */
     List<PrBottleneck> findByPrId(UUID prId);
@@ -49,17 +44,12 @@ public interface PrBottleneckRepository {
     void deleteByPrId(UUID prId);
 
     /**
+     * Delete all bottlenecks for the given development analysis (all PRs of that analysis).
+     */
+    void deleteByDevelopmentAnalysisId(UUID developmentAnalysisId);
+
+    /**
      * Find bottlenecks by analysis ID within a date range.
      */
     List<PrBottleneck> findByAnalysisIdAndDateRange(UUID analysisId, java.time.Instant startDate, java.time.Instant endDate);
-
-    /**
-     * Count bottlenecks by type within an analysis.
-     */
-    long countByAnalysisIdAndBottleneckType(UUID analysisId, String bottleneckType);
-
-    /**
-     * Delete by ID.
-     */
-    void deleteById(UUID id);
 }

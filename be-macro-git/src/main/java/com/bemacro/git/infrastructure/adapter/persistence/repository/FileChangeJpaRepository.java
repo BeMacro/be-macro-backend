@@ -27,7 +27,4 @@ public interface FileChangeJpaRepository extends JpaRepository<FileChangeJpaEnti
     @Query("DELETE FROM FileChangeJpaEntity fc WHERE fc.commitSha IN (SELECT c.sha FROM CommitJpaEntity c WHERE c.developmentAnalysisId = :developmentAnalysisId)")
     void deleteByDevelopmentAnalysisId(UUID developmentAnalysisId);
 
-    @Modifying
-    @Query("DELETE FROM FileChangeJpaEntity fc WHERE fc.commitSha IN (SELECT c.sha FROM CommitJpaEntity c WHERE c.developmentAnalysisId = :developmentAnalysisId AND c.repositoryFullName = :repositoryFullName)")
-    void deleteByDevelopmentAnalysisIdAndRepositoryFullName(UUID developmentAnalysisId, String repositoryFullName);
 }

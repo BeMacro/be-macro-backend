@@ -39,6 +39,11 @@ public interface PrBottleneckJpaRepository extends JpaRepository<PrBottleneckJpa
      */
     void deleteByPrId(UUID prId);
 
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.transaction.annotation.Transactional
+    @Query("DELETE FROM PrBottleneckJpaEntity b WHERE b.prId IN (SELECT p.id FROM PullRequestJpaEntity p WHERE p.developmentAnalysisId = :analysisId)")
+    void deleteByDevelopmentAnalysisId(@Param("analysisId") UUID analysisId);
+
     /**
      * Find bottlenecks by analysis ID within a date range.
      * Joins with pull_requests table to filter by analysis.
@@ -56,32 +61,4 @@ public interface PrBottleneckJpaRepository extends JpaRepository<PrBottleneckJpa
             @Param("endDate") Instant endDate
     );
 
-    /**
-     * Count bottlenecks by type within an analysis.
-     */
-    @Query("""
-            SELECT COUNT(b) FROM PrBottleneckJpaEntity b
-            INNER JOIN PullRequestJpaEntity pr ON b.prId = pr.id
-            WHERE pr.developmentAnalysisId = :analysisId
-            AND b.bottleneckType = :bottleneckType
-            """)
-    long countByAnalysisIdAndBottleneckType(
-            @Param("analysisId") UUID analysisId,
-            @Param("bottleneckType") String bottleneckType
-    );
-
-    /**
-     * Find all PRs with a specific bottleneck type in analysis.
-     */
-    @Query("""
-            SELECT b FROM PrBottleneckJpaEntity b
-            INNER JOIN PullRequestJpaEntity pr ON b.prId = pr.id
-            WHERE pr.developmentAnalysisId = :analysisId
-            AND b.bottleneckType = :bottleneckType
-            ORDER BY b.severity DESC, b.affectedPercentage DESC
-            """)
-    List<PrBottleneckJpaEntity> findByAnalysisIdAndBottleneckType(
-            @Param("analysisId") UUID analysisId,
-            @Param("bottleneckType") String bottleneckType
-    );
 }
