@@ -64,6 +64,11 @@ public class DevelopmentAnalysisRepositoryAdapter implements DevelopmentAnalysis
     }
 
     @Override
+    public Optional<DevelopmentAnalysis> findByDatasourceIdAndRepositoryFullName(UUID datasourceId, String repositoryFullName) {
+        return jpaRepository.findByDatasourceIdAndRepositoryFullName(datasourceId, repositoryFullName);
+    }
+
+    @Override
     public boolean existsByDatasourceIdAndRepositoryFullName(UUID datasourceId, String repositoryFullName) {
         return jpaRepository.existsByDatasourceIdAndRepositoryFullName(datasourceId, repositoryFullName);
     }

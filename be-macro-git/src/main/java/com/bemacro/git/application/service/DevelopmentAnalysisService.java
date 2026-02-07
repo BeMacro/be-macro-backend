@@ -3,7 +3,9 @@ package com.bemacro.git.application.service;
 import com.bemacro.git.application.port.input.DevelopmentSettingsUseCase;
 import com.bemacro.git.application.port.output.DatasourcePort;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
+import com.bemacro.git.application.port.output.PrBottleneckRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
+import com.bemacro.git.application.port.output.PullRequestSyncStateRepository;
 import com.bemacro.git.application.port.output.ScmIntegrationPort;
 import com.bemacro.git.domain.port.output.CommitRepository;
 
@@ -32,7 +34,6 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -53,6 +54,8 @@ public class DevelopmentAnalysisService {
     private final ScmIntegrationPort scmIntegrationPort;
     private final CommitRepository commitRepository;
     private final PullRequestRepository pullRequestRepository;
+    private final PullRequestSyncStateRepository pullRequestSyncStateRepository;
+    private final PrBottleneckRepository prBottleneckRepository;
     private final DevelopmentSettingsUseCase developmentSettingsUseCase;
     private final DevelopmentAnalysisRuleConfigRepository ruleConfigRepository;
     private final com.bemacro.settings.application.service.WorkScheduleService workScheduleService;
@@ -121,17 +124,22 @@ public class DevelopmentAnalysisService {
             repositoryUrl = null;
             log.info("Creating COMBINED FILTER_BY_ORG analysis for org: {}", organization);
         } else {
-            // Single repo mode - check for duplicate
-            if (repositoryFullName != null && repository.existsByDatasourceIdAndRepositoryFullName(
-                    request.datasourceId(), repositoryFullName)) {
-                throw new IllegalArgumentException(
-                        "Analysis already exists for this repository: " + repositoryFullName);
-            }
+            // Single repo: repositoryFullName already set from request
+        }
+
+        // Duplicate check for all modes (datasource + repository_full_name is unique in DB)
+        Optional<DevelopmentAnalysis> existing = repository.findByDatasourceIdAndRepositoryFullName(
+                request.datasourceId(), repositoryFullName);
+        if (existing.isPresent()) {
+            throw new IllegalArgumentException(
+                    "An analysis for this datasource and scope already exists. Existing analysis id: "
+                            + existing.get().getId() + ". Use it or delete it before creating another.");
         }
 
         DevelopmentAnalysis analysis = buildAnalysis(request, selectionMode, organization, repositoryFullName,
                 repositoryUrl, request.name());
-        List<SourceDisplayDto> sourceDisplays = computeSourceDisplays(request, selectionMode, organization, repositoryFullName);
+        List<SourceDisplayDto> sourceDisplays = computeSourceDisplays(request, selectionMode, organization,
+                repositoryFullName);
         if (sourceDisplays != null && !sourceDisplays.isEmpty()) {
             try {
                 analysis.setSourceDisplays(new ObjectMapper().writeValueAsString(sourceDisplays));
@@ -186,7 +194,15 @@ public class DevelopmentAnalysisService {
      */
     private void triggerSyncInternal(UUID analysisId) {
         log.info("Triggering sync for analysis: {}", analysisId);
-        analysisSyncService.performSyncAsync(analysisId, null);
+
+        // Fetch the analysis to get the datasource ID
+        DevelopmentAnalysis analysis = repository.findById(analysisId)
+                .orElseThrow(() -> new IllegalArgumentException("Analysis not found: " + analysisId));
+
+        // Get the valid token from the datasource
+        String token = datasourcePort.getToken(analysis.getDatasourceId());
+
+        analysisSyncService.performSyncAsync(analysisId, token);
     }
 
     /**
@@ -217,13 +233,18 @@ public class DevelopmentAnalysisService {
                     organizations.size(), request.datasourceId());
 
             for (OrganizationResponse org : organizations) {
+                String repoFullName = org.id() + "/*";
+                if (repository.existsByDatasourceIdAndRepositoryFullName(request.datasourceId(), repoFullName)) {
+                    log.info("Skipping organization {} - analysis already exists", org.id());
+                    continue;
+                }
                 String analysisName = org.name() + " - All Repositories";
 
                 DevelopmentAnalysis analysis = buildAnalysis(
                         request,
                         "FILTER_BY_ORG",
                         org.id(),
-                        org.id() + "/*",
+                        repoFullName,
                         null,
                         analysisName);
                 boolean personal = org.name() != null && org.name().contains("(personal)");
@@ -379,7 +400,9 @@ public class DevelopmentAnalysisService {
             Optional<OrganizationResponse> match = orgs.stream()
                     .filter(o -> organization.equals(o.id()) || organization.equals(o.name()))
                     .findFirst();
-            return match.map(o -> List.of(new SourceDisplayDto(o.id(), o.avatarUrl(), o.name() != null && o.name().contains("(personal)"))))
+            return match
+                    .map(o -> List.of(new SourceDisplayDto(o.id(), o.avatarUrl(),
+                            o.name() != null && o.name().contains("(personal)"))))
                     .orElse(List.of(new SourceDisplayDto(organization, null, true)));
         }
         if ("SINGLE_REPO".equals(selectionMode) && repositoryFullName != null && repositoryFullName.contains("/")) {
@@ -387,7 +410,9 @@ public class DevelopmentAnalysisService {
             Optional<OrganizationResponse> match = orgs.stream()
                     .filter(o -> owner.equals(o.id()))
                     .findFirst();
-            boolean personal = match.map(o -> o.name() != null && o.name().contains("(personal)") || o.avatarUrl() == null || o.avatarUrl().isBlank())
+            boolean personal = match
+                    .map(o -> o.name() != null && o.name().contains("(personal)") || o.avatarUrl() == null
+                            || o.avatarUrl().isBlank())
                     .orElse(true);
             String avatarUrl = (match.isPresent() && !personal) ? match.get().avatarUrl() : null;
             return List.of(new SourceDisplayDto(owner, avatarUrl, personal));
@@ -577,17 +602,8 @@ public class DevelopmentAnalysisService {
     }
 
     /**
-     * Deletes a development analysis and all associated commits and pull requests.
-     * 
-     * Deletion strategy based on selection mode:
-     * - SINGLE_REPO: Deletes commits/PRs for that specific repository
-     * - FILTER_BY_ORG: Deletes commits/PRs for all repositories in that
-     * organization
-     * - ALL_ACCESSIBLE: Deletes commits/PRs for all repositories accessible by the
-     * datasource
-     * 
-     * Note: Only deletes data for this specific datasourceId to avoid affecting
-     * other analyses.
+     * Deletes a development analysis and all associated data by development analysis id:
+     * bottlenecks, commits (and file changes), PRs (and reviews), sync state, rule config, then the analysis.
      */
     @Transactional
     public void delete(UUID id) {
@@ -597,110 +613,21 @@ public class DevelopmentAnalysisService {
                 .orElseThrow(() -> new IllegalArgumentException("Analysis not found: " + id));
 
         UUID analysisId = analysis.getId();
-        String selectionMode = analysis.getSelectionMode();
-
-        log.info("Deleting associated data for analysis: {} (mode: {})", id, selectionMode);
-
-        int deletedCommits = 0;
-        int deletedPRs = 0;
-
-        switch (selectionMode) {
-            case "SINGLE_REPO":
-                String repoFullName = analysis.getRepositoryFullName();
-                if (repoFullName != null && !repoFullName.equals("*")) {
-                    deletedCommits = deleteCommitsForRepository(analysisId, repoFullName);
-                    deletedPRs = deletePRsForRepository(analysisId, repoFullName);
-                    log.info("Deleted {} commits and {} PRs for repository: {}",
-                            deletedCommits, deletedPRs, repoFullName);
-                }
-                break;
-
-            case "FILTER_BY_ORG":
-                String org = analysis.getOrganization();
-                if (org != null && !org.equals("*")) {
-                    deletedCommits = deleteCommitsForOrganization(analysisId, org);
-                    deletedPRs = deletePRsForOrganization(analysisId, org);
-                    log.info("Deleted {} commits and {} PRs for organization: {}",
-                            deletedCommits, deletedPRs, org);
-                }
-                break;
-
-            case "ALL_ACCESSIBLE":
-                deletedCommits = deleteAllCommitsForAnalysis(analysisId);
-                deletedPRs = deleteAllPRsForAnalysis(analysisId);
-                log.warn("Deleted ALL commits ({}) and PRs ({}) for analysis: {} (ALL_ACCESSIBLE mode)",
-                        deletedCommits, deletedPRs, analysisId);
-                break;
-
-            default:
-                log.warn("Unknown selection mode: {}, skipping data deletion", selectionMode);
-        }
-
-        // Finally, delete the analysis itself
-        repository.deleteById(id);
-        log.info("Deleted analysis: {} (removed {} commits, {} PRs)", id, deletedCommits, deletedPRs);
-    }
-
-    private int deleteCommitsForRepository(UUID analysisId, String repositoryFullName) {
-        com.bemacro.git.domain.query.CommitFilterCriteria criteria = com.bemacro.git.domain.query.CommitFilterCriteria.builder()
+        long commitCount = commitRepository.count(com.bemacro.git.domain.query.CommitFilterCriteria.byAnalysis(analysisId));
+        long prCount = pullRequestRepository.count(com.bemacro.git.domain.query.PullRequestFilterCriteria.builder()
                 .developmentAnalysisId(analysisId)
-                .repositoryFullName(repositoryFullName)
-                .build();
-        long count = commitRepository.count(criteria);
-        commitRepository.deleteByDevelopmentAnalysisIdAndRepositoryFullName(analysisId, repositoryFullName);
-        return (int) count;
-    }
+                .build());
 
-    private int deletePRsForRepository(UUID analysisId, String repositoryFullName) {
-        com.bemacro.git.domain.query.PullRequestFilterCriteria criteria = com.bemacro.git.domain.query.PullRequestFilterCriteria.builder()
-                .developmentAnalysisId(analysisId)
-                .targetRepoFullName(repositoryFullName)
-                .build();
-        long count = pullRequestRepository.count(criteria);
-        pullRequestRepository.deleteByDevelopmentAnalysisIdAndTargetRepoFullName(analysisId, repositoryFullName);
-        return (int) count;
-    }
+        log.info("Deleting associated data for analysis: {} ({} commits, {} PRs)", id, commitCount, prCount);
 
-    private int deleteCommitsForOrganization(UUID analysisId, String organization) {
-        com.bemacro.git.domain.query.CommitFilterCriteria criteria = com.bemacro.git.domain.query.CommitFilterCriteria.builder()
-                .developmentAnalysisId(analysisId)
-                .repositoryFullNamePrefix(organization + "/")
-                .build();
-        List<com.bemacro.git.domain.entity.Commit> orgCommits = commitRepository.find(criteria, org.springframework.data.domain.Pageable.unpaged()).getContent();
-        int count = orgCommits.size();
-        orgCommits.forEach(commit -> commitRepository.deleteBySha(commit.getId().value()));
-        return count;
-    }
-
-    private int deletePRsForOrganization(UUID analysisId, String organization) {
-        com.bemacro.git.domain.query.PullRequestFilterCriteria criteria = com.bemacro.git.domain.query.PullRequestFilterCriteria.builder()
-                .developmentAnalysisId(analysisId)
-                .targetRepoFullNamePrefix(organization + "/")
-                .build();
-        List<com.bemacro.git.domain.entity.PullRequest> orgPRs = pullRequestRepository.find(criteria, org.springframework.data.domain.Pageable.unpaged()).getContent();
-        int count = orgPRs.size();
-        if (count > 0) {
-            pullRequestRepository.deleteAll(orgPRs);
-        }
-        return count;
-    }
-
-    private int deleteAllCommitsForAnalysis(UUID analysisId) {
-        com.bemacro.git.domain.query.CommitFilterCriteria criteria = com.bemacro.git.domain.query.CommitFilterCriteria.builder()
-                .developmentAnalysisId(analysisId)
-                .build();
-        long count = commitRepository.count(criteria);
+        prBottleneckRepository.deleteByDevelopmentAnalysisId(analysisId);
         commitRepository.deleteByDevelopmentAnalysisId(analysisId);
-        return (int) count;
-    }
-
-    private int deleteAllPRsForAnalysis(UUID analysisId) {
-        com.bemacro.git.domain.query.PullRequestFilterCriteria criteria = com.bemacro.git.domain.query.PullRequestFilterCriteria.builder()
-                .developmentAnalysisId(analysisId)
-                .build();
-        long count = pullRequestRepository.count(criteria);
         pullRequestRepository.deleteByDevelopmentAnalysisId(analysisId);
-        return (int) count;
+        pullRequestSyncStateRepository.deleteByDevelopmentAnalysisId(analysisId);
+        ruleConfigRepository.deleteByDevelopmentAnalysisId(analysisId);
+
+        repository.deleteById(id);
+        log.info("Deleted analysis: {} (removed {} commits, {} PRs)", id, commitCount, prCount);
     }
 
     public record TriggerResult(UUID analysisId, int commits, int prs, String message) {

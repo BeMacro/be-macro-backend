@@ -46,6 +46,8 @@ public interface DevelopmentAnalysisJpaRepository extends JpaRepository<Developm
 
   Optional<DevelopmentAnalysis> findByRepositoryFullName(String repositoryFullName);
 
+  Optional<DevelopmentAnalysis> findByDatasourceIdAndRepositoryFullName(UUID datasourceId, String repositoryFullName);
+
   boolean existsByDatasourceIdAndRepositoryFullName(UUID datasourceId, String repositoryFullName);
 
   long countByStatus(AnalysisStatus status);
