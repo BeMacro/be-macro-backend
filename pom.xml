@@ -33,6 +33,7 @@
         <module>be-macro-integration-azure-specification</module>
         <module>be-macro-integration-jira</module>
         <module>be-macro-datasource-model</module>
+        <module>be-macro-bottleneck-core</module>
         <module>be-macro-settings</module>
         <module>be-macro-datasource</module>
         <module>be-macro-git</module>
@@ -42,6 +43,7 @@
         <module>be-macro-settings-model</module>
         <module>be-macro-widget</module>
         <module>be-macro-query</module>
+        <module>be-macro-scheduler</module>
     </modules>
     
     <properties>
@@ -131,6 +133,11 @@
             </dependency>
             <dependency>
                 <groupId>com.bemacro</groupId>
+                <artifactId>be-macro-bottleneck-core</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.bemacro</groupId>
                 <artifactId>be-macro-datasource</artifactId>
                 <version>${project.version}</version>
             </dependency>
@@ -167,6 +174,11 @@
             <dependency>
                 <groupId>com.bemacro</groupId>
                 <artifactId>be-macro-query</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.bemacro</groupId>
+                <artifactId>be-macro-scheduler</artifactId>
                 <version>${project.version}</version>
             </dependency>
 

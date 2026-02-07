@@ -32,6 +32,7 @@ public class SpecificationAnalysisService {
     private final SpecificationAnalysisRepository repository;
     private final SpecificationAnalysisMapper mapper;
     private final WorkItemCollectorService collectorService;
+    private final WorkItemProcessorService processorService;
 
     // ═══════════════════════════════════════════════════════════════
     // CRUD OPERATIONS
@@ -178,10 +179,16 @@ public class SpecificationAnalysisService {
 
         SpecificationAnalysis entity = findEntityById(id);
 
-        // TODO: Trigger async reanalysis job
+        if (entity.getStatus() == AnalysisStatus.RUNNING) {
+            throw new com.bemacro.exception.BusinessException(ErrorCode.CONFLICT, "Analysis is already running");
+        }
 
-        entity.setLastReanalysisAt(Instant.now());
+        entity.setStatus(AnalysisStatus.RUNNING);
+        entity.setLastError(null);
         SpecificationAnalysis saved = repository.save(entity);
+
+        // Async execution
+        CompletableFuture.runAsync(() -> processorService.processAnalysis(id));
 
         return mapper.toResponse(saved);
     }

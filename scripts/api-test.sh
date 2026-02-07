@@ -56,17 +56,23 @@ if [ -n "$ANALYSIS_ID" ]; then
 
   echo ""
   echo "[5] GET /api/v1/development-analyses/$ANALYSIS_ID/metrics/bottlenecks"
-  STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$BASE_URL/api/v1/development-analyses/$ANALYSIS_ID/metrics/bottlenecks?startDate=2025-01-01&endDate=2025-12-31")
+  STATUS=$(curl -s -o /tmp/be-macro-bottlenecks.json -w "%{http_code}" "$BASE_URL/api/v1/development-analyses/$ANALYSIS_ID/metrics/bottlenecks?startDate=2025-01-01&endDate=2025-12-31")
   echo "     HTTP $STATUS"
   [ "$STATUS" != "200" ] && echo "     FAIL" && exit 1
-  echo "     OK"
+  # When no bottlenecks, response should be 200 with empty list (not error)
+  echo "     OK (bottlenecks when none: empty list expected)"
+
+  echo ""
+  echo "[6] GET /api/v1/development-analyses/$ANALYSIS_ID/metrics/overview (if exists)"
+  STATUS=$(curl -s -o /tmp/be-macro-overview.json -w "%{http_code}" "$BASE_URL/api/v1/development-analyses/$ANALYSIS_ID/metrics/overview")
+  echo "     HTTP $STATUS (200 or 404 depending on implementation)"
 else
   echo ""
-  echo "[2–5] Skipped (no analysis id)"
+  echo "[2–6] Skipped (no analysis id)"
 fi
 
 echo ""
-echo "[6] GET /actuator/health"
+echo "[7] GET /actuator/health"
 STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$BASE_URL/actuator/health")
 echo "     HTTP $STATUS"
 [ "$STATUS" != "200" ] && echo "     FAIL" && exit 1
@@ -75,4 +81,6 @@ echo "     OK"
 echo ""
 echo "=============================================="
 echo "  All API smoke tests passed."
+echo "  Full E2E scenarios: see docs/E2E_DEVELOPMENT_ANALYSIS.md"
+echo "  Refactor 0 investigation: be-macro-git/docs/REFACTOR_WORK_TYPE_INVESTIGATION.md"
 echo "=============================================="

@@ -9,7 +9,7 @@ import com.bemacro.integration.core.model.specification.WorkItem;
 import com.bemacro.integration.core.model.scm.WorkItemPayload;
 import com.bemacro.specification.domain.entity.SpecificationAnalysis;
 import com.bemacro.specification.infrastructure.repository.SpecificationAnalysisRepository;
-import com.bemacro.specification.infrastructure.repository.WorkItemSourceRepository;
+import com.bemacro.domain.repository.WorkItemSourceRepository;
 import com.bemacro.specification.model.enums.AnalysisStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -25,7 +25,8 @@ import java.util.stream.Collectors;
 
 /**
  * Service responsible for the "Collector" phase.
- * Fetches raw data from integrations and saves it to the WorkItemSource table (Black Box).
+ * Fetches raw data from integrations and saves it to the WorkItemSource table
+ * (Black Box).
  */
 @Service
 @RequiredArgsConstructor
@@ -37,6 +38,7 @@ public class WorkItemCollectorService {
     private final DatasourceRepository datasourceRepository;
     private final DatasourceService datasourceService;
     private final Map<String, IntegrationSpecificationAdapter> specificationAdapters;
+    private final WorkItemProcessorService processorService;
 
     @Transactional
     public void syncAnalysis(UUID analysisId) {
@@ -68,16 +70,18 @@ public class WorkItemCollectorService {
             savePayloads(datasourceId, payloads);
 
             analysis.setLastSyncAt(Instant.now());
-            analysis.setStatus(AnalysisStatus.IDLE);
-            analysis.setLastError(null);
+            // Do not set IDLE yet, hand over to processor
+            analysisRepository.save(analysis);
+
+            // Trigger Processing
+            processorService.processAnalysis(analysisId);
 
         } catch (Exception e) {
             log.error("Sync failed for analysis: {}", analysisId, e);
             analysis.setStatus(AnalysisStatus.FAILED);
             analysis.setLastError(e.getMessage());
+            analysisRepository.save(analysis);
         }
-
-        analysisRepository.save(analysis);
     }
 
     private WorkItemPayload toWorkItemPayload(WorkItem item) {
@@ -91,7 +95,8 @@ public class WorkItemCollectorService {
 
     private void savePayloads(UUID datasourceId, List<WorkItemPayload> items) {
         for (WorkItemPayload item : items) {
-            Optional<WorkItemSource> existingOpt = workItemSourceRepository.findByDatasourceIdAndExternalId(datasourceId, item.getExternalId());
+            Optional<WorkItemSource> existingOpt = workItemSourceRepository
+                    .findByDatasourceIdAndExternalId(datasourceId, item.getExternalId());
 
             WorkItemSource source;
             if (existingOpt.isPresent()) {
