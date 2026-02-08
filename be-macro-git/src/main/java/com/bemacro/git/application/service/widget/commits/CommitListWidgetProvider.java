@@ -70,20 +70,23 @@ public class CommitListWidgetProvider extends AbstractGitWidgetProvider<TableWid
         List<Commit> commits = fetchCommits(request);
         EffectiveAnalysisSettings settings = getEffectiveSettings(request);
 
-        // Apply Filters
         if (request.getFilters() != null) {
-            // 1. Filter by specific commit IDs (root cause filtering)
             Object idsFilter = request.getFilters().get("ids");
+            Set<String> idSet;
             if (idsFilter instanceof List<?> idList) {
-                Set<String> idSet = idList.stream()
-                        .map(Object::toString)
-                        .collect(java.util.stream.Collectors.toSet());
+                idSet = idList.stream().map(Object::toString).collect(Collectors.toSet());
+            } else if (idsFilter != null && !idsFilter.toString().isBlank()) {
+                idSet = java.util.Arrays.stream(idsFilter.toString().split(","))
+                        .map(String::trim).filter(s -> !s.isEmpty()).collect(Collectors.toSet());
+            } else {
+                idSet = null;
+            }
+            if (idSet != null && !idSet.isEmpty()) {
                 commits = commits.stream()
                         .filter(c -> c.getId() != null && idSet.contains(c.getId().value()))
                         .toList();
             }
 
-            // 2. Filter by Work Type
             Object filterVal = request.getFilters().get("workType");
             if (filterVal == null)
                 filterVal = request.getFilters().get("work_type");
