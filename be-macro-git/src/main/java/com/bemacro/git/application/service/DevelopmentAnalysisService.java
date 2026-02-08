@@ -16,7 +16,9 @@ import com.bemacro.git.domain.entity.SchedulerConfig;
 import com.bemacro.git.domain.valueobject.constants.AnalysisStatus;
 import com.bemacro.git.domain.valueobject.constants.SCMPlatform;
 import com.bemacro.git.infrastructure.adapter.web.dto.BatchAnalysisCreationResult;
+import com.bemacro.git.application.port.output.BottleneckDetectionResultRepository;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRuleConfigRepository;
+import com.bemacro.bottleneck.application.service.BottleneckDetectionOrchestrationService;
 import com.bemacro.git.domain.entity.DevelopmentAnalysisRuleConfig;
 import com.bemacro.git.infrastructure.adapter.web.dto.BottleneckRuleOverride;
 import com.bemacro.git.infrastructure.adapter.web.dto.CreateDevelopmentAnalysisRequest;
@@ -34,6 +36,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -58,6 +61,8 @@ public class DevelopmentAnalysisService {
     private final PullRequestRepository pullRequestRepository;
     private final PullRequestSyncStateRepository pullRequestSyncStateRepository;
     private final PrBottleneckRepository prBottleneckRepository;
+    private final BottleneckDetectionResultRepository bottleneckDetectionResultRepository;
+    private final BottleneckDetectionOrchestrationService bottleneckDetectionOrchestrationService;
     private final DevelopmentSettingsUseCase developmentSettingsUseCase;
     private final DevelopmentAnalysisRuleConfigRepository ruleConfigRepository;
     private final com.bemacro.settings.application.service.WorkScheduleService workScheduleService;
@@ -538,6 +543,12 @@ public class DevelopmentAnalysisService {
         return repository.findByStatus(status);
     }
 
+    /** Status string (path) ile liste; geçersiz değer için exception atar. */
+    @Transactional(readOnly = true)
+    public List<DevelopmentAnalysis> listByStatus(String status) {
+        return listByStatus(AnalysisStatus.valueOf(status.toUpperCase()));
+    }
+
     @Transactional(readOnly = true)
     public List<DevelopmentAnalysis> listByDatasource(UUID datasourceId) {
         return repository.findByDatasourceId(datasourceId);
@@ -577,9 +588,15 @@ public class DevelopmentAnalysisService {
         analysis.startAnalysis();
         repository.save(analysis);
 
-        // TODO: Actual reanalysis logic
-        log.info("Reanalysis triggered for: {}", id);
+        try {
+            var start = analysis.getSchedulerConfig().getEffectiveStartDate().atStartOfDay(java.time.ZoneOffset.UTC).toInstant();
+            var end = java.time.Instant.now();
+            bottleneckDetectionOrchestrationService.runDetection(id, start, end);
+        } catch (Exception ex) {
+            log.warn("Bottleneck detection during reanalysis failed for {}: {}", id, ex.getMessage());
+        }
 
+        log.info("Reanalysis triggered for: {}", id);
         return TriggerResult.success(id, 0, 0);
     }
 
@@ -623,6 +640,7 @@ public class DevelopmentAnalysisService {
         log.info("Deleting associated data for analysis: {} ({} commits, {} PRs)", id, commitCount, prCount);
 
         prBottleneckRepository.deleteByDevelopmentAnalysisId(analysisId);
+        bottleneckDetectionResultRepository.deleteByDevelopmentAnalysisId(analysisId);
         commitRepository.deleteByDevelopmentAnalysisId(analysisId);
         pullRequestRepository.deleteByDevelopmentAnalysisId(analysisId);
         pullRequestSyncStateRepository.deleteByDevelopmentAnalysisId(analysisId);

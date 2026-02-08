@@ -7,6 +7,7 @@ import com.bemacro.git.application.service.bottleneck.dto.*;
 import com.bemacro.git.application.service.i18n.BottleneckMessageResolver;
 import com.bemacro.git.application.service.CommitMetricsCalculator;
 import com.bemacro.git.application.service.CommitMetricsCalculator.GitWorkTypeMetrics;
+import com.bemacro.git.domain.entity.BottleneckDetectionResult;
 import com.bemacro.git.domain.entity.Commit;
 import com.bemacro.git.domain.entity.DevelopmentAnalysis;
 import com.bemacro.git.domain.entity.PullRequest;
@@ -15,7 +16,10 @@ import com.bemacro.git.domain.query.CommitFilterCriteria;
 import com.bemacro.git.domain.query.PullRequestFilterCriteria;
 import com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings;
 import com.bemacro.git.domain.valueobject.metrics.PrSizeCategory;
+import com.bemacro.bottleneck.application.dto.BottleneckResultDto;
 import com.bemacro.bottleneck.application.service.RuleEvaluationService;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
@@ -45,8 +49,94 @@ public class BottleneckDetectionService {
         private final RuleEvaluationService ruleEvaluationService;
         private final BottleneckMessageResolver messageResolver;
         private final CommitMetricsCalculator commitMetricsCalculator;
+        private final ObjectMapper objectMapper;
 
         // Note: Rules and selections come from be-macro-bottleneck-core (atomic_rules + rule_selections)
+
+        private BottleneckResponse fromDetectionResults(List<BottleneckDetectionResult> results) {
+                List<BottleneckItem> prItems = new ArrayList<>();
+                List<BottleneckItem> commitItems = new ArrayList<>();
+                for (BottleneckDetectionResult r : results) {
+                        BottleneckItem item = toBottleneckItem(r);
+                        if ("PR".equals(r.getSubjectType())) {
+                                prItems.add(item);
+                        } else {
+                                commitItems.add(item);
+                        }
+                }
+                prItems.sort(Comparator.comparing(b -> b.getSeverity().ordinal()));
+                commitItems.sort(Comparator.comparing(b -> b.getSeverity().ordinal()));
+                List<OkStatus> okStatuses = buildOkStatuses(prItems, commitItems);
+                BottleneckSummary summary = calculateSummary(prItems, commitItems, okStatuses);
+                return BottleneckResponse.builder()
+                                .summary(summary)
+                                .prBottlenecks(prItems)
+                                .commitBottlenecks(commitItems)
+                                .okStatuses(okStatuses)
+                                .build();
+        }
+
+        private BottleneckItem toBottleneckItem(BottleneckDetectionResult r) {
+                BottleneckType type = BottleneckType.valueOf(r.getRuleCode());
+                BottleneckSeverity severity = BottleneckSeverity.valueOf(r.getSeverity());
+                String title = messageResolver.getTitle(type);
+                List<AffectedPrItem> affectedPrs = null;
+                List<AffectedFileItem> affectedFiles = null;
+                List<AffectedCommitItem> affectedCommits = null;
+                if (r.getPayload() != null) {
+                        if (r.getPayload().get("affectedPrs") != null) {
+                                affectedPrs = objectMapper.convertValue(r.getPayload().get("affectedPrs"), new TypeReference<>() {});
+                        }
+                        if (r.getPayload().get("affectedFiles") != null) {
+                                affectedFiles = objectMapper.convertValue(r.getPayload().get("affectedFiles"), new TypeReference<>() {});
+                        }
+                        if (r.getPayload().get("affectedCommits") != null) {
+                                affectedCommits = objectMapper.convertValue(r.getPayload().get("affectedCommits"), new TypeReference<>() {});
+                        }
+                }
+                return BottleneckItem.builder()
+                                .type(type)
+                                .severity(severity)
+                                .title(title)
+                                .description(r.getRootCauseMessage())
+                                .affectedCount(r.getAffectedCount())
+                                .affectedPrs(affectedPrs)
+                                .affectedFiles(affectedFiles)
+                                .affectedCommits(affectedCommits)
+                                .build();
+        }
+
+        /**
+         * Builds API response from standard-format DTOs (from core persistence).
+         */
+        public BottleneckResponse buildResponseFromFormat(List<BottleneckResultDto> dtos) {
+                if (dtos == null || dtos.isEmpty()) {
+                        return BottleneckResponse.builder()
+                                        .summary(BottleneckSummary.empty())
+                                        .prBottlenecks(List.of())
+                                        .commitBottlenecks(List.of())
+                                        .okStatuses(List.of())
+                                        .build();
+                }
+                List<BottleneckDetectionResult> list = dtos.stream().map(this::dtoToResult).collect(Collectors.toList());
+                return fromDetectionResults(list);
+        }
+
+        private BottleneckDetectionResult dtoToResult(BottleneckResultDto dto) {
+                return BottleneckDetectionResult.builder()
+                                .developmentAnalysisId(dto.getContextId())
+                                .ruleCode(dto.getRuleCode())
+                                .severity(dto.getSeverity())
+                                .rootCauseMessage(dto.getRootCauseMessage())
+                                .subjectType(dto.getSubjectType())
+                                .subjectId(dto.getSubjectId())
+                                .affectedCount(dto.getAffectedCount())
+                                .payload(dto.getPayload())
+                                .detectedAt(dto.getDetectedAt())
+                                .dateRangeStart(dto.getDateRangeStart())
+                                .dateRangeEnd(dto.getDateRangeEnd())
+                                .build();
+        }
 
         @Transactional(readOnly = true)
         public BottleneckResponse detectBottlenecks(UUID analysisId, LocalDate startDate, LocalDate endDate) {

@@ -7,7 +7,6 @@ import com.bemacro.git.application.service.ExcludedCommitService;
 import com.bemacro.git.domain.entity.DevelopmentAnalysis;
 import com.bemacro.git.domain.entity.ExcludedCommit;
 import com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings;
-import com.bemacro.git.domain.valueobject.constants.AnalysisStatus;
 import com.bemacro.git.infrastructure.adapter.web.dto.BatchAnalysisCreationResult;
 import com.bemacro.git.infrastructure.adapter.web.dto.CreateDevelopmentAnalysisRequest;
 import com.bemacro.git.infrastructure.adapter.web.dto.DevelopmentAnalysisDto;
@@ -126,13 +125,10 @@ public class DevelopmentAnalysisController {
     @GetMapping("/status/{status}")
     public ResponseEntity<List<DevelopmentAnalysisDto>> listByStatus(@PathVariable String status) {
         log.debug("Listing analyses by status: {}", status);
-
-        AnalysisStatus analysisStatus = AnalysisStatus.valueOf(status.toUpperCase());
-        List<DevelopmentAnalysisDto> analyses = developmentAnalysisService.listByStatus(analysisStatus)
+        List<DevelopmentAnalysisDto> analyses = developmentAnalysisService.listByStatus(status)
                 .stream()
                 .map(DevelopmentAnalysisDto::from)
                 .collect(Collectors.toList());
-
         return ResponseEntity.ok(analyses);
     }
 
