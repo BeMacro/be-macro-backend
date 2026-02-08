@@ -3,7 +3,10 @@ package com.bemacro.specification.application.service;
 import com.bemacro.specification.domain.entity.SpecificationItem;
 import com.bemacro.specification.infrastructure.repository.SpecificationItemRepository;
 import com.bemacro.specification.model.dto.SpecificationMetricsDto;
-import lombok.RequiredArgsConstructor;
+import com.bemacro.specification.presentation.request.SpecificationWidgetRequest;
+import com.bemacro.widget.model.response.WidgetData;
+import com.bemacro.widget.service.WidgetRegistry;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,10 +16,17 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
-@RequiredArgsConstructor
 public class SpecificationMetricsService {
 
     private final SpecificationItemRepository itemRepository;
+    private final WidgetRegistry widgetRegistry;
+
+    public SpecificationMetricsService(
+            SpecificationItemRepository itemRepository,
+            @Lazy WidgetRegistry widgetRegistry) {
+        this.itemRepository = itemRepository;
+        this.widgetRegistry = widgetRegistry;
+    }
 
     @Transactional(readOnly = true)
     public SpecificationMetricsDto getMetrics(UUID analysisId) {
@@ -43,5 +53,13 @@ public class SpecificationMetricsService {
                 .itemsByType(byType)
                 .itemsByState(byState)
                 .build();
+    }
+
+    /** Widget verisi: request hazırlama serviste, controller sadece delegasyon yapar. */
+    public WidgetData getWidgetData(UUID analysisId, String widgetType) {
+        SpecificationWidgetRequest request = new SpecificationWidgetRequest();
+        request.setAnalysisId(analysisId);
+        request.setWidgetType(widgetType);
+        return widgetRegistry.getData(request);
     }
 }
