@@ -64,6 +64,14 @@ public class WorkItemProcessorService {
             analysis.setLastReanalysisAt(Instant.now());
             analysis.setStatus(AnalysisStatus.IDLE); // Back to IDLE
 
+            // 5. Set nextSyncAt so the central scheduler can pick this analysis up for periodic sync
+            if (analysis.getSchedulerConfig() != null
+                    && Boolean.TRUE.equals(analysis.getSchedulerConfig().getEnabled())
+                    && analysis.getSchedulerConfig().getSyncIntervalMinutes() != null) {
+                int intervalMinutes = analysis.getSchedulerConfig().getSyncIntervalMinutes();
+                analysis.setNextSyncAt(Instant.now().plusSeconds(intervalMinutes * 60L));
+            }
+
             analysisRepository.save(analysis);
 
             log.info("Processing complete. Saved {} items.", items.size());
