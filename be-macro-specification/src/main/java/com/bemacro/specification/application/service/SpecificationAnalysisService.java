@@ -14,11 +14,12 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 
 /**
  * Service for managing Specification Analysis configurations.
@@ -33,6 +34,7 @@ public class SpecificationAnalysisService {
     private final SpecificationAnalysisMapper mapper;
     private final WorkItemCollectorService collectorService;
     private final WorkItemProcessorService processorService;
+    private final SpecificationSyncService syncService;
 
     // ═══════════════════════════════════════════════════════════════
     // CRUD OPERATIONS
@@ -50,8 +52,8 @@ public class SpecificationAnalysisService {
         SpecificationAnalysis saved = repository.save(entity);
         log.info("Created specification analysis with ID: {}", saved.getId());
         
-        // Auto-trigger sync on creation
-        triggerSync(saved.getId());
+        // Auto-trigger sync on creation after commit
+        scheduleSyncAfterCommit(saved.getId(), false);
 
         return mapper.toResponse(saved);
     }
@@ -150,47 +152,87 @@ public class SpecificationAnalysisService {
     /**
      * Triggers a manual sync for an analysis.
      */
-    public SpecificationAnalysisResponse triggerSync(UUID id) {
+    public TriggerResult triggerSync(UUID id) {
         log.info("Triggering sync for analysis: {}", id);
 
         SpecificationAnalysis entity = findEntityById(id);
 
         // Allow retry if FAILED
         if (entity.getStatus() == AnalysisStatus.RUNNING) {
-            throw new com.bemacro.exception.BusinessException(ErrorCode.CONFLICT, "Analysis is already running");
+            return TriggerResult.alreadyRunning(id);
         }
 
         entity.setStatus(AnalysisStatus.RUNNING);
         entity.setLastError(null);
 
-        SpecificationAnalysis saved = repository.save(entity);
+        repository.save(entity);
 
-        // Async execution
-        CompletableFuture.runAsync(() -> collectorService.syncAnalysis(id));
+        // Async execution after commit
+        scheduleSyncAfterCommit(id, false);
 
-        return mapper.toResponse(saved);
+        return TriggerResult.success(id, "Sync triggered");
     }
 
     /**
      * Triggers a reanalysis (recalculate metrics without refetching data).
      */
-    public SpecificationAnalysisResponse triggerReanalysis(UUID id) {
+    public TriggerResult triggerReanalysis(UUID id) {
         log.info("Triggering reanalysis for analysis: {}", id);
 
         SpecificationAnalysis entity = findEntityById(id);
 
         if (entity.getStatus() == AnalysisStatus.RUNNING) {
-            throw new com.bemacro.exception.BusinessException(ErrorCode.CONFLICT, "Analysis is already running");
+            return TriggerResult.alreadyRunning(id);
         }
 
         entity.setStatus(AnalysisStatus.RUNNING);
         entity.setLastError(null);
-        SpecificationAnalysis saved = repository.save(entity);
+        repository.save(entity);
 
-        // Async execution
-        CompletableFuture.runAsync(() -> processorService.processAnalysis(id));
+        // Async execution after commit
+        scheduleSyncAfterCommit(id, true);
 
-        return mapper.toResponse(saved);
+        return TriggerResult.success(id, "Reanalysis triggered");
+    }
+
+    /**
+     * Schedules sync to run after the current transaction commits.
+     */
+    private void scheduleSyncAfterCommit(UUID analysisId, boolean reanalysisOnly) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    log.debug("Transaction committed, triggering sync for analysis: {}", analysisId);
+                    try {
+                        if (reanalysisOnly) {
+                            syncService.performReanalysisAsync(analysisId);
+                        } else {
+                            syncService.performSyncAsync(analysisId);
+                        }
+                    } catch (Exception e) {
+                        log.error("Failed to trigger sync after commit for analysis: {}", analysisId, e);
+                    }
+                }
+            });
+        } else {
+            // No active transaction, trigger sync immediately
+            if (reanalysisOnly) {
+                syncService.performReanalysisAsync(analysisId);
+            } else {
+                syncService.performSyncAsync(analysisId);
+            }
+        }
+    }
+
+    public record TriggerResult(UUID analysisId, String status, String message) {
+        public static TriggerResult success(UUID id, String message) {
+            return new TriggerResult(id, "SUCCESS", message);
+        }
+
+        public static TriggerResult alreadyRunning(UUID id) {
+            return new TriggerResult(id, "ALREADY_RUNNING", "Analysis is already running");
+        }
     }
 
     // ═══════════════════════════════════════════════════════════════

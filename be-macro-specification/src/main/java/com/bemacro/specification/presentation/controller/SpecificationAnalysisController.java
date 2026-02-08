@@ -91,14 +91,14 @@ public class SpecificationAnalysisController {
     // ═══════════════════════════════════════════════════════════════
 
     @PostMapping("/{id}/sync")
-    public ResponseEntity<SpecificationAnalysisResponse> triggerSync(@PathVariable UUID id) {
-        SpecificationAnalysisResponse response = service.triggerSync(id);
+    public ResponseEntity<SpecificationAnalysisService.TriggerResult> triggerSync(@PathVariable UUID id) {
+        SpecificationAnalysisService.TriggerResult response = service.triggerSync(id);
         return ResponseEntity.ok(response);
     }
 
     @PostMapping("/{id}/reanalyze")
-    public ResponseEntity<SpecificationAnalysisResponse> triggerReanalysis(@PathVariable UUID id) {
-        SpecificationAnalysisResponse response = service.triggerReanalysis(id);
+    public ResponseEntity<SpecificationAnalysisService.TriggerResult> triggerReanalysis(@PathVariable UUID id) {
+        SpecificationAnalysisService.TriggerResult response = service.triggerReanalysis(id);
         return ResponseEntity.ok(response);
     }
 
