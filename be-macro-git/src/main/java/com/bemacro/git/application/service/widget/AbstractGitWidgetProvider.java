@@ -15,6 +15,8 @@ import com.bemacro.widget.model.response.WidgetData;
 import com.bemacro.widget.service.WidgetProvider;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
 
 import java.time.Instant;
 import java.time.ZoneId;
@@ -53,7 +55,7 @@ public abstract class AbstractGitWidgetProvider<T extends WidgetData> implements
                 .getContent();
 
         boolean hasIdsFilter = request.getFilters() != null && request.getFilters().get("ids") != null;
-        if (content.isEmpty() && !hasIdsFilter && request.getDateRange() != null
+        if (CollectionUtils.isEmpty(content) && !hasIdsFilter && request.getDateRange() != null
                 && request.getDateRange().getStartDate() != null && request.getDateRange().getEndDate() != null) {
             log.info("fetchCommits: no commits in range {}..{}, falling back to all commits for analysis {}",
                     request.getDateRange().getStartDate(), request.getDateRange().getEndDate(),
@@ -95,13 +97,13 @@ public abstract class AbstractGitWidgetProvider<T extends WidgetData> implements
             }
 
             Set<String> commitShas = commitIdsFromFilters(request.getFilters());
-            if (!commitShas.isEmpty()) {
+            if (CollectionUtils.isNotEmpty(commitShas)) {
                 criteriaBuilder.commitShas(commitShas);
             }
         }
 
         Set<String> authorEmails = authorEmailsFromFilters(request);
-        if (!authorEmails.isEmpty()) {
+        if (CollectionUtils.isNotEmpty(authorEmails)) {
             criteriaBuilder.authorEmails(authorEmails);
         }
         return criteriaBuilder.build();
@@ -111,7 +113,7 @@ public abstract class AbstractGitWidgetProvider<T extends WidgetData> implements
         CommitFilterCriteria.CommitFilterCriteriaBuilder criteriaBuilder = CommitFilterCriteria.builder()
                 .developmentAnalysisId(request.getAnalysisId());
         Set<String> authorEmails = authorEmailsFromFilters(request);
-        if (!authorEmails.isEmpty()) {
+        if (CollectionUtils.isNotEmpty(authorEmails)) {
             criteriaBuilder.authorEmails(authorEmails);
         }
         return criteriaBuilder.build();
@@ -122,7 +124,7 @@ public abstract class AbstractGitWidgetProvider<T extends WidgetData> implements
             return Set.of();
         }
         Object value = filters.get("ids");
-        if (value == null || value.toString().isBlank()) {
+        if (value == null || StringUtils.isBlank(value.toString())) {
             return Set.of();
         }
         if (value instanceof List<?> list) {
@@ -182,7 +184,7 @@ public abstract class AbstractGitWidgetProvider<T extends WidgetData> implements
         String repoFullName = analysis.getRepositoryFullName();
         String selectionMode = analysis.getSelectionMode();
 
-        if ("SINGLE_REPO".equals(selectionMode) && repoFullName != null && !repoFullName.isEmpty()) {
+        if ("SINGLE_REPO".equals(selectionMode) && StringUtils.isNotEmpty(repoFullName)) {
             builder.targetRepoFullName(repoFullName);
         } else if ("FILTER_BY_ORG".equals(selectionMode) && repoFullName != null && repoFullName.endsWith("/*")) {
             String prefix = repoFullName.substring(0, repoFullName.length() - 2);

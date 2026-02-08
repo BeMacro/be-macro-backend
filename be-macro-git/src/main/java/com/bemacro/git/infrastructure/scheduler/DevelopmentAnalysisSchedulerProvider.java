@@ -3,7 +3,7 @@ package com.bemacro.git.infrastructure.scheduler;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.service.DevelopmentAnalysisService;
 import com.bemacro.git.domain.entity.DevelopmentAnalysis;
-import com.bemacro.scheduler.port.SchedulableAnalysisProvider;
+import com.bemacro.scheduler.application.port.input.SchedulableAnalysisProvider;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -14,7 +14,7 @@ import java.util.UUID;
 
 /**
  * Registers Development Analysis with the shared scheduler.
- * The central {@link com.bemacro.scheduler.runner.AnalysisSchedulerRunner}
+ * The central {@link com.bemacro.scheduler.application.service.AnalysisSchedulerRunner}
  * will call {@link #findReadyForSync(Instant)} and {@link #triggerSync(UUID)}.
  */
 @Slf4j

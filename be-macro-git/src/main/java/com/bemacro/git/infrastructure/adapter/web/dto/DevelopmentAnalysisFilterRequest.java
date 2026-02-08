@@ -5,6 +5,8 @@ import com.bemacro.git.domain.valueobject.constants.AnalysisStatus;
 import com.bemacro.git.domain.valueobject.constants.SCMPlatform;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
 
 import java.util.List;
 import java.util.UUID;
@@ -58,15 +60,15 @@ public class DevelopmentAnalysisFilterRequest extends BaseFilterRequest {
     }
 
     public boolean hasPlatforms() {
-        return platforms != null && !platforms.isEmpty();
+        return CollectionUtils.isNotEmpty(platforms);
     }
 
     public boolean hasStatuses() {
-        return statuses != null && !statuses.isEmpty();
+        return CollectionUtils.isNotEmpty(statuses);
     }
 
     public boolean hasSearch() {
-        return search != null && !search.isBlank();
+        return StringUtils.isNotBlank(search);
     }
 
     public boolean hasDatasourceId() {
@@ -74,6 +76,6 @@ public class DevelopmentAnalysisFilterRequest extends BaseFilterRequest {
     }
 
     public boolean hasOrganization() {
-        return organization != null && !organization.isBlank();
+        return StringUtils.isNotBlank(organization);
     }
 }

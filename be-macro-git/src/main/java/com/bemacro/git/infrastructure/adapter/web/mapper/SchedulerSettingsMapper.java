@@ -1,8 +1,8 @@
 package com.bemacro.git.infrastructure.adapter.web.mapper;
 
 import com.bemacro.git.domain.entity.settings.SchedulerSettings;
-import com.bemacro.scheduler.model.dto.SchedulerSettingsDto;
-import com.bemacro.scheduler.model.request.UpdateSchedulerSettingsRequest;
+import com.bemacro.scheduler.presentation.dto.SchedulerSettingsDto;
+import com.bemacro.scheduler.presentation.request.UpdateSchedulerSettingsRequest;
 import org.springframework.stereotype.Component;
 
 /**

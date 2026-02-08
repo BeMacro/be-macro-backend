@@ -16,6 +16,8 @@ import com.bemacro.messaging.event.HistoryStatus;
 import com.bemacro.messaging.event.DatasourceHistoryEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -113,7 +115,7 @@ public class PullRequestCollectionService implements PullRequestCollectionUseCas
 
                                 // Calculate bottlenecks from commits
                                 // Only if we have commits in the database
-                                if (pr.commitShas() != null && !pr.commitShas().isEmpty()) {
+                                if (CollectionUtils.isNotEmpty(pr.commitShas())) {
                                         try {
                                                 prBottleneckAggregationService.calculatePrBottlenecks(
                                                         savedPr.getId(),
@@ -226,11 +228,11 @@ public class PullRequestCollectionService implements PullRequestCollectionUseCas
         }
 
         private List<PullRequestReview> toReviews(List<PullRequestResponse.ReviewResponse> from) {
-                if (from == null || from.isEmpty()) return new ArrayList<>();
+                if (CollectionUtils.isEmpty(from)) return new ArrayList<>();
                 List<PullRequestReview> list = new ArrayList<>();
                 for (PullRequestResponse.ReviewResponse r : from) {
                         String name = r.reviewerName() != null ? r.reviewerName() : "unknown";
-                        String email = (r.reviewerEmail() != null && !r.reviewerEmail().isBlank())
+                        String email = StringUtils.isNotBlank(r.reviewerEmail())
                                 ? r.reviewerEmail() : "unknown@email.com";
                         list.add(PullRequestReview.builder()
                                 .id(UUID.randomUUID())
@@ -253,7 +255,7 @@ public class PullRequestCollectionService implements PullRequestCollectionUseCas
          * We use the commit order from the PR response (which should be chronological).
          */
         private void savePrCommitRelationships(PullRequest pr, List<String> commitShas) {
-                if (commitShas == null || commitShas.isEmpty()) {
+                if (CollectionUtils.isEmpty(commitShas)) {
                         log.debug("No commits to save for PR {}", pr.getId());
                         return;
                 }

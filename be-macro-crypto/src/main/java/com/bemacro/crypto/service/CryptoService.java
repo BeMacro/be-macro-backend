@@ -1,6 +1,7 @@
 package com.bemacro.crypto.service;
 
 import com.bemacro.crypto.config.CryptoProperties;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.security.crypto.encrypt.Encryptors;
 import org.springframework.security.crypto.encrypt.TextEncryptor;
 import org.springframework.stereotype.Service;
@@ -33,7 +34,7 @@ public class CryptoService {
      * @return encrypted text (hex encoded), or original text if encryption is disabled
      */
     public String encrypt(String plainText) {
-        if (plainText == null || plainText.isEmpty()) {
+        if (StringUtils.isEmpty(plainText)) {
             return plainText;
         }
         return encryptor.encrypt(plainText);
@@ -46,7 +47,7 @@ public class CryptoService {
      * @return decrypted plain text, or original text if encryption is disabled
      */
     public String decrypt(String encryptedText) {
-        if (encryptedText == null || encryptedText.isEmpty()) {
+        if (StringUtils.isEmpty(encryptedText)) {
             return encryptedText;
         }
         return encryptor.decrypt(encryptedText);

@@ -3,6 +3,7 @@ package com.bemacro.messaging.dlq;
 import com.bemacro.messaging.config.MessagingProperties;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.MapUtils;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.rabbit.listener.api.RabbitListenerErrorHandler;
 import org.springframework.amqp.rabbit.support.ListenerExecutionFailedException;
@@ -46,7 +47,7 @@ public class DeadLetterConfig {
 
         // Log message headers for debugging
         Map<String, Object> headers = amqpMessage.getMessageProperties().getHeaders();
-        if (headers != null && !headers.isEmpty()) {
+        if (MapUtils.isNotEmpty(headers)) {
             log.debug("Failed message headers: {}", headers);
         }
     }

@@ -8,6 +8,7 @@ import com.bemacro.integration.core.parser.JsonResponseParser;
 import com.fasterxml.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -129,7 +130,7 @@ public class PullRequestHandler {
     }
 
     private Instant parseTimestamp(String timestamp) {
-        if (timestamp == null || timestamp.isBlank()) return null;
+        if (StringUtils.isBlank(timestamp)) return null;
         try {
             return Instant.parse(timestamp);
         } catch (Exception e) {

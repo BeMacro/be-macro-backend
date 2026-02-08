@@ -13,6 +13,9 @@ import com.bemacro.query.predicate.Predicate;
 import com.bemacro.query.specification.JpaSpecification;
 import com.bemacro.query.specification.SpecificationConverter;
 
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -40,7 +43,7 @@ public final class CommitSpecificationFactory {
         List<Predicate> predicates = new ArrayList<>();
 
         // --- be-macro-query: standard predicates ---
-        if (nonEmpty(criteria.getDevelopmentAnalysisIds())) {
+        if (CollectionUtils.isNotEmpty(criteria.getDevelopmentAnalysisIds())) {
             predicates.add(FieldPredicate.in(CommitField.DEVELOPMENT_ANALYSIS_ID.getCode(),
                     new ArrayList<>(criteria.getDevelopmentAnalysisIds())));
         } else if (criteria.getDevelopmentAnalysisId() != null) {
@@ -48,13 +51,13 @@ public final class CommitSpecificationFactory {
                     criteria.getDevelopmentAnalysisId()));
         }
 
-        if (nonEmpty(criteria.getRepositoryFullNames())) {
+        if (CollectionUtils.isNotEmpty(criteria.getRepositoryFullNames())) {
             predicates.add(FieldPredicate.in(CommitField.REPOSITORY_FULL_NAME.getCode(),
                     new ArrayList<>(criteria.getRepositoryFullNames())));
-        } else if (notBlank(criteria.getRepositoryFullName())) {
+        } else if (StringUtils.isNotBlank(criteria.getRepositoryFullName())) {
             predicates.add(FieldPredicate.equals(CommitField.REPOSITORY_FULL_NAME.getCode(),
                     criteria.getRepositoryFullName()));
-        } else if (notBlank(criteria.getRepositoryFullNamePrefix())) {
+        } else if (StringUtils.isNotBlank(criteria.getRepositoryFullNamePrefix())) {
             predicates.add(FieldPredicate.startsWith(CommitField.REPOSITORY_FULL_NAME.getCode(),
                     criteria.getRepositoryFullNamePrefix()));
         }
@@ -68,27 +71,27 @@ public final class CommitSpecificationFactory {
                     .add(FieldPredicate.lessThanOrEqual(CommitField.AUTHOR_DATE.getCode(), criteria.getAuthorDateTo()));
         }
 
-        if (notBlank(criteria.getCommitSha())) {
+        if (StringUtils.isNotBlank(criteria.getCommitSha())) {
             predicates.add(FieldPredicate.equals(CommitField.SHA.getCode(), criteria.getCommitSha()));
         }
-        if (notBlank(criteria.getCommitShaStartsWith())) {
+        if (StringUtils.isNotBlank(criteria.getCommitShaStartsWith())) {
             predicates.add(FieldPredicate.startsWith(CommitField.SHA.getCode(), criteria.getCommitShaStartsWith()));
         }
-        if (nonEmpty(criteria.getCommitShas())) {
+        if (CollectionUtils.isNotEmpty(criteria.getCommitShas())) {
             predicates.add(FieldPredicate.in(CommitField.SHA.getCode(), new ArrayList<>(criteria.getCommitShas())));
         }
-        if (notBlank(criteria.getMessageContains())) {
+        if (StringUtils.isNotBlank(criteria.getMessageContains())) {
             predicates.add(FieldPredicate.contains(CommitField.MESSAGE.getCode(), criteria.getMessageContains()));
         }
 
-        if (notBlank(criteria.getBranchName())) {
+        if (StringUtils.isNotBlank(criteria.getBranchName())) {
             predicates.add(FieldPredicate.equals(CommitField.BRANCH_NAME.getCode(), criteria.getBranchName()));
         }
-        if (notBlank(criteria.getBranchNameContains())) {
+        if (StringUtils.isNotBlank(criteria.getBranchNameContains())) {
             predicates
                     .add(FieldPredicate.contains(CommitField.BRANCH_NAME.getCode(), criteria.getBranchNameContains()));
         }
-        if (notBlank(criteria.getBranchNamePrefix())) {
+        if (StringUtils.isNotBlank(criteria.getBranchNamePrefix())) {
             predicates
                     .add(FieldPredicate.startsWith(CommitField.BRANCH_NAME.getCode(), criteria.getBranchNamePrefix()));
         }
@@ -105,7 +108,7 @@ public final class CommitSpecificationFactory {
 
         // --- be-macro-query: EXISTS / NOT EXISTS subquery (excluded commits) ---
         boolean hasAnalysisScope = criteria.getDevelopmentAnalysisId() != null
-                || nonEmpty(criteria.getDevelopmentAnalysisIds());
+                || CollectionUtils.isNotEmpty(criteria.getDevelopmentAnalysisIds());
         if (hasAnalysisScope) {
             List<Predicate> subqueryWhere = subqueryWhereForExcluded(
                     criteria.getDevelopmentAnalysisId(),
@@ -138,7 +141,7 @@ public final class CommitSpecificationFactory {
     }
 
     private static List<Predicate> subqueryWhereForExcluded(UUID singleAnalysisId, Set<UUID> analysisIds) {
-        if (nonEmpty(analysisIds)) {
+        if (CollectionUtils.isNotEmpty(analysisIds)) {
             return List.of(FieldPredicate.in(ExcludedCommitField.ANALYSIS_ID.getCode(), new ArrayList<>(analysisIds)));
         }
         if (singleAnalysisId != null) {
@@ -152,7 +155,7 @@ public final class CommitSpecificationFactory {
      * path, so Jakarta extension.
      */
     private static JpaSpecification<CommitJpaEntity> authorEmailsSpec(Set<String> authorEmails) {
-        if (authorEmails == null || authorEmails.isEmpty()) {
+        if (CollectionUtils.isEmpty(authorEmails)) {
             return null;
         }
         return (JpaSpecification<CommitJpaEntity>) (root, query, cb) -> {
@@ -164,13 +167,5 @@ public final class CommitSpecificationFactory {
                 return cb.conjunction();
             }
         };
-    }
-
-    private static boolean notBlank(String s) {
-        return s != null && !s.isBlank();
-    }
-
-    private static boolean nonEmpty(Set<?> set) {
-        return set != null && !set.isEmpty();
     }
 }

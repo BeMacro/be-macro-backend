@@ -41,7 +41,7 @@ public class SchedulerSettings {
 
     /**
      * How often the runner wakes up (minutes). Single value for sync and reanalysis checks.
-     * Source for {@link com.bemacro.scheduler.port.SchedulerRunIntervalProvider#getRunIntervalMinutes()}.
+     * Source for {@link com.bemacro.scheduler.application.port.input.SchedulerRunIntervalProvider#getRunIntervalMinutes()}.
      */
     @Column(name = "run_interval_minutes")
     private Integer runIntervalMinutes;

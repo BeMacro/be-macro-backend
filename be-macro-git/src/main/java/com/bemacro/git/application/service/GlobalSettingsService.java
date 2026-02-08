@@ -3,23 +3,28 @@ package com.bemacro.git.application.service;
 import com.bemacro.git.application.port.input.DevelopmentSettingsUseCase;
 import com.bemacro.git.application.port.output.GlobalDevelopmentAnalysisSettingsRepository;
 import com.bemacro.git.domain.entity.GlobalDevelopmentAnalysisSettings;
-import com.bemacro.git.domain.entity.settings.SchedulerSettings;
-import com.bemacro.git.infrastructure.adapter.web.mapper.SchedulerSettingsMapper;
-import com.bemacro.scheduler.model.dto.SchedulerSettingsDto;
-import com.bemacro.scheduler.model.request.UpdateSchedulerSettingsRequest;
+import com.bemacro.scheduler.application.port.output.SchedulerSettingsRepository;
+import com.bemacro.scheduler.presentation.dto.SchedulerSettingsDto;
+import com.bemacro.scheduler.presentation.request.UpdateSchedulerSettingsRequest;
 import com.bemacro.settings.model.command.UpdateGlobalDevelopmentSettingsCommand;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class GlobalSettingsService implements DevelopmentSettingsUseCase {
 
     private final GlobalDevelopmentAnalysisSettingsRepository repository;
-    private final SchedulerSettingsMapper schedulerSettingsMapper;
+    private final SchedulerSettingsRepository schedulerSettingsRepository;
+
+    public GlobalSettingsService(
+            GlobalDevelopmentAnalysisSettingsRepository repository,
+            @Qualifier("development") SchedulerSettingsRepository schedulerSettingsRepository) {
+        this.repository = repository;
+        this.schedulerSettingsRepository = schedulerSettingsRepository;
+    }
 
     @Override
     @Transactional(readOnly = true)
@@ -127,27 +132,15 @@ public class GlobalSettingsService implements DevelopmentSettingsUseCase {
     }
 
     @Override
-    @Transactional
+    @Transactional(readOnly = true)
     public SchedulerSettingsDto getSchedulerSettings() {
-        GlobalDevelopmentAnalysisSettings global = getGlobalSettings();
-        SchedulerSettings s = global.getSchedulerSettings();
-        if (s == null) {
-            global.setSchedulerSettings(new SchedulerSettings());
-            s = global.getSchedulerSettings();
-            repository.save(global); // persist lazy-created scheduler so provider and next GET see it
-        }
-        return schedulerSettingsMapper.toDto(s);
+        return schedulerSettingsRepository.find()
+                .orElseThrow(() -> new IllegalStateException("Global development settings not found. Bootstrap should have initialized them."));
     }
 
     @Override
     @Transactional
     public SchedulerSettingsDto updateSchedulerSettings(UpdateSchedulerSettingsRequest request) {
-        GlobalDevelopmentAnalysisSettings global = getGlobalSettings();
-        if (global.getSchedulerSettings() == null) {
-            global.setSchedulerSettings(new SchedulerSettings());
-        }
-        schedulerSettingsMapper.applyToEntity(request, global.getSchedulerSettings());
-        repository.save(global);
-        return schedulerSettingsMapper.toDto(global.getSchedulerSettings());
+        return schedulerSettingsRepository.save(request);
     }
 }

@@ -18,6 +18,7 @@ import com.bemacro.git.domain.valueobject.metrics.PrSizeCategory;
 import com.bemacro.bottleneck.application.service.RuleEvaluationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -913,7 +914,7 @@ public class BottleneckDetectionService {
                                 .filter(pr -> pr.getMergedBy() != null && pr.getAuthor() != null)
                                 .filter(pr -> pr.getMergedBy().equals(pr.getAuthor().name()) ||
                                                 pr.getMergedBy().equals(pr.getAuthor().email()))
-                                .filter(pr -> pr.getReviews() == null || pr.getReviews().isEmpty())
+                                .filter(pr -> CollectionUtils.isEmpty(pr.getReviews()))
                                 .limit(10)
                                 .toList();
 
@@ -951,7 +952,7 @@ public class BottleneckDetectionService {
         private BottleneckItem detectSingleReviewer(List<PullRequest> prs, RuleSelections ruleSelections) {
                 List<PullRequest> affected = prs.stream()
                                 .filter(pr -> pr.getMergedAt() != null)
-                                .filter(pr -> pr.getReviews() != null && !pr.getReviews().isEmpty())
+                                .filter(pr -> CollectionUtils.isNotEmpty(pr.getReviews()))
                                 .filter(pr -> pr.reviewerCount() == 1)
                                 .limit(10)
                                 .toList();
@@ -1172,7 +1173,7 @@ public class BottleneckDetectionService {
         private BottleneckItem detectNoReviewer(List<PullRequest> prs, RuleSelections ruleSelections) {
                 List<PullRequest> affected = prs.stream()
                                 .filter(pr -> pr.getMergedAt() != null)
-                                .filter(pr -> pr.getReviews() == null || pr.getReviews().isEmpty())
+                                .filter(pr -> CollectionUtils.isEmpty(pr.getReviews()))
                                 .filter(pr -> pr.reviewerCount() == 0)
                                 .limit(10)
                                 .toList();

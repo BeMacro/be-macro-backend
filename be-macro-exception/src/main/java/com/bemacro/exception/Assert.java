@@ -1,5 +1,10 @@
 package com.bemacro.exception;
 
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.collections4.MapUtils;
+import org.apache.commons.lang3.ArrayUtils;
+import org.apache.commons.lang3.StringUtils;
+
 import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
@@ -268,7 +273,7 @@ public final class Assert {
      * @throws BeMacroException if value is null or empty
      */
     public static void notEmpty(String value, ErrorCodeProvider errorCode, String messageKey, ExceptionFactory exceptionFactory, Object... params) {
-        if (value == null || value.isEmpty()) {
+        if (StringUtils.isEmpty(value)) {
             throw exceptionFactory.create(errorCode, messageKey, params);
         }
     }
@@ -322,7 +327,7 @@ public final class Assert {
      * @throws BeMacroException if value is null or empty
      */
     public static void notEmpty(Collection<?> value, ErrorCodeProvider errorCode, String messageKey, ExceptionFactory exceptionFactory, Object... params) {
-        if (value == null || value.isEmpty()) {
+        if (CollectionUtils.isEmpty(value)) {
             throw exceptionFactory.create(errorCode, messageKey, params);
         }
     }
@@ -376,7 +381,7 @@ public final class Assert {
      * @throws BeMacroException if value is null or empty
      */
     public static void notEmpty(Map<?, ?> value, ErrorCodeProvider errorCode, String messageKey, ExceptionFactory exceptionFactory, Object... params) {
-        if (value == null || value.isEmpty()) {
+        if (MapUtils.isEmpty(value)) {
             throw exceptionFactory.create(errorCode, messageKey, params);
         }
     }
@@ -430,7 +435,7 @@ public final class Assert {
      * @throws BeMacroException if value is null or empty
      */
     public static void notEmpty(Object[] value, ErrorCodeProvider errorCode, String messageKey, ExceptionFactory exceptionFactory, Object... params) {
-        if (value == null || value.length == 0) {
+        if (ArrayUtils.isEmpty(value)) {
             throw exceptionFactory.create(errorCode, messageKey, params);
         }
     }
@@ -484,7 +489,7 @@ public final class Assert {
      * @throws BeMacroException if value is null, empty, or blank
      */
     public static void notBlank(String value, ErrorCodeProvider errorCode, String messageKey, ExceptionFactory exceptionFactory, Object... params) {
-        if (value == null || value.isBlank()) {
+        if (StringUtils.isBlank(value)) {
             throw exceptionFactory.create(errorCode, messageKey, params);
         }
     }

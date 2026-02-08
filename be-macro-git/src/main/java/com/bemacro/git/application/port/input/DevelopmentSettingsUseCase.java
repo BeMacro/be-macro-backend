@@ -1,8 +1,8 @@
 package com.bemacro.git.application.port.input;
 
 import com.bemacro.git.domain.entity.GlobalDevelopmentAnalysisSettings;
-import com.bemacro.scheduler.model.dto.SchedulerSettingsDto;
-import com.bemacro.scheduler.model.request.UpdateSchedulerSettingsRequest;
+import com.bemacro.scheduler.presentation.dto.SchedulerSettingsDto;
+import com.bemacro.scheduler.presentation.request.UpdateSchedulerSettingsRequest;
 import com.bemacro.settings.model.command.UpdateGlobalDevelopmentSettingsCommand;
 
 /**

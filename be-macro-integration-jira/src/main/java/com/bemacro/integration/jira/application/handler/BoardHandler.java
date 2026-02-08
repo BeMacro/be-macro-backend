@@ -6,6 +6,7 @@ import com.bemacro.integration.jira.domain.JiraEndpoint;
 import com.fasterxml.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
 
@@ -34,7 +35,7 @@ public class BoardHandler {
                 .append("?maxResults=").append(DEFAULT_LIMIT)
                 .append("&orderBy=name");
                 
-        if (query != null && !query.trim().isEmpty()) {
+        if (StringUtils.isNotBlank(query)) {
             endpoint.append("&name=").append(query.trim());
         }
 

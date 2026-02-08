@@ -8,6 +8,8 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Converter;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,7 +28,7 @@ public class ChangedLineListJsonConverter implements AttributeConverter<List<Cha
 
     @Override
     public String convertToDatabaseColumn(List<ChangedLineJson> attribute) {
-        if (attribute == null || attribute.isEmpty()) {
+        if (CollectionUtils.isEmpty(attribute)) {
             return "[]";
         }
         try {
@@ -39,7 +41,7 @@ public class ChangedLineListJsonConverter implements AttributeConverter<List<Cha
 
     @Override
     public List<ChangedLineJson> convertToEntityAttribute(String dbData) {
-        if (dbData == null || dbData.isBlank() || "[]".equals(dbData)) {
+        if (StringUtils.isBlank(dbData) || "[]".equals(dbData)) {
             return new ArrayList<>();
         }
         try {

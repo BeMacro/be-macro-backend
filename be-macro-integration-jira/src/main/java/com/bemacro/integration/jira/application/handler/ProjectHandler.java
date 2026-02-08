@@ -6,6 +6,7 @@ import com.bemacro.integration.jira.domain.JiraEndpoint;
 import com.fasterxml.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
 
@@ -37,7 +38,7 @@ public class ProjectHandler {
                 .append("&orderBy=name"); // Ensure alphabetical order
         
         // Add search query if present
-        if (query != null && !query.trim().isEmpty()) {
+        if (StringUtils.isNotBlank(query)) {
             endpoint.append("&query=").append(query.trim());
         }
 

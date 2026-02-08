@@ -20,6 +20,8 @@ import com.bemacro.widget.model.request.SortCriteria;
 import com.bemacro.widget.model.request.WidgetRequest;
 import com.bemacro.widget.model.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
 import java.util.Comparator;
@@ -75,13 +77,13 @@ public class CommitListWidgetProvider extends AbstractGitWidgetProvider<TableWid
             Set<String> idSet;
             if (idsFilter instanceof List<?> idList) {
                 idSet = idList.stream().map(Object::toString).collect(Collectors.toSet());
-            } else if (idsFilter != null && !idsFilter.toString().isBlank()) {
+            } else if (idsFilter != null && StringUtils.isNotBlank(idsFilter.toString())) {
                 idSet = java.util.Arrays.stream(idsFilter.toString().split(","))
                         .map(String::trim).filter(s -> !s.isEmpty()).collect(Collectors.toSet());
             } else {
                 idSet = null;
             }
-            if (idSet != null && !idSet.isEmpty()) {
+            if (CollectionUtils.isNotEmpty(idSet)) {
                 commits = commits.stream()
                         .filter(c -> c.getId() != null && idSet.contains(c.getId().value()))
                         .toList();
@@ -181,7 +183,7 @@ public class CommitListWidgetProvider extends AbstractGitWidgetProvider<TableWid
         row.put(TableColumnKey.MESSAGE.getKey(), commit.getMessage() != null ? commit.getMessage() : "");
         String authorDisplay = "";
         if (commit.getAuthor() != null) {
-            authorDisplay = commit.getAuthor().name() != null && !commit.getAuthor().name().isBlank()
+            authorDisplay = StringUtils.isNotBlank(commit.getAuthor().name())
                     ? commit.getAuthor().name()
                     : (commit.getAuthor().email() != null ? commit.getAuthor().email() : "");
         }

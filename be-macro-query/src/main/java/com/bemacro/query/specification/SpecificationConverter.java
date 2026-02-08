@@ -6,6 +6,7 @@ import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
+import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.util.ArrayList;
@@ -145,14 +146,14 @@ public class SpecificationConverter {
 
             case IN:
                 List<Object> inValues = fieldPredicate.getValues();
-                if (inValues == null || inValues.isEmpty()) {
+                if (CollectionUtils.isEmpty(inValues)) {
                     return cb.conjunction(); // Always true
                 }
                 return field.in(inValues);
 
             case NOT_IN:
                 List<Object> notInValues = fieldPredicate.getValues();
-                if (notInValues == null || notInValues.isEmpty()) {
+                if (CollectionUtils.isEmpty(notInValues)) {
                     return cb.conjunction(); // Always true
                 }
                 return cb.not(field.in(notInValues));
@@ -217,7 +218,7 @@ public class SpecificationConverter {
             CriteriaBuilder cb) {
 
         List<com.bemacro.query.predicate.Predicate> predicates = logicalPredicate.getPredicates();
-        if (predicates == null || predicates.isEmpty()) {
+        if (CollectionUtils.isEmpty(predicates)) {
             return cb.conjunction(); // Always true
         }
 

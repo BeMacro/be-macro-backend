@@ -3,6 +3,8 @@ package com.bemacro.datasource.infrastructure.adapter.persistence;
 import com.bemacro.datasource.domain.entity.DatasourceHistory;
 import com.bemacro.messaging.event.HistoryEventType;
 import com.bemacro.messaging.event.HistoryStatus;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.time.Instant;
@@ -37,19 +39,19 @@ public final class DatasourceHistorySpecifications {
     }
 
     public static Specification<DatasourceHistory> hasEventTypeIn(List<HistoryEventType> eventTypes) {
-        if (eventTypes == null || eventTypes.isEmpty())
+        if (CollectionUtils.isEmpty(eventTypes))
             return null;
         return (root, query, cb) -> root.get("eventType").in(eventTypes);
     }
 
     public static Specification<DatasourceHistory> messageContains(String message) {
-        if (message == null || message.isBlank())
+        if (StringUtils.isBlank(message))
             return null;
         return (root, query, cb) -> cb.like(cb.lower(root.get("message")), "%" + message.toLowerCase().trim() + "%");
     }
 
     public static Specification<DatasourceHistory> endpointContains(String endpoint) {
-        if (endpoint == null || endpoint.isBlank())
+        if (StringUtils.isBlank(endpoint))
             return null;
         return (root, query, cb) -> cb.like(cb.lower(root.get("endpoint")), "%" + endpoint.toLowerCase().trim() + "%");
     }

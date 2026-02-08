@@ -5,6 +5,7 @@ import com.bemacro.git.domain.valueobject.ChangedLine;
 import com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings;
 import lombok.Builder;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.stereotype.Service;
 
 /**
@@ -26,7 +27,7 @@ public class CommitMetricsCalculator {
      * @return calculated metrics
      */
     public GitWorkTypeMetrics calculate(Commit commit, EffectiveAnalysisSettings settings) {
-        if (commit.getFileChanges() == null || commit.getFileChanges().isEmpty()) {
+        if (CollectionUtils.isEmpty(commit.getFileChanges())) {
             log.debug("Commit {} has no file changes; returning zero metrics", commit.shortSha());
             return GitWorkTypeMetrics.builder()
                     .linesAdded(0).linesDeleted(0).linesEdited(0)
@@ -69,7 +70,7 @@ public class CommitMetricsCalculator {
             }
         }
 
-        if (commit.getFileChanges() != null && !commit.getFileChanges().isEmpty()) {
+        if (CollectionUtils.isNotEmpty(commit.getFileChanges())) {
             log.debug(
                     "Metrics for commit {}: fileCount={}, new={}, deleted={}, modified={}, churn={}, help={}, refactor={}",
                     commit.shortSha(), commit.getFileChanges().size(),

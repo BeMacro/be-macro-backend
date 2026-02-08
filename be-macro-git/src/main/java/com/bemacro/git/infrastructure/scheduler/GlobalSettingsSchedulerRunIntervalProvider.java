@@ -2,7 +2,7 @@ package com.bemacro.git.infrastructure.scheduler;
 
 import com.bemacro.git.application.port.input.DevelopmentSettingsUseCase;
 import com.bemacro.git.domain.entity.settings.SchedulerSettings;
-import com.bemacro.scheduler.port.SchedulerRunIntervalProvider;
+import com.bemacro.scheduler.application.port.input.SchedulerRunIntervalProvider;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;

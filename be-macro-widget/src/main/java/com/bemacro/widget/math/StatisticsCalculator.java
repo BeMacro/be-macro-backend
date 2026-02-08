@@ -3,6 +3,8 @@ package com.bemacro.widget.math;
 import com.bemacro.exception.Assert;
 import com.bemacro.exception.ErrorCode;
 import com.bemacro.widget.domain.TrendDirection;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.collections4.MapUtils;
 import org.springframework.stereotype.Component;
 
 import java.util.Collections;
@@ -25,7 +27,7 @@ public class StatisticsCalculator {
      * @return The mean value, or 0.0 if empty
      */
     public double calculateMean(List<? extends Number> values) {
-        if (values == null || values.isEmpty()) {
+        if (CollectionUtils.isEmpty(values)) {
             return 0.0;
         }
         return values.stream()
@@ -42,7 +44,7 @@ public class StatisticsCalculator {
      * @return The median value, or 0.0 if empty
      */
     public double calculateMedian(List<? extends Number> values) {
-        if (values == null || values.isEmpty()) {
+        if (CollectionUtils.isEmpty(values)) {
             return 0.0;
         }
 
@@ -67,7 +69,7 @@ public class StatisticsCalculator {
      * @return The weighted average, or 0.0 if empty or total weight is 0
      */
     public double calculateWeightedAverage(Map<? extends Number, Double> valueWeightPairs) {
-        if (valueWeightPairs == null || valueWeightPairs.isEmpty()) {
+        if (MapUtils.isEmpty(valueWeightPairs)) {
             return 0.0;
         }
 
@@ -92,7 +94,7 @@ public class StatisticsCalculator {
      * @return The value at the percentile, or 0.0 if empty
      */
     public double calculatePercentile(List<? extends Number> values, double percentile) {
-        if (values == null || values.isEmpty()) {
+        if (CollectionUtils.isEmpty(values)) {
             return 0.0;
         }
         Assert.isTrue(percentile >= 0 && percentile <= 100, ErrorCode.VALIDATION_ERROR, "error.percentileOutOfRange", percentile);

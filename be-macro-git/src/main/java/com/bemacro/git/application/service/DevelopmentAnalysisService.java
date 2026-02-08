@@ -27,6 +27,8 @@ import com.bemacro.integration.core.model.RepositoryResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -140,7 +142,7 @@ public class DevelopmentAnalysisService {
                 repositoryUrl, request.name());
         List<SourceDisplayDto> sourceDisplays = computeSourceDisplays(request, selectionMode, organization,
                 repositoryFullName);
-        if (sourceDisplays != null && !sourceDisplays.isEmpty()) {
+        if (CollectionUtils.isNotEmpty(sourceDisplays)) {
             try {
                 analysis.setSourceDisplays(new ObjectMapper().writeValueAsString(sourceDisplays));
             } catch (Exception e) {
@@ -386,7 +388,7 @@ public class DevelopmentAnalysisService {
             log.warn("Could not list organizations for source displays", e);
             return List.of();
         }
-        if (orgs == null || orgs.isEmpty()) {
+        if (CollectionUtils.isEmpty(orgs)) {
             return List.of();
         }
         if ("ALL_ACCESSIBLE".equals(selectionMode)) {
@@ -396,7 +398,7 @@ public class DevelopmentAnalysisService {
                     .map(o -> new SourceDisplayDto(o.id(), o.avatarUrl(), false))
                     .toList();
         }
-        if ("FILTER_BY_ORG".equals(selectionMode) && organization != null && !organization.isBlank()) {
+        if ("FILTER_BY_ORG".equals(selectionMode) && StringUtils.isNotBlank(organization)) {
             Optional<OrganizationResponse> match = orgs.stream()
                     .filter(o -> organization.equals(o.id()) || organization.equals(o.name()))
                     .findFirst();
@@ -492,7 +494,7 @@ public class DevelopmentAnalysisService {
         // Clear existing overrides first (for updates)
         ruleConfigRepository.deleteByDevelopmentAnalysisId(analysisId);
 
-        if (overrides == null || overrides.isEmpty()) {
+        if (CollectionUtils.isEmpty(overrides)) {
             return;
         }
 

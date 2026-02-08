@@ -9,6 +9,7 @@ import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.entity.PullRequestCommit;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -184,7 +185,7 @@ public class PrBottleneckController {
             List<PrBottleneck> bottlenecks,
             PullRequestRepository prRepository
     ) {
-        if (bottlenecks == null || bottlenecks.isEmpty()) {
+        if (CollectionUtils.isEmpty(bottlenecks)) {
             PrBottleneckSummaryDto.BottleneckDetail detail = new PrBottleneckSummaryDto.BottleneckDetail();
             detail.setCount(0);
             detail.setPrIds(Collections.emptyList());

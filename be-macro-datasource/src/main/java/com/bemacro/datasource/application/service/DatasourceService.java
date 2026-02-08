@@ -26,6 +26,9 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.collections4.MapUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -162,7 +165,7 @@ public class DatasourceService {
 
     private void validateNoDependencies(UUID datasourceId) {
         List<DatasourceRelation> relations = relationRepository.findAllByDatasourceId(datasourceId);
-        if (!relations.isEmpty()) {
+        if (CollectionUtils.isNotEmpty(relations)) {
             List<String> dependentTypes = relations.stream()
                     .map(DatasourceRelation::getRelatedEntityType)
                     .distinct()
@@ -225,11 +228,11 @@ public class DatasourceService {
     }
 
     private Url parseUrl(String url) {
-        return (url != null && !url.isBlank()) ? Url.of(url) : null;
+        return StringUtils.isNotBlank(url) ? Url.of(url) : null;
     }
 
     private boolean hasCredentialsUpdate(UpdateDatasourceRequest request) {
-        return request.getCredentials() != null && !request.getCredentials().isEmpty();
+        return MapUtils.isNotEmpty(request.getCredentials());
     }
 
     private void updateCredentials(Datasource datasource, Map<String, String> newCredentials) {
