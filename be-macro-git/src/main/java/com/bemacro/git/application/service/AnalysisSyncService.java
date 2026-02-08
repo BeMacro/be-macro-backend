@@ -5,14 +5,15 @@ import com.bemacro.git.application.port.input.PullRequestCollectionUseCase;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.port.output.ScmIntegrationPort;
+import com.bemacro.bottleneck.application.service.BottleneckDetectionOrchestrationService;
 import com.bemacro.git.domain.entity.DevelopmentAnalysis;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.query.CommitFilterCriteria;
 import com.bemacro.git.domain.query.PullRequestFilterCriteria;
 import com.bemacro.integration.core.model.RepositoryResponse;
 
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -29,7 +30,6 @@ import java.util.UUID;
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class AnalysisSyncService {
 
     private final DevelopmentAnalysisRepository repository;
@@ -39,14 +39,37 @@ public class AnalysisSyncService {
     private final CommitRepository commitRepository;
     private final PullRequestRepository pullRequestRepository;
     private final ScmIntegrationPort scmIntegrationPort;
+    private final BottleneckDetectionOrchestrationService bottleneckDetectionOrchestrationService;
+    private final AnalysisSyncService self;
+
+    public AnalysisSyncService(
+            DevelopmentAnalysisRepository repository,
+            CommitCollectionUseCase commitCollectionUseCase,
+            PullRequestCollectionUseCase pullRequestCollectionUseCase,
+            EffectiveSettingsService effectiveSettingsService,
+            CommitRepository commitRepository,
+            PullRequestRepository pullRequestRepository,
+            ScmIntegrationPort scmIntegrationPort,
+            BottleneckDetectionOrchestrationService bottleneckDetectionOrchestrationService,
+            @Lazy AnalysisSyncService self) {
+        this.repository = repository;
+        this.commitCollectionUseCase = commitCollectionUseCase;
+        this.pullRequestCollectionUseCase = pullRequestCollectionUseCase;
+        this.effectiveSettingsService = effectiveSettingsService;
+        this.commitRepository = commitRepository;
+        this.pullRequestRepository = pullRequestRepository;
+        this.scmIntegrationPort = scmIntegrationPort;
+        this.bottleneckDetectionOrchestrationService = bottleneckDetectionOrchestrationService;
+        this.self = self;
+    }
 
     /**
-     * Performs the actual sync operation.
-     * Collects commits and pull requests based on selection mode.
-     * Runs in a new transaction to avoid affecting the caller's transaction.
+     * Performs the actual sync operation without an outer transaction.
+     * Each collection use case runs in its own REQUIRES_NEW transaction; completion is saved in a separate transaction
+     * so that a failure in one repo does not mark the whole sync as rollback-only.
      */
     @Async
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public void performSyncAsync(UUID analysisId, String token) {
         try {
             log.info("Starting sync for analysis: {}", analysisId);
@@ -130,20 +153,72 @@ public class AnalysisSyncService {
                 }
             }
 
-            // Mark sync as completed with TOTAL counts from database
-            analysis = repository.findById(analysisId).orElseThrow();
-            UUID analysisUuid = analysis.getId();
+            self.completeSyncInTransaction(analysisId, selectionMode, repositoriesToSync.size(),
+                    newCommitCount, newPrCount, startDate, endDate);
 
-            long totalCommitCount = 0;
-            long totalPrCount = 0;
+        } catch (Exception e) {
+            log.error("Sync failed for analysis: {}", analysisId, e);
+            self.markSyncFailedInTransaction(analysisId, e.getMessage() != null ? e.getMessage() : "Sync failed");
+        }
+    }
 
-            switch (selectionMode) {
-                case "ALL_ACCESSIBLE" -> {
-                    totalCommitCount = commitRepository.count(CommitFilterCriteria.builder().developmentAnalysisId(analysisUuid).build());
-                    totalPrCount = pullRequestRepository.count(PullRequestFilterCriteria.builder().developmentAnalysisId(analysisUuid).build());
-                }
-                case "FILTER_BY_ORG" -> {
-                    String org = analysis.getOrganization();
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void completeSyncInTransaction(UUID analysisId, String selectionMode, int repoCount,
+            int newCommitCount, int newPrCount, Instant startDate, Instant endDate) {
+        DevelopmentAnalysis analysis = repository.findById(analysisId)
+                .orElseThrow(() -> new IllegalArgumentException("Analysis not found: " + analysisId));
+        UUID analysisUuid = analysis.getId();
+
+        long totalCommitCount = 0;
+        long totalPrCount = 0;
+
+        switch (selectionMode) {
+            case "ALL_ACCESSIBLE" -> {
+                totalCommitCount = commitRepository.count(CommitFilterCriteria.builder().developmentAnalysisId(analysisUuid).build());
+                totalPrCount = pullRequestRepository.count(PullRequestFilterCriteria.builder().developmentAnalysisId(analysisUuid).build());
+            }
+            case "FILTER_BY_ORG" -> {
+                String org = analysis.getOrganization();
+                String prefix = org + "/";
+                totalCommitCount = commitRepository.count(CommitFilterCriteria.builder()
+                        .developmentAnalysisId(analysisUuid)
+                        .repositoryFullNamePrefix(prefix)
+                        .build());
+                totalPrCount = pullRequestRepository.count(PullRequestFilterCriteria.builder()
+                        .developmentAnalysisId(analysisUuid)
+                        .targetRepoFullNamePrefix(prefix)
+                        .build());
+            }
+            case "SINGLE_REPO" -> {
+                String repoName = analysis.getRepositoryFullName();
+                totalCommitCount = commitRepository.count(CommitFilterCriteria.builder()
+                        .developmentAnalysisId(analysisUuid)
+                        .repositoryFullName(repoName)
+                        .build());
+                totalPrCount = pullRequestRepository.count(PullRequestFilterCriteria.builder()
+                        .developmentAnalysisId(analysisUuid)
+                        .targetRepoFullName(repoName)
+                        .build());
+            }
+            default -> {
+                String repoName = analysis.getRepositoryFullName();
+                String org = analysis.getOrganization();
+
+                if (repoName != null && !repoName.equals("*") && !repoName.contains("*")) {
+                    log.warn("Unknown selectionMode '{}' for analysis {}, inferring SINGLE_REPO for {}",
+                            selectionMode, analysisId, repoName);
+                    totalCommitCount = commitRepository.count(CommitFilterCriteria.builder()
+                            .developmentAnalysisId(analysisUuid)
+                            .repositoryFullName(repoName)
+                            .build());
+                    totalPrCount = pullRequestRepository.count(PullRequestFilterCriteria.builder()
+                            .developmentAnalysisId(analysisUuid)
+                            .targetRepoFullName(repoName)
+                            .build());
+                } else if (org != null && !org.equals("*")
+                        && (repoName == null || repoName.equals("*") || repoName.startsWith(org + "/*"))) {
+                    log.warn("Unknown selectionMode '{}' for analysis {}, inferring FILTER_BY_ORG for {}",
+                            selectionMode, analysisId, org);
                     String prefix = org + "/";
                     totalCommitCount = commitRepository.count(CommitFilterCriteria.builder()
                             .developmentAnalysisId(analysisUuid)
@@ -153,73 +228,39 @@ public class AnalysisSyncService {
                             .developmentAnalysisId(analysisUuid)
                             .targetRepoFullNamePrefix(prefix)
                             .build());
-                }
-                case "SINGLE_REPO" -> {
-                    String repoName = analysis.getRepositoryFullName();
-                    totalCommitCount = commitRepository.count(CommitFilterCriteria.builder()
-                            .developmentAnalysisId(analysisUuid)
-                            .repositoryFullName(repoName)
-                            .build());
-                    totalPrCount = pullRequestRepository.count(PullRequestFilterCriteria.builder()
-                            .developmentAnalysisId(analysisUuid)
-                            .targetRepoFullName(repoName)
-                            .build());
-                }
-                default -> {
-                    String repoName = analysis.getRepositoryFullName();
-                    String org = analysis.getOrganization();
-
-                    if (repoName != null && !repoName.equals("*") && !repoName.contains("*")) {
-                        log.warn("Unknown selectionMode '{}' for analysis {}, inferring SINGLE_REPO for {}",
-                                selectionMode, analysisId, repoName);
-                        totalCommitCount = commitRepository.count(CommitFilterCriteria.builder()
-                                .developmentAnalysisId(analysisUuid)
-                                .repositoryFullName(repoName)
-                                .build());
-                        totalPrCount = pullRequestRepository.count(PullRequestFilterCriteria.builder()
-                                .developmentAnalysisId(analysisUuid)
-                                .targetRepoFullName(repoName)
-                                .build());
-                    } else if (org != null && !org.equals("*")
-                            && (repoName == null || repoName.equals("*") || repoName.startsWith(org + "/*"))) {
-                        log.warn("Unknown selectionMode '{}' for analysis {}, inferring FILTER_BY_ORG for {}",
-                                selectionMode, analysisId, org);
-                        String prefix = org + "/";
-                        totalCommitCount = commitRepository.count(CommitFilterCriteria.builder()
-                                .developmentAnalysisId(analysisUuid)
-                                .repositoryFullNamePrefix(prefix)
-                                .build());
-                        totalPrCount = pullRequestRepository.count(PullRequestFilterCriteria.builder()
-                                .developmentAnalysisId(analysisUuid)
-                                .targetRepoFullNamePrefix(prefix)
-                                .build());
-                    } else {
-                        log.warn("Unknown selectionMode '{}' for analysis {}, falling back to ALL count", selectionMode,
-                                analysisId);
-                        totalCommitCount = commitRepository.count(CommitFilterCriteria.builder().developmentAnalysisId(analysisUuid).build());
-                        totalPrCount = pullRequestRepository.count(PullRequestFilterCriteria.builder().developmentAnalysisId(analysisUuid).build());
-                    }
+                } else {
+                    log.warn("Unknown selectionMode '{}' for analysis {}, falling back to ALL count", selectionMode,
+                            analysisId);
+                    totalCommitCount = commitRepository.count(CommitFilterCriteria.builder().developmentAnalysisId(analysisUuid).build());
+                    totalPrCount = pullRequestRepository.count(PullRequestFilterCriteria.builder().developmentAnalysisId(analysisUuid).build());
                 }
             }
+        }
 
-            analysis.completeAnalysis((int) totalCommitCount, (int) totalPrCount);
-            repository.save(analysis);
+        analysis.completeAnalysis((int) totalCommitCount, (int) totalPrCount);
+        repository.save(analysis);
 
-            log.info(
-                    "Sync completed for analysis: {} - Repos: {}, New Commits: {}, Total Commits: {}, New PRs: {}, Total PRs: {}",
-                    analysisId, repositoriesToSync.size(), newCommitCount, totalCommitCount, newPrCount, totalPrCount);
+        log.info(
+                "Sync completed for analysis: {} - Repos: {}, New Commits: {}, Total Commits: {}, New PRs: {}, Total PRs: {}",
+                analysisId, repoCount, newCommitCount, totalCommitCount, newPrCount, totalPrCount);
 
-        } catch (Exception e) {
-            log.error("Sync failed for analysis: {}", analysisId, e);
-            try {
-                DevelopmentAnalysis analysis = repository.findById(analysisId).orElse(null);
-                if (analysis != null) {
-                    analysis.failAnalysis(e.getMessage() != null ? e.getMessage() : "Sync failed");
-                    repository.save(analysis);
-                }
-            } catch (Exception ex) {
-                log.error("Failed to update analysis status after sync error", ex);
+        try {
+            bottleneckDetectionOrchestrationService.runDetection(analysisId, startDate, endDate);
+        } catch (Exception ex) {
+            log.warn("Bottleneck detection after sync failed for analysis {}: {}", analysisId, ex.getMessage());
+        }
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void markSyncFailedInTransaction(UUID analysisId, String message) {
+        try {
+            DevelopmentAnalysis analysis = repository.findById(analysisId).orElse(null);
+            if (analysis != null) {
+                analysis.failAnalysis(message != null ? message : "Sync failed");
+                repository.save(analysis);
             }
+        } catch (Exception ex) {
+            log.error("Failed to update analysis status after sync error", ex);
         }
     }
 
