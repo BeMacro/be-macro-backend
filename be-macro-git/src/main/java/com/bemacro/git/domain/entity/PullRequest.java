@@ -65,6 +65,35 @@ public class PullRequest {
      */
     private ComputedPrMetrics computedMetrics;
 
+    // ============ PR BOTTLENECK & FLAG FIELDS ============
+
+    /**
+     * Whether this PR had merge conflicts when checked (from integration API).
+     */
+    private Boolean hasMergeConflicts;
+
+    /**
+     * When merge conflicts were last checked.
+     */
+    private Instant conflictsCheckedAt;
+
+    /**
+     * Whether this PR is a quick fix based on title pattern matching.
+     */
+    private Boolean isQuickFix;
+
+    /**
+     * The quick fix pattern that matched (if any).
+     */
+    private String quickFixPatternMatched;
+
+    /**
+     * List of bottleneck types detected for this PR.
+     * Examples: HIGH_CHURN, LARGE_COMMITS, WORK_TYPE_IMBALANCE, MIXED_BOTTLENECKS
+     * Stored as JSON in database.
+     */
+    private List<String> bottlenecks;
+
     public Long timeToMergeHours() {
         if (mergedAt == null || createdAt == null)
             return null;
@@ -106,15 +135,15 @@ public class PullRequest {
         if (reviews.isEmpty()) {
             return 0;
         }
-        
+
         int rounds = 1; // At least one round if there are reviews
         long changesRequestedCount = reviews.stream()
                 .filter(r -> r.getState() == ReviewState.CHANGES_REQUESTED)
                 .count();
-        
+
         // Each CHANGES_REQUESTED typically leads to another round
         rounds += (int) changesRequestedCount;
-        
+
         return rounds;
     }
 

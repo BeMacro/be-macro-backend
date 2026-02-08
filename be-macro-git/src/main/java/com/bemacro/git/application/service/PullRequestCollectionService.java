@@ -1,12 +1,15 @@
 package com.bemacro.git.application.service;
 
 import com.bemacro.git.application.port.input.PullRequestCollectionUseCase;
-import com.bemacro.git.application.port.output.DatasourcePort;
-import com.bemacro.git.application.port.output.PullRequestRepository;
-import com.bemacro.git.application.port.output.ScmIntegrationPort;
+import com.bemacro.git.application.port.output.*;
+import com.bemacro.git.application.service.EffectiveSettingsService;
+import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.entity.PullRequest;
+import com.bemacro.git.domain.entity.PullRequestCommit;
+import com.bemacro.git.domain.entity.PullRequestReview;
 import com.bemacro.git.domain.valueobject.Contributor;
 import com.bemacro.integration.core.model.PullRequestResponse;
+import com.bemacro.integration.core.model.ReviewState;
 import com.bemacro.integration.core.model.PullRequestState;
 import com.bemacro.messaging.event.HistoryEventType;
 import com.bemacro.messaging.event.HistoryStatus;
@@ -37,6 +40,11 @@ public class PullRequestCollectionService implements PullRequestCollectionUseCas
         private final ScmIntegrationPort scmIntegrationPort;
         private final PullRequestRepository pullRequestRepository;
         private final ApplicationEventPublisher eventPublisher;
+        private final PullRequestCommitRepository pullRequestCommitRepository;
+        private final CommitRepository commitRepository;
+        private final PrBottleneckAggregationService prBottleneckAggregationService;
+        private final PrFlagDetectionService prFlagDetectionService;
+        private final EffectiveSettingsService effectiveSettingsService;
 
         @Override
         @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
@@ -67,11 +75,16 @@ public class PullRequestCollectionService implements PullRequestCollectionUseCas
                         UUID analysisId = command.getDevelopmentAnalysisId() != null
                                         ? command.getDevelopmentAnalysisId()
                                         : command.getDatasourceId();
+
+                        // Get effective settings once for all PRs
+                        var effectiveSettings = effectiveSettingsService.getEffectiveSettings(analysisId);
+
                         for (PullRequestResponse pr : prResponses) {
                                 var existingOpt = pullRequestRepository.findByDevelopmentAnalysisIdAndExternalId(
                                                 analysisId, pr.externalId());
 
                                 PullRequest pullRequest;
+                                boolean isNew = false;
                                 if (existingOpt.isPresent()) {
                                         pullRequest = existingOpt.get();
                                         updateFromResponse(pullRequest, pr);
@@ -80,9 +93,40 @@ public class PullRequestCollectionService implements PullRequestCollectionUseCas
                                         pullRequest = createFromResponse(pr, analysisId,
                                                         owner + "/" + repo, scmType.name());
                                         newCount++;
+                                        isNew = true;
                                 }
 
-                                savedPrs.add(pullRequestRepository.save(pullRequest));
+                                // Save PR first
+                                PullRequest savedPr = pullRequestRepository.save(pullRequest);
+
+                                // Save PR-Commit relationships (only for new PRs or if commits changed)
+                                if (isNew || pr.commitShas() != null) {
+                                        savePrCommitRelationships(savedPr, pr.commitShas());
+                                }
+
+                                // Set PR-level flags (quick fix, conflict from integration)
+                                prFlagDetectionService.detectPrFlags(
+                                        savedPr,
+                                        pr.hasConflicts(),
+                                        effectiveSettings
+                                );
+
+                                // Calculate bottlenecks from commits
+                                // Only if we have commits in the database
+                                if (pr.commitShas() != null && !pr.commitShas().isEmpty()) {
+                                        try {
+                                                prBottleneckAggregationService.calculatePrBottlenecks(
+                                                        savedPr.getId(),
+                                                        effectiveSettings
+                                                );
+                                        } catch (Exception e) {
+                                                log.warn("Failed to calculate bottlenecks for PR {}: {}",
+                                                        savedPr.getId(), e.getMessage());
+                                        }
+                                }
+
+                                // Save again with flags and bottlenecks
+                                savedPrs.add(pullRequestRepository.save(savedPr));
                         }
 
                         log.info("Collected {} PRs ({} new, {} updated) for {}/{}",
@@ -159,6 +203,7 @@ public class PullRequestCollectionService implements PullRequestCollectionUseCas
                                 .webUrl(pr.webUrl())
                                 .provider(platform)
                                 .commitShas(pr.commitShas() != null ? new HashSet<>(pr.commitShas()) : new HashSet<>())
+                                .reviews(toReviews(pr.reviews()))
                                 .build();
         }
 
@@ -174,6 +219,72 @@ public class PullRequestCollectionService implements PullRequestCollectionUseCas
                 pr.setMergeCommitSha(response.mergeCommitSha());
                 if (response.commitShas() != null) {
                         pr.setCommitShas(new HashSet<>(response.commitShas()));
+                }
+                if (response.reviews() != null) {
+                        pr.setReviews(toReviews(response.reviews()));
+                }
+        }
+
+        private List<PullRequestReview> toReviews(List<PullRequestResponse.ReviewResponse> from) {
+                if (from == null || from.isEmpty()) return new ArrayList<>();
+                List<PullRequestReview> list = new ArrayList<>();
+                for (PullRequestResponse.ReviewResponse r : from) {
+                        String name = r.reviewerName() != null ? r.reviewerName() : "unknown";
+                        String email = (r.reviewerEmail() != null && !r.reviewerEmail().isBlank())
+                                ? r.reviewerEmail() : "unknown@email.com";
+                        list.add(PullRequestReview.builder()
+                                .id(UUID.randomUUID())
+                                .pullRequestId(null)
+                                .externalId(null)
+                                .reviewer(new Contributor(name, email))
+                                .state(r.state() != null ? r.state() : ReviewState.PENDING)
+                                .body(r.body())
+                                .submittedAt(r.submittedAt())
+                                .build());
+                }
+                return list;
+        }
+
+        /**
+         * Save PR-Commit relationships.
+         * This creates the junction table entries linking PRs to commits with order.
+         *
+         * IMPORTANT: This is done once during PR sync and never recalculated.
+         * We use the commit order from the PR response (which should be chronological).
+         */
+        private void savePrCommitRelationships(PullRequest pr, List<String> commitShas) {
+                if (commitShas == null || commitShas.isEmpty()) {
+                        log.debug("No commits to save for PR {}", pr.getId());
+                        return;
+                }
+
+                // Delete existing relationships (in case commits changed)
+                pullRequestCommitRepository.deleteByPrId(pr.getId());
+
+                // Create new relationships
+                List<PullRequestCommit> relationships = new ArrayList<>();
+                for (int i = 0; i < commitShas.size(); i++) {
+                        String commitSha = commitShas.get(i);
+
+                        // Only create relationship if commit exists in database
+                        // (commits should be synced separately via JGit)
+                        if (commitRepository.existsBySha(commitSha)) {
+                                PullRequestCommit relationship = PullRequestCommit.builder()
+                                        .prId(pr.getId())
+                                        .commitSha(commitSha)
+                                        .orderIndex(i)
+                                        .createdAt(java.time.Instant.now())
+                                        .updatedAt(java.time.Instant.now())
+                                        .build();
+                                relationships.add(relationship);
+                        } else {
+                                log.debug("Commit {} not found in database, skipping PR-Commit relationship", commitSha);
+                        }
+                }
+
+                if (!relationships.isEmpty()) {
+                        pullRequestCommitRepository.saveAll(relationships);
+                        log.debug("Saved {} PR-Commit relationships for PR {}", relationships.size(), pr.getId());
                 }
         }
 

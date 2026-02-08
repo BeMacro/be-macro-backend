@@ -35,7 +35,17 @@
         </dependency>
         <dependency>
             <groupId>com.bemacro</groupId>
-            <artifactId>be-macro-integration-azure</artifactId>
+            <artifactId>be-macro-integration-azure-scm</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.bemacro</groupId>
+            <artifactId>be-macro-integration-azure-specification</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.bemacro</groupId>
+            <artifactId>be-macro-bottleneck-core</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
@@ -47,6 +57,14 @@
             <groupId>com.bemacro</groupId>
             <artifactId>be-macro-specification</artifactId>
             <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.bemacro</groupId>
+            <artifactId>be-macro-scheduler</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.bemacro</groupId>
+            <artifactId>be-macro-widget</artifactId>
         </dependency>
         <dependency>
             <groupId>com.bemacro</groupId>
@@ -76,6 +94,13 @@
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
         
+        <!-- JGit (transitive from be-macro-git; explicit so spring-boot:run classpath includes it) -->
+        <dependency>
+            <groupId>org.eclipse.jgit</groupId>
+            <artifactId>org.eclipse.jgit</artifactId>
+            <version>6.8.0.202311291450-r</version>
+        </dependency>
+
         <!-- Database (Runtime) -->
         <dependency>
             <groupId>org.postgresql</groupId>

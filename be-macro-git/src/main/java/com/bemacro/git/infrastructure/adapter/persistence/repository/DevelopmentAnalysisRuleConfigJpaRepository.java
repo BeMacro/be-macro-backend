@@ -9,6 +9,5 @@ import java.util.UUID;
 
 @Repository
 public interface DevelopmentAnalysisRuleConfigJpaRepository extends JpaRepository<DevelopmentAnalysisRuleConfig, UUID> {
-    List<DevelopmentAnalysisRuleConfig> findByDevelopmentAnalysisId(UUID analysisId);
     void deleteByDevelopmentAnalysisId(UUID analysisId);
 }

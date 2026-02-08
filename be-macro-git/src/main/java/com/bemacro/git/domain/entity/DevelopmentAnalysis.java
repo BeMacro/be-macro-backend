@@ -89,6 +89,14 @@ public class DevelopmentAnalysis {
     private String selectionMode = "SINGLE_REPO";
 
     /**
+     * JSON array of source display info for card avatars.
+     * Each item: { "name", "avatarUrl" (null for personal), "personal" }.
+     * Populated at creation from SCM (org list / owner type).
+     */
+    @Column(name = "source_displays", length = 4096)
+    private String sourceDisplays;
+
+    /**
      * Default branch to analyze.
      */
     @Column(name = "default_branch")

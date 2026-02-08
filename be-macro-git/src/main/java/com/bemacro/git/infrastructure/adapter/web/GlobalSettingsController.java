@@ -3,6 +3,8 @@ package com.bemacro.git.infrastructure.adapter.web;
 import com.bemacro.git.application.port.input.DevelopmentSettingsUseCase;
 import com.bemacro.git.domain.entity.GlobalDevelopmentAnalysisSettings;
 import com.bemacro.git.infrastructure.adapter.web.mapper.GlobalDevelopmentSettingsMapper;
+import com.bemacro.scheduler.model.dto.SchedulerSettingsDto;
+import com.bemacro.scheduler.model.request.UpdateSchedulerSettingsRequest;
 import com.bemacro.settings.model.dto.GlobalDevelopmentSettingsDto;
 import com.bemacro.settings.model.dto.UpdateGlobalDevelopmentSettingsRequest;
 import jakarta.validation.Valid;
@@ -65,5 +67,26 @@ public class GlobalSettingsController {
 
         GlobalDevelopmentAnalysisSettings reset = developmentSettingsUseCase.resetToDefaults();
         return ResponseEntity.ok(mapper.toDto(reset));
+    }
+
+    // ============ Scheduler Settings (own DTO/contract; same structure for specification etc., only path differs) ============
+
+    /**
+     * Gets scheduler settings for this scope (development). Analyses can override when schedulerOverrideAllowed is true.
+     */
+    @GetMapping("/scheduler")
+    public ResponseEntity<SchedulerSettingsDto> getSchedulerSettings() {
+        log.debug("Getting development scheduler settings");
+        return ResponseEntity.ok(developmentSettingsUseCase.getSchedulerSettings());
+    }
+
+    /**
+     * Updates scheduler settings (PATCH-style). Defines how often analyses run (e.g. every 15 min, 20 min) and how often the runner checks.
+     */
+    @PutMapping("/scheduler")
+    public ResponseEntity<SchedulerSettingsDto> updateSchedulerSettings(
+            @Valid @RequestBody UpdateSchedulerSettingsRequest request) {
+        log.info("Updating development scheduler settings");
+        return ResponseEntity.ok(developmentSettingsUseCase.updateSchedulerSettings(request));
     }
 }

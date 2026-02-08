@@ -1,18 +1,16 @@
 package com.bemacro.git.application.service.widget.commits;
 
-import com.bemacro.git.application.service.widget.AbstractGitWidgetProvider;
-import com.bemacro.git.application.service.widget.GitWidgetType;
-
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
+import com.bemacro.git.application.service.CommitMetricsCalculator;
+import com.bemacro.git.application.service.CommitMetricsCalculator.GitWorkTypeMetrics;
 import com.bemacro.git.application.service.EffectiveSettingsService;
-import com.bemacro.git.application.service.ConfigHashService;
-import com.bemacro.git.application.service.WorkTypeCalculator;
-import com.bemacro.git.domain.valueobject.constants.ChartDataField;
+import com.bemacro.git.application.service.widget.AbstractGitWidgetProvider;
+import com.bemacro.git.application.service.widget.GitWidgetType;
 import com.bemacro.git.domain.entity.Commit;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings;
-import com.bemacro.git.domain.valueobject.metrics.ComputedCommitMetrics;
+import com.bemacro.git.domain.valueobject.constants.ChartDataField;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.model.request.WidgetRequest;
@@ -33,21 +31,16 @@ public class CodeVolumeWidgetProvider extends AbstractGitWidgetProvider<ChartWid
     private static final String LABEL_DELETIONS = "Deletions";
     private static final String ALIAS_LINES = "Lines";
 
-    private final WorkTypeCalculator workTypeCalculator;
-    private final EffectiveSettingsService effectiveSettingsService;
-    private final ConfigHashService configHashService;
+    private final CommitMetricsCalculator commitMetricsCalculator;
 
     public CodeVolumeWidgetProvider(
             CommitRepository commitRepository,
             PullRequestRepository pullRequestRepository,
             DevelopmentAnalysisRepository analysisRepository,
-            WorkTypeCalculator workTypeCalculator,
             EffectiveSettingsService effectiveSettingsService,
-            ConfigHashService configHashService) {
-        super(commitRepository, pullRequestRepository, analysisRepository);
-        this.workTypeCalculator = workTypeCalculator;
-        this.effectiveSettingsService = effectiveSettingsService;
-        this.configHashService = configHashService;
+            CommitMetricsCalculator commitMetricsCalculator) {
+        super(commitRepository, pullRequestRepository, analysisRepository, effectiveSettingsService);
+        this.commitMetricsCalculator = commitMetricsCalculator;
     }
 
     @Override
@@ -58,37 +51,28 @@ public class CodeVolumeWidgetProvider extends AbstractGitWidgetProvider<ChartWid
     @Override
     public ChartWidgetData getData(WidgetRequest request) {
         List<Commit> commits = fetchCommits(request);
-        EffectiveAnalysisSettings settings = effectiveSettingsService.getEffectiveSettings(request.getAnalysisId());
-        String configHash = configHashService.calculateHash(settings);
+        EffectiveAnalysisSettings settings = getEffectiveSettings(request);
 
         List<Map<String, Object>> data = new ArrayList<>();
 
         for (Commit commit : commits) {
-            ComputedCommitMetrics metrics;
-            if (commit.needsMetricRecalculation(configHash)) {
-                metrics = workTypeCalculator.calculateForCommit(commit, settings, configHash);
-            } else {
-                metrics = commit.getComputedMetrics();
-            }
-
-            if (metrics == null)
-                continue;
+            GitWorkTypeMetrics metrics = commitMetricsCalculator.calculate(commit, settings);
 
             // Additions
-            if (metrics.totalAdditions() > 0) {
+            if (metrics.linesAdded() > 0) {
                 Map<String, Object> added = new HashMap<>();
                 added.put(ChartDataField.DATE.getKey(), commit.getAuthorDate().toString());
                 added.put(ChartDataField.TYPE.getKey(), LABEL_ADDITIONS);
-                added.put(ChartDataField.VALUE.getKey(), metrics.totalAdditions());
+                added.put(ChartDataField.VALUE.getKey(), metrics.linesAdded());
                 data.add(added);
             }
 
             // Deletions
-            if (metrics.totalDeletions() > 0) {
+            if (metrics.linesDeleted() > 0) {
                 Map<String, Object> deleted = new HashMap<>();
                 deleted.put(ChartDataField.DATE.getKey(), commit.getAuthorDate().toString());
                 deleted.put(ChartDataField.TYPE.getKey(), LABEL_DELETIONS);
-                deleted.put(ChartDataField.VALUE.getKey(), metrics.totalDeletions());
+                deleted.put(ChartDataField.VALUE.getKey(), metrics.linesDeleted());
                 data.add(deleted);
             }
         }

@@ -3,7 +3,6 @@ package com.bemacro.git.domain.entity;
 import com.bemacro.git.domain.valueobject.CommitSha;
 import com.bemacro.git.domain.valueobject.Contributor;
 import com.bemacro.git.domain.valueobject.constants.SCMPlatform;
-import com.bemacro.git.domain.valueobject.metrics.ComputedCommitMetrics;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -131,13 +130,6 @@ public class Commit {
      */
     private String rawJson;
 
-    /**
-     * Pre-computed metrics for fast retrieval.
-     * Calculated after sync and cached.
-     * Contains work type breakdown, contribution score, etc.
-     */
-    private ComputedCommitMetrics computedMetrics;
-
     // ============ RUNTIME CALCULATIONS ============
     // These methods calculate from raw data when needed
 
@@ -180,19 +172,5 @@ public class Commit {
      */
     public int fileCount() {
         return fileChanges.size();
-    }
-
-    /**
-     * Checks if computed metrics need recalculation.
-     */
-    public boolean needsMetricRecalculation(String currentConfigHash) {
-        return computedMetrics == null || computedMetrics.needsRecalculation(currentConfigHash);
-    }
-
-    /**
-     * Checks if computed metrics are available.
-     */
-    public boolean hasComputedMetrics() {
-        return computedMetrics != null && computedMetrics.calculatedAt() != null;
     }
 }

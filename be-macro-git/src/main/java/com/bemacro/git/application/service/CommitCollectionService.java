@@ -5,6 +5,7 @@ import com.bemacro.git.application.port.output.DatasourcePort;
 import com.bemacro.git.domain.entity.Commit;
 import com.bemacro.git.domain.entity.ExclusionConfig;
 import com.bemacro.git.domain.port.output.CommitRepository;
+import com.bemacro.git.domain.query.CommitFilterCriteria;
 import com.bemacro.git.infrastructure.adapter.jgit.CommitAnalyzer;
 import com.bemacro.git.infrastructure.adapter.jgit.RepositorySession;
 import com.bemacro.messaging.event.DatasourceHistoryEvent;
@@ -15,11 +16,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.CollectionUtils;
 
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -56,8 +59,6 @@ public class CommitCollectionService implements CommitCollectionUseCase {
         @Override
         @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
         public List<Commit> collectCommits(CollectCommitsCommand command) {
-                log.error("DEBUG: CommitCollectionService.collectCommits CALLED for datasource: {} AnalysisId: {}",
-                                command.datasourceId(), command.analysisId());
                 log.info("Collecting commits via JGit for datasource: {}, dateRange: {} to {}",
                                 command.datasourceId(), command.startDate(), command.endDate());
 
@@ -65,52 +66,25 @@ public class CommitCollectionService implements CommitCollectionUseCase {
                 List<Commit> collectedCommits = new ArrayList<>();
 
                 try {
-                        // 1. Get token and repository URL
-                        String token = command.authToken() != null ? command.authToken()
+                        String token = Objects.nonNull(command.authToken())
+                                        ? command.authToken()
                                         : datasourcePort.getToken(command.datasourceId());
                         String repositoryUrl = command.repositoryUrl();
 
                         // 2. Get effective exclusion settings
                         ExclusionConfig exclusionConfig = effectiveSettingsService
                                         .getEffectiveExclusionConfig(command.datasourceId());
-                        // #region agent log
-                        try {
-                                java.io.FileWriter fw = new java.io.FileWriter(
-                                                "/Users/omerkarabas/Development/projects/.cursor/debug.log", true);
-                                fw.write(
-                                                "{\"sessionId\":\"debug-session\",\"hypothesisId\":\"H4\",\"location\":\"CommitCollectionService.java:exclusionConfig\",\"message\":\"ExclusionConfig loaded\",\"data\":{\"excludeMergeCommits\":"
-                                                                + (exclusionConfig != null ? exclusionConfig
-                                                                                .getExcludeMergeCommits() : "null")
-                                                                + ",\"excludeBotCommits\":"
-                                                                + (exclusionConfig != null
-                                                                                ? exclusionConfig.getExcludeBotCommits()
-                                                                                : "null")
-                                                                + "},\"timestamp\":" + System.currentTimeMillis()
-                                                                + "}\n");
-                                fw.close();
-                        } catch (Exception e) {
-                        }
-                        // #endregion
+
+                        log.info("Loaded exclusion config - Merge: {}, Bot: {}",
+                                        exclusionConfig.getExcludeMergeCommits(),
+                                        exclusionConfig.getExcludeBotCommits());
 
                         // 3. Get already analyzed commit SHAs (for incremental sync)
-                        Set<String> existingCommitShas = commitRepository
-                                        .findShasByDevelopmentAnalysisId(command.analysisId());
+                        Set<String> existingCommitShas = commitRepository.findShas(
+                                        CommitFilterCriteria.byAnalysis(command.analysisId()));
 
-                        log.info("Found {} existing commits for datasource", existingCommitShas.size());
-                        // #region agent log
-                        try {
-                                java.io.FileWriter fw = new java.io.FileWriter(
-                                                "/Users/omerkarabas/Development/projects/.cursor/debug.log", true);
-                                fw.write(
-                                                "{\"sessionId\":\"debug-session\",\"hypothesisId\":\"H5\",\"location\":\"CommitCollectionService.java:existingShas\",\"message\":\"Existing SHAs loaded\",\"data\":{\"existingCount\":"
-                                                                + existingCommitShas.size() + ",\"datasourceId\":\""
-                                                                + command.datasourceId()
-                                                                + "\"},\"timestamp\":" + System.currentTimeMillis()
-                                                                + "}\n");
-                                fw.close();
-                        } catch (Exception e) {
-                        }
-                        // #endregion
+                        log.info("Found {} existing commits for datasource {}", existingCommitShas.size(),
+                                        command.datasourceId());
 
                         // 4. Clone repository and analyze commits
                         try (var session = repositorySession.create(repositoryUrl, token)) {
@@ -125,19 +99,6 @@ public class CommitCollectionService implements CommitCollectionUseCase {
                                                 command.endDate());
 
                                 log.info("Discovered {} commits in date range", discoveredShas.size());
-                                // #region agent log
-                                try {
-                                        java.io.FileWriter fw = new java.io.FileWriter(
-                                                        "/Users/omerkarabas/Development/projects/.cursor/debug.log",
-                                                        true);
-                                        fw.write(
-                                                        "{\"sessionId\":\"debug-session\",\"hypothesisId\":\"H1-H5\",\"location\":\"CommitCollectionService.java:discovered\",\"message\":\"Commits discovered from JGit\",\"data\":{\"discoveredCount\":"
-                                                                        + discoveredShas.size() + "},\"timestamp\":"
-                                                                        + System.currentTimeMillis() + "}\n");
-                                        fw.close();
-                                } catch (Exception e) {
-                                }
-                                // #endregion
 
                                 // 4b. Filter out already analyzed commits (INCREMENTAL)
                                 List<String> newCommitShas = discoveredShas.stream()
@@ -146,21 +107,6 @@ public class CommitCollectionService implements CommitCollectionUseCase {
 
                                 log.info("Processing {} new commits ({} already exist)",
                                                 newCommitShas.size(), discoveredShas.size() - newCommitShas.size());
-                                // #region agent log
-                                try {
-                                        java.io.FileWriter fw = new java.io.FileWriter(
-                                                        "/Users/omerkarabas/Development/projects/.cursor/debug.log",
-                                                        true);
-                                        fw.write(
-                                                        "{\"sessionId\":\"debug-session\",\"hypothesisId\":\"H5\",\"location\":\"CommitCollectionService.java:afterFilter\",\"message\":\"After incremental filter\",\"data\":{\"newCommitCount\":"
-                                                                        + newCommitShas.size() + ",\"skippedCount\":"
-                                                                        + (discoveredShas.size() - newCommitShas.size())
-                                                                        + "},\"timestamp\":"
-                                                                        + System.currentTimeMillis() + "}\n");
-                                        fw.close();
-                                } catch (Exception e) {
-                                }
-                                // #endregion
 
                                 if (newCommitShas.isEmpty()) {
                                         log.info("No new commits to process");
@@ -223,32 +169,21 @@ public class CommitCollectionService implements CommitCollectionUseCase {
                                                         if (!shouldExcludeCommit(partialCommit, exclusionConfig)) {
                                                                 commitsToSave.add(partialCommit);
                                                                 processedCount++;
-                                                                log.info("Saved commit {} with empty file changes", sha);
+                                                                log.info("Saved commit {} with empty file changes",
+                                                                                sha);
                                                         } else {
                                                                 excludedCount++;
                                                         }
                                                 } catch (Exception inner) {
-                                                        log.error("Failed to save even commit metadata for {}: {}", sha, inner.getMessage());
+                                                        log.error("Failed to save even commit metadata for {}: {}", sha,
+                                                                        inner.getMessage());
                                                         errorCount++;
                                                 }
                                         }
                                 }
 
-                                // #region agent log
-                                try {
-                                        java.io.FileWriter fw = new java.io.FileWriter(
-                                                        "/Users/omerkarabas/Development/projects/.cursor/debug.log",
-                                                        true);
-                                        fw.write(
-                                                        "{\"sessionId\":\"debug-session\",\"hypothesisId\":\"H4\",\"location\":\"CommitCollectionService.java:afterExclusion\",\"message\":\"After exclusion filters\",\"data\":{\"commitsToSave\":"
-                                                                        + commitsToSave.size() + ",\"excludedCount\":"
-                                                                        + excludedCount + ",\"errorCount\":"
-                                                                        + errorCount + "},\"timestamp\":"
-                                                                        + System.currentTimeMillis() + "}\n");
-                                        fw.close();
-                                } catch (Exception e) {
-                                }
-                                // #endregion
+                                log.info("Commits prepared for save: {} (Excluded: {}, Errors: {})",
+                                                commitsToSave.size(), excludedCount, errorCount);
                                 // 5. Save commits in batches
                                 if (!commitsToSave.isEmpty()) {
                                         collectedCommits = commitRepository.saveAll(commitsToSave);
@@ -295,8 +230,7 @@ public class CommitCollectionService implements CommitCollectionUseCase {
                         return true;
                 }
 
-                // Bot commit filter
-                if (commit.getAuthor() != null && config.shouldExcludeAuthor(commit.getAuthor().name())) {
+                if (Objects.nonNull(commit.getAuthor()) && config.shouldExcludeAuthor(commit.getAuthor().name())) {
                         log.info("Excluding bot commit by {}: {}", commit.getAuthor().name(), commit.getId());
                         return true;
                 }
@@ -305,19 +239,19 @@ public class CommitCollectionService implements CommitCollectionUseCase {
         }
 
         /**
-         * Filters file changes based on exclusion patterns.
-         * Removes files that match excluded extensions or paths.
+         * Removes file changes that match exclusion patterns (extensions or paths).
          */
         private void filterFileChanges(Commit commit, ExclusionConfig config) {
-                if (commit.getFileChanges() == null || commit.getFileChanges().isEmpty()) {
+                List<com.bemacro.git.domain.entity.FileChange> fileChanges = commit.getFileChanges();
+                if (CollectionUtils.isEmpty(fileChanges)) {
                         return;
                 }
 
-                List<com.bemacro.git.domain.entity.FileChange> filteredChanges = commit.getFileChanges().stream()
-                                .filter(fc -> !config.shouldExcludeFile(fc.getFilePath()))
+                List<com.bemacro.git.domain.entity.FileChange> filteredChanges = fileChanges.stream()
+                                .filter(fileChange -> !config.shouldExcludeFile(fileChange.getFilePath()))
                                 .collect(Collectors.toList());
 
-                int removedCount = commit.getFileChanges().size() - filteredChanges.size();
+                int removedCount = fileChanges.size() - filteredChanges.size();
                 if (removedCount > 0) {
                         log.debug("Filtered {} file changes from commit {} based on exclusion patterns",
                                         removedCount, commit.getId());

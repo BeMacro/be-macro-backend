@@ -100,12 +100,12 @@ public class CommitAnalyzer {
     /**
      * Analyzes a single commit with file changes and blame data.
      *
-     * @param repository        JGit repository instance
+     * @param repository         JGit repository instance
      * @param repositoryFullName full repository name (e.g., "owner/repo")
-     * @param repositoryUrl     original repository URL
-     * @param commitSha         commit SHA to analyze
-     * @param datasourceId      datasource this commit belongs to
-     * @param analysisId        analysis this commit belongs to
+     * @param repositoryUrl      original repository URL
+     * @param commitSha          commit SHA to analyze
+     * @param datasourceId       datasource this commit belongs to
+     * @param analysisId         analysis this commit belongs to
      * @return analyzed commit with metadata and file changes
      */
     public Commit analyzeCommit(Repository repository,
@@ -145,12 +145,12 @@ public class CommitAnalyzer {
      * Used as fallback when file/blame analysis fails.
      * This ensures we still capture the commit even if blame extraction has issues.
      *
-     * @param repository        JGit repository instance
+     * @param repository         JGit repository instance
      * @param repositoryFullName full repository name (e.g., "owner/repo")
-     * @param repositoryUrl     original repository URL
-     * @param commitSha         commit SHA to analyze
-     * @param datasourceId      datasource this commit belongs to
-     * @param analysisId        analysis this commit belongs to
+     * @param repositoryUrl      original repository URL
+     * @param commitSha          commit SHA to analyze
+     * @param datasourceId       datasource this commit belongs to
+     * @param analysisId         analysis this commit belongs to
      * @return commit with metadata only (empty file changes)
      */
     public Commit analyzeCommitMetadataOnly(Repository repository,
@@ -217,9 +217,11 @@ public class CommitAnalyzer {
 
     /**
      * Analyzes file changes in a commit.
-     * Supports both regular commits (with parents) and initial commits (no parents).
+     * Supports both regular commits (with parents) and initial commits (no
+     * parents).
      *
-     * For initial commits, we compare against an empty tree to get all files as ADD.
+     * For initial commits, we compare against an empty tree to get all files as
+     * ADD.
      */
     private List<FileChange> analyzeFileChanges(Git git, Repository repository, String commitSha) {
         try (RevWalk revWalk = new RevWalk(repository)) {

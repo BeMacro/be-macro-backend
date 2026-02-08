@@ -74,27 +74,6 @@ public class UpdateGlobalDevelopmentSettingsRequest {
     private Boolean excludeBotCommitsDefault;
     private String botPatternsDefault;
 
-    // Scheduler
-    private Boolean schedulerEnabledDefault;
-
-    @Positive @Max(1440)
-    private Integer fetchIntervalMinutes;
-
-    @Positive @Max(168)
-    private Integer reanalysisIntervalHours;
-
-    @Positive @Max(3650)
-    private Integer initialSyncDays;
-
-    @Positive @Max(365)
-    private Integer inactiveThresholdDays;
-
-    @Positive @Max(10)
-    private Integer maxRetries;
-
-    @Positive
-    private Long retryDelayMs;
-
     // Work Schedule
     private String timezone;
     private String workDays;
@@ -146,13 +125,6 @@ public class UpdateGlobalDevelopmentSettingsRequest {
                 .excludeMergeCommitsDefault(excludeMergeCommitsDefault)
                 .excludeBotCommitsDefault(excludeBotCommitsDefault)
                 .botPatternsDefault(botPatternsDefault)
-                .schedulerEnabledDefault(schedulerEnabledDefault)
-                .fetchIntervalMinutes(fetchIntervalMinutes)
-                .reanalysisIntervalHours(reanalysisIntervalHours)
-                .initialSyncDays(initialSyncDays)
-                .inactiveThresholdDays(inactiveThresholdDays)
-                .maxRetries(maxRetries)
-                .retryDelayMs(retryDelayMs)
                 .timezone(timezone)
                 .workDays(workDays)
                 .workStartTime(workStartTime)

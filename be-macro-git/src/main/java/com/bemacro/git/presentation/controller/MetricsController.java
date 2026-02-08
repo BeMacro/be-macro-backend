@@ -2,6 +2,7 @@ package com.bemacro.git.presentation.controller;
 
 import com.bemacro.git.application.service.bottleneck.BottleneckDetectionService;
 import com.bemacro.git.application.service.bottleneck.dto.BottleneckResponse;
+import com.bemacro.git.application.service.bottleneck.dto.BottleneckSummary;
 import com.bemacro.git.presentation.request.GetMetricsRequest;
 import com.bemacro.widget.model.response.WidgetData;
 import com.bemacro.widget.service.WidgetRegistry;
@@ -12,6 +13,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -73,8 +75,14 @@ public class MetricsController {
                     analysisId, startDate, endDate);
             return ResponseEntity.ok(response);
         } catch (Exception e) {
-            log.error("Error detecting bottlenecks for analysis: {}", analysisId, e);
-            throw e;
+            log.error("Error detecting bottlenecks for analysis {}: {}", analysisId, e.getMessage(), e);
+            BottleneckResponse fallback = BottleneckResponse.builder()
+                    .summary(BottleneckSummary.empty())
+                    .prBottlenecks(List.of())
+                    .commitBottlenecks(List.of())
+                    .okStatuses(List.of())
+                    .build();
+            return ResponseEntity.ok(fallback);
         }
     }
 }

@@ -1,18 +1,16 @@
 package com.bemacro.git.application.service.widget.commits;
 
-import com.bemacro.git.application.service.widget.AbstractGitWidgetProvider;
-import com.bemacro.git.application.service.widget.GitWidgetType;
-
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
+import com.bemacro.git.application.service.CommitMetricsCalculator;
+import com.bemacro.git.application.service.CommitMetricsCalculator.GitWorkTypeMetrics;
 import com.bemacro.git.application.service.EffectiveSettingsService;
-import com.bemacro.git.application.service.ConfigHashService;
-import com.bemacro.git.application.service.WorkTypeCalculator;
+import com.bemacro.git.application.service.widget.AbstractGitWidgetProvider;
+import com.bemacro.git.application.service.widget.GitWidgetType;
+import com.bemacro.git.domain.entity.Commit;
 import com.bemacro.git.domain.entity.Commit;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings;
-import com.bemacro.git.domain.valueobject.metrics.ComputedCommitMetrics;
-import com.bemacro.git.domain.valueobject.metrics.WorkTypeBreakdown;
 import com.bemacro.git.domain.valueobject.constants.ChartDataField;
 import com.bemacro.git.domain.valueobject.constants.WorkType;
 import com.bemacro.widget.domain.WidgetMetadata;
@@ -20,6 +18,10 @@ import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.model.request.WidgetRequest;
 import com.bemacro.widget.model.response.ChartWidgetData;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -31,21 +33,16 @@ import java.util.Map;
 @Component
 public class CommitWorkTypeWidgetProvider extends AbstractGitWidgetProvider<ChartWidgetData> {
 
-    private final WorkTypeCalculator workTypeCalculator;
-    private final EffectiveSettingsService effectiveSettingsService;
-    private final ConfigHashService configHashService;
+    private final CommitMetricsCalculator commitMetricsCalculator;
 
     public CommitWorkTypeWidgetProvider(
             CommitRepository commitRepository,
             PullRequestRepository pullRequestRepository,
             DevelopmentAnalysisRepository analysisRepository,
-            WorkTypeCalculator workTypeCalculator,
             EffectiveSettingsService effectiveSettingsService,
-            ConfigHashService configHashService) {
-        super(commitRepository, pullRequestRepository, analysisRepository);
-        this.workTypeCalculator = workTypeCalculator;
-        this.effectiveSettingsService = effectiveSettingsService;
-        this.configHashService = configHashService;
+            CommitMetricsCalculator commitMetricsCalculator) {
+        super(commitRepository, pullRequestRepository, analysisRepository, effectiveSettingsService);
+        this.commitMetricsCalculator = commitMetricsCalculator;
     }
 
     @Override
@@ -55,30 +52,80 @@ public class CommitWorkTypeWidgetProvider extends AbstractGitWidgetProvider<Char
 
     @Override
     public ChartWidgetData getData(WidgetRequest request) {
-        List<Commit> commits = fetchCommits(request);
-        EffectiveAnalysisSettings settings = effectiveSettingsService.getEffectiveSettings(request.getAnalysisId());
-        String configHash = configHashService.calculateHash(settings);
+        EffectiveAnalysisSettings settings = getEffectiveSettings(request);
 
-        WorkTypeBreakdown totalBreakdown = WorkTypeBreakdown.empty();
+        long newWorkLines = 0;
+        long refactorLines = 0;
+        long churnLines = 0;
+        long helpOthersLines = 0;
 
-        for (Commit commit : commits) {
-            ComputedCommitMetrics metrics;
-            if (commit.needsMetricRecalculation(configHash)) {
-                metrics = workTypeCalculator.calculateForCommit(commit, settings, configHash);
-            } else {
-                metrics = commit.getComputedMetrics();
+        Map<WorkType, Integer> commitCounts = new HashMap<>();
+        Map<WorkType, List<String>> commitIdsByType = new HashMap<>();
+
+        for (WorkType type : WorkType.values()) {
+            commitCounts.put(type, 0);
+            commitIdsByType.put(type, new ArrayList<>());
+        }
+
+        int pageNumber = 0;
+        int pageSize = 100;
+        boolean hasMore = true;
+
+        // Build criteria once
+        var criteria = buildCommitCriteria(request);
+
+        // Initial check to see if we need to fallback (no date range results)
+        if (request.getDateRange() != null && commitRepository.count(criteria) == 0) {
+            log.info("getData: no commits in range, falling back to all commits for analysis {}",
+                    request.getAnalysisId());
+            criteria = buildCommitCriteriaWithoutDate(request);
+        }
+
+        while (hasMore) {
+            Pageable pageable = PageRequest.of(pageNumber, pageSize, Sort.by(Sort.Direction.DESC, "authorDate"));
+            Page<Commit> page = commitRepository.find(criteria, pageable);
+
+            List<Commit> commits = page.getContent();
+            if (commits.isEmpty()) {
+                break;
             }
 
-            if (metrics != null) {
-                totalBreakdown = totalBreakdown.add(metrics.workTypeBreakdown());
+            log.debug("Processing batch {} with {} commits for analysis {}", pageNumber, commits.size(),
+                    request.getAnalysisId());
+
+            for (Commit commit : commits) {
+                GitWorkTypeMetrics metrics = commitMetricsCalculator.calculate(commit, settings);
+
+                newWorkLines += metrics.newLines();
+                refactorLines += metrics.refactorLines();
+                churnLines += metrics.churnLines();
+                helpOthersLines += metrics.helpOthersLines();
+
+                // Count commit towards its dominant work type and track ID
+                WorkType dominant = metrics.toWorkTypeBreakdown().dominantWorkType();
+                commitCounts.merge(dominant, 1, Integer::sum);
+                // Only store up to 100 IDs per type to avoid huge JSON response
+                if (commitIdsByType.get(dominant).size() < 100) {
+                    commitIdsByType.get(dominant).add(commit.getId().value());
+                }
+            }
+
+            if (page.hasNext()) {
+                pageNumber++;
+            } else {
+                hasMore = false;
             }
         }
 
         List<Map<String, Object>> data = new ArrayList<>();
-        addWorkTypeData(data, WorkType.NEW_WORK, totalBreakdown.newWorkPercentage());
-        addWorkTypeData(data, WorkType.REFACTOR, totalBreakdown.refactorPercentage());
-        addWorkTypeData(data, WorkType.CHURN, totalBreakdown.churnPercentage());
-        addWorkTypeData(data, WorkType.HELP_OTHERS, totalBreakdown.helpOthersPercentage());
+        addWorkTypeData(data, WorkType.NEW_WORK, newWorkLines, commitCounts.get(WorkType.NEW_WORK),
+                commitIdsByType.get(WorkType.NEW_WORK));
+        addWorkTypeData(data, WorkType.REFACTOR, refactorLines, commitCounts.get(WorkType.REFACTOR),
+                commitIdsByType.get(WorkType.REFACTOR));
+        addWorkTypeData(data, WorkType.CHURN, churnLines, commitCounts.get(WorkType.CHURN),
+                commitIdsByType.get(WorkType.CHURN));
+        addWorkTypeData(data, WorkType.HELP_OTHERS, helpOthersLines, commitCounts.get(WorkType.HELP_OTHERS),
+                commitIdsByType.get(WorkType.HELP_OTHERS));
 
         return ChartWidgetData.builder()
                 .data(data)
@@ -87,11 +134,14 @@ public class CommitWorkTypeWidgetProvider extends AbstractGitWidgetProvider<Char
                 .build();
     }
 
-    private void addWorkTypeData(List<Map<String, Object>> data, WorkType type, double value) {
-        if (value > 0) {
+    private void addWorkTypeData(List<Map<String, Object>> data, WorkType type, long value, int count,
+            List<String> commitIds) {
+        if (value > 0 || count > 0) {
             Map<String, Object> point = new HashMap<>();
             point.put(ChartDataField.TYPE.getKey(), type.getLabel());
             point.put(ChartDataField.VALUE.getKey(), value);
+            point.put(ChartDataField.COUNT.getKey(), count);
+            point.put("commitIds", commitIds);
             data.add(point);
         }
     }

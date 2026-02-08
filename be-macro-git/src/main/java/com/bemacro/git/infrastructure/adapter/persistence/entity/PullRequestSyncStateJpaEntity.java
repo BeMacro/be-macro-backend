@@ -23,7 +23,7 @@ public class PullRequestSyncStateJpaEntity {
     @Column(name = "id")
     private UUID id;
 
-    @Column(name = "development_analysis_id", nullable = false, unique = true)
+    @Column(name = "development_analysis_id", unique = true)
     private UUID developmentAnalysisId;
 
     @Column(name = "last_sync_at")

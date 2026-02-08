@@ -1,7 +1,8 @@
 #!/bin/bash
 
 # be-macro-backend startup script
-# Usage: ./run_backend.sh
+# Önce: Docker Compose ile Postgres + RabbitMQ ayağa kaldırın (docker compose up -d)
+# Sonra: ./run_backend.sh veya IDE'den Spring Boot Run
 
 set -e
 
@@ -23,8 +24,10 @@ rm -rf ~/.m2/repository/com/bemacro/be-macro-datasource
 echo "[2/3] Building project (skipping tests)..."
 mvn clean install -DskipTests
 
-# Run server
-echo "[3/3] Starting server on port 5433..."
-export DB_PORT=5433
-# Using java -jar as it provides more reliable classpath resolution for multi-module projects than spring-boot:run
+# Run server (DB: localhost:5433, Server: http://localhost:8080)
+echo "[3/3] Starting Spring Boot server (port 8080, DB 5433)..."
+export DB_HOST=${DB_HOST:-localhost}
+export DB_PORT=${DB_PORT:-5433}
+export DB_NAME=${DB_NAME:-bemacro}
+# Using java -jar for reliable classpath
 java -jar be-macro-server/target/be-macro-server-0.0.1-SNAPSHOT.jar

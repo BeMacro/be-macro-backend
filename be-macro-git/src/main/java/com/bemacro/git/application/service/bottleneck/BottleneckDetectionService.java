@@ -1,21 +1,21 @@
 package com.bemacro.git.application.service.bottleneck;
 
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
-import com.bemacro.git.application.port.output.DevelopmentAnalysisRuleConfigRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.service.EffectiveSettingsService;
 import com.bemacro.git.application.service.bottleneck.dto.*;
 import com.bemacro.git.application.service.i18n.BottleneckMessageResolver;
+import com.bemacro.git.application.service.CommitMetricsCalculator;
+import com.bemacro.git.application.service.CommitMetricsCalculator.GitWorkTypeMetrics;
 import com.bemacro.git.domain.entity.Commit;
 import com.bemacro.git.domain.entity.DevelopmentAnalysis;
-import com.bemacro.git.domain.entity.DevelopmentAnalysisRuleConfig;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.query.CommitFilterCriteria;
 import com.bemacro.git.domain.query.PullRequestFilterCriteria;
 import com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings;
 import com.bemacro.git.domain.valueobject.metrics.PrSizeCategory;
-import com.bemacro.settings.application.service.RuleEvaluationService;
+import com.bemacro.bottleneck.application.service.RuleEvaluationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -43,11 +43,9 @@ public class BottleneckDetectionService {
         private final EffectiveSettingsService effectiveSettingsService;
         private final RuleEvaluationService ruleEvaluationService;
         private final BottleneckMessageResolver messageResolver;
-        private final DevelopmentAnalysisRuleConfigRepository ruleConfigRepository;
+        private final CommitMetricsCalculator commitMetricsCalculator;
 
-        // Note: All thresholds come from DB (atomic_rules table in be-macro-settings
-        // module)
-        // No hardcoded defaults here - single source of truth is the database
+        // Note: Rules and selections come from be-macro-bottleneck-core (atomic_rules + rule_selections)
 
         @Transactional(readOnly = true)
         public BottleneckResponse detectBottlenecks(UUID analysisId, LocalDate startDate, LocalDate endDate) {
@@ -63,7 +61,8 @@ public class BottleneckDetectionService {
                 Instant startInstant = startDate.atStartOfDay().toInstant(ZoneOffset.UTC);
                 Instant endInstant = endDate.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC);
 
-                PullRequestFilterCriteria.PullRequestFilterCriteriaBuilder prBuilder = PullRequestFilterCriteria.builder()
+                PullRequestFilterCriteria.PullRequestFilterCriteriaBuilder prBuilder = PullRequestFilterCriteria
+                                .builder()
                                 .developmentAnalysisId(analysis.getId())
                                 .createdAtFrom(startInstant)
                                 .createdAtTo(endInstant);
@@ -113,56 +112,22 @@ public class BottleneckDetectionService {
         }
 
         /**
-         * Loads rule selections for an analysis.
-         * Merges Global Rules (from Settings) with Overrides (from Git).
+         * Loads rule selections for an analysis from bottleneck-core (rule_selections, scope ANALYIS).
          */
         private RuleSelections loadRuleSelections(UUID analysisId) {
-                // 1. Fetch Global Rules
-                List<RuleEvaluationService.AtomicRuleWithSelection> globalRules = ruleEvaluationService
-                                .getAtomicRulesWithSelections(analysisId);
+                List<RuleEvaluationService.AtomicRuleWithSelection> rulesWithSelections = ruleEvaluationService
+                                .getAtomicRulesWithSelections("ANALYSIS", analysisId);
 
-                // 2. Fetch Overrides
-                List<DevelopmentAnalysisRuleConfig> overrides = ruleConfigRepository.findByDevelopmentAnalysisId(analysisId);
-                Map<String, DevelopmentAnalysisRuleConfig> overrideMap = overrides.stream()
-                        .collect(Collectors.toMap(DevelopmentAnalysisRuleConfig::getRuleCode, c -> c));
-
-                // 3. Merge
                 Map<String, RuleConfig> configs = new HashMap<>();
-
-                for (RuleEvaluationService.AtomicRuleWithSelection rule : globalRules) {
-                        String ruleCode = rule.getRule().getCode();
-                        DevelopmentAnalysisRuleConfig override = overrideMap.get(ruleCode);
-
-                        // Determine enabled status
-                        boolean enabled = rule.isEnabled();
-                        if (override != null && override.getEnabled() != null) {
-                                enabled = override.getEnabled();
-                        }
-
-                        // Determine thresholds (Override > Global)
-                        Double threshold = rule.getEffectiveThreshold();
-                        if (override != null && override.getThreshold() != null) {
-                                threshold = override.getThreshold();
-                        }
-
-                        Double warningThreshold = rule.getEffectiveWarningThreshold();
-                        if (override != null && override.getWarningThreshold() != null) {
-                                warningThreshold = override.getWarningThreshold();
-                        }
-
-                        Double criticalThreshold = rule.getEffectiveCriticalThreshold();
-                        if (override != null && override.getCriticalThreshold() != null) {
-                                criticalThreshold = override.getCriticalThreshold();
-                        }
-
+                for (RuleEvaluationService.AtomicRuleWithSelection r : rulesWithSelections) {
+                        String ruleCode = r.getRule().getCode();
                         configs.put(ruleCode, RuleConfig.builder()
-                                        .enabled(enabled)
-                                        .threshold(threshold)
-                                        .warningThreshold(warningThreshold)
-                                        .criticalThreshold(criticalThreshold)
+                                        .enabled(r.isEnabled())
+                                        .threshold(r.getEffectiveThreshold())
+                                        .warningThreshold(r.getEffectiveWarningThreshold())
+                                        .criticalThreshold(r.getEffectiveCriticalThreshold())
                                         .build());
                 }
-
                 return new RuleSelections(configs);
         }
 
@@ -581,7 +546,7 @@ public class BottleneckDetectionService {
 
                 // 2. Large Commits
                 if (ruleSelections.isEnabled("LARGE_COMMITS")) {
-                        BottleneckItem largeCommits = detectLargeCommits(commits, ruleSelections);
+                        BottleneckItem largeCommits = detectLargeCommits(commits, settings, ruleSelections);
                         if (largeCommits != null)
                                 bottlenecks.add(largeCommits);
                 }
@@ -597,28 +562,28 @@ public class BottleneckDetectionService {
 
                 // 4. Poor Commit Messages
                 if (ruleSelections.isEnabled("POOR_COMMIT_MSG")) {
-                        BottleneckItem poorMessages = detectPoorCommitMessages(commits, ruleSelections);
+                        BottleneckItem poorMessages = detectPoorCommitMessages(commits, settings, ruleSelections);
                         if (poorMessages != null)
                                 bottlenecks.add(poorMessages);
                 }
 
                 // 5. After-Hours Commits
                 if (ruleSelections.isEnabled("AFTER_HOURS")) {
-                        BottleneckItem afterHours = detectAfterHoursCommits(commits, ruleSelections);
+                        BottleneckItem afterHours = detectAfterHoursCommits(commits, settings, ruleSelections);
                         if (afterHours != null)
                                 bottlenecks.add(afterHours);
                 }
 
                 // 6. Weekend Work
                 if (ruleSelections.isEnabled("WEEKEND_WORK")) {
-                        BottleneckItem weekendWork = detectWeekendWork(commits, ruleSelections);
+                        BottleneckItem weekendWork = detectWeekendWork(commits, settings, ruleSelections);
                         if (weekendWork != null)
                                 bottlenecks.add(weekendWork);
                 }
 
                 // 7. Fixup Commits (Phase 2)
                 if (ruleSelections.isEnabled("FIXUP_COMMITS")) {
-                        BottleneckItem fixupCommits = detectFixupCommits(commits, ruleSelections);
+                        BottleneckItem fixupCommits = detectFixupCommits(commits, settings, ruleSelections);
                         if (fixupCommits != null)
                                 bottlenecks.add(fixupCommits);
                 }
@@ -651,15 +616,12 @@ public class BottleneckDetectionService {
                 Map<String, List<Commit>> byFolder = new HashMap<>();
 
                 for (Commit commit : commits) {
-                        if (commit.getComputedMetrics() != null
-                                        && commit.getComputedMetrics().workTypeBreakdown() != null) {
-                                // Extract folder from file changes
-                                if (commit.getFileChanges() != null) {
-                                        for (var fileChange : commit.getFileChanges()) {
-                                                String path = fileChange.getFilePath();
-                                                String folder = extractFolder(path);
-                                                byFolder.computeIfAbsent(folder, k -> new ArrayList<>()).add(commit);
-                                        }
+                        // Extract folder from file changes
+                        if (commit.getFileChanges() != null) {
+                                for (var fileChange : commit.getFileChanges()) {
+                                        String path = fileChange.getFilePath();
+                                        String folder = extractFolder(path);
+                                        byFolder.computeIfAbsent(folder, k -> new ArrayList<>()).add(commit);
                                 }
                         }
                 }
@@ -674,9 +636,9 @@ public class BottleneckDetectionService {
 
                         // Calculate average churn for folder
                         double avgChurn = folderCommits.stream()
-                                        .filter(c -> c.getComputedMetrics() != null
-                                                        && c.getComputedMetrics().workTypeBreakdown() != null)
-                                        .mapToDouble(c -> c.getComputedMetrics().workTypeBreakdown().churnPercentage())
+                                        .mapToDouble(c -> commitMetricsCalculator.calculate(c, settings)
+                                                        .toWorkTypeBreakdown()
+                                                        .churnPercentage())
                                         .average()
                                         .orElse(0.0);
 
@@ -715,22 +677,22 @@ public class BottleneckDetectionService {
                                 .build();
         }
 
-        private BottleneckItem detectLargeCommits(List<Commit> commits, RuleSelections ruleSelections) {
+        private BottleneckItem detectLargeCommits(List<Commit> commits, EffectiveAnalysisSettings settings,
+                        RuleSelections ruleSelections) {
                 int warningLines = ruleSelections.getWarningThreshold("LARGE_COMMITS").intValue();
                 int criticalLines = ruleSelections.getCriticalThreshold("LARGE_COMMITS").intValue();
 
                 List<Commit> affected = commits.stream()
-                                .filter(c -> c.getComputedMetrics() != null)
                                 .filter(c -> {
-                                        int totalLines = c.getComputedMetrics().totalAdditions()
-                                                        + c.getComputedMetrics().totalDeletions();
+                                        GitWorkTypeMetrics metrics = commitMetricsCalculator.calculate(c, settings);
+                                        int totalLines = metrics.linesAdded() + metrics.linesDeleted();
                                         return totalLines >= warningLines;
                                 })
                                 .sorted((a, b) -> {
-                                        int aLines = a.getComputedMetrics().totalAdditions()
-                                                        + a.getComputedMetrics().totalDeletions();
-                                        int bLines = b.getComputedMetrics().totalAdditions()
-                                                        + b.getComputedMetrics().totalDeletions();
+                                        GitWorkTypeMetrics ma = commitMetricsCalculator.calculate(a, settings);
+                                        int aLines = ma.linesAdded() + ma.linesDeleted();
+                                        GitWorkTypeMetrics mb = commitMetricsCalculator.calculate(b, settings);
+                                        int bLines = mb.linesAdded() + mb.linesDeleted();
                                         return Integer.compare(bLines, aLines);
                                 })
                                 .limit(10)
@@ -741,22 +703,25 @@ public class BottleneckDetectionService {
 
                 boolean hasCritical = affected.stream()
                                 .anyMatch(c -> {
-                                        int totalLines = c.getComputedMetrics().totalAdditions()
-                                                        + c.getComputedMetrics().totalDeletions();
+                                        GitWorkTypeMetrics metrics = commitMetricsCalculator.calculate(c, settings);
+                                        int totalLines = metrics.linesAdded() + metrics.linesDeleted();
                                         return totalLines >= criticalLines;
                                 });
 
                 List<AffectedCommitItem> affectedItems = affected.stream()
-                                .map(c -> AffectedCommitItem.builder()
-                                                .sha(c.shortSha())
-                                                .message(truncate(c.getMessage(), 50))
-                                                .author(c.getAuthor() != null ? c.getAuthor().name() : "Unknown")
-                                                .linesChanged(c.getComputedMetrics().totalAdditions()
-                                                                + c.getComputedMetrics().totalDeletions())
-                                                .additions(c.getComputedMetrics().totalAdditions())
-                                                .deletions(c.getComputedMetrics().totalDeletions())
-                                                .authorDate(c.getAuthorDate())
-                                                .build())
+                                .map(c -> {
+                                        GitWorkTypeMetrics metrics = commitMetricsCalculator.calculate(c, settings);
+                                        return AffectedCommitItem.builder()
+                                                        .sha(c.shortSha())
+                                                        .message(truncate(c.getMessage(), 50))
+                                                        .author(c.getAuthor() != null ? c.getAuthor().name()
+                                                                        : "Unknown")
+                                                        .linesChanged(metrics.linesAdded() + metrics.linesDeleted())
+                                                        .additions(metrics.linesAdded())
+                                                        .deletions(metrics.linesDeleted())
+                                                        .authorDate(c.getAuthorDate())
+                                                        .build();
+                                })
                                 .toList();
 
                 return BottleneckItem.builder()
@@ -772,7 +737,6 @@ public class BottleneckDetectionService {
 
         private BottleneckItem detectHotFiles(List<Commit> commits, RuleSelections ruleSelections) {
                 int hotFileThreshold = ruleSelections.getWarningThreshold("HOT_FILES").intValue();
-                int criticalThreshold = ruleSelections.getCriticalThreshold("HOT_FILES").intValue();
 
                 // Count file changes
                 Map<String, Integer> fileChangeCounts = new HashMap<>();
@@ -1025,7 +989,8 @@ public class BottleneckDetectionService {
          * Detects commits with very short or meaningless messages.
          * Good commit messages improve code maintainability.
          */
-        private BottleneckItem detectPoorCommitMessages(List<Commit> commits, RuleSelections ruleSelections) {
+        private BottleneckItem detectPoorCommitMessages(List<Commit> commits, EffectiveAnalysisSettings settings,
+                        RuleSelections ruleSelections) {
                 int minLength = ruleSelections.getWarningThreshold("POOR_COMMIT_MSG").intValue();
                 int criticalLength = ruleSelections.getCriticalThreshold("POOR_COMMIT_MSG").intValue();
 
@@ -1045,22 +1010,20 @@ public class BottleneckDetectionService {
                                 .anyMatch(c -> c.getMessage().trim().length() < criticalLength);
 
                 List<AffectedCommitItem> affectedItems = affected.stream()
-                                .map(c -> AffectedCommitItem.builder()
-                                                .sha(c.shortSha())
-                                                .message(c.getMessage() != null ? c.getMessage().trim() : "(empty)")
-                                                .author(c.getAuthor() != null ? c.getAuthor().name() : "Unknown")
-                                                .linesChanged(c.getComputedMetrics() != null
-                                                                ? c.getComputedMetrics().totalAdditions() + c
-                                                                                .getComputedMetrics().totalDeletions()
-                                                                : 0)
-                                                .additions(c.getComputedMetrics() != null
-                                                                ? c.getComputedMetrics().totalAdditions()
-                                                                : 0)
-                                                .deletions(c.getComputedMetrics() != null
-                                                                ? c.getComputedMetrics().totalDeletions()
-                                                                : 0)
-                                                .authorDate(c.getAuthorDate())
-                                                .build())
+                                .map(c -> {
+                                        GitWorkTypeMetrics metrics = commitMetricsCalculator.calculate(c, settings);
+                                        return AffectedCommitItem.builder()
+                                                        .sha(c.shortSha())
+                                                        .message(c.getMessage() != null ? c.getMessage().trim()
+                                                                        : "(empty)")
+                                                        .author(c.getAuthor() != null ? c.getAuthor().name()
+                                                                        : "Unknown")
+                                                        .linesChanged(metrics.linesAdded() + metrics.linesDeleted())
+                                                        .additions(metrics.linesAdded())
+                                                        .deletions(metrics.linesDeleted())
+                                                        .authorDate(c.getAuthorDate())
+                                                        .build();
+                                })
                                 .toList();
 
                 return BottleneckItem.builder()
@@ -1079,7 +1042,8 @@ public class BottleneckDetectionService {
          * after 6pm).
          * Indicator of potential burnout or unsustainable work patterns.
          */
-        private BottleneckItem detectAfterHoursCommits(List<Commit> commits, RuleSelections ruleSelections) {
+        private BottleneckItem detectAfterHoursCommits(List<Commit> commits, EffectiveAnalysisSettings settings,
+                        RuleSelections ruleSelections) {
                 double warningPercent = ruleSelections.getWarningThreshold("AFTER_HOURS");
                 double criticalPercent = ruleSelections.getCriticalThreshold("AFTER_HOURS");
 
@@ -1108,22 +1072,19 @@ public class BottleneckDetectionService {
                                         return hour < 9 || hour >= 18;
                                 })
                                 .limit(10)
-                                .map(c -> AffectedCommitItem.builder()
-                                                .sha(c.shortSha())
-                                                .message(truncate(c.getMessage(), 50))
-                                                .author(c.getAuthor() != null ? c.getAuthor().name() : "Unknown")
-                                                .linesChanged(c.getComputedMetrics() != null
-                                                                ? c.getComputedMetrics().totalAdditions() + c
-                                                                                .getComputedMetrics().totalDeletions()
-                                                                : 0)
-                                                .additions(c.getComputedMetrics() != null
-                                                                ? c.getComputedMetrics().totalAdditions()
-                                                                : 0)
-                                                .deletions(c.getComputedMetrics() != null
-                                                                ? c.getComputedMetrics().totalDeletions()
-                                                                : 0)
-                                                .authorDate(c.getAuthorDate())
-                                                .build())
+                                .map(c -> {
+                                        GitWorkTypeMetrics metrics = commitMetricsCalculator.calculate(c, settings);
+                                        return AffectedCommitItem.builder()
+                                                        .sha(c.shortSha())
+                                                        .message(truncate(c.getMessage(), 50))
+                                                        .author(c.getAuthor() != null ? c.getAuthor().name()
+                                                                        : "Unknown")
+                                                        .linesChanged(metrics.linesAdded() + metrics.linesDeleted())
+                                                        .additions(metrics.linesAdded())
+                                                        .deletions(metrics.linesDeleted())
+                                                        .authorDate(c.getAuthorDate())
+                                                        .build();
+                                })
                                 .toList();
 
                 return BottleneckItem.builder()
@@ -1143,7 +1104,8 @@ public class BottleneckDetectionService {
          * Detects high percentage of commits made on weekends.
          * Indicator of potential work-life balance issues.
          */
-        private BottleneckItem detectWeekendWork(List<Commit> commits, RuleSelections ruleSelections) {
+        private BottleneckItem detectWeekendWork(List<Commit> commits, EffectiveAnalysisSettings settings,
+                        RuleSelections ruleSelections) {
                 double warningPercent = ruleSelections.getWarningThreshold("WEEKEND_WORK");
                 double criticalPercent = ruleSelections.getCriticalThreshold("WEEKEND_WORK");
 
@@ -1174,22 +1136,19 @@ public class BottleneckDetectionService {
                                         return day == java.time.DayOfWeek.SATURDAY || day == java.time.DayOfWeek.SUNDAY;
                                 })
                                 .limit(10)
-                                .map(c -> AffectedCommitItem.builder()
-                                                .sha(c.shortSha())
-                                                .message(truncate(c.getMessage(), 50))
-                                                .author(c.getAuthor() != null ? c.getAuthor().name() : "Unknown")
-                                                .linesChanged(c.getComputedMetrics() != null
-                                                                ? c.getComputedMetrics().totalAdditions() + c
-                                                                                .getComputedMetrics().totalDeletions()
-                                                                : 0)
-                                                .additions(c.getComputedMetrics() != null
-                                                                ? c.getComputedMetrics().totalAdditions()
-                                                                : 0)
-                                                .deletions(c.getComputedMetrics() != null
-                                                                ? c.getComputedMetrics().totalDeletions()
-                                                                : 0)
-                                                .authorDate(c.getAuthorDate())
-                                                .build())
+                                .map(c -> {
+                                        GitWorkTypeMetrics metrics = commitMetricsCalculator.calculate(c, settings);
+                                        return AffectedCommitItem.builder()
+                                                        .sha(c.shortSha())
+                                                        .message(truncate(c.getMessage(), 50))
+                                                        .author(c.getAuthor() != null ? c.getAuthor().name()
+                                                                        : "Unknown")
+                                                        .linesChanged(metrics.linesAdded() + metrics.linesDeleted())
+                                                        .additions(metrics.linesAdded())
+                                                        .deletions(metrics.linesDeleted())
+                                                        .authorDate(c.getAuthorDate())
+                                                        .build();
+                                })
                                 .toList();
 
                 return BottleneckItem.builder()
@@ -1302,7 +1261,8 @@ public class BottleneckDetectionService {
          * Detects commits with fixup, wip, or temporary messages.
          * These should be squashed before merge.
          */
-        private BottleneckItem detectFixupCommits(List<Commit> commits, RuleSelections ruleSelections) {
+        private BottleneckItem detectFixupCommits(List<Commit> commits, EffectiveAnalysisSettings settings,
+                        RuleSelections ruleSelections) {
                 double warningPercent = ruleSelections.getWarningThreshold("FIXUP_COMMITS");
                 double criticalPercent = ruleSelections.getCriticalThreshold("FIXUP_COMMITS");
 
@@ -1326,22 +1286,19 @@ public class BottleneckDetectionService {
 
                 List<AffectedCommitItem> affectedItems = fixupCommits.stream()
                                 .limit(10)
-                                .map(c -> AffectedCommitItem.builder()
-                                                .sha(c.shortSha())
-                                                .message(truncate(c.getMessage(), 50))
-                                                .author(c.getAuthor() != null ? c.getAuthor().name() : "Unknown")
-                                                .linesChanged(c.getComputedMetrics() != null
-                                                                ? c.getComputedMetrics().totalAdditions() + c
-                                                                                .getComputedMetrics().totalDeletions()
-                                                                : 0)
-                                                .additions(c.getComputedMetrics() != null
-                                                                ? c.getComputedMetrics().totalAdditions()
-                                                                : 0)
-                                                .deletions(c.getComputedMetrics() != null
-                                                                ? c.getComputedMetrics().totalDeletions()
-                                                                : 0)
-                                                .authorDate(c.getAuthorDate())
-                                                .build())
+                                .map(c -> {
+                                        GitWorkTypeMetrics metrics = commitMetricsCalculator.calculate(c, settings);
+                                        return AffectedCommitItem.builder()
+                                                        .sha(c.shortSha())
+                                                        .message(truncate(c.getMessage(), 50))
+                                                        .author(c.getAuthor() != null ? c.getAuthor().name()
+                                                                        : "Unknown")
+                                                        .linesChanged(metrics.linesAdded() + metrics.linesDeleted())
+                                                        .additions(metrics.linesAdded())
+                                                        .deletions(metrics.linesDeleted())
+                                                        .authorDate(c.getAuthorDate())
+                                                        .build();
+                                })
                                 .toList();
 
                 return BottleneckItem.builder()

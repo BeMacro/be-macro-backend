@@ -8,6 +8,7 @@ import com.bemacro.git.infrastructure.adapter.persistence.entity.CommitJpaEntity
 import com.bemacro.git.infrastructure.adapter.persistence.entity.FileChangeJpaEntity;
 import com.bemacro.git.infrastructure.adapter.persistence.mapper.CommitDataAccessMapper;
 import com.bemacro.git.infrastructure.adapter.persistence.repository.CommitJpaRepository;
+import com.bemacro.git.infrastructure.adapter.persistence.repository.DevelopmentAnalysisJpaRepository;
 import com.bemacro.git.infrastructure.adapter.persistence.repository.FileChangeJpaRepository;
 import com.bemacro.git.infrastructure.adapter.persistence.specification.CommitSpecificationFactory;
 import lombok.RequiredArgsConstructor;
@@ -20,16 +21,18 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.CollectionUtils;
 
+import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
- * Adapter implementing CommitRepository port using JPA.
- *
- * @author Ömer Karabaş
+ * JPA adapter for {@link CommitRepository}.
+ * Persists commits and file changes; query and delete by criteria.
  */
 @Slf4j
 @Component
@@ -37,6 +40,7 @@ import java.util.stream.Collectors;
 public class CommitRepositoryAdapter implements CommitRepository {
 
     private final CommitJpaRepository commitJpaRepository;
+    private final DevelopmentAnalysisJpaRepository analysisJpaRepository;
     private final FileChangeJpaRepository fileChangeJpaRepository;
     private final CommitDataAccessMapper mapper;
 
@@ -45,14 +49,22 @@ public class CommitRepositoryAdapter implements CommitRepository {
     public Commit save(Commit commit) {
         log.debug("Saving commit: {}", commit.getId());
 
-        CommitJpaEntity commitEntity = mapper.toJpaEntity(commit);
+        UUID analysisId = commit.getDevelopmentAnalysisId();
+        UUID datasourceId = analysisJpaRepository.findById(analysisId)
+                .map(analysis -> analysis.getDatasourceId())
+                .orElseThrow(() -> new IllegalStateException(
+                        "DevelopmentAnalysis not found: " + analysisId));
+
+        CommitJpaEntity commitEntity = mapper.toJpaEntity(commit, datasourceId);
         commitJpaRepository.save(commitEntity);
 
-        if (commit.getFileChanges() != null && !commit.getFileChanges().isEmpty()) {
-            List<FileChangeJpaEntity> fileChangeEntities = commit.getFileChanges().stream()
-                    .map(fc -> {
-                        fc.setCommitSha(commit.getId().value());
-                        return mapper.toJpaEntity(fc);
+        List<FileChange> fileChanges = commit.getFileChanges();
+        if (!CollectionUtils.isEmpty(fileChanges)) {
+            String commitSha = commit.getId().value();
+            List<FileChangeJpaEntity> fileChangeEntities = fileChanges.stream()
+                    .map(fileChange -> {
+                        fileChange.setCommitSha(commitSha);
+                        return mapper.toJpaEntity(fileChange);
                     })
                     .collect(Collectors.toList());
             fileChangeJpaRepository.saveAll(fileChangeEntities);
@@ -66,15 +78,25 @@ public class CommitRepositoryAdapter implements CommitRepository {
     public List<Commit> saveAll(List<Commit> commits) {
         log.debug("Saving {} commits", commits.size());
 
+        java.util.Map<UUID, UUID> datasourceIdByAnalysisId = new java.util.HashMap<>();
         java.util.List<CommitJpaEntity> commitEntities = new java.util.ArrayList<>();
         java.util.List<FileChangeJpaEntity> allFileChangeEntities = new java.util.ArrayList<>();
 
         for (Commit commit : commits) {
-            commitEntities.add(mapper.toJpaEntity(commit));
-            if (commit.getFileChanges() != null) {
-                for (FileChange fc : commit.getFileChanges()) {
-                    fc.setCommitSha(commit.getId().value());
-                    allFileChangeEntities.add(mapper.toJpaEntity(fc));
+            UUID analysisId = commit.getDevelopmentAnalysisId();
+            UUID datasourceId = datasourceIdByAnalysisId.computeIfAbsent(analysisId,
+                    id -> analysisJpaRepository.findById(id)
+                            .map(analysis -> analysis.getDatasourceId())
+                            .orElseThrow(() -> new IllegalStateException("DevelopmentAnalysis not found: " + id)));
+
+            commitEntities.add(mapper.toJpaEntity(commit, datasourceId));
+
+            List<FileChange> fileChanges = commit.getFileChanges();
+            if (!CollectionUtils.isEmpty(fileChanges)) {
+                String commitSha = commit.getId().value();
+                for (FileChange fileChange : fileChanges) {
+                    fileChange.setCommitSha(commitSha);
+                    allFileChangeEntities.add(mapper.toJpaEntity(fileChange));
                 }
             }
         }
@@ -109,25 +131,22 @@ public class CommitRepositoryAdapter implements CommitRepository {
             return Page.empty(effectivePageable);
         }
 
-        // Batch fetch file changes for all commits in the page (fixes N+1 problem)
-        List<String> shas = entitiesPage.getContent().stream()
+        List<String> commitShas = entitiesPage.getContent().stream()
                 .map(CommitJpaEntity::getSha)
                 .collect(Collectors.toList());
 
-        List<FileChangeJpaEntity> allFileChanges = fileChangeJpaRepository.findByCommitShaIn(shas);
-
-        // Group by SHA
+        List<FileChangeJpaEntity> allFileChanges = fileChangeJpaRepository.findByCommitShaIn(commitShas);
         java.util.Map<String, List<FileChangeJpaEntity>> fileChangesBySha = allFileChanges.stream()
                 .collect(Collectors.groupingBy(FileChangeJpaEntity::getCommitSha));
 
         List<Commit> content = entitiesPage.getContent().stream()
                 .map(entity -> {
-                    List<FileChangeJpaEntity> fileChangeEntities = fileChangesBySha.getOrDefault(entity.getSha(),
-                            java.util.Collections.emptyList());
-                    List<FileChange> fileChanges = fileChangeEntities.stream()
+                    List<FileChangeJpaEntity> fileChangeEntities = fileChangesBySha.getOrDefault(
+                            entity.getSha(), Collections.emptyList());
+                    List<FileChange> domainFileChanges = fileChangeEntities.stream()
                             .map(mapper::toDomain)
                             .collect(Collectors.toList());
-                    return mapper.toDomain(entity, fileChanges);
+                    return mapper.toDomain(entity, domainFileChanges);
                 })
                 .collect(Collectors.toList());
 
@@ -135,18 +154,16 @@ public class CommitRepositoryAdapter implements CommitRepository {
     }
 
     /**
-     * Uses criteria sort when present; otherwise keeps pageable as is (pagination +
-     * optional sort).
+     * Applies criteria sort when present; otherwise returns the given pageable unchanged.
      */
     private static Pageable effectivePageable(CommitFilterCriteria criteria, Pageable pageable) {
-        if (criteria == null) {
+        if (Objects.isNull(criteria)) {
             return pageable;
         }
         Sort criteriaSort = criteria.toSort();
-        if (criteriaSort.isSorted()) {
-            return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), criteriaSort);
-        }
-        return pageable;
+        return criteriaSort.isSorted()
+                ? PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), criteriaSort)
+                : pageable;
     }
 
     @Override
@@ -182,46 +199,8 @@ public class CommitRepositoryAdapter implements CommitRepository {
     }
 
     @Override
-    @Transactional
-    public void deleteByDevelopmentAnalysisIdAndRepositoryFullName(UUID analysisId, String repositoryFullName) {
-        log.debug("Deleting commits for development analysis {} and repo {}", analysisId, repositoryFullName);
-        fileChangeJpaRepository.deleteByDevelopmentAnalysisIdAndRepositoryFullName(analysisId, repositoryFullName);
-        commitJpaRepository.deleteByDevelopmentAnalysisIdAndRepositoryFullName(analysisId, repositoryFullName);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public long countByRepositoryFullName(String repositoryFullName) {
-        return commitJpaRepository.count(CommitSpecificationFactory
-                .toSpecification(CommitFilterCriteria.byRepositoryFullName(repositoryFullName)));
-    }
-
-    @Override
     @Transactional(readOnly = true)
     public java.util.Set<String> findShas(CommitFilterCriteria criteria) {
         return commitJpaRepository.findShas(CommitSpecificationFactory.toSpecification(criteria));
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    @Deprecated
-    public java.util.Set<String> findShasByDevelopmentAnalysisId(UUID analysisId) {
-        return findShas(CommitFilterCriteria.byAnalysis(analysisId));
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    @Deprecated
-    public java.util.Set<String> findShasByDevelopmentAnalysisIdAndRepositoryFullName(UUID analysisId,
-            String repositoryFullName) {
-        return findShas(CommitFilterCriteria.byAnalysisAndRepo(analysisId, repositoryFullName));
-    }
-
-    private Commit mapEntityToDomainWithFileChanges(CommitJpaEntity entity) {
-        List<FileChangeJpaEntity> fileChangeEntities = fileChangeJpaRepository.findByCommitSha(entity.getSha());
-        List<FileChange> fileChanges = fileChangeEntities.stream()
-                .map(mapper::toDomain)
-                .collect(Collectors.toList());
-        return mapper.toDomain(entity, fileChanges);
     }
 }

@@ -9,7 +9,9 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -18,7 +20,9 @@ import java.util.UUID;
         @Index(name = "idx_pr_analysis", columnList = "development_analysis_id"),
         @Index(name = "idx_pr_state", columnList = "state"),
         @Index(name = "idx_pr_updated_at", columnList = "updated_at"),
-        @Index(name = "idx_pr_created_at", columnList = "created_at")
+        @Index(name = "idx_pr_created_at", columnList = "created_at"),
+        @Index(name = "idx_pr_quick_fix", columnList = "is_quick_fix"),
+        @Index(name = "idx_pr_conflicts", columnList = "has_merge_conflicts")
 })
 @Getter
 @Setter
@@ -33,6 +37,9 @@ public class PullRequestJpaEntity {
 
     @Column(name = "development_analysis_id", nullable = false)
     private UUID developmentAnalysisId;
+
+    @Column(name = "datasource_id", nullable = false)
+    private UUID datasourceId;
 
     @Column(name = "external_id", nullable = false, length = 100)
     private String externalId;
@@ -104,6 +111,42 @@ public class PullRequestJpaEntity {
     @Column(name = "commit_shas", columnDefinition = "text[]")
     @JdbcTypeCode(SqlTypes.ARRAY)
     private Set<String> commitShas = new HashSet<>();
+
+    // ============ PR BOTTLENECK & FLAG FIELDS ============
+
+    /**
+     * Whether this PR has merge conflicts.
+     * Detected during PR sync from Git API.
+     */
+    @Column(name = "has_merge_conflicts")
+    private Boolean hasMergeConflicts;
+
+    /**
+     * When merge conflicts were last checked.
+     */
+    @Column(name = "conflicts_checked_at")
+    private Instant conflictsCheckedAt;
+
+    /**
+     * Whether this PR is a quick fix based on title pattern matching.
+     */
+    @Column(name = "is_quick_fix")
+    private Boolean isQuickFix;
+
+    /**
+     * The quick fix pattern that matched (if any).
+     */
+    @Column(name = "quick_fix_pattern_matched", length = 255)
+    private String quickFixPatternMatched;
+
+    /**
+     * List of bottleneck types detected for this PR.
+     * Examples: HIGH_CHURN, LARGE_COMMITS, WORK_TYPE_IMBALANCE, MIXED_BOTTLENECKS
+     * Stored as JSONB in database.
+     */
+    @Column(name = "bottlenecks", columnDefinition = "jsonb")
+    @JdbcTypeCode(SqlTypes.JSON)
+    private List<String> bottlenecks;
 
     @PrePersist
     protected void onCreate() {

@@ -1,0 +1,95 @@
+package com.bemacro.git.application.service.widget.prs;
+
+import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
+import com.bemacro.git.application.port.output.PullRequestRepository;
+import com.bemacro.git.application.service.EffectiveSettingsService;
+import com.bemacro.git.application.service.PrMetricsCalculator;
+import com.bemacro.git.application.service.widget.AbstractGitWidgetProvider;
+import com.bemacro.git.application.service.widget.GitWidgetType;
+import com.bemacro.git.domain.entity.PullRequest;
+import com.bemacro.git.domain.port.output.CommitRepository;
+import com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings;
+import com.bemacro.git.domain.valueobject.metrics.WorkTypeBreakdown;
+import com.bemacro.widget.domain.TrendDirection;
+import com.bemacro.widget.domain.WidgetMetadata;
+import com.bemacro.widget.domain.WidgetType;
+import com.bemacro.widget.model.request.WidgetRequest;
+import com.bemacro.widget.model.response.ComparisonValue;
+import com.bemacro.widget.model.response.ScorecardWidgetData;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+
+/**
+ * Widget provider for Pull Request Summary Scorecard.
+ * Shows the total impact score generated from Pull Requests in the selected period.
+ *
+ * Similar to SummaryScorecardWidgetProvider but aggregates at PR level.
+ *
+ * @author Ömer Karabaş
+ */
+@Slf4j
+@Component
+public class PrSummaryScorecardWidgetProvider extends AbstractGitWidgetProvider<ScorecardWidgetData> {
+
+    private final PrMetricsCalculator prMetricsCalculator;
+
+    public PrSummaryScorecardWidgetProvider(
+            CommitRepository commitRepository,
+            PullRequestRepository pullRequestRepository,
+            DevelopmentAnalysisRepository analysisRepository,
+            EffectiveSettingsService effectiveSettingsService,
+            PrMetricsCalculator prMetricsCalculator) {
+        super(commitRepository, pullRequestRepository, analysisRepository, effectiveSettingsService);
+        this.prMetricsCalculator = prMetricsCalculator;
+    }
+
+    @Override
+    public WidgetType getType() {
+        return GitWidgetType.PR_SUMMARY_SCORECARD;
+    }
+
+    @Override
+    public ScorecardWidgetData getData(WidgetRequest request) {
+        List<PullRequest> prs = fetchPullRequests(request);
+        EffectiveAnalysisSettings settings = getEffectiveSettings(request);
+
+        double totalImpactScore = 0;
+
+        for (PullRequest pr : prs) {
+            PrMetricsCalculator.PrWorkTypeMetrics metrics =
+                    prMetricsCalculator.calculate(pr, settings);
+            WorkTypeBreakdown breakdown = metrics.workTypeBreakdown();
+            totalImpactScore += calculateContributionScore(breakdown, settings);
+        }
+
+        ComparisonValue comparison = ComparisonValue.builder()
+                .current(totalImpactScore)
+                .previous(0.0)
+                .changePercentage(0.0)
+                .direction(TrendDirection.STABLE)
+                .build();
+
+        return ScorecardWidgetData.builder()
+                .value(comparison)
+                .suffix(" pts")
+                .description("Total PR Impact Score generated in this period")
+                .build();
+    }
+
+    private double calculateContributionScore(WorkTypeBreakdown breakdown, EffectiveAnalysisSettings settings) {
+        return (breakdown.newWorkLines() * settings.newWorkMultiplier())
+                + (breakdown.refactorLines() * settings.refactorMultiplier())
+                + (breakdown.churnLines() * settings.churnMultiplier())
+                + (breakdown.helpOthersLines() * settings.helpOthersMultiplier());
+    }
+
+    @Override
+    public WidgetMetadata getMetadata() {
+        return WidgetMetadata.builder()
+                .title(GitWidgetType.PR_SUMMARY_SCORECARD.getTitle())
+                .description(GitWidgetType.PR_SUMMARY_SCORECARD.getDescription())
+                .build();
+    }
+}

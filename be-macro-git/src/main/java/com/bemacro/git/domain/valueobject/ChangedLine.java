@@ -7,9 +7,11 @@ import java.time.Duration;
 
 /**
  * ChangedLine represents a single line that was changed in a commit.
- * Contains both the previous state (before the change) and current state (after the change).
+ * Contains both the previous state (before the change) and current state (after
+ * the change).
  *
- * Provides line-by-line blame information showing what the line was before and what it is now.
+ * Provides line-by-line blame information showing what the line was before and
+ * what it is now.
  *
  * Line Types:
  * - New Line: previousState = null, currentState != null
@@ -18,10 +20,12 @@ import java.time.Duration;
  *
  * Used for detailed blame analysis and work type calculations.
  *
- * @param lineNumber the line number in the file (1-based)
- * @param previousState the state of the line before this commit (null for new lines)
- * @param currentState the state of the line after this commit (null for deleted lines)
- * @param type the type of line change (NEW, DELETED, MODIFIED)
+ * @param lineNumber    the line number in the file (1-based)
+ * @param previousState the state of the line before this commit (null for new
+ *                      lines)
+ * @param currentState  the state of the line after this commit (null for
+ *                      deleted lines)
+ * @param type          the type of line change (NEW, DELETED, MODIFIED)
  *
  * @author Ömer Karabaş
  */
@@ -30,8 +34,7 @@ public record ChangedLine(
         int lineNumber,
         LineBlameState previousState,
         LineBlameState currentState,
-        ChangeLineType type
-) {
+        ChangeLineType type) {
     /**
      * Compact constructor with validation and type determination.
      */
@@ -42,19 +45,21 @@ public record ChangedLine(
         if (previousState == null && currentState == null) {
             throw new IllegalArgumentException("At least one state (previous or current) must be non-null");
         }
-        
+
         // Auto-determine type if not provided
         if (type == null) {
             type = determineType(previousState, currentState);
         }
     }
-    
+
     /**
      * Determines line type based on states.
      */
     private static ChangeLineType determineType(LineBlameState previous, LineBlameState current) {
-        if (previous == null) return ChangeLineType.NEW;
-        if (current == null) return ChangeLineType.DELETED;
+        if (previous == null)
+            return ChangeLineType.NEW;
+        if (current == null)
+            return ChangeLineType.DELETED;
         return ChangeLineType.MODIFIED;
     }
 
@@ -66,19 +71,14 @@ public record ChangedLine(
         if (type != ChangeLineType.MODIFIED || previousState == null || currentState == null) {
             return null;
         }
-        
+
         return Duration.between(
-            previousState.commitDate(), 
-            currentState.commitDate()
-        ).toDays();
+                previousState.commitDate(),
+                currentState.commitDate()).toDays();
     }
-    
+
     /**
-     * Checks if this line represents churn (same author, within threshold days).
-     *
-     * @param currentAuthorEmail the author of the current commit
-     * @param churnThresholdDays the threshold in days to consider as churn
-     * @return true if this is a churn line
+     * Churn mu? Satır 21 gün (veya threshold) içinde değişmiş ve son değişikliği yapan = mevcut commit yazarı.
      */
     public boolean isChurn(String currentAuthorEmail, int churnThresholdDays) {
         if (type != ChangeLineType.MODIFIED || previousState == null) {
@@ -90,7 +90,7 @@ public record ChangedLine(
         }
         return false;
     }
-    
+
     /**
      * Checks if this line modifies legacy code (older than threshold days).
      *
@@ -104,17 +104,17 @@ public record ChangedLine(
         Long days = daysSincePreviousModification();
         return days != null && days >= legacyThresholdDays;
     }
-    
+
     /**
-     * Checks if this line modifies someone else's code.
-     *
-     * @param currentAuthorEmail the author of the current commit
-     * @return true if this is helping others
+     * Help others mu? Satır threshold (örn. 21 gün) içinde değişmiş ve son değişikliği başkası yapmış.
      */
-    public boolean isHelpOthers(String currentAuthorEmail) {
+    public boolean isHelpOthers(String currentAuthorEmail, int thresholdDays) {
         if (type != ChangeLineType.MODIFIED || previousState == null) {
             return false;
         }
-        return !previousState.authorEmail().equalsIgnoreCase(currentAuthorEmail);
+        Long days = daysSincePreviousModification();
+        return days != null
+                && days <= thresholdDays // Must be within threshold
+                && !previousState.authorEmail().equalsIgnoreCase(currentAuthorEmail);
     }
 }

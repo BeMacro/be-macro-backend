@@ -1,12 +1,15 @@
 package com.bemacro.git.application.service.widget.prs;
 
-import com.bemacro.git.application.service.widget.AbstractGitWidgetProvider;
-import com.bemacro.git.application.service.widget.GitWidgetType;
-
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
+import com.bemacro.git.application.service.EffectiveSettingsService;
+import com.bemacro.git.application.service.PrMetricsCalculator;
+import com.bemacro.git.application.service.widget.AbstractGitWidgetProvider;
+import com.bemacro.git.application.service.widget.GitWidgetType;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.port.output.CommitRepository;
+import com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings;
+import com.bemacro.git.domain.valueobject.metrics.WorkTypeBreakdown;
 import com.bemacro.integration.core.model.PullRequestState;
 import com.bemacro.widget.domain.TrendDirection;
 import com.bemacro.widget.domain.WidgetMetadata;
@@ -23,11 +26,16 @@ import java.util.List;
 @Component
 public class PrOverviewWidgetProvider extends AbstractGitWidgetProvider<ScorecardWidgetData> {
 
+    private final PrMetricsCalculator prMetricsCalculator;
+
     public PrOverviewWidgetProvider(
             CommitRepository commitRepository,
             PullRequestRepository pullRequestRepository,
-            DevelopmentAnalysisRepository analysisRepository) {
-        super(commitRepository, pullRequestRepository, analysisRepository);
+            DevelopmentAnalysisRepository analysisRepository,
+            EffectiveSettingsService effectiveSettingsService,
+            PrMetricsCalculator prMetricsCalculator) {
+        super(commitRepository, pullRequestRepository, analysisRepository, effectiveSettingsService);
+        this.prMetricsCalculator = prMetricsCalculator;
     }
 
     @Override
@@ -38,16 +46,28 @@ public class PrOverviewWidgetProvider extends AbstractGitWidgetProvider<Scorecar
     @Override
     public ScorecardWidgetData getData(WidgetRequest request) {
         List<PullRequest> prs = fetchPullRequests(request);
+        EffectiveAnalysisSettings settings = getEffectiveSettings(request);
 
         long mergedCount = prs.stream()
                 .filter(pr -> pr.getState() == PullRequestState.MERGED)
                 .count();
 
+        // Calculate total impact score from merged PRs
+        double totalImpactScore = prs.stream()
+                .filter(pr -> pr.getState() == PullRequestState.MERGED)
+                .mapToDouble(pr -> {
+                    PrMetricsCalculator.PrWorkTypeMetrics metrics =
+                            prMetricsCalculator.calculate(pr, settings);
+                    WorkTypeBreakdown breakdown = metrics.workTypeBreakdown();
+                    return calculateContributionScore(breakdown, settings);
+                })
+                .sum();
+
         // TODO: Comparison with previous period would require fetching previous data
         // For now, returning current value.
 
         ComparisonValue comparison = ComparisonValue.builder()
-                .current((double) mergedCount)
+                .current(totalImpactScore)
                 .previous(0.0)
                 .changePercentage(0.0)
                 .direction(TrendDirection.STABLE)
@@ -55,9 +75,16 @@ public class PrOverviewWidgetProvider extends AbstractGitWidgetProvider<Scorecar
 
         return ScorecardWidgetData.builder()
                 .value(comparison)
-                .suffix(" PRs")
-                .description("Total Merged Pull Requests")
+                .suffix(" pts")
+                .description(String.format("Total Impact from %d Merged PRs", mergedCount))
                 .build();
+    }
+
+    private double calculateContributionScore(WorkTypeBreakdown breakdown, com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings settings) {
+        return (breakdown.newWorkLines() * settings.newWorkMultiplier())
+                + (breakdown.refactorLines() * settings.refactorMultiplier())
+                + (breakdown.churnLines() * settings.churnMultiplier())
+                + (breakdown.helpOthersLines() * settings.helpOthersMultiplier());
     }
 
     @Override

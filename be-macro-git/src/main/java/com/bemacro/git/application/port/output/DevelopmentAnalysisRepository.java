@@ -56,6 +56,11 @@ public interface DevelopmentAnalysisRepository {
     Optional<DevelopmentAnalysis> findByRepositoryFullName(String repositoryFullName);
 
     /**
+     * Finds analysis by datasource and repository full name (unique scope).
+     */
+    Optional<DevelopmentAnalysis> findByDatasourceIdAndRepositoryFullName(UUID datasourceId, String repositoryFullName);
+
+    /**
      * Checks if analysis exists for given datasource and repository.
      */
     boolean existsByDatasourceIdAndRepositoryFullName(UUID datasourceId, String repositoryFullName);

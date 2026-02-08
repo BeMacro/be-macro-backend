@@ -2,12 +2,14 @@ package com.bemacro.git.application.service.widget;
 
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
+import com.bemacro.git.application.service.EffectiveSettingsService;
 import com.bemacro.git.domain.entity.Commit;
 import com.bemacro.git.domain.entity.DevelopmentAnalysis;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.query.CommitFilterCriteria;
 import com.bemacro.git.domain.query.PullRequestFilterCriteria;
+import com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings;
 import com.bemacro.widget.model.request.WidgetRequest;
 import com.bemacro.widget.model.response.WidgetData;
 import com.bemacro.widget.service.WidgetProvider;
@@ -30,6 +32,15 @@ public abstract class AbstractGitWidgetProvider<T extends WidgetData> implements
     protected final CommitRepository commitRepository;
     protected final PullRequestRepository pullRequestRepository;
     protected final DevelopmentAnalysisRepository analysisRepository;
+    protected final EffectiveSettingsService effectiveSettingsService;
+
+    /**
+     * Gets effective settings for the analysis in the request.
+     * Used by subclasses for metric calculations.
+     */
+    protected EffectiveAnalysisSettings getEffectiveSettings(WidgetRequest request) {
+        return effectiveSettingsService.getEffectiveSettings(request.getAnalysisId());
+    }
 
     @Override
     public Class<WidgetRequest> getRequestClass() {
@@ -38,13 +49,15 @@ public abstract class AbstractGitWidgetProvider<T extends WidgetData> implements
 
     protected List<Commit> fetchCommits(WidgetRequest request) {
         CommitFilterCriteria criteria = buildCommitCriteria(request);
-        List<Commit> content = commitRepository.find(criteria, org.springframework.data.domain.Pageable.unpaged()).getContent();
+        List<Commit> content = commitRepository.find(criteria, org.springframework.data.domain.Pageable.unpaged())
+                .getContent();
 
-        // Tarih aralığında commit yoksa fallback: tarih filtresi olmadan getir (en azından veri görünsün)
-        if (content.isEmpty() && request.getDateRange() != null && request.getDateRange().getStartDate() != null
-                && request.getDateRange().getEndDate() != null) {
+        boolean hasIdsFilter = request.getFilters() != null && request.getFilters().get("ids") != null;
+        if (content.isEmpty() && !hasIdsFilter && request.getDateRange() != null
+                && request.getDateRange().getStartDate() != null && request.getDateRange().getEndDate() != null) {
             log.info("fetchCommits: no commits in range {}..{}, falling back to all commits for analysis {}",
-                    request.getDateRange().getStartDate(), request.getDateRange().getEndDate(), request.getAnalysisId());
+                    request.getDateRange().getStartDate(), request.getDateRange().getEndDate(),
+                    request.getAnalysisId());
             criteria = buildCommitCriteriaWithoutDate(request);
             content = commitRepository.find(criteria, org.springframework.data.domain.Pageable.unpaged()).getContent();
         }
@@ -53,15 +66,38 @@ public abstract class AbstractGitWidgetProvider<T extends WidgetData> implements
         return content;
     }
 
-    private CommitFilterCriteria buildCommitCriteria(WidgetRequest request) {
+    protected CommitFilterCriteria buildCommitCriteria(WidgetRequest request) {
         CommitFilterCriteria.CommitFilterCriteriaBuilder criteriaBuilder = CommitFilterCriteria.builder()
                 .developmentAnalysisId(request.getAnalysisId());
 
         if (request.getDateRange() != null && request.getDateRange().getStartDate() != null
                 && request.getDateRange().getEndDate() != null) {
             Instant start = request.getDateRange().getStartDate().atStartOfDay(ZoneId.systemDefault()).toInstant();
-            Instant end = request.getDateRange().getEndDate().plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().minusNanos(1);
+            Instant end = request.getDateRange().getEndDate().plusDays(1).atStartOfDay(ZoneId.systemDefault())
+                    .toInstant().minusNanos(1);
             criteriaBuilder.authorDateFrom(start).authorDateTo(end);
+        }
+
+        if (request.getFilters() != null) {
+            Object sha = request.getFilters().get("sha");
+            if (sha != null && !sha.toString().isBlank()) {
+                criteriaBuilder.commitShaStartsWith(sha.toString().trim());
+            }
+
+            Object message = request.getFilters().get("message");
+            if (message != null && !message.toString().isBlank()) {
+                criteriaBuilder.messageContains(message.toString().trim());
+            }
+
+            Object query = request.getFilters().get("searchQuery");
+            if (query != null && !query.toString().isBlank() && (message == null || message.toString().isBlank())) {
+                criteriaBuilder.messageContains(query.toString().trim());
+            }
+
+            Set<String> commitShas = commitIdsFromFilters(request.getFilters());
+            if (!commitShas.isEmpty()) {
+                criteriaBuilder.commitShas(commitShas);
+            }
         }
 
         Set<String> authorEmails = authorEmailsFromFilters(request);
@@ -71,7 +107,7 @@ public abstract class AbstractGitWidgetProvider<T extends WidgetData> implements
         return criteriaBuilder.build();
     }
 
-    private CommitFilterCriteria buildCommitCriteriaWithoutDate(WidgetRequest request) {
+    protected CommitFilterCriteria buildCommitCriteriaWithoutDate(WidgetRequest request) {
         CommitFilterCriteria.CommitFilterCriteriaBuilder criteriaBuilder = CommitFilterCriteria.builder()
                 .developmentAnalysisId(request.getAnalysisId());
         Set<String> authorEmails = authorEmailsFromFilters(request);
@@ -81,11 +117,27 @@ public abstract class AbstractGitWidgetProvider<T extends WidgetData> implements
         return criteriaBuilder.build();
     }
 
-    /**
-     * Reads author email filter from request filters.
-     * Supports keys "authorEmails" and "author_emails"; value can be List or Set of
-     * strings.
-     */
+    private static Set<String> commitIdsFromFilters(java.util.Map<String, Object> filters) {
+        if (filters == null) {
+            return Set.of();
+        }
+        Object value = filters.get("ids");
+        if (value == null || value.toString().isBlank()) {
+            return Set.of();
+        }
+        if (value instanceof List<?> list) {
+            return list.stream()
+                    .map(Object::toString)
+                    .map(String::trim)
+                    .filter(s -> !s.isEmpty())
+                    .collect(Collectors.toSet());
+        }
+        return java.util.Arrays.stream(value.toString().split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .collect(Collectors.toSet());
+    }
+
     private static Set<String> authorEmailsFromFilters(WidgetRequest request) {
         if (request.getFilters() == null) {
             return Set.of();

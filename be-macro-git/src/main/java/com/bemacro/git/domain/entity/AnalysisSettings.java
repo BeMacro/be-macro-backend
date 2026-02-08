@@ -9,17 +9,12 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 
 /**
- * Embeddable settings for metric calculation in DevelopmentAnalysis.
- * All fields are nullable - null values inherit from GlobalAnalysisSettings.
- * 
- * Work Type Classification Logic (based on churnThresholdDays):
- * - If file/line was modified within threshold by SAME author = CHURN (rework)
- * - If file/line was modified within threshold by DIFFERENT author =
- * HELP_OTHERS
- * - If file/line was modified BEFORE threshold = REFACTOR (legacy improvement)
- * - If file is NEW = NEW_WORK
- *
- * @author Omer Karabas
+ * DevelopmentAnalysis için metrik ayarları (tüm alanlar null ise global'dan devralınır).
+ * <p>
+ * Work type sınıflandırması tek kriter: churnThresholdDays (örn. 21 gün).
+ * 21 gün içinde değişen satır: kendi kodu → CHURN, başkasının kodu → HELP_OTHERS.
+ * 21 gün dışında: yeni satır → NEW_WORK, mevcut satır değişikliği → REFACTOR.
+ * Bkz. docs/WORK_TYPE_CLASSIFICATION.md
  */
 @Embeddable
 @Data
@@ -31,13 +26,9 @@ public class AnalysisSettings {
     // ============ CORE THRESHOLD ============
 
     /**
-     * Churn/Refactor threshold in days.
-     * This single threshold determines work type classification:
-     * - Within threshold + same author = Churn
-     * - Within threshold + different author = Help Others
-     * - Beyond threshold = Refactor
-     * - New file = New Work
-     * Default: 21 days (from global settings)
+     * Zaman penceresi (gün). Work type'ın tek sayısal kriteri.
+     * İçinde: aynı yazar → Churn, farklı yazar → Help Others. Dışında: yeni satır → New Work, mevcut satır → Refactor.
+     * Varsayılan: 21 (global ayarlardan).
      */
     @Column(name = "churn_threshold_days")
     private Integer churnThresholdDays;

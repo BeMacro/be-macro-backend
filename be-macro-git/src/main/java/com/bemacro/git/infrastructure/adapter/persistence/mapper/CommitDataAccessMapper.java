@@ -27,10 +27,11 @@ public class CommitDataAccessMapper {
 
     // ==================== COMMIT MAPPINGS ====================
 
-    public CommitJpaEntity toJpaEntity(Commit commit) {
+    public CommitJpaEntity toJpaEntity(Commit commit, UUID datasourceId) {
         return CommitJpaEntity.builder()
                 .sha(commit.getId().value())
                 .developmentAnalysisId(commit.getDevelopmentAnalysisId())
+                .datasourceId(datasourceId)
                 .repositoryFullName(commit.getRepositoryFullName())
                 .message(commit.getMessage())
                 .author(toContributorJson(commit.getAuthor()))
@@ -59,8 +60,8 @@ public class CommitDataAccessMapper {
                 .committer(toContributor(entity.getCommitter()))
                 .authorDate(entity.getAuthorDate())
                 .committerDate(entity.getCommitterDate())
-                .parentShas(entity.getParentShas() != null ? 
-                        new HashSet<>(Arrays.asList(entity.getParentShas())) : new HashSet<>())
+                .parentShas(entity.getParentShas() != null ? new HashSet<>(Arrays.asList(entity.getParentShas()))
+                        : new HashSet<>())
                 .isMergeCommit(entity.isMergeCommit())
                 .isRevertCommit(entity.isRevertCommit())
                 .revertedCommitSha(entity.getRevertedCommitSha())
@@ -72,7 +73,7 @@ public class CommitDataAccessMapper {
                 .rawJson(entity.getRawJson())
                 .fileChanges(fileChanges != null ? fileChanges : new ArrayList<>())
                 .build();
-        
+
         commit.setId(CommitSha.of(entity.getSha()));
         return commit;
     }
@@ -104,17 +105,20 @@ public class CommitDataAccessMapper {
     // ==================== HELPER METHODS ====================
 
     private ContributorJson toContributorJson(Contributor contributor) {
-        if (contributor == null) return null;
+        if (contributor == null)
+            return null;
         return new ContributorJson(contributor.name(), contributor.email());
     }
 
     private Contributor toContributor(ContributorJson json) {
-        if (json == null) return null;
+        if (json == null)
+            return null;
         return new Contributor(json.getName(), json.getEmail());
     }
 
     private List<ChangedLineJson> toChangedLineJsonList(List<ChangedLine> changedLines) {
-        if (changedLines == null) return new ArrayList<>();
+        if (changedLines == null)
+            return new ArrayList<>();
         return changedLines.stream()
                 .map(this::toChangedLineJson)
                 .collect(Collectors.toList());
@@ -130,7 +134,8 @@ public class CommitDataAccessMapper {
     }
 
     private LineBlameStateJson toLineBlameStateJson(LineBlameState state) {
-        if (state == null) return null;
+        if (state == null)
+            return null;
         return LineBlameStateJson.builder()
                 .content(state.content())
                 .authorEmail(state.authorEmail())
@@ -140,7 +145,8 @@ public class CommitDataAccessMapper {
     }
 
     private List<ChangedLine> toChangedLineList(List<ChangedLineJson> jsonList) {
-        if (jsonList == null) return new ArrayList<>();
+        if (jsonList == null)
+            return new ArrayList<>();
         return jsonList.stream()
                 .map(this::toChangedLine)
                 .collect(Collectors.toList());
@@ -156,12 +162,12 @@ public class CommitDataAccessMapper {
     }
 
     private LineBlameState toLineBlameState(LineBlameStateJson json) {
-        if (json == null) return null;
+        if (json == null)
+            return null;
         return new LineBlameState(
                 json.getContent(),
                 json.getAuthorEmail(),
                 json.getCommitSha(),
-                json.getCommitDate()
-        );
+                json.getCommitDate());
     }
 }

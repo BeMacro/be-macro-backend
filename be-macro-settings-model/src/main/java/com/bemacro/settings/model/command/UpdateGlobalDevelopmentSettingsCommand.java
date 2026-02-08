@@ -42,15 +42,6 @@ public record UpdateGlobalDevelopmentSettingsCommand(
         Boolean excludeBotCommitsDefault,
         String botPatternsDefault,
 
-        // Scheduler
-        Boolean schedulerEnabledDefault,
-        Integer fetchIntervalMinutes,
-        Integer reanalysisIntervalHours,
-        Integer initialSyncDays,
-        Integer inactiveThresholdDays,
-        Integer maxRetries,
-        Long retryDelayMs,
-
         // Work Schedule
         String timezone,
         String workDays,

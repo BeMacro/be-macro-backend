@@ -2,11 +2,8 @@ package com.bemacro.integration.github.application.handler;
 
 import com.bemacro.integration.core.http.IntegrationHttpClient;
 import com.bemacro.integration.core.model.CommitResponse;
-import com.bemacro.integration.core.model.PullRequestResponse;
-import com.bemacro.integration.core.model.PullRequestState;
 import com.bemacro.integration.core.model.RepositoryResponse;
 import com.bemacro.integration.core.model.RepositoryVerificationResponse;
-import com.bemacro.integration.core.model.ReviewState;
 import com.bemacro.integration.core.parser.JsonResponseParser;
 import com.bemacro.integration.github.domain.GitHubEndpoint;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -500,56 +497,6 @@ public class RepositoryHandler {
         return branches;
     }
 
-    /**
-     * Lists ALL pull requests for a repository.
-     * Fetches all pages using GitHub's pagination.
-     */
-    public List<PullRequestResponse> listPullRequests(String token, String owner, String repo, String state) {
-        List<PullRequestResponse> allPullRequests = new ArrayList<>();
-        HttpHeaders headers = createHeaders(token);
-
-        String prState = state != null ? state : "all";
-        String baseUrl = GitHubEndpoint.REPO.toUrl(null)
-                .replace("{owner}", owner)
-                .replace("{repo}", repo) + "/pulls?state=" + prState + "&per_page=" + DEFAULT_PAGE_SIZE;
-
-        int page = 1;
-        int maxPages = 100; // Safety limit
-
-        try {
-            while (page <= maxPages) {
-                String url = baseUrl + "&page=" + page;
-                String response = httpClient.get(url, headers);
-                JsonNode prsArray = jsonParser.parse(response);
-
-                if (!prsArray.isArray() || prsArray.isEmpty()) {
-                    break; // No more PRs
-                }
-
-                int pageSize = 0;
-                for (JsonNode prNode : prsArray) {
-                    allPullRequests.add(parsePullRequest(prNode, token, owner, repo));
-                    pageSize++;
-                }
-
-                log.debug("Fetched page {} with {} PRs for {}/{}", page, pageSize, owner, repo);
-
-                // If we got less than per_page, we're on the last page
-                if (pageSize < DEFAULT_PAGE_SIZE) {
-                    break;
-                }
-
-                page++;
-            }
-
-            log.info("Total pull requests fetched for {}/{}: {}", owner, repo, allPullRequests.size());
-        } catch (Exception e) {
-            log.error("Failed to fetch pull requests for {}/{} at page {}", owner, repo, page, e);
-        }
-
-        return allPullRequests;
-    }
-
     private CommitResponse parseCommit(JsonNode commitNode) {
         JsonNode commit = commitNode.get("commit");
         JsonNode author = commit.get("author");
@@ -580,94 +527,6 @@ public class RepositoryHandler {
                 .deletions(0)
                 .filesChanged(0)
                 .build();
-    }
-
-    private PullRequestResponse parsePullRequest(JsonNode prNode, String token, String owner, String repo) {
-        JsonNode user = prNode.get("user");
-        JsonNode head = prNode.get("head");
-        JsonNode base = prNode.get("base");
-
-        // Parse state
-        String stateStr = jsonParser.getString(prNode, "state");
-        boolean merged = prNode.has("merged_at") && !prNode.get("merged_at").isNull();
-        PullRequestState prState = merged ? PullRequestState.MERGED
-                : "open".equals(stateStr) ? PullRequestState.OPEN : PullRequestState.CLOSED;
-
-        // Fetch reviews for this PR
-        List<PullRequestResponse.ReviewResponse> reviews = fetchReviews(token, owner, repo,
-                prNode.get("number").asInt());
-
-        return PullRequestResponse.builder()
-                .externalId(String.valueOf(prNode.get("id").asLong()))
-                .number(prNode.get("number").asInt())
-                .title(jsonParser.getString(prNode, "title"))
-                .description(jsonParser.getString(prNode, "body"))
-                .authorName(user != null ? jsonParser.getString(user, "login") : null)
-                .authorEmail(null) // GitHub doesn't expose email in PR
-                .authorUsername(user != null ? jsonParser.getString(user, "login") : null)
-                .sourceBranch(head != null ? jsonParser.getString(head, "ref") : null)
-                .targetBranch(base != null ? jsonParser.getString(base, "ref") : null)
-                .state(prState)
-                .isDraft(prNode.has("draft") && prNode.get("draft").asBoolean())
-                .createdAt(parseInstant(jsonParser.getString(prNode, "created_at")))
-                .updatedAt(parseInstant(jsonParser.getString(prNode, "updated_at")))
-                .mergedAt(parseInstant(jsonParser.getString(prNode, "merged_at")))
-                .closedAt(parseInstant(jsonParser.getString(prNode, "closed_at")))
-                .mergedBy(null) // Would need to fetch merge details
-                .mergeCommitSha(jsonParser.getString(prNode, "merge_commit_sha"))
-                .webUrl(jsonParser.getString(prNode, "html_url"))
-                .additions(prNode.has("additions") ? prNode.get("additions").asInt() : 0)
-                .deletions(prNode.has("deletions") ? prNode.get("deletions").asInt() : 0)
-                .filesChanged(prNode.has("changed_files") ? prNode.get("changed_files").asInt() : 0)
-                .commitsCount(prNode.has("commits") ? prNode.get("commits").asInt() : 0)
-                .commentsCount(prNode.has("comments") ? prNode.get("comments").asInt() : 0)
-                .reviewCommentsCount(prNode.has("review_comments") ? prNode.get("review_comments").asInt() : 0)
-                .commitShas(new ArrayList<>()) // Would need separate API call
-                .reviews(reviews)
-                .build();
-    }
-
-    private List<PullRequestResponse.ReviewResponse> fetchReviews(String token, String owner,
-            String repo, int prNumber) {
-        List<PullRequestResponse.ReviewResponse> reviews = new ArrayList<>();
-        HttpHeaders headers = createHeaders(token);
-
-        String url = GitHubEndpoint.REPO.toUrl(null)
-                .replace("{owner}", owner)
-                .replace("{repo}", repo) + "/pulls/" + prNumber + "/reviews";
-
-        try {
-            String response = httpClient.get(url, headers);
-            JsonNode reviewsArray = jsonParser.parse(response);
-
-            if (reviewsArray.isArray()) {
-                for (JsonNode reviewNode : reviewsArray) {
-                    JsonNode user = reviewNode.get("user");
-                    String stateStr = jsonParser.getString(reviewNode, "state");
-
-                    ReviewState reviewState = switch (stateStr != null ? stateStr.toUpperCase() : "") {
-                        case "APPROVED" -> ReviewState.APPROVED;
-                        case "CHANGES_REQUESTED" -> ReviewState.CHANGES_REQUESTED;
-                        case "COMMENTED" -> ReviewState.COMMENTED;
-                        case "DISMISSED" -> ReviewState.DISMISSED;
-                        default -> ReviewState.PENDING;
-                    };
-
-                    reviews.add(PullRequestResponse.ReviewResponse.builder()
-                            .reviewerName(user != null ? jsonParser.getString(user, "login") : null)
-                            .reviewerEmail(null)
-                            .reviewerUsername(user != null ? jsonParser.getString(user, "login") : null)
-                            .state(reviewState)
-                            .submittedAt(parseInstant(jsonParser.getString(reviewNode, "submitted_at")))
-                            .body(jsonParser.getString(reviewNode, "body"))
-                            .build());
-                }
-            }
-        } catch (Exception e) {
-            log.warn("Failed to fetch reviews for PR #{} in {}/{}", prNumber, owner, repo, e);
-        }
-
-        return reviews;
     }
 
     private Instant parseInstant(String dateStr) {

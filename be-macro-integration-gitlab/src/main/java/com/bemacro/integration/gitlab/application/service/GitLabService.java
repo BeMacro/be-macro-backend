@@ -3,7 +3,10 @@ package com.bemacro.integration.gitlab.application.service;
 import com.bemacro.exception.BusinessException;
 import com.bemacro.exception.ErrorCode;
 import com.bemacro.integration.core.adapter.IntegrationAdapter;
+import com.bemacro.integration.core.adapter.IntegrationSourceCodeManagementAdapter;
+import com.bemacro.integration.core.model.CommitResponse;
 import com.bemacro.integration.core.model.OrganizationResponse;
+import com.bemacro.integration.core.model.PullRequestResponse;
 import com.bemacro.integration.core.model.RepositoryResponse;
 import com.bemacro.integration.core.model.RepositoryVerificationResponse;
 import com.bemacro.integration.core.model.TestConnectionRequest;
@@ -17,16 +20,18 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
  * GitLab integration service.
- * Registered as "gitlab" for IntegrationAdapterRegistry.
+ * Implements base + SCM adapter. Registered as "gitlab".
  */
 @Service("gitlab")
 @RequiredArgsConstructor
 @Slf4j
-public class GitLabService implements IntegrationAdapter {
+public class GitLabService implements IntegrationAdapter, IntegrationSourceCodeManagementAdapter {
 
     private final ConnectionHandler connectionHandler;
     private final GroupHandler groupHandler;
@@ -41,7 +46,8 @@ public class GitLabService implements IntegrationAdapter {
         return connectionHandler.testConnection(request);
     }
 
-    public List<OrganizationResponse> listGroups(String token) {
+    @Override
+    public List<OrganizationResponse> listOrganizations(String token) {
         var validation = validateToken(token);
         if (!validation.valid()) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED, "Invalid token");
@@ -49,17 +55,40 @@ public class GitLabService implements IntegrationAdapter {
         return groupHandler.listGroups(token, validation.username(), validation.username());
     }
 
+    @Override
+    public List<RepositoryResponse> listRepositories(String token, String organization, boolean isPersonal) {
+        return projectHandler.listProjects(token, organization, isPersonal);
+    }
+
+    @Override
+    public List<RepositoryResponse> listAccessibleRepositories(String token) {
+        return projectHandler.listAccessibleProjects(token);
+    }
+
+    @Override
+    public List<CommitResponse> fetchCommits(String token, String owner, String repo, Instant since, Instant until) {
+        // TODO: implement GitLab commit fetch
+        return new ArrayList<>();
+    }
+
+    @Override
+    public List<PullRequestResponse> fetchPullRequests(String token, String owner, String repo, String state) {
+        // TODO: implement GitLab MR fetch
+        return new ArrayList<>();
+    }
+
     public List<RepositoryResponse> listProjects(String token, String groupId, boolean isPersonal) {
         return projectHandler.listProjects(token, groupId, isPersonal);
     }
 
-    /**
-     * Lists all projects accessible to the authenticated user.
-     * @param token GitLab access token
-     * @return List of accessible projects (max 100, sorted alphabetically)
-     */
+    /** Alias for listOrganizations (GitLab "groups"). */
+    public List<OrganizationResponse> listGroups(String token) {
+        return listOrganizations(token);
+    }
+
+    /** Alias for listAccessibleRepositories. */
     public List<RepositoryResponse> listAccessibleProjects(String token) {
-        return projectHandler.listAccessibleProjects(token);
+        return listAccessibleRepositories(token);
     }
 
     /**

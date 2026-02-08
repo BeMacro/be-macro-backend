@@ -35,7 +35,9 @@ public record PullRequestResponse(
         Integer commentsCount,
         Integer reviewCommentsCount,
         List<String> commitShas,
-        List<ReviewResponse> reviews
+        List<ReviewResponse> reviews,
+        /** Whether the PR had merge conflicts when checked (from provider API). */
+        Boolean hasConflicts
 ) {
     @Builder
     public record ReviewResponse(

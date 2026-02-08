@@ -1284,6 +1284,7 @@ Analizi tamamlamak için aşağıdaki konularda netlik gerekiyor:
 ### B. Related Documents
 
 - [Metric Collector Design](./architecture/metric_collector_design.md)
+- [Source Code Integration Philosophy](./architecture/source_code_integration_philosophy.md) (port/adapter, DTO contract, multi-repo sync)
 - Figma UI Mockups (link TBD)
 - API Swagger Documentation (link TBD)
 

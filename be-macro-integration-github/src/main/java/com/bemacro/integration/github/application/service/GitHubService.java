@@ -3,6 +3,7 @@ package com.bemacro.integration.github.application.service;
 import com.bemacro.exception.BusinessException;
 import com.bemacro.exception.ErrorCode;
 import com.bemacro.integration.core.adapter.IntegrationAdapter;
+import com.bemacro.integration.core.adapter.IntegrationSourceCodeManagementAdapter;
 import com.bemacro.integration.core.http.IntegrationHttpClient;
 import com.bemacro.integration.core.model.OrganizationResponse;
 import com.bemacro.integration.core.model.CommitResponse;
@@ -15,6 +16,7 @@ import com.bemacro.integration.core.model.TokenValidationResponse;
 import com.bemacro.integration.core.parser.JsonResponseParser;
 import com.bemacro.integration.github.application.handler.ConnectionHandler;
 import com.bemacro.integration.github.application.handler.OrganizationHandler;
+import com.bemacro.integration.github.application.handler.PullRequestHandler;
 import com.bemacro.integration.github.application.handler.RepositoryHandler;
 import com.bemacro.integration.github.domain.GitHubEndpoint;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -23,20 +25,23 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.util.List;
 
 /**
  * GitHub integration service.
- * Registered as "github" for IntegrationAdapterRegistry.
+ * Implements base + SCM adapter; no specification/board capabilities.
+ * Registered as "github" for IntegrationAdapterRegistry and SCM adapter map.
  */
 @Service("github")
 @RequiredArgsConstructor
 @Slf4j
-public class GitHubService implements IntegrationAdapter {
+public class GitHubService implements IntegrationAdapter, IntegrationSourceCodeManagementAdapter {
 
     private final ConnectionHandler connectionHandler;
     private final OrganizationHandler organizationHandler;
     private final RepositoryHandler repositoryHandler;
+    private final PullRequestHandler pullRequestHandler;
     private final IntegrationHttpClient httpClient;
     private final JsonResponseParser jsonParser;
 
@@ -47,6 +52,7 @@ public class GitHubService implements IntegrationAdapter {
         return connectionHandler.testConnection(request);
     }
 
+    @Override
     public List<OrganizationResponse> listOrganizations(String token) {
         var validation = validateToken(token);
         if (!validation.valid()) {
@@ -55,8 +61,9 @@ public class GitHubService implements IntegrationAdapter {
         return organizationHandler.listOrganizations(token, validation.username());
     }
 
-    public List<RepositoryResponse> listRepositories(String token, String orgId, boolean isPersonal) {
-        return repositoryHandler.listRepositories(token, orgId, isPersonal);
+    @Override
+    public List<RepositoryResponse> listRepositories(String token, String organization, boolean isPersonal) {
+        return repositoryHandler.listRepositories(token, organization, isPersonal);
     }
 
     /**
@@ -75,13 +82,12 @@ public class GitHubService implements IntegrationAdapter {
     }
 
     /**
-     * Lists all repositories accessible to the authenticated user.
-     * This includes owned repos, collaborator repos, and org member repos.
-     * @param token GitHub access token
-     * @return List of accessible repositories (max 100, sorted alphabetically)
+     * Lists all repositories accessible to the authenticated user (all pages).
+     * Pagination is handled inside the handler for development analysis sync.
      */
+    @Override
     public List<RepositoryResponse> listAccessibleRepositories(String token) {
-        return repositoryHandler.listAccessibleRepositories(token);
+        return repositoryHandler.listAllAccessibleRepositories(token);
     }
 
     /**
@@ -114,30 +120,14 @@ public class GitHubService implements IntegrationAdapter {
         return repositoryHandler.verifyRepository(token, repositoryUrl);
     }
 
-    /**
-     * Lists commits for a repository within a date range.
-     * @param token GitHub access token
-     * @param owner Repository owner
-     * @param repo Repository name
-     * @param since Start date (optional)
-     * @param until End date (optional)
-     * @return List of commits
-     */
-    public List<CommitResponse> listCommits(String token, String owner, String repo, 
-            java.time.Instant since, java.time.Instant until) {
+    @Override
+    public List<CommitResponse> fetchCommits(String token, String owner, String repo, Instant since, Instant until) {
         return repositoryHandler.listCommits(token, owner, repo, since, until);
     }
 
-    /**
-     * Lists pull requests for a repository.
-     * @param token GitHub access token
-     * @param owner Repository owner
-     * @param repo Repository name
-     * @param state PR state filter (open, closed, all)
-     * @return List of pull requests
-     */
-    public List<PullRequestResponse> listPullRequests(String token, String owner, String repo, String state) {
-        return repositoryHandler.listPullRequests(token, owner, repo, state);
+    @Override
+    public List<PullRequestResponse> fetchPullRequests(String token, String owner, String repo, String state) {
+        return pullRequestHandler.listPullRequests(token, owner, repo, state);
     }
 
     public TokenValidationResponse validateToken(String token) {

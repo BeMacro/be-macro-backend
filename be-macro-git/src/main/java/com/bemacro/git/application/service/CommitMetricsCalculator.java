@@ -2,70 +2,94 @@ package com.bemacro.git.application.service;
 
 import com.bemacro.git.domain.entity.Commit;
 import com.bemacro.git.domain.valueobject.ChangedLine;
-import com.bemacro.git.domain.valueobject.constants.ChangeLineType;
-import com.bemacro.git.infrastructure.config.JGitConfiguration;
+import com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings;
 import lombok.Builder;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /**
- * Service for calculating work type metrics from raw commit data.
- * All calculations are done at runtime - no pre-computed values stored.
+ * Work type metriklerini commit verisinden hesaplar (runtime).
+ * Temel kriter: churnThresholdDays (örn. 21 gün). 21 gün içinde: kendi kodu=CHURN, başkası=HELP_OTHERS.
+ * 21 gün dışında: yeni satır=NEW_WORK, mevcut satır=REFACTOR. Bkz. docs/WORK_TYPE_CLASSIFICATION.md
  *
  * @author Ömer Karabaş
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class CommitMetricsCalculator {
 
-    private final JGitConfiguration config;
-
     /**
-     * Calculates work type metrics for a commit.
+     * Calculates work type metrics for a commit using effective settings.
      *
-     * @param commit the commit to analyze
+     * @param commit   the commit to analyze
+     * @param settings effective analysis settings (contains churnThresholdDays)
      * @return calculated metrics
      */
-    public GitWorkTypeMetrics calculate(Commit commit) {
-        String authorEmail = commit.getAuthor().email();
-        int churnThreshold = config.getChurnThresholdDays();
-        int legacyThreshold = config.getLegacyThresholdDays();
-        
+    public GitWorkTypeMetrics calculate(Commit commit, EffectiveAnalysisSettings settings) {
+        if (commit.getFileChanges() == null || commit.getFileChanges().isEmpty()) {
+            log.debug("Commit {} has no file changes; returning zero metrics", commit.shortSha());
+            return GitWorkTypeMetrics.builder()
+                    .linesAdded(0).linesDeleted(0).linesEdited(0)
+                    .newLines(0).churnLines(0).refactorLines(0).helpOthersLines(0)
+                    .build();
+        }
+        String authorEmail = commit.getAuthor() != null ? commit.getAuthor().email() : "";
+        int churnThreshold = settings.churnThresholdDays();
+
         int newLines = 0;
         int deletedLines = 0;
         int modifiedLines = 0;
         int churnLines = 0;
-        int legacyLines = 0;
+        int refactorLines = 0;
         int helpOthersLines = 0;
-        
+
         for (var file : commit.getFileChanges()) {
+            if (file.getChangedLines() == null) continue;
             for (ChangedLine line : file.getChangedLines()) {
                 switch (line.type()) {
                     case NEW -> newLines++;
                     case DELETED -> deletedLines++;
                     case MODIFIED -> {
                         modifiedLines++;
-                        if (line.isChurn(authorEmail, churnThreshold)) {
-                            churnLines++;
-                        } else if (line.isLegacy(legacyThreshold)) {
-                            legacyLines++;
-                        } else if (line.isHelpOthers(authorEmail)) {
-                            helpOthersLines++;
+                        Long days = line.daysSincePreviousModification();
+
+                        if (days != null && days <= churnThreshold) {
+                            // Within threshold - check author
+                            if (line.isChurn(authorEmail, churnThreshold)) {
+                                churnLines++; // Same author = Churn
+                            } else {
+                                helpOthersLines++; // Different author = Help Others
+                            }
+                        } else {
+                            // Beyond threshold = Refactor (regardless of author)
+                            refactorLines++;
                         }
                     }
                 }
             }
         }
-        
+
+        if (commit.getFileChanges() != null && !commit.getFileChanges().isEmpty()) {
+            log.debug(
+                    "Metrics for commit {}: fileCount={}, new={}, deleted={}, modified={}, churn={}, help={}, refactor={}",
+                    commit.shortSha(), commit.getFileChanges().size(),
+                    newLines, deletedLines, modifiedLines, churnLines, helpOthersLines, refactorLines);
+            if (modifiedLines > 0 && refactorLines == 0) {
+                log.debug("Commit {}: modified={} but refactor=0 (all within churn threshold {} days or help others)",
+                        commit.shortSha(), modifiedLines, churnThreshold);
+            }
+        } else {
+            log.warn("Metrics: Commit {} has NO file changes (blame may have been skipped; refactor/churn will be 0)",
+                    commit.shortSha());
+        }
+
         return GitWorkTypeMetrics.builder()
                 .linesAdded(newLines)
                 .linesDeleted(deletedLines)
                 .linesEdited(modifiedLines)
                 .newLines(newLines)
                 .churnLines(churnLines)
-                .legacyLines(legacyLines)
+                .refactorLines(refactorLines)
                 .helpOthersLines(helpOthersLines)
                 .build();
     }
@@ -80,9 +104,8 @@ public class CommitMetricsCalculator {
             int linesEdited,
             int newLines,
             int churnLines,
-            int legacyLines,
-            int helpOthersLines
-    ) {
+            int refactorLines,
+            int helpOthersLines) {
         /**
          * Total lines changed.
          */
@@ -92,9 +115,10 @@ public class CommitMetricsCalculator {
 
         /**
          * Impact score (value creation).
+         * Churn is excluded as it represents rework, not new value.
          */
         public int impactScore() {
-            return newLines + legacyLines + helpOthersLines;
+            return newLines + refactorLines + helpOthersLines;
         }
 
         /**
@@ -103,6 +127,28 @@ public class CommitMetricsCalculator {
         public double churnRatio() {
             int total = totalChanges();
             return total > 0 ? (double) churnLines / total : 0.0;
+        }
+
+        /**
+         * Dominant work type by line count (NEW_WORK, CHURN, REFACTOR, HELP_OTHERS).
+         */
+        public String dominantWorkType() {
+            int max = Math.max(Math.max(newLines, churnLines), Math.max(refactorLines, helpOthersLines));
+            if (max == 0) return "NEW_WORK";
+            if (newLines == max) return "NEW_WORK";
+            if (churnLines == max) return "CHURN";
+            if (refactorLines == max) return "REFACTOR";
+            return "HELP_OTHERS";
+        }
+
+        public com.bemacro.git.domain.valueobject.metrics.WorkTypeBreakdown toWorkTypeBreakdown() {
+            return com.bemacro.git.domain.valueobject.metrics.WorkTypeBreakdown.builder()
+                    .newWorkLines(newLines)
+                    .refactorLines(refactorLines)
+                    .churnLines(churnLines)
+                    .helpOthersLines(helpOthersLines)
+                    .deletedLines(linesDeleted)
+                    .build();
         }
     }
 }

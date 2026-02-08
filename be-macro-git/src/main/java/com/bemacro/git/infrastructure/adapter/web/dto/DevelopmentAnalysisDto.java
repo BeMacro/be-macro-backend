@@ -3,9 +3,13 @@ package com.bemacro.git.infrastructure.adapter.web.dto;
 import com.bemacro.git.domain.entity.DevelopmentAnalysis;
 import com.bemacro.git.domain.entity.AnalysisSettings;
 import com.bemacro.git.domain.entity.SchedulerConfig;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.Builder;
 
 import java.time.Instant;
+import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -34,10 +38,14 @@ public record DevelopmentAnalysisDto(
         Integer totalCommits,
         Integer totalPullRequests,
         String lastError,
+        List<SourceDisplayDto> sourceDisplays,
         Instant createdAt,
         Instant updatedAt,
         String createdBy) {
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+
     public static DevelopmentAnalysisDto from(DevelopmentAnalysis entity) {
+        List<SourceDisplayDto> sourceDisplays = parseSourceDisplays(entity.getSourceDisplays());
         return DevelopmentAnalysisDto.builder()
                 .id(entity.getId())
                 .datasourceId(entity.getDatasourceId())
@@ -58,9 +66,21 @@ public record DevelopmentAnalysisDto(
                 .totalCommits(entity.getTotalCommits())
                 .totalPullRequests(entity.getTotalPullRequests())
                 .lastError(entity.getLastError())
+                .sourceDisplays(sourceDisplays)
                 .createdAt(entity.getCreatedAt())
                 .updatedAt(entity.getUpdatedAt())
                 .createdBy(entity.getCreatedBy())
                 .build();
+    }
+
+    private static List<SourceDisplayDto> parseSourceDisplays(String json) {
+        if (json == null || json.isBlank()) {
+            return Collections.emptyList();
+        }
+        try {
+            return OBJECT_MAPPER.readValue(json, new TypeReference<List<SourceDisplayDto>>() {});
+        } catch (Exception e) {
+            return Collections.emptyList();
+        }
     }
 }

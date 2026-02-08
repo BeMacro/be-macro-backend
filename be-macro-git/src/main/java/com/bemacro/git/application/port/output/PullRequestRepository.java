@@ -32,11 +32,10 @@ public interface PullRequestRepository {
      */
     long count(PullRequestFilterCriteria criteria);
 
-    List<PullRequest> findByCommitSha(String commitSha);
-
-    void deleteByDevelopmentAnalysisIdAndTargetRepoFullName(UUID analysisId, String targetRepoFullName);
-
-    void deleteByDevelopmentAnalysisId(UUID analysisId);
+    /**
+     * Deletes all PRs (and their reviews) for the given development analysis id.
+     */
+    void deleteByDevelopmentAnalysisId(UUID developmentAnalysisId);
 
     void deleteById(UUID id);
 

@@ -7,7 +7,6 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -19,15 +18,6 @@ import java.util.UUID;
 public interface PullRequestJpaRepository extends JpaRepository<PullRequestJpaEntity, UUID>, JpaSpecificationExecutor<PullRequestJpaEntity> {
 
         Optional<PullRequestJpaEntity> findByDevelopmentAnalysisIdAndExternalId(UUID developmentAnalysisId, String externalId);
-
-        @Query(value = "SELECT * FROM pull_requests p WHERE :commitSha = ANY(p.commit_shas)", nativeQuery = true)
-        List<PullRequestJpaEntity> findByCommitSha(@Param("commitSha") String commitSha);
-
-        @org.springframework.data.jpa.repository.Modifying
-        @org.springframework.transaction.annotation.Transactional
-        @Query("DELETE FROM PullRequestJpaEntity p WHERE p.developmentAnalysisId = :developmentAnalysisId AND p.targetRepoFullName = :targetRepoFullName")
-        void deleteByDevelopmentAnalysisIdAndTargetRepoFullName(@Param("developmentAnalysisId") UUID developmentAnalysisId,
-                        @Param("targetRepoFullName") String targetRepoFullName);
 
         @org.springframework.data.jpa.repository.Modifying
         @org.springframework.transaction.annotation.Transactional

@@ -1,17 +1,16 @@
 package com.bemacro.git.application.service.widget.commits;
 
-import com.bemacro.git.application.service.widget.AbstractGitWidgetProvider;
-import com.bemacro.git.application.service.widget.GitWidgetType;
-
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
+import com.bemacro.git.application.service.CommitMetricsCalculator;
+import com.bemacro.git.application.service.CommitMetricsCalculator.GitWorkTypeMetrics;
 import com.bemacro.git.application.service.EffectiveSettingsService;
-import com.bemacro.git.application.service.ConfigHashService;
-import com.bemacro.git.application.service.WorkTypeCalculator;
+import com.bemacro.git.application.service.widget.AbstractGitWidgetProvider;
+import com.bemacro.git.application.service.widget.GitWidgetType;
 import com.bemacro.git.domain.entity.Commit;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings;
-import com.bemacro.git.domain.valueobject.metrics.ComputedCommitMetrics;
+import com.bemacro.git.domain.valueobject.metrics.WorkTypeBreakdown;
 import com.bemacro.widget.domain.TrendDirection;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
@@ -27,21 +26,16 @@ import java.util.List;
 @Component
 public class SummaryScorecardWidgetProvider extends AbstractGitWidgetProvider<ScorecardWidgetData> {
 
-    private final WorkTypeCalculator workTypeCalculator;
-    private final EffectiveSettingsService effectiveSettingsService;
-    private final ConfigHashService configHashService;
+    private final CommitMetricsCalculator commitMetricsCalculator;
 
     public SummaryScorecardWidgetProvider(
             CommitRepository commitRepository,
             PullRequestRepository pullRequestRepository,
             DevelopmentAnalysisRepository analysisRepository,
-            WorkTypeCalculator workTypeCalculator,
             EffectiveSettingsService effectiveSettingsService,
-            ConfigHashService configHashService) {
-        super(commitRepository, pullRequestRepository, analysisRepository);
-        this.workTypeCalculator = workTypeCalculator;
-        this.effectiveSettingsService = effectiveSettingsService;
-        this.configHashService = configHashService;
+            CommitMetricsCalculator commitMetricsCalculator) {
+        super(commitRepository, pullRequestRepository, analysisRepository, effectiveSettingsService);
+        this.commitMetricsCalculator = commitMetricsCalculator;
     }
 
     @Override
@@ -52,22 +46,14 @@ public class SummaryScorecardWidgetProvider extends AbstractGitWidgetProvider<Sc
     @Override
     public ScorecardWidgetData getData(WidgetRequest request) {
         List<Commit> commits = fetchCommits(request);
-        EffectiveAnalysisSettings settings = effectiveSettingsService.getEffectiveSettings(request.getAnalysisId());
-        String configHash = configHashService.calculateHash(settings);
+        EffectiveAnalysisSettings settings = getEffectiveSettings(request);
 
         double totalImpactScore = 0;
 
         for (Commit commit : commits) {
-            ComputedCommitMetrics metrics;
-            if (commit.needsMetricRecalculation(configHash)) {
-                metrics = workTypeCalculator.calculateForCommit(commit, settings, configHash);
-            } else {
-                metrics = commit.getComputedMetrics();
-            }
-
-            if (metrics != null) {
-                totalImpactScore += metrics.contributionScore();
-            }
+            GitWorkTypeMetrics metrics = commitMetricsCalculator.calculate(commit, settings);
+            WorkTypeBreakdown breakdown = metrics.toWorkTypeBreakdown();
+            totalImpactScore += calculateContributionScore(breakdown, settings);
         }
 
         ComparisonValue comparison = ComparisonValue.builder()
@@ -82,6 +68,13 @@ public class SummaryScorecardWidgetProvider extends AbstractGitWidgetProvider<Sc
                 .suffix(" pts")
                 .description("Total Impact Score generated in this period")
                 .build();
+    }
+
+    private double calculateContributionScore(WorkTypeBreakdown breakdown, EffectiveAnalysisSettings settings) {
+        return (breakdown.newWorkLines() * settings.newWorkMultiplier())
+                + (breakdown.refactorLines() * settings.refactorMultiplier())
+                + (breakdown.churnLines() * settings.churnMultiplier())
+                + (breakdown.helpOthersLines() * settings.helpOthersMultiplier());
     }
 
     @Override

@@ -11,6 +11,5 @@ import java.util.UUID;
 public interface DevelopmentAnalysisRuleConfigRepository {
     DevelopmentAnalysisRuleConfig save(DevelopmentAnalysisRuleConfig config);
     List<DevelopmentAnalysisRuleConfig> saveAll(List<DevelopmentAnalysisRuleConfig> configs);
-    List<DevelopmentAnalysisRuleConfig> findByDevelopmentAnalysisId(UUID analysisId);
     void deleteByDevelopmentAnalysisId(UUID analysisId);
 }
