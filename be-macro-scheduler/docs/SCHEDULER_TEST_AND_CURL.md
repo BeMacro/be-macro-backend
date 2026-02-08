@@ -4,19 +4,26 @@ Bu dokümanda: (1) Backend ve UI ayağa kaldırma, (2) curl ile scheduler ayarla
 
 ## 1. Backend ve UI ayağa kaldırma
 
-**Specification modülü MapStruct hatası:** Uygulama açılmıyorsa önce specification modülünü temiz derleyin (eski üretilmiş mapper silinir, yenisi doğru importlarla üretilir):
+**Specification modülü MapStruct hatası (IntelliJ'de "Unresolved compilation problems / domain cannot be resolved"):** IDE kendi derlemesinde hatalı mapper üretebiliyor. İki yol:
 
-```bash
-cd be-macro-backend
-mvn clean compile -pl be-macro-specification -am
-```
+1. **Maven ile çalıştır (önerilen):** Run menüsünden **"BeMacro Server (Maven)"** konfigürasyonunu seçip çalıştırın; veya terminalde:
+   ```bash
+   cd be-macro-backend
+   mvn spring-boot:run -pl be-macro-server -q -DskipTests
+   ```
+2. **IDE Spring Boot run kullanacaksan:** Önce Maven ile derleyip IDE'nin Maven çıktısını kullanmasını sağlayın:
+   ```bash
+   cd be-macro-backend
+   mvn clean compile -pl be-macro-specification -am
+   ```
+   Ardından IntelliJ: **File → Settings → Build, Execution, Deployment → Build Tools → Maven → Runner** bölümünde **"Delegate IDE build/run actions to Maven"** işaretleyin. Sonra **Build → Rebuild Project** yapıp tekrar **BeMacroServerApplication** ile çalıştırın.
 
 **Backend:**
 
 ```bash
 cd be-macro-backend
 mvn spring-boot:run -pl be-macro-server
-# veya IDE'den com.bemacro.server.BeMacroServerApplication main çalıştır
+# veya IDE'den "BeMacro Server (Maven)" run config ile çalıştır
 ```
 
 Gerekli servisler: PostgreSQL (örn. 5433), RabbitMQ (5672). Port: 8080.
