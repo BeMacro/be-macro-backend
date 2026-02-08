@@ -256,6 +256,9 @@ public class PrBottleneckAggregationService {
             double affectedPercentage,
             List<String> affectedShas
     ) {
+        // Upsert: remove existing so unique (pr_id, bottleneck_type) is not violated on re-run
+        prBottleneckRepository.deleteByPrIdAndBottleneckType(prId, type);
+
         PrBottleneck bottleneck = PrBottleneck.builder()
                 .prId(prId)
                 .bottleneckType(type)
