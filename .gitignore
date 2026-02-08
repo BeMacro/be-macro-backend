@@ -29,6 +29,11 @@ Thumbs.db
 *.log
 logs/
 
+# Local docs (optional)
+RUN.md
+UI_DESIGN_GUIDE.md
+UI_STANDARDIZATION_PROPOSAL.md
+
 # Environment
 .env
 .env.local
