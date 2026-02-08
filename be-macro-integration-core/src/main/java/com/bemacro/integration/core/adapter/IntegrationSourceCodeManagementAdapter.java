@@ -4,6 +4,7 @@ import com.bemacro.integration.core.model.CommitResponse;
 import com.bemacro.integration.core.model.OrganizationResponse;
 import com.bemacro.integration.core.model.PullRequestResponse;
 import com.bemacro.integration.core.model.RepositoryResponse;
+import com.bemacro.integration.core.model.RepositoryVerificationResponse;
 
 import java.time.Instant;
 import java.util.List;
@@ -46,4 +47,21 @@ public interface IntegrationSourceCodeManagementAdapter extends IntegrationAdapt
      * List all repositories accessible with the token (e.g. all orgs + user repos).
      */
     List<RepositoryResponse> listAccessibleRepositories(String token);
+
+    /**
+     * Search repositories within an organization or user account.
+     * Platform-specific; may fall back to listRepositories when search is not supported.
+     */
+    List<RepositoryResponse> searchRepositories(String token, String orgId, String query, boolean isPersonal);
+
+    /**
+     * Search all repositories accessible with the token.
+     * Only supported by some platforms (e.g. GitHub, GitLab); others may return empty list or throw.
+     */
+    List<RepositoryResponse> searchAccessibleRepositories(String token, String query);
+
+    /**
+     * Verify that the token has access to the repository at the given URL.
+     */
+    RepositoryVerificationResponse verifyRepository(String token, String repositoryUrl);
 }

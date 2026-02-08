@@ -91,24 +91,24 @@ public class GitLabService implements IntegrationAdapter, IntegrationSourceCodeM
         return listAccessibleRepositories(token);
     }
 
-    /**
-     * Searches all accessible projects.
-     * @param token GitLab access token
-     * @param query Search query
-     * @return List of matching projects
-     */
-    public List<RepositoryResponse> searchAccessibleProjects(String token, String query) {
+    @Override
+    public List<RepositoryResponse> searchRepositories(String token, String orgId, String query, boolean isPersonal) {
+        return projectHandler.listProjects(token, orgId, isPersonal);
+    }
+
+    @Override
+    public List<RepositoryResponse> searchAccessibleRepositories(String token, String query) {
         return projectHandler.searchAccessibleProjects(token, query);
     }
 
-    /**
-     * Verifies if the token has access to a project specified by URL.
-     * @param token GitLab access token
-     * @param repositoryUrl Project URL (e.g., https://gitlab.com/group/project)
-     * @return Verification response with project details if accessible
-     */
+    @Override
     public RepositoryVerificationResponse verifyRepository(String token, String repositoryUrl) {
         return projectHandler.verifyRepository(token, repositoryUrl);
+    }
+
+    /** Alias for searchAccessibleRepositories. */
+    public List<RepositoryResponse> searchAccessibleProjects(String token, String query) {
+        return searchAccessibleRepositories(token, query);
     }
 
     public TokenValidationResponse validateToken(String token) {

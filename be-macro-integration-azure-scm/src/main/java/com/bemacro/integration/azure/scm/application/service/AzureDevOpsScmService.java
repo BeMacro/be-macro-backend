@@ -88,6 +88,17 @@ public class AzureDevOpsScmService implements IntegrationSourceCodeManagementAda
         return allRepos;
     }
 
+    @Override
+    public List<RepositoryResponse> searchRepositories(String token, String orgId, String query, boolean isPersonal) {
+        return listRepositories(token, orgId, isPersonal);
+    }
+
+    @Override
+    public List<RepositoryResponse> searchAccessibleRepositories(String token, String query) {
+        return new ArrayList<>();
+    }
+
+    @Override
     public RepositoryVerificationResponse verifyRepository(String token, String repositoryUrl) {
         return repositoryHandler.verifyRepository(token, repositoryUrl);
     }

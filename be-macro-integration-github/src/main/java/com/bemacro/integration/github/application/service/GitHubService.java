@@ -66,14 +66,7 @@ public class GitHubService implements IntegrationAdapter, IntegrationSourceCodeM
         return repositoryHandler.listRepositories(token, organization, isPersonal);
     }
 
-    /**
-     * Search repositories within an organization or user account.
-     * @param token GitHub access token
-     * @param orgOrUsername Organization or username
-     * @param query Search query (can be partial repo name)
-     * @param isPersonal True if searching user's personal repos
-     * @return List of matching repositories (max 100)
-     */
+    @Override
     public List<RepositoryResponse> searchRepositories(String token, String orgOrUsername, String query, boolean isPersonal) {
         if (isPersonal) {
             return repositoryHandler.searchUserRepositories(token, orgOrUsername, query);
@@ -100,22 +93,12 @@ public class GitHubService implements IntegrationAdapter, IntegrationSourceCodeM
         return repositoryHandler.listAllAccessibleRepositories(token);
     }
 
-    /**
-     * Searches all accessible repositories.
-     * @param token GitHub access token
-     * @param query Search query
-     * @return List of matching repositories
-     */
+    @Override
     public List<RepositoryResponse> searchAccessibleRepositories(String token, String query) {
         return repositoryHandler.searchAccessibleRepositories(token, query);
     }
 
-    /**
-     * Verifies if the token has access to a repository specified by URL.
-     * @param token GitHub access token
-     * @param repositoryUrl Repository URL (e.g., https://github.com/owner/repo)
-     * @return Verification response with repo details if accessible
-     */
+    @Override
     public RepositoryVerificationResponse verifyRepository(String token, String repositoryUrl) {
         return repositoryHandler.verifyRepository(token, repositoryUrl);
     }

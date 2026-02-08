@@ -75,12 +75,17 @@ public class BitbucketService implements IntegrationAdapter, IntegrationSourceCo
         return listOrganizations(token);
     }
 
-    /**
-     * Verifies if the token has access to a repository specified by URL.
-     * @param token Bitbucket access token
-     * @param repositoryUrl Repository URL (e.g., https://bitbucket.org/workspace/repo)
-     * @return Verification response with repo details if accessible
-     */
+    @Override
+    public List<RepositoryResponse> searchRepositories(String token, String orgId, String query, boolean isPersonal) {
+        return listRepositories(token, orgId, isPersonal);
+    }
+
+    @Override
+    public List<RepositoryResponse> searchAccessibleRepositories(String token, String query) {
+        return new ArrayList<>();
+    }
+
+    @Override
     public com.bemacro.integration.core.model.RepositoryVerificationResponse verifyRepository(String token, String repositoryUrl) {
         return repositoryHandler.verifyRepository(token, repositoryUrl);
     }
