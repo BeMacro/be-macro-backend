@@ -21,7 +21,7 @@ import java.util.UUID;
  * Service for managing rules (CRUD operations).
  */
 @Slf4j
-@Service
+@Service("bottleneckRuleManagementService")
 @RequiredArgsConstructor
 public class RuleManagementService {
 
