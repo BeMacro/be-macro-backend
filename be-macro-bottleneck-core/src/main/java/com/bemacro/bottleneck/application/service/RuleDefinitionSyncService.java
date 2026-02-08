@@ -41,29 +41,24 @@ public class RuleDefinitionSyncService {
     }
 
     private void syncProvider(RuleDefinitionProvider provider) {
-        String domain = provider.domain();
-
         for (AtomicRuleDefinition def : provider.atomicRules()) {
-            String ruleDomain = def.getDomain() != null ? def.getDomain() : domain;
             if (!atomicRuleRepository.existsByCode(def.getCode())) {
-                atomicRuleRepository.save(toAtomicEntity(def, ruleDomain));
+                atomicRuleRepository.save(toAtomicEntity(def));
             }
         }
 
         for (CompositeRuleDefinition def : provider.compositeRules()) {
-            String ruleDomain = def.getDomain() != null ? def.getDomain() : domain;
-            if (!compositeRuleRepository.existsByNameAndDomain(def.getName(), ruleDomain)) {
-                compositeRuleRepository.save(toCompositeEntity(def, ruleDomain));
+            if (!compositeRuleRepository.existsByName(def.getName())) {
+                compositeRuleRepository.save(toCompositeEntity(def));
             }
         }
     }
 
-    private AtomicRule toAtomicEntity(AtomicRuleDefinition def, String domain) {
+    private AtomicRule toAtomicEntity(AtomicRuleDefinition def) {
         return AtomicRule.builder()
                 .code(def.getCode())
                 .name(def.getName())
                 .description(def.getDescription())
-                .domain(domain)
                 .metricType(def.getMetricType())
                 .defaultOperator(def.getDefaultOperator())
                 .defaultValue(def.getDefaultValue())
@@ -76,11 +71,10 @@ public class RuleDefinitionSyncService {
                 .build();
     }
 
-    private CompositeRule toCompositeEntity(CompositeRuleDefinition def, String domain) {
+    private CompositeRule toCompositeEntity(CompositeRuleDefinition def) {
         CompositeRule rule = CompositeRule.builder()
                 .name(def.getName())
                 .description(def.getDescription())
-                .domain(domain)
                 .severity(def.getSeverity())
                 .rootLogic(def.getRootLogic())
                 .enabled(def.isEnabled())

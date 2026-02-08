@@ -43,11 +43,9 @@ public class RuleManagementService {
         return atomicRuleRepository.findAll();
     }
 
-    public List<AtomicRule> getAtomicRulesByDomain(String domain) {
-        if (domain == null || domain.isBlank()) {
-            return listRules();
-        }
-        return atomicRuleRepository.findByDomain(domain);
+    /** Tüm atomic rule'ları döndürür. Scope = modül/URL (bu modülün DB'si). */
+    public List<AtomicRule> listAtomicRules() {
+        return atomicRuleRepository.findAll();
     }
 
     public AtomicRule getAtomicRuleById(UUID id) {
@@ -105,13 +103,6 @@ public class RuleManagementService {
         return compositeRuleRepository.findAll();
     }
 
-    public List<CompositeRule> getCompositeRulesByDomain(String domain) {
-        if (domain == null || domain.isBlank()) {
-            return getAllCompositeRules();
-        }
-        return compositeRuleRepository.findByDomain(domain);
-    }
-
     public List<CompositeRule> getEnabledCompositeRules() {
         return compositeRuleRepository.findByEnabled(true);
     }
@@ -139,7 +130,6 @@ public class RuleManagementService {
         existing.setDescription(updatedRule.getDescription());
         existing.setSeverity(updatedRule.getSeverity());
         existing.setRootLogic(updatedRule.getRootLogic());
-        existing.setDomain(updatedRule.getDomain());
         existing.setEnabled(updatedRule.isEnabled());
         existing.setAllowOverride(updatedRule.isAllowOverride());
 

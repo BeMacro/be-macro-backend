@@ -12,7 +12,5 @@ public interface CompositeRuleJpaRepository extends JpaRepository<CompositeRule,
 
     List<CompositeRule> findByEnabled(boolean enabled);
 
-    List<CompositeRule> findByDomain(String domain);
-
-    boolean existsByNameAndDomain(String name, String domain);
+    boolean existsByName(String name);
 }

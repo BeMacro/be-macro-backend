@@ -19,8 +19,6 @@ public interface AtomicRuleRepository {
 
     List<AtomicRule> findAll();
 
-    List<AtomicRule> findByDomain(String domain);
-
     List<AtomicRule> findByEnabledByDefault(boolean enabledByDefault);
 
     boolean existsByCode(String code);

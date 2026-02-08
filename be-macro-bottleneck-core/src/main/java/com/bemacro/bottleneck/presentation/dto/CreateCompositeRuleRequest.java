@@ -22,9 +22,6 @@ public class CreateCompositeRuleRequest {
 
     private String description;
 
-    @NotBlank
-    private String domain;
-
     @NotNull
     private Severity severity;
 
@@ -68,7 +65,6 @@ public class CreateCompositeRuleRequest {
         CompositeRule rule = CompositeRule.builder()
                 .name(name)
                 .description(description)
-                .domain(domain)
                 .severity(severity)
                 .rootLogic(rootLogic)
                 .enabled(enabled)

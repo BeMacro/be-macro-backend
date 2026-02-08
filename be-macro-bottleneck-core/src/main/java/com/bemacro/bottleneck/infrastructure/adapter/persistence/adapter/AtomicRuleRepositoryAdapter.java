@@ -37,11 +37,6 @@ public class AtomicRuleRepositoryAdapter implements AtomicRuleRepository {
     }
 
     @Override
-    public List<AtomicRule> findByDomain(String domain) {
-        return jpaRepository.findByDomain(domain);
-    }
-
-    @Override
     public List<AtomicRule> findByEnabledByDefault(boolean enabledByDefault) {
         return jpaRepository.findByEnabledByDefault(enabledByDefault);
     }

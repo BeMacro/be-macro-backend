@@ -19,7 +19,6 @@ public class CompositeRuleResponse {
     private UUID id;
     private String name;
     private String description;
-    private String domain;
     private Severity severity;
     private LogicOperator rootLogic;
     private List<ConditionGroupDto> conditionGroups;
@@ -52,7 +51,6 @@ public class CompositeRuleResponse {
                 .id(rule.getId())
                 .name(rule.getName())
                 .description(rule.getDescription())
-                .domain(rule.getDomain())
                 .severity(rule.getSeverity())
                 .rootLogic(rule.getRootLogic())
                 .conditionGroups(rule.getConditionGroups().stream()

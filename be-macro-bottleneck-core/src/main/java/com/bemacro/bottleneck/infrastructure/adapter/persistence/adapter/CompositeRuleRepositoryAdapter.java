@@ -37,13 +37,8 @@ public class CompositeRuleRepositoryAdapter implements CompositeRuleRepository {
     }
 
     @Override
-    public List<CompositeRule> findByDomain(String domain) {
-        return jpaRepository.findByDomain(domain);
-    }
-
-    @Override
-    public boolean existsByNameAndDomain(String name, String domain) {
-        return jpaRepository.existsByNameAndDomain(name, domain);
+    public boolean existsByName(String name) {
+        return jpaRepository.existsByName(name);
     }
 
     @Override

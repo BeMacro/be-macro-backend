@@ -34,9 +34,6 @@ public class AtomicRule implements BaseRule {
     @Column(columnDefinition = "TEXT")
     private String description;
 
-    @Column(name = "domain", nullable = false, length = 50)
-    private String domain;
-
     @Column(name = "metric_type", nullable = false, length = 50)
     private String metricType;
 

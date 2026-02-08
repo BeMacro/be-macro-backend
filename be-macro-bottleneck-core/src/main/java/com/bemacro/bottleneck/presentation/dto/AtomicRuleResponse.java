@@ -15,7 +15,6 @@ public class AtomicRuleResponse {
     private String code;
     private String name;
     private String description;
-    private String domain;
     private String metricType;
     private Operator defaultOperator;
     private Double defaultValue;
@@ -32,7 +31,6 @@ public class AtomicRuleResponse {
                 .code(rule.getCode())
                 .name(rule.getName())
                 .description(rule.getDescription())
-                .domain(rule.getDomain())
                 .metricType(rule.getMetricType())
                 .defaultOperator(rule.getDefaultOperator())
                 .defaultValue(rule.getDefaultValue())

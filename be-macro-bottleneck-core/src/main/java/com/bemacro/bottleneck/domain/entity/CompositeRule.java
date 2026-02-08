@@ -41,9 +41,6 @@ public class CompositeRule {
     @Column(name = "root_logic", nullable = false, length = 10)
     private LogicOperator rootLogic;
 
-    @Column(name = "domain", nullable = false, length = 50)
-    private String domain;
-
     @OneToMany(mappedBy = "compositeRule", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("orderIndex ASC")
     @Builder.Default

@@ -3,7 +3,8 @@ package com.bemacro.bottleneck.domain.shared;
 import java.util.UUID;
 
 /**
- * Base interface for atomic rules across different domains.
+ * Base interface for atomic rules.
+ * Scope is by module/URL; no domain field at entity level.
  */
 public interface BaseRule {
     UUID getId();
@@ -13,8 +14,6 @@ public interface BaseRule {
     String getName();
 
     String getDescription();
-
-    String getDomain();
 
     boolean isSystemDefined();
 

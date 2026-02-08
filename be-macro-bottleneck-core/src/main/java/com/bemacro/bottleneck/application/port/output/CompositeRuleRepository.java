@@ -19,9 +19,7 @@ public interface CompositeRuleRepository {
 
     List<CompositeRule> findByEnabled(boolean enabled);
 
-    List<CompositeRule> findByDomain(String domain);
-
-    boolean existsByNameAndDomain(String name, String domain);
+    boolean existsByName(String name);
 
     boolean existsById(UUID id);
 
