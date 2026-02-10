@@ -14,13 +14,12 @@ import com.bemacro.datasource.model.dto.request.CreateDatasourceRequest;
 import com.bemacro.datasource.model.dto.request.UpdateDatasourceRequest;
 import com.bemacro.datasource.model.dto.response.DatasourceResponse;
 import com.bemacro.datasource.model.enums.DatasourceStatus;
+import com.bemacro.datasource.model.enums.SCMType;
 import com.bemacro.datasource.presentation.mapper.DatasourceMapper;
-import com.bemacro.datasource.domain.exception.DatasourceErrorCode;
 import com.bemacro.domain.valueobject.Url;
 import com.bemacro.exception.Assert;
 import com.bemacro.exception.BusinessException;
 import com.bemacro.exception.ErrorCode;
-import com.bemacro.exception.ExceptionFactory;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -67,6 +66,9 @@ public class DatasourceService {
 
         validateNameUnique(request.getName());
         validateCredentials(request);
+        if (request.getScmType().isRequiresRequestUrl() && StringUtils.isBlank(request.getUrl())) {
+            throw new BusinessException(DatasourceErrorCode.DATASOURCE_VALIDATION_ERROR, "error.urlRequired");
+        }
 
         Datasource datasource = buildDatasource(request);
         Datasource saved = datasourceRepository.save(datasource);
