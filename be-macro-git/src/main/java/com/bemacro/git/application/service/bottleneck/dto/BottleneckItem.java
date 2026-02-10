@@ -4,10 +4,9 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Builder;
 import lombok.Data;
 
-import java.util.List;
-
 /**
- * Represents a single detected bottleneck with affected items.
+ * Single bottleneck from DB: root cause + counts only.
+ * No affected-PR/commit/file lists; UI uses rootCauseMessage (description) and affectedCount.
  */
 @Data
 @Builder
@@ -16,13 +15,13 @@ public class BottleneckItem {
     private BottleneckType type;
     private BottleneckSeverity severity;
     private String title;
+    /** Root cause message from DB (root_cause_message). */
     private String description;
     private String target;
     private String comparison;
     private Integer affectedCount;
-    
-    // Affected items - only one will be populated based on bottleneck type
-    private List<AffectedPrItem> affectedPrs;
-    private List<AffectedFileItem> affectedFiles;
-    private List<AffectedCommitItem> affectedCommits;
+    /** Subject type from DB: PR | COMMIT. */
+    private String subjectType;
+    /** Subject id from DB when applicable. */
+    private String subjectId;
 }

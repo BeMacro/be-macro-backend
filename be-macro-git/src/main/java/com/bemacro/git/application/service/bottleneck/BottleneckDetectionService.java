@@ -18,8 +18,6 @@ import com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings;
 import com.bemacro.git.domain.valueobject.metrics.PrSizeCategory;
 import com.bemacro.bottleneck.application.dto.BottleneckResultDto;
 import com.bemacro.bottleneck.application.service.RuleEvaluationService;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
@@ -49,7 +47,6 @@ public class BottleneckDetectionService {
         private final RuleEvaluationService ruleEvaluationService;
         private final BottleneckMessageResolver messageResolver;
         private final CommitMetricsCalculator commitMetricsCalculator;
-        private final ObjectMapper objectMapper;
 
         // Note: Rules and selections come from be-macro-bottleneck-core (atomic_rules + rule_selections)
 
@@ -76,33 +73,19 @@ public class BottleneckDetectionService {
                                 .build();
         }
 
+        /** Build item from DB row: root cause + counts only, no affected-list deserialization. */
         private BottleneckItem toBottleneckItem(BottleneckDetectionResult r) {
                 BottleneckType type = BottleneckType.valueOf(r.getRuleCode());
                 BottleneckSeverity severity = BottleneckSeverity.valueOf(r.getSeverity());
                 String title = messageResolver.getTitle(type);
-                List<AffectedPrItem> affectedPrs = null;
-                List<AffectedFileItem> affectedFiles = null;
-                List<AffectedCommitItem> affectedCommits = null;
-                if (r.getPayload() != null) {
-                        if (r.getPayload().get("affectedPrs") != null) {
-                                affectedPrs = objectMapper.convertValue(r.getPayload().get("affectedPrs"), new TypeReference<>() {});
-                        }
-                        if (r.getPayload().get("affectedFiles") != null) {
-                                affectedFiles = objectMapper.convertValue(r.getPayload().get("affectedFiles"), new TypeReference<>() {});
-                        }
-                        if (r.getPayload().get("affectedCommits") != null) {
-                                affectedCommits = objectMapper.convertValue(r.getPayload().get("affectedCommits"), new TypeReference<>() {});
-                        }
-                }
                 return BottleneckItem.builder()
                                 .type(type)
                                 .severity(severity)
                                 .title(title)
                                 .description(r.getRootCauseMessage())
                                 .affectedCount(r.getAffectedCount())
-                                .affectedPrs(affectedPrs)
-                                .affectedFiles(affectedFiles)
-                                .affectedCommits(affectedCommits)
+                                .subjectType(r.getSubjectType())
+                                .subjectId(r.getSubjectId())
                                 .build();
         }
 
@@ -419,7 +402,6 @@ public class BottleneckDetectionService {
                                                 + " hours for first review")
                                 .target(targetHours + " hours")
                                 .affectedCount(affected.size())
-                                .affectedPrs(affectedItems)
                                 .build();
         }
 
@@ -471,7 +453,6 @@ public class BottleneckDetectionService {
                                 .description(affected.size() + " PRs took >" + targetHours + " hours to merge")
                                 .target(targetHours + " hours")
                                 .affectedCount(affected.size())
-                                .affectedPrs(affectedItems)
                                 .build();
         }
 
@@ -514,7 +495,6 @@ public class BottleneckDetectionService {
                                 .description(affected.size() + " PRs exceed " + largePrLines + " lines")
                                 .target("<" + settings.mediumPrMaxLines() + " lines for optimal review")
                                 .affectedCount(affected.size())
-                                .affectedPrs(affectedItems)
                                 .build();
         }
 
@@ -557,7 +537,6 @@ public class BottleneckDetectionService {
                                 .description(affected.size() + " PRs have " + warningThreshold + "+ review rounds")
                                 .target("<" + warningThreshold + " review rounds")
                                 .affectedCount(affected.size())
-                                .affectedPrs(affectedItems)
                                 .build();
         }
 
@@ -620,7 +599,6 @@ public class BottleneckDetectionService {
                                 .description(affected.size() + " PRs with no activity for " + warningDays + "+ days")
                                 .target("Activity within " + warningDays + " days")
                                 .affectedCount(affected.size())
-                                .affectedPrs(affectedItems)
                                 .build();
         }
 
@@ -764,7 +742,6 @@ public class BottleneckDetectionService {
                                 .description(String.format("%.0f%% churn rate", topChurn))
                                 .comparison("Target: <" + warningPercent + "%")
                                 .affectedCount(topFolders.size())
-                                .affectedFiles(topFolders)
                                 .build();
         }
 
@@ -822,7 +799,6 @@ public class BottleneckDetectionService {
                                 .description(affected.size() + " commits with " + warningLines + "+ lines")
                                 .target("<" + warningLines + " lines per commit")
                                 .affectedCount(affected.size())
-                                .affectedCommits(affectedItems)
                                 .build();
         }
 
@@ -863,7 +839,6 @@ public class BottleneckDetectionService {
                                 .description(hotFiles.size() + " files changed " + hotFileThreshold + "+ times")
                                 .target("Stable files")
                                 .affectedCount(hotFiles.size())
-                                .affectedFiles(hotFiles)
                                 .build();
         }
 
@@ -990,7 +965,6 @@ public class BottleneckDetectionService {
                                 .description(affected.size() + " PRs have " + warningThreshold + "+ files changed")
                                 .target("<" + warningThreshold + " files per PR")
                                 .affectedCount(affected.size())
-                                .affectedPrs(affectedItems)
                                 .build();
         }
 
@@ -1031,7 +1005,6 @@ public class BottleneckDetectionService {
                                 .description(affected.size() + " PRs merged by author without review")
                                 .target("All PRs should have external review")
                                 .affectedCount(affected.size())
-                                .affectedPrs(affectedItems)
                                 .build();
         }
 
@@ -1070,7 +1043,6 @@ public class BottleneckDetectionService {
                                 .description(affected.size() + " PRs had only one reviewer")
                                 .target("2+ reviewers recommended for critical code")
                                 .affectedCount(affected.size())
-                                .affectedPrs(affectedItems)
                                 .build();
         }
 
@@ -1124,7 +1096,6 @@ public class BottleneckDetectionService {
                                 .description(affected.size() + " commits with messages <" + minLength + " characters")
                                 .target("Descriptive commit messages (>" + minLength + " chars)")
                                 .affectedCount(affected.size())
-                                .affectedCommits(affectedItems)
                                 .build();
         }
 
@@ -1187,7 +1158,6 @@ public class BottleneckDetectionService {
                                                 afterHoursPercent))
                                 .target("<" + (int) warningPercent + "% after-hours commits")
                                 .affectedCount((int) afterHoursCount)
-                                .affectedCommits(affectedItems)
                                 .build();
         }
 
@@ -1250,7 +1220,6 @@ public class BottleneckDetectionService {
                                 .description(String.format("%.1f%% of commits made on weekends", weekendPercent))
                                 .target("<" + (int) warningPercent + "% weekend commits")
                                 .affectedCount((int) weekendCount)
-                                .affectedCommits(affectedItems)
                                 .build();
         }
 
@@ -1291,7 +1260,6 @@ public class BottleneckDetectionService {
                                 .description(affected.size() + " PRs merged without any reviewer")
                                 .target("All PRs should have at least 1 reviewer")
                                 .affectedCount(affected.size())
-                                .affectedPrs(affectedItems)
                                 .build();
         }
 
@@ -1344,7 +1312,6 @@ public class BottleneckDetectionService {
                                 .description(overloaded.size() + " reviewers handling " + warningThreshold + "+ PRs")
                                 .target("<" + warningThreshold + " PRs per reviewer")
                                 .affectedCount(overloaded.size())
-                                .affectedFiles(affectedItems)
                                 .build();
         }
 
@@ -1400,7 +1367,6 @@ public class BottleneckDetectionService {
                                 .description(String.format("%.1f%% of commits are fixup/wip commits", fixupPercent))
                                 .target("Squash fixup commits before merge")
                                 .affectedCount(fixupCommits.size())
-                                .affectedCommits(affectedItems)
                                 .build();
         }
 
@@ -1460,7 +1426,6 @@ public class BottleneckDetectionService {
                                                 reworkPercent))
                                 .target("<" + (int) warningPercent + "% rework rate")
                                 .affectedCount(affected.size())
-                                .affectedPrs(affectedItems)
                                 .build();
         }
 
@@ -1510,7 +1475,6 @@ public class BottleneckDetectionService {
                                                 + " lines) approved very quickly")
                                 .target("Thorough review for large changes")
                                 .affectedCount(affected.size())
-                                .affectedPrs(affectedItems)
                                 .build();
         }
 
@@ -1568,7 +1532,6 @@ public class BottleneckDetectionService {
                                                 singleContributorPercent))
                                 .target("Share knowledge, pair programming")
                                 .affectedCount(singleContributorFiles.size())
-                                .affectedFiles(affectedItems)
                                 .build();
         }
 
@@ -1645,7 +1608,6 @@ public class BottleneckDetectionService {
                                                 + "+ consecutive days")
                                 .target("Regular breaks, sustainable pace")
                                 .affectedCount(concerningAuthors.size())
-                                .affectedFiles(affectedItems)
                                 .build();
         }
 }

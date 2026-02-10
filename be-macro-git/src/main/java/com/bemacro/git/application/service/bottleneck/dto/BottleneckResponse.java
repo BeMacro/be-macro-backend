@@ -15,4 +15,6 @@ public class BottleneckResponse {
     private List<BottleneckItem> prBottlenecks;
     private List<BottleneckItem> commitBottlenecks;
     private List<OkStatus> okStatuses;
+    /** When non-null, indicates an error during detection; UI should show this instead of "All Clear". */
+    private String errorMessage;
 }
