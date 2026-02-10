@@ -13,9 +13,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -51,25 +49,15 @@ public class BottleneckEvaluationPortAdapter implements BottleneckEvaluationPort
 
     private BottleneckResultDto toDto(UUID contextId, BottleneckItem item, String subjectType,
                                       Instant detectedAt, Instant rangeStart, Instant rangeEnd) {
-        Map<String, Object> payload = new HashMap<>();
-        if (item.getAffectedPrs() != null) payload.put("affectedPrs", item.getAffectedPrs());
-        if (item.getAffectedFiles() != null) payload.put("affectedFiles", item.getAffectedFiles());
-        if (item.getAffectedCommits() != null) payload.put("affectedCommits", item.getAffectedCommits());
-        String subjectId = null;
-        if (item.getAffectedPrs() != null && !item.getAffectedPrs().isEmpty() && item.getAffectedPrs().get(0).getId() != null) {
-            subjectId = item.getAffectedPrs().get(0).getId().toString();
-        } else if (item.getAffectedCommits() != null && !item.getAffectedCommits().isEmpty() && item.getAffectedCommits().get(0).getSha() != null) {
-            subjectId = item.getAffectedCommits().get(0).getSha();
-        }
         return BottleneckResultDto.builder()
                 .contextId(contextId)
                 .ruleCode(item.getType().name())
                 .severity(item.getSeverity().name())
                 .rootCauseMessage(item.getDescription())
                 .subjectType(subjectType)
-                .subjectId(subjectId)
+                .subjectId(item.getSubjectId())
                 .affectedCount(item.getAffectedCount() != null ? item.getAffectedCount() : 0)
-                .payload(payload.isEmpty() ? null : payload)
+                .payload(null)
                 .detectedAt(detectedAt)
                 .dateRangeStart(rangeStart)
                 .dateRangeEnd(rangeEnd)
