@@ -10,6 +10,7 @@ import com.bemacro.git.domain.entity.DevelopmentAnalysis;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -52,7 +53,9 @@ public class BottleneckResultsService {
 
     /**
      * Detection'ı manuel tetikler. Tarih aralığı analiz ayarlarından alınır.
+     * Delete + save JPA işlemleri için transaction gerekir.
      */
+    @Transactional
     public void runDetection(UUID analysisId) {
         LocalDate[] range = resolveDateRange(analysisId);
         var rangeStart = range[0].atStartOfDay().toInstant(ZoneOffset.UTC);
@@ -92,6 +95,7 @@ public class BottleneckResultsService {
                     .prBottlenecks(List.of())
                     .commitBottlenecks(List.of())
                     .okStatuses(List.of())
+                    .errorMessage(e.getMessage() != null ? e.getMessage() : "Bottleneck detection failed")
                     .build();
         }
     }

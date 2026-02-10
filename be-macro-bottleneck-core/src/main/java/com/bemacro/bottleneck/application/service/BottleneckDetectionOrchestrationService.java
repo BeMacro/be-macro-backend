@@ -6,6 +6,7 @@ import com.bemacro.bottleneck.application.port.output.BottleneckResultPersistenc
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
@@ -25,7 +26,9 @@ public class BottleneckDetectionOrchestrationService {
 
     /**
      * Run detection for the given context and date range: evaluate (module) then save (module via port).
+     * JPA delete/save işlemleri için transaction zorunludur.
      */
+    @Transactional
     public void runDetection(UUID contextId, Instant rangeStart, Instant rangeEnd) {
         log.info("Running bottleneck detection for context {} range {} to {}", contextId, rangeStart, rangeEnd);
         List<BottleneckResultDto> results = evaluationPort.evaluate(contextId, rangeStart, rangeEnd);

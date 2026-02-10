@@ -6,6 +6,7 @@ import com.bemacro.git.infrastructure.adapter.persistence.mapper.BottleneckDetec
 import com.bemacro.git.infrastructure.adapter.persistence.repository.BottleneckDetectionResultJpaRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
@@ -28,6 +29,7 @@ public class BottleneckDetectionResultRepositoryAdapter implements BottleneckDet
     }
 
     @Override
+    @Transactional
     public void deleteByDevelopmentAnalysisIdAndDateRange(UUID developmentAnalysisId, Instant rangeStart, Instant rangeEnd) {
         jpaRepository.deleteByDevelopmentAnalysisIdAndDateRangeStartAndDateRangeEnd(
                 developmentAnalysisId, rangeStart, rangeEnd);
@@ -43,6 +45,7 @@ public class BottleneckDetectionResultRepositoryAdapter implements BottleneckDet
     }
 
     @Override
+    @Transactional
     public void deleteByDevelopmentAnalysisId(UUID developmentAnalysisId) {
         jpaRepository.deleteByDevelopmentAnalysisId(developmentAnalysisId);
     }
