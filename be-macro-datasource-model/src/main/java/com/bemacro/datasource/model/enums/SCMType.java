@@ -23,14 +23,15 @@ public enum SCMType {
      * @see <a href="https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens">GitHub PAT docs</a>
      */
     GITHUB(
-        "GitHub", 
-        CredentialField.TOKEN, 
+        "GitHub",
+        CredentialField.TOKEN,
         List.of(CredentialField.TOKEN),
         List.of(CredentialField.URL, CredentialField.VERSION),
         "https://api.github.com",
-        true
+        true,
+        false
     ),
-    
+
     /**
      * GitLab - Uses Personal Access Token with PRIVATE-TOKEN header.
      * Cloud URL: https://gitlab.com
@@ -38,14 +39,15 @@ public enum SCMType {
      * @see <a href="https://docs.gitlab.com/ee/user/profile/personal_access_tokens.html">GitLab PAT docs</a>
      */
     GITLAB(
-        "GitLab", 
-        CredentialField.TOKEN, 
+        "GitLab",
+        CredentialField.TOKEN,
         List.of(CredentialField.TOKEN),
         List.of(CredentialField.URL, CredentialField.VERSION),
         "https://gitlab.com",
-        true
+        true,
+        false
     ),
-    
+
     /**
      * Bitbucket Cloud - Uses Username + App Password for API access.
      * Cloud URL: https://api.bitbucket.org
@@ -53,14 +55,15 @@ public enum SCMType {
      * @see <a href="https://support.atlassian.com/bitbucket-cloud/docs/app-passwords/">Bitbucket App Passwords</a>
      */
     BITBUCKET(
-        "Bitbucket", 
-        CredentialField.APP_PASSWORD, 
+        "Bitbucket",
+        CredentialField.APP_PASSWORD,
         List.of(CredentialField.USERNAME, CredentialField.APP_PASSWORD),
         List.of(CredentialField.URL, CredentialField.VERSION),
         "https://api.bitbucket.org",
-        true
+        true,
+        false
     ),
-    
+
     /**
      * Azure DevOps - Uses Personal Access Token with Basic Auth.
      * Cloud URL: https://dev.azure.com/{organization}
@@ -68,11 +71,28 @@ public enum SCMType {
      * @see <a href="https://learn.microsoft.com/en-us/azure/devops/organizations/accounts/use-personal-access-tokens-to-authenticate">Azure DevOps PAT docs</a>
      */
     AZURE_DEVOPS(
-        "Azure DevOps", 
-        CredentialField.PERSONAL_ACCESS_TOKEN, 
+        "Azure DevOps",
+        CredentialField.PERSONAL_ACCESS_TOKEN,
         List.of(CredentialField.ORGANIZATION, CredentialField.PERSONAL_ACCESS_TOKEN),
         List.of(CredentialField.URL, CredentialField.VERSION),
         "https://dev.azure.com",
+        true,
+        false
+    ),
+
+    /**
+     * Jira (Atlassian) - Specification/board integration.
+     * Uses instance URL + API token. Token is sent as Basic Auth: Base64(email:api_token).
+     * Request URL is required (no default). Cloud: https://your-domain.atlassian.net
+     * @see <a href="https://support.atlassian.com/atlassian-account/docs/manage-api-tokens/">Atlassian API tokens</a>
+     */
+    JIRA(
+        "Jira",
+        CredentialField.TOKEN,
+        List.of(CredentialField.TOKEN),
+        List.of(CredentialField.URL),
+        "",
+        false,
         true
     );
 
@@ -82,6 +102,8 @@ public enum SCMType {
     private final List<CredentialField> optionalFields;
     private final String defaultUrl;
     private final boolean supportsCloud;
+    /** When true, create/update request must provide a non-blank URL (e.g. Jira instance URL). */
+    private final boolean requiresRequestUrl;
 
     /**
      * Get the token value from credentials map.
