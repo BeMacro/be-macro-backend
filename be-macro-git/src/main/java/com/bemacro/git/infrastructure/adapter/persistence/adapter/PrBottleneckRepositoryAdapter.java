@@ -4,6 +4,8 @@ import com.bemacro.git.application.port.output.PrBottleneckRepository;
 import com.bemacro.git.domain.entity.PrBottleneck;
 import com.bemacro.git.infrastructure.adapter.persistence.mapper.PrBottleneckDataAccessMapper;
 import com.bemacro.git.infrastructure.adapter.persistence.repository.PrBottleneckJpaRepository;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -25,6 +27,9 @@ public class PrBottleneckRepositoryAdapter implements PrBottleneckRepository {
 
     private final PrBottleneckJpaRepository jpaRepository;
     private final PrBottleneckDataAccessMapper mapper;
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     @Override
     public PrBottleneck save(PrBottleneck bottleneck) {
@@ -60,6 +65,7 @@ public class PrBottleneckRepositoryAdapter implements PrBottleneckRepository {
     @Override
     public void deleteByPrIdAndBottleneckType(UUID prId, String bottleneckType) {
         jpaRepository.deleteByPrIdAndBottleneckType(prId, bottleneckType);
+        entityManager.flush();
     }
 
     @Override
