@@ -130,6 +130,14 @@ public class CommitListWidgetProvider extends AbstractGitWidgetProvider<TableWid
             } else if ("date".equals(field) || "authorDate".equals(field)) {
                 comparator = Comparator.comparing(Commit::getAuthorDate,
                         Comparator.nullsLast(Comparator.naturalOrder()));
+            } else if ("efficiency".equals(field)) {
+                comparator = Comparator.comparingDouble(c -> {
+                    WorkTypeBreakdown b = commitMetricsCalculator.calculate(c, settings).toWorkTypeBreakdown();
+                    int total = b.totalActiveLines();
+                    if (total == 0) return 100.0;
+                    int productive = b.newWorkLines() + b.refactorLines() + b.helpOthersLines();
+                    return (productive * 100.0) / total;
+                });
             } else {
                 // Default to date
                 comparator = Comparator.comparing(Commit::getAuthorDate,

@@ -32,7 +32,8 @@ public enum GitWidgetType implements WidgetType {
     GIT_COMMIT_LIST("GIT_COMMIT_LIST", "Commits", "List of Commits within the selected period."),
     GIT_ACTIVITY_TREND("GIT_ACTIVITY_TREND", "Activity Trend", "Daily Volume of Commits and Pull Requests."),
     GIT_TOP_CONTRIBUTORS("GIT_TOP_CONTRIBUTORS", "Top Contributors", "Contributors ranked by Impact Score."),
-    GIT_PR_OVERVIEW("GIT_PR_OVERVIEW", "PR Throughput", "Number of Pull Requests merged in the selected period.");
+    GIT_PR_OVERVIEW("GIT_PR_OVERVIEW", "PR Throughput", "Number of Pull Requests merged in the selected period."),
+    GIT_FOLDER_IMPACT("GIT_FOLDER_IMPACT", "Folder Impact", "Commit and line impact by folder (most affected areas).");
 
     private final String name;
     private final String title;

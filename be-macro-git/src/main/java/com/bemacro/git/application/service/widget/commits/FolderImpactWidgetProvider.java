@@ -1,0 +1,153 @@
+package com.bemacro.git.application.service.widget.commits;
+
+import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
+import com.bemacro.git.application.port.output.PullRequestRepository;
+import com.bemacro.git.application.service.EffectiveSettingsService;
+import com.bemacro.git.application.service.widget.AbstractGitWidgetProvider;
+import com.bemacro.git.application.service.widget.GitWidgetType;
+import com.bemacro.git.domain.entity.Commit;
+import com.bemacro.git.domain.entity.FileChange;
+import com.bemacro.git.domain.port.output.CommitRepository;
+import com.bemacro.widget.domain.WidgetMetadata;
+import com.bemacro.widget.domain.WidgetType;
+import com.bemacro.widget.model.request.WidgetRequest;
+import com.bemacro.widget.model.response.TableWidgetData;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
+import org.springframework.stereotype.Component;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+/**
+ * Widget: folder impact (most affected areas).
+ * Aggregates commits by top-level folder from file paths and returns commit count + lines changed per folder.
+ */
+@Slf4j
+@Component
+public class FolderImpactWidgetProvider extends AbstractGitWidgetProvider<TableWidgetData> {
+
+    public FolderImpactWidgetProvider(
+            CommitRepository commitRepository,
+            PullRequestRepository pullRequestRepository,
+            DevelopmentAnalysisRepository analysisRepository,
+            EffectiveSettingsService effectiveSettingsService) {
+        super(commitRepository, pullRequestRepository, analysisRepository, effectiveSettingsService);
+    }
+
+    @Override
+    public WidgetType getType() {
+        return GitWidgetType.GIT_FOLDER_IMPACT;
+    }
+
+    @Override
+    public TableWidgetData getData(WidgetRequest request) {
+        List<Commit> commits = fetchCommits(request);
+        if (commits.isEmpty()) {
+            return TableWidgetData.builder()
+                    .rows(List.of())
+                    .total(0)
+                    .columns(List.of())
+                    .build();
+        }
+
+        // folder -> commit shas (distinct)
+        Map<String, Set<String>> folderToCommits = new HashMap<>();
+        // folder -> total lines changed (from file changed line counts)
+        Map<String, Long> folderToLines = new HashMap<>();
+        // folder -> author -> commit count (for top contributor)
+        Map<String, Map<String, Integer>> folderToAuthorCounts = new HashMap<>();
+
+        for (Commit commit : commits) {
+            if (CollectionUtils.isEmpty(commit.getFileChanges())) {
+                continue;
+            }
+            String author = commit.getAuthor() != null && commit.getAuthor().name() != null
+                    ? commit.getAuthor().name()
+                    : (commit.getAuthor() != null && commit.getAuthor().email() != null
+                            ? commit.getAuthor().email()
+                            : "unknown");
+
+            for (FileChange fc : commit.getFileChanges()) {
+                String path = fc.getFilePath();
+                if (path == null || path.isBlank()) {
+                    continue;
+                }
+                String folder = extractTopFolder(path);
+                String sha = commit.getId() != null ? commit.getId().value() : null;
+                if (sha != null) {
+                    folderToCommits.computeIfAbsent(folder, k -> new HashSet<>()).add(sha);
+                }
+                int lineCount = fc.getChangedLines() != null ? fc.getChangedLines().size() : 0;
+                folderToLines.merge(folder, (long) lineCount, Long::sum);
+                folderToAuthorCounts
+                        .computeIfAbsent(folder, k -> new HashMap<>())
+                        .merge(author, 1, Integer::sum);
+            }
+        }
+
+        long totalLines = folderToLines.values().stream().mapToLong(Long::longValue).sum();
+        List<Map<String, Object>> rows = new ArrayList<>();
+
+        List<String> sortedFolders = folderToCommits.entrySet().stream()
+                .sorted((a, b) -> Integer.compare(b.getValue().size(), a.getValue().size()))
+                .map(Map.Entry::getKey)
+                .limit(30)
+                .collect(Collectors.toList());
+
+        for (String folder : sortedFolders) {
+            int commitCount = folderToCommits.get(folder).size();
+            long lines = folderToLines.getOrDefault(folder, 0L);
+            int pct = totalLines > 0 ? (int) Math.round(100.0 * lines / totalLines) : 0;
+            String topContributor = folderToAuthorCounts.getOrDefault(folder, Map.of()).entrySet().stream()
+                    .max(Map.Entry.<String, Integer>comparingByValue())
+                    .map(Map.Entry::getKey)
+                    .orElse("");
+
+            Map<String, Object> row = new HashMap<>();
+            row.put("path", folder);
+            row.put("commitCount", commitCount);
+            row.put("linesChanged", lines);
+            row.put("percentage", pct);
+            row.put("topContributor", topContributor);
+            rows.add(row);
+        }
+
+        return TableWidgetData.builder()
+                .rows(rows)
+                .total(rows.size())
+                .columns(List.of(
+                        TableWidgetData.ColumnDef.builder().title("Folder").dataIndex("path").key("path").sorter(false).build(),
+                        TableWidgetData.ColumnDef.builder().title("Commits").dataIndex("commitCount").key("commitCount").sorter(false).build(),
+                        TableWidgetData.ColumnDef.builder().title("Lines").dataIndex("linesChanged").key("linesChanged").sorter(false).build(),
+                        TableWidgetData.ColumnDef.builder().title("%").dataIndex("percentage").key("percentage").sorter(false).build(),
+                        TableWidgetData.ColumnDef.builder().title("Top contributor").dataIndex("topContributor").key("topContributor").sorter(false).build()
+                ))
+                .build();
+    }
+
+    private static String extractTopFolder(String path) {
+        if (path == null || path.isBlank()) {
+            return "/";
+        }
+        path = path.trim();
+        int i = path.indexOf('/');
+        if (i <= 0) {
+            return path.isEmpty() ? "/" : path;
+        }
+        return path.substring(0, i);
+    }
+
+    @Override
+    public WidgetMetadata getMetadata() {
+        return WidgetMetadata.builder()
+                .title(GitWidgetType.GIT_FOLDER_IMPACT.getTitle())
+                .description(GitWidgetType.GIT_FOLDER_IMPACT.getDescription())
+                .build();
+    }
+}
