@@ -1,0 +1,56 @@
+package com.bemacro.git.infrastructure.adapter.bottleneck;
+
+import com.bemacro.bottleneck.application.dto.BottleneckTypeDefinitionDto;
+import com.bemacro.bottleneck.application.port.input.BottleneckDefinitionProvider;
+import com.bemacro.bottleneck.domain.valueobject.BottleneckDefinitionCategory;
+import com.bemacro.git.application.service.bottleneck.dto.BottleneckType;
+import com.bemacro.git.application.service.i18n.BottleneckMessageResolver;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.stream.Collectors;
+
+/**
+ * Git module's implementation of BottleneckDefinitionProvider.
+ * Supplies definition data (title, description, category, suggested action) for all BottleneckTypes.
+ * Contract is in bottleneck-core; data lives here.
+ */
+@Component
+@RequiredArgsConstructor
+public class GitBottleneckDefinitionProvider implements BottleneckDefinitionProvider {
+
+    private final BottleneckMessageResolver messageResolver;
+
+    @Override
+    public List<BottleneckTypeDefinitionDto> getDefinitions(Locale locale) {
+        Locale loc = locale != null ? locale : Locale.getDefault();
+        return Arrays.stream(BottleneckType.values())
+                .map(type -> toDefinition(type, loc))
+                .collect(Collectors.toList());
+    }
+
+    private BottleneckTypeDefinitionDto toDefinition(BottleneckType type, Locale locale) {
+        return BottleneckTypeDefinitionDto.builder()
+                .typeCode(type.name())
+                .category(toCategory(type))
+                .title(messageResolver.getTitle(type, locale))
+                .description(messageResolver.getDescription(type, locale))
+                .suggestedAction(messageResolver.getSuggestedAction(type, locale))
+                .subjectType(type.isPrBottleneck() ? "PR" : "COMMIT")
+                .displayOrder(type.ordinal())
+                .build();
+    }
+
+    private BottleneckDefinitionCategory toCategory(BottleneckType type) {
+        return switch (type) {
+            case SLOW_PICKUP, LONG_REVIEW, OVERSIZED_PR, PING_PONG, STALE_PR -> BottleneckDefinitionCategory.PR_FLOW;
+            case TOO_MANY_FILES, SELF_MERGE, NO_REVIEWER, HIGH_REWORK, REVIEWER_OVERLOAD, RUBBER_STAMP, SINGLE_REVIEWER -> BottleneckDefinitionCategory.REVIEW_QUALITY;
+            case HIGH_CHURN, LARGE_COMMITS, HOT_FILES, POOR_COMMIT_MSG, FIXUP_COMMITS -> BottleneckDefinitionCategory.COMMIT_QUALITY;
+            case AFTER_HOURS, WEEKEND_WORK, CONTINUOUS_WORK -> BottleneckDefinitionCategory.WELLBEING;
+            case KNOWLEDGE_ISLAND, LOW_OWNERSHIP, FORMER_CONTRIBUTOR -> BottleneckDefinitionCategory.KNOWLEDGE_RISK;
+        };
+    }
+}
