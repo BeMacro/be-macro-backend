@@ -1,8 +1,12 @@
 package com.bemacro.git.infrastructure.adapter.web.mapper;
 
 import com.bemacro.git.domain.entity.GlobalDevelopmentAnalysisSettings;
+import com.bemacro.git.domain.entity.settings.WorkScheduleSettings;
 import com.bemacro.settings.model.dto.GlobalDevelopmentSettingsDto;
 import org.springframework.stereotype.Component;
+
+import java.time.DayOfWeek;
+import java.time.LocalTime;
 
 /**
  * Mapper for GlobalDevelopmentAnalysisSettings.
@@ -37,11 +41,11 @@ public class GlobalDevelopmentSettingsMapper {
                 .excludeMergeCommitsDefault(entity.getExclusionSettings().getExcludeMergeCommits())
                 .excludeBotCommitsDefault(entity.getExclusionSettings().getExcludeBotCommits())
                 .botPatternsDefault(entity.getExclusionSettings().getBotPatterns())
-                .timezone(entity.getWorkScheduleSettings().getTimezone())
-                .workDays(entity.getWorkScheduleSettings().getWorkDays())
-                .workStartTime(entity.getWorkScheduleSettings().getWorkStartTime())
-                .workEndTime(entity.getWorkScheduleSettings().getWorkEndTime())
-                .weekStartDay(entity.getWorkScheduleSettings().getWeekStartDay())
+                .timezone(getWorkScheduleTimezone(entity))
+                .workDays(getWorkScheduleWorkDays(entity))
+                .workStartTime(getWorkScheduleStartTime(entity))
+                .workEndTime(getWorkScheduleEndTime(entity))
+                .weekStartDay(getWorkScheduleWeekStartDay(entity))
                 .maxCommitsPerRun(entity.getMaxCommitsPerRun())
                 .batchSize(entity.getBatchSize())
                 .churnThresholdOverrideAllowed(entity.isChurnThresholdOverrideAllowed())
@@ -59,5 +63,30 @@ public class GlobalDevelopmentSettingsMapper {
                 .updatedAt(entity.getUpdatedAt())
                 .updatedBy(entity.getUpdatedBy())
                 .build();
+    }
+
+    private static String getWorkScheduleTimezone(GlobalDevelopmentAnalysisSettings entity) {
+        WorkScheduleSettings w = entity.getWorkScheduleSettings();
+        return w != null ? w.getTimezone() : "UTC";
+    }
+
+    private static String getWorkScheduleWorkDays(GlobalDevelopmentAnalysisSettings entity) {
+        WorkScheduleSettings w = entity.getWorkScheduleSettings();
+        return w != null ? w.getWorkDays() : "MONDAY,TUESDAY,WEDNESDAY,THURSDAY,FRIDAY";
+    }
+
+    private static LocalTime getWorkScheduleStartTime(GlobalDevelopmentAnalysisSettings entity) {
+        WorkScheduleSettings w = entity.getWorkScheduleSettings();
+        return w != null ? w.getWorkStartTime() : LocalTime.of(9, 0);
+    }
+
+    private static LocalTime getWorkScheduleEndTime(GlobalDevelopmentAnalysisSettings entity) {
+        WorkScheduleSettings w = entity.getWorkScheduleSettings();
+        return w != null ? w.getWorkEndTime() : LocalTime.of(18, 0);
+    }
+
+    private static DayOfWeek getWorkScheduleWeekStartDay(GlobalDevelopmentAnalysisSettings entity) {
+        WorkScheduleSettings w = entity.getWorkScheduleSettings();
+        return w != null ? w.getWeekStartDay() : DayOfWeek.MONDAY;
     }
 }
