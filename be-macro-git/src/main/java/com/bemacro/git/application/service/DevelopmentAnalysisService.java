@@ -9,10 +9,7 @@ import com.bemacro.git.application.port.output.PullRequestSyncStateRepository;
 import com.bemacro.git.application.port.output.ScmIntegrationPort;
 import com.bemacro.git.domain.port.output.CommitRepository;
 
-import com.bemacro.git.domain.entity.AnalysisSettings;
 import com.bemacro.git.domain.entity.DevelopmentAnalysis;
-import com.bemacro.git.domain.entity.ExclusionConfig;
-import com.bemacro.git.domain.entity.SchedulerConfig;
 import com.bemacro.git.domain.valueobject.constants.AnalysisStatus;
 import com.bemacro.git.domain.valueobject.constants.SCMPlatform;
 import com.bemacro.git.infrastructure.adapter.web.dto.BatchAnalysisCreationResult;
@@ -36,7 +33,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -342,6 +338,9 @@ public class DevelopmentAnalysisService {
 
     /**
      * Builds a DevelopmentAnalysis entity with common configuration.
+     * <p>
+     * Settings, exclusionConfig and schedulerConfig are optional. When null, defaults
+     * from global (migration-seeded) are used so the UI does not have to send them.
      */
     private DevelopmentAnalysis buildAnalysis(CreateDevelopmentAnalysisRequest request,
             String selectionMode,
@@ -349,6 +348,10 @@ public class DevelopmentAnalysisService {
             String repositoryFullName,
             String repositoryUrl,
             String name) {
+        var global = developmentSettingsUseCase.getGlobalSettings();
+        var settings = request.settings() != null ? request.settings() : global.toAnalysisSettings();
+        var exclusionConfig = request.exclusionConfig() != null ? request.exclusionConfig() : global.toExclusionConfig();
+        var schedulerConfig = request.schedulerConfig() != null ? request.schedulerConfig() : global.toSchedulerConfig();
         return DevelopmentAnalysis.builder()
                 .datasourceId(request.datasourceId())
                 .name(name)
@@ -360,11 +363,9 @@ public class DevelopmentAnalysisService {
                 .repositoryUrl(repositoryUrl)
                 .defaultBranch(request.defaultBranch() != null ? request.defaultBranch() : "main")
                 .status(AnalysisStatus.PENDING)
-                .settings(request.settings() != null ? request.settings() : AnalysisSettings.empty())
-                .exclusionConfig(
-                        request.exclusionConfig() != null ? request.exclusionConfig() : ExclusionConfig.empty())
-                .schedulerConfig(request.schedulerConfig() != null ? request.schedulerConfig()
-                        : SchedulerConfig.defaultEnabled())
+                .settings(settings)
+                .exclusionConfig(exclusionConfig)
+                .schedulerConfig(schedulerConfig)
                 .createdBy(request.createdBy())
                 .build();
     }
@@ -458,6 +459,10 @@ public class DevelopmentAnalysisService {
         };
     }
 
+    /**
+     * Analiz güncelleme. Gönderilen ayarlar aynen kaydedilir; backend global ile merge yapmaz.
+     * Hangi alanların düzenlenebileceği global'daki override yetkilerine göre UI'da gösterilir.
+     */
     @Transactional
     public DevelopmentAnalysis update(UUID id, UpdateDevelopmentAnalysisRequest request) {
         log.info("Updating development analysis: {}", id);

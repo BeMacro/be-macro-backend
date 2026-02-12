@@ -1,6 +1,7 @@
 package com.bemacro.git.domain.entity;
 
 import com.bemacro.git.domain.entity.settings.*;
+import com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -147,6 +148,93 @@ public class GlobalDevelopmentAnalysisSettings {
                 .excludeMergeCommits(exclusionSettings.getExcludeMergeCommits())
                 .excludeBotCommits(exclusionSettings.getExcludeBotCommits())
                 .botPatterns(exclusionSettings.getBotPatterns())
+                .build();
+    }
+
+    /**
+     * Converts global settings to AnalysisSettings (efficiency + PR + limits).
+     * Used when creating an analysis without explicit settings (defaults from migration/global).
+     */
+    public AnalysisSettings toAnalysisSettings() {
+        Integer churnDays = efficiencySettings != null ? efficiencySettings.getChurnThresholdDays() : 21;
+        return AnalysisSettings.builder()
+                .churnThresholdDays(churnDays)
+                .newWorkMultiplier(efficiencySettings != null ? efficiencySettings.getNewWorkMultiplier() : 1.0)
+                .refactorMultiplier(efficiencySettings != null ? efficiencySettings.getRefactorMultiplier() : 0.8)
+                .churnMultiplier(efficiencySettings != null ? efficiencySettings.getChurnMultiplier() : 0.7)
+                .helpOthersMultiplier(efficiencySettings != null ? efficiencySettings.getHelpOthersMultiplier() : 1.1)
+                .additionMultiplier(efficiencySettings != null ? efficiencySettings.getAdditionMultiplier() : 1.0)
+                .deletionMultiplier(efficiencySettings != null ? efficiencySettings.getDeletionMultiplier() : 0.5)
+                .smallPrLines(prSettings != null ? prSettings.getSmallPrLines() : 50)
+                .mediumPrMaxLines(prSettings != null ? prSettings.getMediumPrMaxLines() : 200)
+                .largePrLines(prSettings != null ? prSettings.getLargePrLines() : 400)
+                .firstReviewTargetHours(prSettings != null ? prSettings.getFirstReviewTargetHours() : 4)
+                .mergeTimeTargetHours(prSettings != null ? prSettings.getMergeTimeTargetHours() : 24)
+                .includeDraftPrs(prSettings != null ? prSettings.getIncludeDraftPrs() : false)
+                .includeClosedPrs(prSettings != null ? prSettings.getIncludeClosedPrs() : true)
+                .maxCommitsPerRun(maxCommitsPerRun)
+                .batchSize(batchSize)
+                .build();
+    }
+
+    /**
+     * Converts global scheduler settings to SchedulerConfig.
+     * Used when creating an analysis without explicit scheduler config.
+     */
+    public SchedulerConfig toSchedulerConfig() {
+        if (schedulerSettings == null) {
+            return SchedulerConfig.defaults();
+        }
+        return SchedulerConfig.builder()
+                .schedulerEnabled(schedulerSettings.getSchedulerEnabled())
+                .fetchIntervalMinutes(schedulerSettings.getFetchIntervalMinutes())
+                .reanalysisIntervalHours(schedulerSettings.getReanalysisIntervalHours())
+                .initialSyncDays(schedulerSettings.getInitialSyncDays())
+                .inactiveThresholdDays(schedulerSettings.getInactiveThresholdDays())
+                .maxRetries(schedulerSettings.getMaxRetries())
+                .retryDelayMs(schedulerSettings.getRetryDelayMs())
+                .build();
+    }
+
+    /**
+     * Builds full snapshot for widgets/calculations when analysis has no overrides.
+     * Used as fallback when analysis settings/exclusion/scheduler are null.
+     */
+    public DevelopmentAnalysisSettingsSnapshot toSettingsSnapshot() {
+        AnalysisSettings as = toAnalysisSettings();
+        ExclusionConfig ec = toExclusionConfig();
+        SchedulerConfig sched = toSchedulerConfig();
+        return DevelopmentAnalysisSettingsSnapshot.builder()
+                .churnThresholdDays(as.getChurnThresholdDays() != null ? as.getChurnThresholdDays() : 21)
+                .newWorkMultiplier(as.getNewWorkMultiplier() != null ? as.getNewWorkMultiplier() : 1.0)
+                .refactorMultiplier(as.getRefactorMultiplier() != null ? as.getRefactorMultiplier() : 0.8)
+                .churnMultiplier(as.getChurnMultiplier() != null ? as.getChurnMultiplier() : 0.7)
+                .helpOthersMultiplier(as.getHelpOthersMultiplier() != null ? as.getHelpOthersMultiplier() : 1.1)
+                .additionMultiplier(as.getAdditionMultiplier() != null ? as.getAdditionMultiplier() : 1.0)
+                .deletionMultiplier(as.getDeletionMultiplier() != null ? as.getDeletionMultiplier() : 0.5)
+                .smallPrLines(as.getSmallPrLines() != null ? as.getSmallPrLines() : 50)
+                .mediumPrMaxLines(as.getMediumPrMaxLines() != null ? as.getMediumPrMaxLines() : 200)
+                .largePrLines(as.getLargePrLines() != null ? as.getLargePrLines() : 400)
+                .firstReviewTargetHours(as.getFirstReviewTargetHours() != null ? as.getFirstReviewTargetHours() : 4)
+                .mergeTimeTargetHours(as.getMergeTimeTargetHours() != null ? as.getMergeTimeTargetHours() : 24)
+                .includeDraftPrs(Boolean.TRUE.equals(as.getIncludeDraftPrs()))
+                .includeClosedPrs(Boolean.TRUE.equals(as.getIncludeClosedPrs()))
+                .excludedExtensions(ec.getExcludedExtensions() != null ? ec.getExcludedExtensions() : "")
+                .excludedPaths(ec.getExcludedPaths() != null ? ec.getExcludedPaths() : "")
+                .maxFileSizeKb(ec.getMaxFileSizeKb() != null ? ec.getMaxFileSizeKb() : 1024)
+                .maxLinesPerFile(ec.getMaxLinesPerFile() != null ? ec.getMaxLinesPerFile() : 10000)
+                .excludeMergeCommits(Boolean.TRUE.equals(ec.getExcludeMergeCommits()))
+                .excludeBotCommits(Boolean.TRUE.equals(ec.getExcludeBotCommits()))
+                .botPatterns(ec.getBotPatterns() != null ? ec.getBotPatterns() : "")
+                .schedulerEnabled(Boolean.TRUE.equals(sched.getSchedulerEnabled()))
+                .fetchIntervalMinutes(sched.getFetchIntervalMinutes() != null ? sched.getFetchIntervalMinutes() : 15)
+                .reanalysisIntervalHours(sched.getReanalysisIntervalHours() != null ? sched.getReanalysisIntervalHours() : 24)
+                .initialSyncDays(sched.getInitialSyncDays() != null ? sched.getInitialSyncDays() : 730)
+                .inactiveThresholdDays(sched.getInactiveThresholdDays() != null ? sched.getInactiveThresholdDays() : 30)
+                .maxRetries(sched.getMaxRetries() != null ? sched.getMaxRetries() : 3)
+                .retryDelayMs(sched.getRetryDelayMs() != null ? sched.getRetryDelayMs() : 60000L)
+                .maxCommitsPerRun(as.getMaxCommitsPerRun() != null ? as.getMaxCommitsPerRun() : 5000)
+                .batchSize(as.getBatchSize() != null ? as.getBatchSize() : 100)
                 .build();
     }
 }

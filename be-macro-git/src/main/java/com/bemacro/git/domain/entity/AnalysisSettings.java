@@ -146,6 +146,14 @@ public class AnalysisSettings {
     @Column(name = "include_closed_prs")
     private Boolean includeClosedPrs;
 
+    // ============ ANALYSIS LIMITS (analiz başlarken set edilir) ============
+
+    @Column(name = "max_commits_per_run")
+    private Integer maxCommitsPerRun;
+
+    @Column(name = "batch_size")
+    private Integer batchSize;
+
     // ============ UTILITY METHODS ============
 
     /**
@@ -165,7 +173,9 @@ public class AnalysisSettings {
                 || firstReviewTargetHours != null
                 || mergeTimeTargetHours != null
                 || includeDraftPrs != null
-                || includeClosedPrs != null;
+                || includeClosedPrs != null
+                || maxCommitsPerRun != null
+                || batchSize != null;
     }
 
     /**
@@ -194,6 +204,8 @@ public class AnalysisSettings {
                 .mergeTimeTargetHours(24)
                 .includeDraftPrs(false)
                 .includeClosedPrs(true)
+                .maxCommitsPerRun(5000)
+                .batchSize(100)
                 .build();
     }
 }
