@@ -55,7 +55,7 @@
 - **CommitField, ExcludedCommitField, PullRequestField:** Specification / query katmanında kullanılıyor.
 - **ChartDataField, TableColumnKey:** Widget provider’larda kullanılıyor.
 - **BlameException, CommitAnalysisException, RepositoryCloneException, CommitNotFoundException, GitErrorCode:** Kullanılıyor.
-- **AnalysisSettings, EffectiveAnalysisSettings, GlobalDevelopmentAnalysisSettings:** Aktif kullanımda.
+- **AnalysisSettings, DevelopmentAnalysisSettingsSnapshot, GlobalDevelopmentAnalysisSettings:** Aktif kullanımda.
 - **PrBottleneck, PrBottleneckRepository (findByPrId, findByPrIdAndBottleneckType, findByAnalysisIdAndDateRange, save, saveAll, deleteByPrIdAndBottleneckType):** Kullanılıyor.
 - **DevelopmentAnalysisRuleConfig + repository (saveAll, deleteByDevelopmentAnalysisId):** Create/update/delete analysis akışında kullanılıyor; sadece `findByDevelopmentAnalysisId` ölü.
 

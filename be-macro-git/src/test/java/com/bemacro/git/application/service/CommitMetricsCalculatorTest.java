@@ -5,7 +5,7 @@ import com.bemacro.git.domain.entity.FileChange;
 import com.bemacro.git.domain.valueobject.ChangedLine;
 import com.bemacro.git.domain.valueobject.CommitSha;
 import com.bemacro.git.domain.valueobject.Contributor;
-import com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings;
+import com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot;
 import com.bemacro.git.domain.valueobject.LineBlameState;
 import com.bemacro.git.domain.valueobject.constants.ChangeLineType;
 import com.bemacro.git.domain.valueobject.constants.WorkType;
@@ -40,8 +40,8 @@ class CommitMetricsCalculatorTest {
         calculator = new CommitMetricsCalculator();
     }
 
-    private static EffectiveAnalysisSettings settings(int churnThresholdDays) {
-        return EffectiveAnalysisSettings.builder()
+    private static DevelopmentAnalysisSettingsSnapshot settings(int churnThresholdDays) {
+        return DevelopmentAnalysisSettingsSnapshot.builder()
                 .churnThresholdDays(churnThresholdDays)
                 .newWorkMultiplier(1.0)
                 .refactorMultiplier(0.8)
