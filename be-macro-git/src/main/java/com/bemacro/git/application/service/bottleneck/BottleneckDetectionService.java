@@ -2,7 +2,7 @@ package com.bemacro.git.application.service.bottleneck;
 
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
-import com.bemacro.git.application.service.EffectiveSettingsService;
+import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
 import com.bemacro.git.application.service.bottleneck.dto.*;
 import com.bemacro.git.application.service.i18n.BottleneckMessageResolver;
 import com.bemacro.git.application.service.CommitMetricsCalculator;
@@ -14,7 +14,7 @@ import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.query.CommitFilterCriteria;
 import com.bemacro.git.domain.query.PullRequestFilterCriteria;
-import com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings;
+import com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot;
 import com.bemacro.git.domain.valueobject.metrics.PrSizeCategory;
 import com.bemacro.bottleneck.application.dto.BottleneckResultDto;
 import com.bemacro.bottleneck.application.service.RuleEvaluationService;
@@ -43,7 +43,7 @@ public class BottleneckDetectionService {
         private final DevelopmentAnalysisRepository developmentAnalysisRepository;
         private final PullRequestRepository pullRequestRepository;
         private final CommitRepository commitRepository;
-        private final EffectiveSettingsService effectiveSettingsService;
+        private final DevelopmentAnalysisSettingsService developmentAnalysisSettingsService;
         private final RuleEvaluationService ruleEvaluationService;
         private final BottleneckMessageResolver messageResolver;
         private final CommitMetricsCalculator commitMetricsCalculator;
@@ -128,7 +128,7 @@ public class BottleneckDetectionService {
                 DevelopmentAnalysis analysis = developmentAnalysisRepository.findById(analysisId)
                                 .orElseThrow(() -> new IllegalArgumentException("Analysis not found: " + analysisId));
 
-                EffectiveAnalysisSettings settings = effectiveSettingsService.getEffectiveSettings(analysisId);
+                DevelopmentAnalysisSettingsSnapshot settings = developmentAnalysisSettingsService.getSettings(analysisId);
 
                 RuleSelections ruleSelections = loadRuleSelections(analysisId);
 
@@ -257,7 +257,7 @@ public class BottleneckDetectionService {
                 }
         }
 
-        private List<BottleneckItem> detectPrBottlenecks(List<PullRequest> prs, EffectiveAnalysisSettings settings,
+        private List<BottleneckItem> detectPrBottlenecks(List<PullRequest> prs, DevelopmentAnalysisSettingsSnapshot settings,
                         RuleSelections ruleSelections) {
                 List<BottleneckItem> bottlenecks = new ArrayList<>();
 
@@ -353,7 +353,7 @@ public class BottleneckDetectionService {
                 return bottlenecks;
         }
 
-        private BottleneckItem detectSlowPickup(List<PullRequest> prs, EffectiveAnalysisSettings settings,
+        private BottleneckItem detectSlowPickup(List<PullRequest> prs, DevelopmentAnalysisSettingsSnapshot settings,
                         RuleSelections ruleSelections) {
                 int targetHours = ruleSelections.getThreshold("SLOW_PICKUP").intValue();
                 int criticalThreshold = ruleSelections.getCriticalThreshold("SLOW_PICKUP").intValue();
@@ -405,7 +405,7 @@ public class BottleneckDetectionService {
                                 .build();
         }
 
-        private BottleneckItem detectLongReview(List<PullRequest> prs, EffectiveAnalysisSettings settings,
+        private BottleneckItem detectLongReview(List<PullRequest> prs, DevelopmentAnalysisSettingsSnapshot settings,
                         RuleSelections ruleSelections) {
                 int targetHours = ruleSelections.getThreshold("LONG_REVIEW").intValue();
                 int criticalThreshold = ruleSelections.getCriticalThreshold("LONG_REVIEW").intValue();
@@ -456,7 +456,7 @@ public class BottleneckDetectionService {
                                 .build();
         }
 
-        private BottleneckItem detectOversizedPrs(List<PullRequest> prs, EffectiveAnalysisSettings settings,
+        private BottleneckItem detectOversizedPrs(List<PullRequest> prs, DevelopmentAnalysisSettingsSnapshot settings,
                         RuleSelections ruleSelections) {
                 int largePrLines = ruleSelections.getThreshold("OVERSIZED_PR").intValue();
 
@@ -602,7 +602,7 @@ public class BottleneckDetectionService {
                                 .build();
         }
 
-        private List<BottleneckItem> detectCommitBottlenecks(List<Commit> commits, EffectiveAnalysisSettings settings,
+        private List<BottleneckItem> detectCommitBottlenecks(List<Commit> commits, DevelopmentAnalysisSettingsSnapshot settings,
                         RuleSelections ruleSelections) {
                 List<BottleneckItem> bottlenecks = new ArrayList<>();
 
@@ -677,7 +677,7 @@ public class BottleneckDetectionService {
                 return bottlenecks;
         }
 
-        private BottleneckItem detectHighChurn(List<Commit> commits, EffectiveAnalysisSettings settings,
+        private BottleneckItem detectHighChurn(List<Commit> commits, DevelopmentAnalysisSettingsSnapshot settings,
                         RuleSelections ruleSelections) {
                 double warningPercent = ruleSelections.getWarningThreshold("HIGH_CHURN");
                 double criticalPercent = ruleSelections.getCriticalThreshold("HIGH_CHURN");
@@ -745,7 +745,7 @@ public class BottleneckDetectionService {
                                 .build();
         }
 
-        private BottleneckItem detectLargeCommits(List<Commit> commits, EffectiveAnalysisSettings settings,
+        private BottleneckItem detectLargeCommits(List<Commit> commits, DevelopmentAnalysisSettingsSnapshot settings,
                         RuleSelections ruleSelections) {
                 int warningLines = ruleSelections.getWarningThreshold("LARGE_COMMITS").intValue();
                 int criticalLines = ruleSelections.getCriticalThreshold("LARGE_COMMITS").intValue();
@@ -1052,7 +1052,7 @@ public class BottleneckDetectionService {
          * Detects commits with very short or meaningless messages.
          * Good commit messages improve code maintainability.
          */
-        private BottleneckItem detectPoorCommitMessages(List<Commit> commits, EffectiveAnalysisSettings settings,
+        private BottleneckItem detectPoorCommitMessages(List<Commit> commits, DevelopmentAnalysisSettingsSnapshot settings,
                         RuleSelections ruleSelections) {
                 int minLength = ruleSelections.getWarningThreshold("POOR_COMMIT_MSG").intValue();
                 int criticalLength = ruleSelections.getCriticalThreshold("POOR_COMMIT_MSG").intValue();
@@ -1104,7 +1104,7 @@ public class BottleneckDetectionService {
          * after 6pm).
          * Indicator of potential burnout or unsustainable work patterns.
          */
-        private BottleneckItem detectAfterHoursCommits(List<Commit> commits, EffectiveAnalysisSettings settings,
+        private BottleneckItem detectAfterHoursCommits(List<Commit> commits, DevelopmentAnalysisSettingsSnapshot settings,
                         RuleSelections ruleSelections) {
                 double warningPercent = ruleSelections.getWarningThreshold("AFTER_HOURS");
                 double criticalPercent = ruleSelections.getCriticalThreshold("AFTER_HOURS");
@@ -1165,7 +1165,7 @@ public class BottleneckDetectionService {
          * Detects high percentage of commits made on weekends.
          * Indicator of potential work-life balance issues.
          */
-        private BottleneckItem detectWeekendWork(List<Commit> commits, EffectiveAnalysisSettings settings,
+        private BottleneckItem detectWeekendWork(List<Commit> commits, DevelopmentAnalysisSettingsSnapshot settings,
                         RuleSelections ruleSelections) {
                 double warningPercent = ruleSelections.getWarningThreshold("WEEKEND_WORK");
                 double criticalPercent = ruleSelections.getCriticalThreshold("WEEKEND_WORK");
@@ -1319,7 +1319,7 @@ public class BottleneckDetectionService {
          * Detects commits with fixup, wip, or temporary messages.
          * These should be squashed before merge.
          */
-        private BottleneckItem detectFixupCommits(List<Commit> commits, EffectiveAnalysisSettings settings,
+        private BottleneckItem detectFixupCommits(List<Commit> commits, DevelopmentAnalysisSettingsSnapshot settings,
                         RuleSelections ruleSelections) {
                 double warningPercent = ruleSelections.getWarningThreshold("FIXUP_COMMITS");
                 double criticalPercent = ruleSelections.getCriticalThreshold("FIXUP_COMMITS");

@@ -66,6 +66,15 @@ public class BottleneckMessageResolver {
     }
 
     /**
+     * Get localized suggested action for bottleneck type.
+     * Message key: bottleneck.{type}.suggestedAction
+     */
+    public String getSuggestedAction(BottleneckType type, Locale locale) {
+        String key = "bottleneck." + type.name() + ".suggestedAction";
+        return messageSource.getMessage(key, null, "", locale);
+    }
+
+    /**
      * Record to hold localized bottleneck information.
      */
     public record LocalizedBottleneckInfo(String title, String description) {

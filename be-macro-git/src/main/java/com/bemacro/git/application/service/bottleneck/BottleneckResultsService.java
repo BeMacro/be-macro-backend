@@ -3,7 +3,7 @@ package com.bemacro.git.application.service.bottleneck;
 import com.bemacro.bottleneck.application.service.BottleneckDetectionOrchestrationService;
 import com.bemacro.bottleneck.application.service.BottleneckResultPersistenceService;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
-import com.bemacro.git.application.service.EffectiveSettingsService;
+import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
 import com.bemacro.git.application.service.bottleneck.dto.BottleneckResponse;
 import com.bemacro.git.application.service.bottleneck.dto.BottleneckSummary;
 import com.bemacro.git.domain.entity.DevelopmentAnalysis;
@@ -28,7 +28,7 @@ import java.util.UUID;
 public class BottleneckResultsService {
 
     private final DevelopmentAnalysisRepository developmentAnalysisRepository;
-    private final EffectiveSettingsService effectiveSettingsService;
+    private final DevelopmentAnalysisSettingsService developmentAnalysisSettingsService;
     private final BottleneckResultPersistenceService bottleneckResultPersistenceService;
     private final BottleneckDetectionOrchestrationService bottleneckDetectionOrchestrationService;
     private final BottleneckDetectionService bottleneckDetectionService;
@@ -45,7 +45,7 @@ public class BottleneckResultsService {
         if (analysis.getSchedulerConfig() != null) {
             start = analysis.getSchedulerConfig().getEffectiveStartDate();
         } else {
-            int days = effectiveSettingsService.getEffectiveSettings(analysisId).initialSyncDays();
+            int days = developmentAnalysisSettingsService.getSettings(analysisId).initialSyncDays();
             start = end.minusDays(days);
         }
         return new LocalDate[] { start, end };
