@@ -2,7 +2,7 @@ package com.bemacro.git.application.service.widget;
 
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
-import com.bemacro.git.application.service.EffectiveSettingsService;
+import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
 import com.bemacro.git.domain.valueobject.constants.ChartDataField;
 import com.bemacro.git.domain.valueobject.constants.TableColumnKey;
 import com.bemacro.git.domain.entity.Commit;
@@ -31,8 +31,8 @@ public class ActivityTrendWidgetProvider extends AbstractGitWidgetProvider<Chart
             CommitRepository commitRepository,
             PullRequestRepository pullRequestRepository,
             DevelopmentAnalysisRepository analysisRepository,
-            EffectiveSettingsService effectiveSettingsService) {
-        super(commitRepository, pullRequestRepository, analysisRepository, effectiveSettingsService);
+            DevelopmentAnalysisSettingsService developmentAnalysisSettingsService) {
+        super(commitRepository, pullRequestRepository, analysisRepository, developmentAnalysisSettingsService);
     }
 
     @Override

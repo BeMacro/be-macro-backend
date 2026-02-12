@@ -2,14 +2,14 @@ package com.bemacro.git.application.service.widget;
 
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
-import com.bemacro.git.application.service.EffectiveSettingsService;
+import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
 import com.bemacro.git.domain.entity.Commit;
 import com.bemacro.git.domain.entity.DevelopmentAnalysis;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.query.CommitFilterCriteria;
 import com.bemacro.git.domain.query.PullRequestFilterCriteria;
-import com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings;
+import com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot;
 import com.bemacro.widget.model.request.WidgetRequest;
 import com.bemacro.widget.model.response.WidgetData;
 import com.bemacro.widget.service.WidgetProvider;
@@ -34,14 +34,14 @@ public abstract class AbstractGitWidgetProvider<T extends WidgetData> implements
     protected final CommitRepository commitRepository;
     protected final PullRequestRepository pullRequestRepository;
     protected final DevelopmentAnalysisRepository analysisRepository;
-    protected final EffectiveSettingsService effectiveSettingsService;
+    protected final DevelopmentAnalysisSettingsService developmentAnalysisSettingsService;
 
     /**
      * Gets effective settings for the analysis in the request.
      * Used by subclasses for metric calculations.
      */
-    protected EffectiveAnalysisSettings getEffectiveSettings(WidgetRequest request) {
-        return effectiveSettingsService.getEffectiveSettings(request.getAnalysisId());
+    protected DevelopmentAnalysisSettingsSnapshot getSettings(WidgetRequest request) {
+        return developmentAnalysisSettingsService.getSettings(request.getAnalysisId());
     }
 
     @Override

@@ -2,13 +2,13 @@ package com.bemacro.git.application.service.widget.prs;
 
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
-import com.bemacro.git.application.service.EffectiveSettingsService;
+import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
 import com.bemacro.git.application.service.PrMetricsCalculator;
 import com.bemacro.git.application.service.widget.AbstractGitWidgetProvider;
 import com.bemacro.git.application.service.widget.GitWidgetType;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.port.output.CommitRepository;
-import com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings;
+import com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot;
 import com.bemacro.git.domain.valueobject.constants.ChartDataField;
 import com.bemacro.git.domain.valueobject.constants.WorkType;
 import com.bemacro.widget.domain.WidgetMetadata;
@@ -42,9 +42,9 @@ public class PrWorkTypeWidgetProvider extends AbstractGitWidgetProvider<ChartWid
             CommitRepository commitRepository,
             PullRequestRepository pullRequestRepository,
             DevelopmentAnalysisRepository analysisRepository,
-            EffectiveSettingsService effectiveSettingsService,
+            DevelopmentAnalysisSettingsService developmentAnalysisSettingsService,
             PrMetricsCalculator prMetricsCalculator) {
-        super(commitRepository, pullRequestRepository, analysisRepository, effectiveSettingsService);
+        super(commitRepository, pullRequestRepository, analysisRepository, developmentAnalysisSettingsService);
         this.prMetricsCalculator = prMetricsCalculator;
     }
 
@@ -55,7 +55,7 @@ public class PrWorkTypeWidgetProvider extends AbstractGitWidgetProvider<ChartWid
 
     @Override
     public ChartWidgetData getData(WidgetRequest request) {
-        EffectiveAnalysisSettings settings = getEffectiveSettings(request);
+        DevelopmentAnalysisSettingsSnapshot settings = getSettings(request);
 
         long newWorkLines = 0;
         long refactorLines = 0;

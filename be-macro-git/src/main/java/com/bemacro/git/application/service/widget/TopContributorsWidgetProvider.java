@@ -4,11 +4,11 @@ import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.service.CommitMetricsCalculator;
 import com.bemacro.git.application.service.CommitMetricsCalculator.GitWorkTypeMetrics;
-import com.bemacro.git.application.service.EffectiveSettingsService;
+import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
 import com.bemacro.git.domain.entity.Commit;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.port.output.CommitRepository;
-import com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings;
+import com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot;
 import com.bemacro.git.domain.valueobject.constants.TableColumnKey;
 import com.bemacro.git.domain.valueobject.metrics.WorkTypeBreakdown;
 import com.bemacro.widget.domain.WidgetMetadata;
@@ -37,9 +37,9 @@ public class TopContributorsWidgetProvider extends AbstractGitWidgetProvider<Tab
             CommitRepository commitRepository,
             PullRequestRepository pullRequestRepository,
             DevelopmentAnalysisRepository analysisRepository,
-            EffectiveSettingsService effectiveSettingsService,
+            DevelopmentAnalysisSettingsService developmentAnalysisSettingsService,
             CommitMetricsCalculator commitMetricsCalculator) {
-        super(commitRepository, pullRequestRepository, analysisRepository, effectiveSettingsService);
+        super(commitRepository, pullRequestRepository, analysisRepository, developmentAnalysisSettingsService);
         this.commitMetricsCalculator = commitMetricsCalculator;
     }
 
@@ -52,7 +52,7 @@ public class TopContributorsWidgetProvider extends AbstractGitWidgetProvider<Tab
     public TableWidgetData getData(WidgetRequest request) {
         List<Commit> commits = fetchCommits(request);
         List<PullRequest> prs = fetchPullRequests(request);
-        EffectiveAnalysisSettings settings = getEffectiveSettings(request);
+        DevelopmentAnalysisSettingsSnapshot settings = getSettings(request);
 
         // Group commits by author email
         Map<String, List<Commit>> commitsByAuthor = commits.stream()
@@ -122,7 +122,7 @@ public class TopContributorsWidgetProvider extends AbstractGitWidgetProvider<Tab
     }
 
     // Logic from WorkTypeCalculator.calculateContributionScore
-    private double calculateContributionScore(WorkTypeBreakdown breakdown, EffectiveAnalysisSettings settings) {
+    private double calculateContributionScore(WorkTypeBreakdown breakdown, DevelopmentAnalysisSettingsSnapshot settings) {
         return (breakdown.newWorkLines() * settings.newWorkMultiplier())
                 + (breakdown.refactorLines() * settings.refactorMultiplier())
                 + (breakdown.churnLines() * settings.churnMultiplier())

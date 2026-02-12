@@ -2,13 +2,13 @@ package com.bemacro.git.application.service.widget.prs;
 
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
-import com.bemacro.git.application.service.EffectiveSettingsService;
+import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
 import com.bemacro.git.application.service.PrMetricsCalculator;
 import com.bemacro.git.application.service.widget.AbstractGitWidgetProvider;
 import com.bemacro.git.application.service.widget.GitWidgetType;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.port.output.CommitRepository;
-import com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings;
+import com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot;
 import com.bemacro.git.domain.valueobject.metrics.WorkTypeBreakdown;
 import com.bemacro.integration.core.model.PullRequestState;
 import com.bemacro.widget.domain.TrendDirection;
@@ -32,9 +32,9 @@ public class PrOverviewWidgetProvider extends AbstractGitWidgetProvider<Scorecar
             CommitRepository commitRepository,
             PullRequestRepository pullRequestRepository,
             DevelopmentAnalysisRepository analysisRepository,
-            EffectiveSettingsService effectiveSettingsService,
+            DevelopmentAnalysisSettingsService developmentAnalysisSettingsService,
             PrMetricsCalculator prMetricsCalculator) {
-        super(commitRepository, pullRequestRepository, analysisRepository, effectiveSettingsService);
+        super(commitRepository, pullRequestRepository, analysisRepository, developmentAnalysisSettingsService);
         this.prMetricsCalculator = prMetricsCalculator;
     }
 
@@ -46,7 +46,7 @@ public class PrOverviewWidgetProvider extends AbstractGitWidgetProvider<Scorecar
     @Override
     public ScorecardWidgetData getData(WidgetRequest request) {
         List<PullRequest> prs = fetchPullRequests(request);
-        EffectiveAnalysisSettings settings = getEffectiveSettings(request);
+        DevelopmentAnalysisSettingsSnapshot settings = getSettings(request);
 
         long mergedCount = prs.stream()
                 .filter(pr -> pr.getState() == PullRequestState.MERGED)
@@ -80,7 +80,7 @@ public class PrOverviewWidgetProvider extends AbstractGitWidgetProvider<Scorecar
                 .build();
     }
 
-    private double calculateContributionScore(WorkTypeBreakdown breakdown, com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings settings) {
+    private double calculateContributionScore(WorkTypeBreakdown breakdown, com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot settings) {
         return (breakdown.newWorkLines() * settings.newWorkMultiplier())
                 + (breakdown.refactorLines() * settings.refactorMultiplier())
                 + (breakdown.churnLines() * settings.churnMultiplier())

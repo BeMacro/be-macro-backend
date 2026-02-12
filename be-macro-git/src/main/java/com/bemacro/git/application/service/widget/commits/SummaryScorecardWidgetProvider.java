@@ -4,12 +4,12 @@ import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.service.CommitMetricsCalculator;
 import com.bemacro.git.application.service.CommitMetricsCalculator.GitWorkTypeMetrics;
-import com.bemacro.git.application.service.EffectiveSettingsService;
+import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
 import com.bemacro.git.application.service.widget.AbstractGitWidgetProvider;
 import com.bemacro.git.application.service.widget.GitWidgetType;
 import com.bemacro.git.domain.entity.Commit;
 import com.bemacro.git.domain.port.output.CommitRepository;
-import com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings;
+import com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot;
 import com.bemacro.git.domain.valueobject.metrics.WorkTypeBreakdown;
 import com.bemacro.widget.domain.TrendDirection;
 import com.bemacro.widget.domain.WidgetMetadata;
@@ -32,9 +32,9 @@ public class SummaryScorecardWidgetProvider extends AbstractGitWidgetProvider<Sc
             CommitRepository commitRepository,
             PullRequestRepository pullRequestRepository,
             DevelopmentAnalysisRepository analysisRepository,
-            EffectiveSettingsService effectiveSettingsService,
+            DevelopmentAnalysisSettingsService developmentAnalysisSettingsService,
             CommitMetricsCalculator commitMetricsCalculator) {
-        super(commitRepository, pullRequestRepository, analysisRepository, effectiveSettingsService);
+        super(commitRepository, pullRequestRepository, analysisRepository, developmentAnalysisSettingsService);
         this.commitMetricsCalculator = commitMetricsCalculator;
     }
 
@@ -46,7 +46,7 @@ public class SummaryScorecardWidgetProvider extends AbstractGitWidgetProvider<Sc
     @Override
     public ScorecardWidgetData getData(WidgetRequest request) {
         List<Commit> commits = fetchCommits(request);
-        EffectiveAnalysisSettings settings = getEffectiveSettings(request);
+        DevelopmentAnalysisSettingsSnapshot settings = getSettings(request);
 
         double totalImpactScore = 0;
 
@@ -70,7 +70,7 @@ public class SummaryScorecardWidgetProvider extends AbstractGitWidgetProvider<Sc
                 .build();
     }
 
-    private double calculateContributionScore(WorkTypeBreakdown breakdown, EffectiveAnalysisSettings settings) {
+    private double calculateContributionScore(WorkTypeBreakdown breakdown, DevelopmentAnalysisSettingsSnapshot settings) {
         return (breakdown.newWorkLines() * settings.newWorkMultiplier())
                 + (breakdown.refactorLines() * settings.refactorMultiplier())
                 + (breakdown.churnLines() * settings.churnMultiplier())

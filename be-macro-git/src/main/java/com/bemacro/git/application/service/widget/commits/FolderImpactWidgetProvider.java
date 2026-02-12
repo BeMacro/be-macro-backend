@@ -2,7 +2,7 @@ package com.bemacro.git.application.service.widget.commits;
 
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
-import com.bemacro.git.application.service.EffectiveSettingsService;
+import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
 import com.bemacro.git.application.service.widget.AbstractGitWidgetProvider;
 import com.bemacro.git.application.service.widget.GitWidgetType;
 import com.bemacro.git.domain.entity.Commit;
@@ -36,8 +36,8 @@ public class FolderImpactWidgetProvider extends AbstractGitWidgetProvider<TableW
             CommitRepository commitRepository,
             PullRequestRepository pullRequestRepository,
             DevelopmentAnalysisRepository analysisRepository,
-            EffectiveSettingsService effectiveSettingsService) {
-        super(commitRepository, pullRequestRepository, analysisRepository, effectiveSettingsService);
+            DevelopmentAnalysisSettingsService developmentAnalysisSettingsService) {
+        super(commitRepository, pullRequestRepository, analysisRepository, developmentAnalysisSettingsService);
     }
 
     @Override

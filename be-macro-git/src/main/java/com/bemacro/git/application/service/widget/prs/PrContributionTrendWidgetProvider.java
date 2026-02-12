@@ -2,13 +2,13 @@ package com.bemacro.git.application.service.widget.prs;
 
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
-import com.bemacro.git.application.service.EffectiveSettingsService;
+import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
 import com.bemacro.git.application.service.PrMetricsCalculator;
 import com.bemacro.git.application.service.widget.AbstractGitWidgetProvider;
 import com.bemacro.git.application.service.widget.GitWidgetType;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.port.output.CommitRepository;
-import com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings;
+import com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot;
 import com.bemacro.git.domain.valueobject.constants.ChartDataField;
 import com.bemacro.git.domain.valueobject.metrics.WorkTypeBreakdown;
 import com.bemacro.widget.domain.WidgetMetadata;
@@ -44,9 +44,9 @@ public class PrContributionTrendWidgetProvider extends AbstractGitWidgetProvider
             CommitRepository commitRepository,
             PullRequestRepository pullRequestRepository,
             DevelopmentAnalysisRepository analysisRepository,
-            EffectiveSettingsService effectiveSettingsService,
+            DevelopmentAnalysisSettingsService developmentAnalysisSettingsService,
             PrMetricsCalculator prMetricsCalculator) {
-        super(commitRepository, pullRequestRepository, analysisRepository, effectiveSettingsService);
+        super(commitRepository, pullRequestRepository, analysisRepository, developmentAnalysisSettingsService);
         this.prMetricsCalculator = prMetricsCalculator;
     }
 
@@ -57,8 +57,25 @@ public class PrContributionTrendWidgetProvider extends AbstractGitWidgetProvider
 
     @Override
     public ChartWidgetData getData(WidgetRequest request) {
+        try {
+            return getDataInternal(request);
+        } catch (Exception e) {
+            log.error("PR Contribution Trend widget failed for analysis {}: {}",
+                    request.getAnalysisId(), e.getMessage(), e);
+            return ChartWidgetData.builder()
+                    .data(List.of())
+                    .xField(ChartDataField.DATE.getKey())
+                    .yField(ChartDataField.VALUE.getKey())
+                    .seriesField(ChartDataField.TYPE.getKey())
+                    .meta(Map.of(ChartDataField.VALUE.getKey(), Map.of("alias", ALIAS_IMPACT_SCORE)))
+                    .tooltip(Map.of("showMarkers", false))
+                    .build();
+        }
+    }
+
+    private ChartWidgetData getDataInternal(WidgetRequest request) {
         List<PullRequest> prs = fetchPullRequests(request);
-        EffectiveAnalysisSettings settings = getEffectiveSettings(request);
+        DevelopmentAnalysisSettingsSnapshot settings = getSettings(request);
 
         // Sort by date for trend
         prs.sort(Comparator.comparing(PullRequest::getCreatedAt, Comparator.nullsLast(Comparator.naturalOrder())));
@@ -72,7 +89,10 @@ public class PrContributionTrendWidgetProvider extends AbstractGitWidgetProvider
 
             PrMetricsCalculator.PrWorkTypeMetrics metrics =
                     prMetricsCalculator.calculate(pr, settings);
-            WorkTypeBreakdown breakdown = metrics.workTypeBreakdown();
+            WorkTypeBreakdown breakdown = metrics != null ? metrics.workTypeBreakdown() : null;
+            if (breakdown == null) {
+                continue;
+            }
             double score = calculateContributionScore(breakdown, settings);
 
             if (score > 0) {
@@ -81,9 +101,8 @@ public class PrContributionTrendWidgetProvider extends AbstractGitWidgetProvider
                 point.put(ChartDataField.VALUE.getKey(), score);
                 point.put(ChartDataField.TYPE.getKey(), ALIAS_IMPACT_SCORE);
                 point.put(ChartDataField.PR_NUMBER.getKey(), pr.getNumber());
-                point.put(ChartDataField.TITLE.getKey(), pr.getTitle());
+                point.put(ChartDataField.TITLE.getKey(), pr.getTitle() != null ? pr.getTitle() : "");
 
-                // Safely extract author name
                 String authorName = null;
                 if (pr.getAuthor() != null) {
                     authorName = pr.getAuthor().name() != null ? pr.getAuthor().name() : pr.getAuthor().email();
@@ -103,7 +122,7 @@ public class PrContributionTrendWidgetProvider extends AbstractGitWidgetProvider
                 .build();
     }
 
-    private double calculateContributionScore(WorkTypeBreakdown breakdown, EffectiveAnalysisSettings settings) {
+    private double calculateContributionScore(WorkTypeBreakdown breakdown, DevelopmentAnalysisSettingsSnapshot settings) {
         return (breakdown.newWorkLines() * settings.newWorkMultiplier())
                 + (breakdown.refactorLines() * settings.refactorMultiplier())
                 + (breakdown.churnLines() * settings.churnMultiplier())

@@ -2,7 +2,7 @@ package com.bemacro.git.application.service.widget.prs;
 
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
-import com.bemacro.git.application.service.EffectiveSettingsService;
+import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
 import com.bemacro.git.application.service.PrMetricsCalculator;
 import com.bemacro.git.application.service.widget.AbstractGitWidgetProvider;
 import com.bemacro.git.application.service.widget.GitWidgetType;
@@ -36,9 +36,9 @@ public class PrListWidgetProvider extends AbstractGitWidgetProvider<TableWidgetD
             CommitRepository commitRepository,
             PullRequestRepository pullRequestRepository,
             DevelopmentAnalysisRepository analysisRepository,
-            EffectiveSettingsService effectiveSettingsService,
+            DevelopmentAnalysisSettingsService developmentAnalysisSettingsService,
             PrMetricsCalculator prMetricsCalculator) {
-        super(commitRepository, pullRequestRepository, analysisRepository, effectiveSettingsService);
+        super(commitRepository, pullRequestRepository, analysisRepository, developmentAnalysisSettingsService);
         this.prMetricsCalculator = prMetricsCalculator;
     }
 
@@ -140,7 +140,7 @@ public class PrListWidgetProvider extends AbstractGitWidgetProvider<TableWidgetD
             row.put(TableColumnKey.CONTRIBUTION_SCORE.getKey(), pr.getComputedMetrics().contributionScore());
         } else {
             // Fallback to runtime calculation if needed (for backward compatibility)
-            // Note: This requires EffectiveAnalysisSettings which we don't have in this method
+            // Note: This requires DevelopmentAnalysisSettingsSnapshot which we don't have in this method
             // For now, we'll set null if pre-computed metrics are not available
             row.put(TableColumnKey.SIZE.getKey(), null);
             row.put(TableColumnKey.CYCLE_TIME.getKey(), null);

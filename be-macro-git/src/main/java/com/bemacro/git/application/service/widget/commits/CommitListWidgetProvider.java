@@ -4,12 +4,12 @@ import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.service.CommitMetricsCalculator;
 import com.bemacro.git.application.service.CommitMetricsCalculator.GitWorkTypeMetrics;
-import com.bemacro.git.application.service.EffectiveSettingsService;
+import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
 import com.bemacro.git.application.service.widget.AbstractGitWidgetProvider;
 import com.bemacro.git.application.service.widget.GitWidgetType;
 import com.bemacro.git.domain.entity.Commit;
 import com.bemacro.git.domain.port.output.CommitRepository;
-import com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings;
+import com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot;
 import com.bemacro.git.domain.valueobject.constants.TableColumnKey;
 import com.bemacro.git.domain.valueobject.metrics.WorkTypeBreakdown;
 import com.bemacro.widget.domain.SortDirection;
@@ -43,9 +43,9 @@ public class CommitListWidgetProvider extends AbstractGitWidgetProvider<TableWid
             CommitRepository commitRepository,
             PullRequestRepository pullRequestRepository,
             DevelopmentAnalysisRepository analysisRepository,
-            EffectiveSettingsService effectiveSettingsService,
+            DevelopmentAnalysisSettingsService developmentAnalysisSettingsService,
             CommitMetricsCalculator commitMetricsCalculator) {
-        super(commitRepository, pullRequestRepository, analysisRepository, effectiveSettingsService);
+        super(commitRepository, pullRequestRepository, analysisRepository, developmentAnalysisSettingsService);
         this.commitMetricsCalculator = commitMetricsCalculator;
     }
 
@@ -70,7 +70,7 @@ public class CommitListWidgetProvider extends AbstractGitWidgetProvider<TableWid
 
     private TableWidgetData getDataInternal(WidgetRequest request) {
         List<Commit> commits = fetchCommits(request);
-        EffectiveAnalysisSettings settings = getEffectiveSettings(request);
+        DevelopmentAnalysisSettingsSnapshot settings = getSettings(request);
 
         if (request.getFilters() != null) {
             Object idsFilter = request.getFilters().get("ids");
@@ -184,7 +184,7 @@ public class CommitListWidgetProvider extends AbstractGitWidgetProvider<TableWid
                 .build();
     }
 
-    private Map<String, Object> mapToRow(Commit commit, EffectiveAnalysisSettings settings) {
+    private Map<String, Object> mapToRow(Commit commit, DevelopmentAnalysisSettingsSnapshot settings) {
         Map<String, Object> row = new HashMap<>();
         row.put(TableColumnKey.ID.getKey(), commit.getId() != null ? commit.getId().value() : "");
         row.put(TableColumnKey.SHORT_SHA.getKey(), commit.shortSha() != null ? commit.shortSha() : "");
@@ -219,7 +219,7 @@ public class CommitListWidgetProvider extends AbstractGitWidgetProvider<TableWid
         return row;
     }
 
-    private double calculateContributionScore(WorkTypeBreakdown breakdown, EffectiveAnalysisSettings settings) {
+    private double calculateContributionScore(WorkTypeBreakdown breakdown, DevelopmentAnalysisSettingsSnapshot settings) {
         return (breakdown.newWorkLines() * settings.newWorkMultiplier())
                 + (breakdown.refactorLines() * settings.refactorMultiplier())
                 + (breakdown.churnLines() * settings.churnMultiplier())
