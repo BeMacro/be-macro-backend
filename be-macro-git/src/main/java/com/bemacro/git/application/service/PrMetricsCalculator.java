@@ -4,7 +4,7 @@ import com.bemacro.git.application.port.output.PullRequestCommitRepository;
 import com.bemacro.git.domain.entity.Commit;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.port.output.CommitRepository;
-import com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings;
+import com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot;
 import com.bemacro.git.domain.valueobject.metrics.WorkTypeBreakdown;
 import lombok.Builder;
 import lombok.extern.slf4j.Slf4j;
@@ -51,7 +51,7 @@ public class PrMetricsCalculator {
      * @param settings    effective analysis settings (contains churnThresholdDays)
      * @return calculated metrics
      */
-    public PrWorkTypeMetrics calculate(PullRequest pullRequest, EffectiveAnalysisSettings settings) {
+    public PrWorkTypeMetrics calculate(PullRequest pullRequest, DevelopmentAnalysisSettingsSnapshot settings) {
         UUID prId = pullRequest.getId();
 
         // Get all commit relationships for this PR (ordered)
@@ -130,7 +130,7 @@ public class PrMetricsCalculator {
      * Calculates contribution score based on work type breakdown.
      * Churn is excluded as it represents rework, not new value.
      */
-    private double calculateContributionScore(WorkTypeBreakdown breakdown, EffectiveAnalysisSettings settings) {
+    private double calculateContributionScore(WorkTypeBreakdown breakdown, DevelopmentAnalysisSettingsSnapshot settings) {
         // Use the same logic as commit contribution score
         return breakdown.newWorkLines()
                 + breakdown.refactorLines()

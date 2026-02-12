@@ -1,7 +1,7 @@
 package com.bemacro.git.application.service;
 
 import com.bemacro.git.domain.entity.PullRequest;
-import com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings;
+import com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -31,7 +31,7 @@ public class PrFlagDetectionService {
     public void detectPrFlags(
             PullRequest pr,
             Boolean hasConflicts,
-            EffectiveAnalysisSettings settings
+            DevelopmentAnalysisSettingsSnapshot settings
     ) {
         if (pr.getTitle() != null) {
             detectQuickFixPattern(pr, settings);
@@ -48,7 +48,7 @@ public class PrFlagDetectionService {
      */
     private static final String DEFAULT_QUICK_FIX_PATTERNS = "fix,hotfix,bugfix,patch";
 
-    private void detectQuickFixPattern(PullRequest pr, EffectiveAnalysisSettings settings) {
+    private void detectQuickFixPattern(PullRequest pr, DevelopmentAnalysisSettingsSnapshot settings) {
         String patternsCsv = DEFAULT_QUICK_FIX_PATTERNS;
         if (patternsCsv == null || patternsCsv.isBlank()) {
             pr.setIsQuickFix(false);

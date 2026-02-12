@@ -35,7 +35,7 @@ public class AnalysisSyncService {
     private final DevelopmentAnalysisRepository repository;
     private final CommitCollectionUseCase commitCollectionUseCase;
     private final PullRequestCollectionUseCase pullRequestCollectionUseCase;
-    private final EffectiveSettingsService effectiveSettingsService;
+    private final DevelopmentAnalysisSettingsService developmentAnalysisSettingsService;
     private final CommitRepository commitRepository;
     private final PullRequestRepository pullRequestRepository;
     private final ScmIntegrationPort scmIntegrationPort;
@@ -46,7 +46,7 @@ public class AnalysisSyncService {
             DevelopmentAnalysisRepository repository,
             CommitCollectionUseCase commitCollectionUseCase,
             PullRequestCollectionUseCase pullRequestCollectionUseCase,
-            EffectiveSettingsService effectiveSettingsService,
+            DevelopmentAnalysisSettingsService developmentAnalysisSettingsService,
             CommitRepository commitRepository,
             PullRequestRepository pullRequestRepository,
             ScmIntegrationPort scmIntegrationPort,
@@ -55,7 +55,7 @@ public class AnalysisSyncService {
         this.repository = repository;
         this.commitCollectionUseCase = commitCollectionUseCase;
         this.pullRequestCollectionUseCase = pullRequestCollectionUseCase;
-        this.effectiveSettingsService = effectiveSettingsService;
+        this.developmentAnalysisSettingsService = developmentAnalysisSettingsService;
         this.commitRepository = commitRepository;
         this.pullRequestRepository = pullRequestRepository;
         this.scmIntegrationPort = scmIntegrationPort;
@@ -77,7 +77,7 @@ public class AnalysisSyncService {
             DevelopmentAnalysis analysis = repository.findById(analysisId)
                     .orElseThrow(() -> new IllegalArgumentException("Analysis not found: " + analysisId));
 
-            effectiveSettingsService.getEffectiveSettings(analysisId);
+            developmentAnalysisSettingsService.getSettings(analysisId);
 
             // Calculate date range
             Instant endDate = Instant.now();

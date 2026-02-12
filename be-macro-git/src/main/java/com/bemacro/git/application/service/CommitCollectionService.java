@@ -54,7 +54,7 @@ public class CommitCollectionService implements CommitCollectionUseCase {
         // JGit components
         private final RepositorySession repositorySession;
         private final CommitAnalyzer commitAnalyzer;
-        private final EffectiveSettingsService effectiveSettingsService;
+        private final DevelopmentAnalysisSettingsService developmentAnalysisSettingsService;
 
         @Override
         @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
@@ -72,8 +72,8 @@ public class CommitCollectionService implements CommitCollectionUseCase {
                         String repositoryUrl = command.repositoryUrl();
 
                         // 2. Get effective exclusion settings
-                        ExclusionConfig exclusionConfig = effectiveSettingsService
-                                        .getEffectiveExclusionConfig(command.datasourceId());
+                        ExclusionConfig exclusionConfig = developmentAnalysisSettingsService
+                                        .getExclusionConfigForDatasource(command.datasourceId());
 
                         log.info("Loaded exclusion config - Merge: {}, Bot: {}",
                                         exclusionConfig.getExcludeMergeCommits(),

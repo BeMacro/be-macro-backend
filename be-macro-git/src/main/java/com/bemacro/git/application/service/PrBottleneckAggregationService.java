@@ -45,7 +45,7 @@ public class PrBottleneckAggregationService {
      * Called after PR sync.
      */
     @Transactional
-    public void calculatePrBottlenecks(UUID prId, com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings settings) {
+    public void calculatePrBottlenecks(UUID prId, com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot settings) {
         PullRequest pr = pullRequestRepository.findById(prId)
                 .orElseThrow(() -> new IllegalArgumentException("PR not found: " + prId));
 
@@ -83,7 +83,7 @@ public class PrBottleneckAggregationService {
     private void aggregateHighChurnBottleneck(
             PullRequest pr,
             List<Commit> commits,
-            com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings settings
+            com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot settings
     ) {
         long churnCount = commits.stream()
                 .filter(c -> {
@@ -169,7 +169,7 @@ public class PrBottleneckAggregationService {
     private void aggregateWorkTypeImbalanceBottleneck(
             PullRequest pr,
             List<Commit> commits,
-            com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings settings
+            com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot settings
     ) {
         Map<String, Long> workTypeCounts = commits.stream()
                 .collect(Collectors.groupingBy(
@@ -222,7 +222,7 @@ public class PrBottleneckAggregationService {
     private void aggregateMixedBottlenecks(
             PullRequest pr,
             List<Commit> commits,
-            com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings settings
+            com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot settings
     ) {
         List<String> violations = new ArrayList<>();
 
@@ -302,7 +302,7 @@ public class PrBottleneckAggregationService {
     }
 
     // Helper methods
-    private boolean hasHighChurn(List<Commit> commits, com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings settings) {
+    private boolean hasHighChurn(List<Commit> commits, com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot settings) {
         long churnCount = commits.stream()
                 .filter(c -> {
                     var metrics = metricsCalculator.calculate(c, settings);
@@ -317,7 +317,7 @@ public class PrBottleneckAggregationService {
                 .anyMatch(c -> (c.totalNewLines() + c.totalDeletedLines()) > 1000);
     }
 
-    private boolean hasWorkTypeImbalance(List<Commit> commits, com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings settings) {
+    private boolean hasWorkTypeImbalance(List<Commit> commits, com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot settings) {
         Map<String, Long> counts = commits.stream()
                 .collect(Collectors.groupingBy(
                         c -> {

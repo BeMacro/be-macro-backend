@@ -2,7 +2,7 @@ package com.bemacro.git.application.service;
 
 import com.bemacro.git.domain.entity.Commit;
 import com.bemacro.git.domain.valueobject.ChangedLine;
-import com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings;
+import com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot;
 import lombok.Builder;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
@@ -26,7 +26,7 @@ public class CommitMetricsCalculator {
      * @param settings effective analysis settings (contains churnThresholdDays)
      * @return calculated metrics
      */
-    public GitWorkTypeMetrics calculate(Commit commit, EffectiveAnalysisSettings settings) {
+    public GitWorkTypeMetrics calculate(Commit commit, DevelopmentAnalysisSettingsSnapshot settings) {
         if (CollectionUtils.isEmpty(commit.getFileChanges())) {
             log.debug("Commit {} has no file changes; returning zero metrics", commit.shortSha());
             return GitWorkTypeMetrics.builder()

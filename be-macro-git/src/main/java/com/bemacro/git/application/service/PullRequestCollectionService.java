@@ -2,7 +2,7 @@ package com.bemacro.git.application.service;
 
 import com.bemacro.git.application.port.input.PullRequestCollectionUseCase;
 import com.bemacro.git.application.port.output.*;
-import com.bemacro.git.application.service.EffectiveSettingsService;
+import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.entity.PullRequestCommit;
@@ -46,7 +46,7 @@ public class PullRequestCollectionService implements PullRequestCollectionUseCas
         private final CommitRepository commitRepository;
         private final PrBottleneckAggregationService prBottleneckAggregationService;
         private final PrFlagDetectionService prFlagDetectionService;
-        private final EffectiveSettingsService effectiveSettingsService;
+        private final DevelopmentAnalysisSettingsService developmentAnalysisSettingsService;
 
         @Override
         @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
@@ -79,7 +79,7 @@ public class PullRequestCollectionService implements PullRequestCollectionUseCas
                                         : command.getDatasourceId();
 
                         // Get effective settings once for all PRs
-                        var effectiveSettings = effectiveSettingsService.getEffectiveSettings(analysisId);
+                        var effectiveSettings = developmentAnalysisSettingsService.getSettings(analysisId);
 
                         for (PullRequestResponse pr : prResponses) {
                                 var existingOpt = pullRequestRepository.findByDevelopmentAnalysisIdAndExternalId(

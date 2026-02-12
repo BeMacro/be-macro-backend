@@ -2,11 +2,11 @@ package com.bemacro.git.infrastructure.adapter.web;
 
 import com.bemacro.git.application.service.DevelopmentAnalysisService;
 import com.bemacro.git.application.service.DevelopmentAnalysisService.TriggerResult;
-import com.bemacro.git.application.service.EffectiveSettingsService;
+import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
 import com.bemacro.git.application.service.ExcludedCommitService;
 import com.bemacro.git.domain.entity.DevelopmentAnalysis;
 import com.bemacro.git.domain.entity.ExcludedCommit;
-import com.bemacro.git.domain.valueobject.EffectiveAnalysisSettings;
+import com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot;
 import com.bemacro.git.infrastructure.adapter.web.dto.BatchAnalysisCreationResult;
 import com.bemacro.git.infrastructure.adapter.web.dto.CreateDevelopmentAnalysisRequest;
 import com.bemacro.git.infrastructure.adapter.web.dto.DevelopmentAnalysisDto;
@@ -34,7 +34,7 @@ import java.util.stream.Collectors;
 public class DevelopmentAnalysisController {
 
     private final DevelopmentAnalysisService developmentAnalysisService;
-    private final EffectiveSettingsService effectiveSettingsService;
+    private final DevelopmentAnalysisSettingsService developmentAnalysisSettingsService;
     private final ExcludedCommitService excludedCommitService;
 
     /**
@@ -109,13 +109,12 @@ public class DevelopmentAnalysisController {
     }
 
     /**
-     * Gets effective settings for an analysis (merged global + overrides).
+     * Bu analizin kayıtlı ayarları (analiz tablosundan; hesaplamalarda kullanılan formatta).
      */
     @GetMapping("/{id}/effective-settings")
-    public ResponseEntity<EffectiveAnalysisSettings> getEffectiveSettings(@PathVariable UUID id) {
-        log.debug("Getting effective settings for analysis: {}", id);
-
-        EffectiveAnalysisSettings settings = effectiveSettingsService.getEffectiveSettings(id);
+    public ResponseEntity<DevelopmentAnalysisSettingsSnapshot> getEffectiveSettings(@PathVariable UUID id) {
+        log.debug("Getting settings for analysis: {}", id);
+        DevelopmentAnalysisSettingsSnapshot settings = developmentAnalysisSettingsService.getSettings(id);
         return ResponseEntity.ok(settings);
     }
 
