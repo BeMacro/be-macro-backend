@@ -21,7 +21,9 @@ BEGIN
         INSERT INTO scheduler_settings (id, scheduler_enabled, fetch_interval_minutes, reanalysis_interval_hours, initial_sync_days, inactive_threshold_days, max_retries, retry_delay_ms)
         VALUES (sched_id, true, 15, 24, 730, 30, 3, 60000);
 
-        INSERT INTO work_schedule_settings (id) VALUES (work_id);
+        -- Çalışma saatleri ve günleri: varsayılanlar burada belirlenir (override edilebilir / workScheduleOverrideAllowed)
+        INSERT INTO work_schedule_settings (id, timezone, work_days, work_start_time, work_end_time, week_start_day)
+        VALUES (work_id, 'UTC', 'MONDAY,TUESDAY,WEDNESDAY,THURSDAY,FRIDAY', '09:00:00', '18:00:00', 'MONDAY');
 
         INSERT INTO global_development_analysis_settings (id, efficiency_settings_id, pr_settings_id, exclusion_settings_id, scheduler_settings_id, work_schedule_settings_id, max_commits_per_run, batch_size)
         VALUES (main_id, eff_id, pr_id, excl_id, sched_id, work_id, 5000, 100);
