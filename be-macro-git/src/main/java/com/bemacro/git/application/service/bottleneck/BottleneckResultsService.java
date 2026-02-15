@@ -14,13 +14,14 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
 
 /**
  * Application service: detection sonuçlarını döndürür.
  * Tarih aralığı development analysis ayarlarından (scheduler / effective) türetilir.
- * Persistence'dan okur; boşsa orchestration ile tarama tetikler; yine boşsa on-the-fly detection fallback.
+ * Persistence'dan okur; boşsa orchestration ile tarama tetikler.
  */
 @Slf4j
 @Service
@@ -31,7 +32,7 @@ public class BottleneckResultsService {
     private final DevelopmentAnalysisSettingsService developmentAnalysisSettingsService;
     private final BottleneckResultPersistenceService bottleneckResultPersistenceService;
     private final BottleneckDetectionOrchestrationService bottleneckDetectionOrchestrationService;
-    private final BottleneckDetectionService bottleneckDetectionService;
+    private final BottleneckResponseConverter responseConverter;
 
     /**
      * Analizin tarih aralığını döndürür: development analysis başlarken kullanılan (scheduler/effective) aralık.
@@ -76,17 +77,18 @@ public class BottleneckResultsService {
             var rangeEnd = endDate.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC);
 
             var fromStorage = bottleneckResultPersistenceService.getResults(analysisId, rangeStart, rangeEnd);
+            BottleneckResponse response;
             if (!fromStorage.isEmpty()) {
-                return bottleneckDetectionService.buildResponseFromFormat(fromStorage);
+                // Convert with context to include affected items
+                response = responseConverter.convert(fromStorage, analysisId, rangeStart, rangeEnd);
+            } else {
+                // Run detection and fetch results
+                bottleneckDetectionOrchestrationService.runDetection(analysisId, rangeStart, rangeEnd);
+                fromStorage = bottleneckResultPersistenceService.getResults(analysisId, rangeStart, rangeEnd);
+                response = responseConverter.convert(fromStorage, analysisId, rangeStart, rangeEnd);
             }
 
-            bottleneckDetectionOrchestrationService.runDetection(analysisId, rangeStart, rangeEnd);
-            fromStorage = bottleneckResultPersistenceService.getResults(analysisId, rangeStart, rangeEnd);
-            BottleneckResponse response = bottleneckDetectionService.buildResponseFromFormat(fromStorage);
-
-            if (fromStorage.isEmpty()) {
-                response = bottleneckDetectionService.detectBottlenecks(analysisId, startDate, endDate);
-            }
+            attachPreviousPeriodIfAvailable(analysisId, startDate, endDate, response);
             return response;
         } catch (Exception e) {
             log.error("Error getting bottleneck results for analysis {}: {}", analysisId, e.getMessage(), e);
@@ -97,6 +99,25 @@ public class BottleneckResultsService {
                     .okStatuses(List.of())
                     .errorMessage(e.getMessage() != null ? e.getMessage() : "Bottleneck detection failed")
                     .build();
+        }
+    }
+
+    /**
+     * Önceki dönem (aynı uzunlukta, mevcut dönemden hemen önce) için saklanan sonuçları okuyup
+     * response'a previousSummary ve previousPeriodLabel ekler. Önceki dönem için detection çalıştırılmaz.
+     */
+    private void attachPreviousPeriodIfAvailable(UUID analysisId, LocalDate startDate, LocalDate endDate, BottleneckResponse response) {
+        long periodDays = ChronoUnit.DAYS.between(startDate, endDate) + 1;
+        if (periodDays <= 0) return;
+        LocalDate previousEnd = startDate.minusDays(1);
+        LocalDate previousStart = previousEnd.minusDays(periodDays - 1);
+        var prevRangeStart = previousStart.atStartOfDay().toInstant(ZoneOffset.UTC);
+        var prevRangeEnd = previousEnd.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC);
+        var previousFromStorage = bottleneckResultPersistenceService.getResults(analysisId, prevRangeStart, prevRangeEnd);
+        if (!previousFromStorage.isEmpty()) {
+            BottleneckResponse prevResponse = responseConverter.convert(previousFromStorage);
+            response.setPreviousSummary(prevResponse.getSummary());
+            response.setPreviousPeriodLabel("önceki " + periodDays + " gün");
         }
     }
 }

@@ -23,6 +23,10 @@ public enum BottleneckType {
     REVIEWER_OVERLOAD,
     RUBBER_STAMP,
     SINGLE_REVIEWER,
+    QUICK_MERGE,
+    NO_CROSS_TEAM_REVIEW,
+    UNRESOLVED_THREADS,
+    SLOW_AUTHOR_RESPONSE,
     
     // ========== Commit Bottlenecks ==========
     HIGH_CHURN,
@@ -60,11 +64,12 @@ public enum BottleneckType {
     }
 
     public boolean isPrBottleneck() {
-        return this == SLOW_PICKUP || this == LONG_REVIEW || 
+        return this == SLOW_PICKUP || this == LONG_REVIEW ||
                this == OVERSIZED_PR || this == PING_PONG || this == STALE_PR ||
                this == TOO_MANY_FILES || this == SELF_MERGE || this == NO_REVIEWER ||
                this == HIGH_REWORK || this == REVIEWER_OVERLOAD || this == RUBBER_STAMP ||
-               this == SINGLE_REVIEWER;
+               this == SINGLE_REVIEWER || this == QUICK_MERGE || this == NO_CROSS_TEAM_REVIEW ||
+               this == UNRESOLVED_THREADS || this == SLOW_AUTHOR_RESPONSE;
     }
 
     public boolean isCommitBottleneck() {

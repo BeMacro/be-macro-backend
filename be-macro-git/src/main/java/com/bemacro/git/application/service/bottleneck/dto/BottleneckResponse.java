@@ -17,4 +17,8 @@ public class BottleneckResponse {
     private List<OkStatus> okStatuses;
     /** When non-null, indicates an error during detection; UI should show this instead of "All Clear". */
     private String errorMessage;
+    /** Önceki dönem özeti (aynı uzunlukta, mevcut dönemden hemen önce). Karşılaştırma için. */
+    private BottleneckSummary previousSummary;
+    /** Önceki dönem etiketi (örn. "önceki 30 gün"). */
+    private String previousPeriodLabel;
 }

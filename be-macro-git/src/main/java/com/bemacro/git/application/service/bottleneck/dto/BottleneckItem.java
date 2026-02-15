@@ -1,27 +1,37 @@
 package com.bemacro.git.application.service.bottleneck.dto;
 
+import com.bemacro.bottleneck.domain.valueobject.Severity;
+import com.bemacro.bottleneck.widget.model.response.FormulaDisplayData;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Builder;
 import lombok.Data;
 
+import java.util.List;
+
 /**
- * Single bottleneck from DB: root cause + counts only.
- * No affected-PR/commit/file lists; UI uses rootCauseMessage (description) and affectedCount.
+ * Single bottleneck with affected items.
+ * Contains both summary info and detailed affected PR/commit list.
  */
 @Data
 @Builder
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class BottleneckItem {
+    /** Bottleneck type enum for internal use. */
     private BottleneckType type;
-    private BottleneckSeverity severity;
+    /** Severity level: CRITICAL, WARNING, INFO. */
+    private Severity severity;
+    /** Human-readable title from i18n. */
     private String title;
-    /** Root cause message from DB (root_cause_message). */
+    /** Root cause message describing the issue. */
     private String description;
-    private String target;
-    private String comparison;
+    /** Suggested action to resolve the bottleneck. */
+    private String suggestedAction;
+    /** Formula showing threshold vs actual value (e.g., "pickupTimeHours > 24, actual: 48"). */
+    private FormulaDisplayData formula;
+    /** Number of affected items. */
     private Integer affectedCount;
-    /** Subject type from DB: PR | COMMIT. */
+    /** Subject type: PR or COMMIT. */
     private String subjectType;
-    /** Subject id from DB when applicable. */
-    private String subjectId;
+    /** List of affected PRs or commits with their details. */
+    private List<AffectedItem> affectedItems;
 }
