@@ -50,6 +50,11 @@
         </dependency>
         <dependency>
             <groupId>com.bemacro</groupId>
+            <artifactId>be-macro-integration-api</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.bemacro</groupId>
             <artifactId>be-macro-bottleneck-core</artifactId>
             <version>${project.version}</version>
         </dependency>

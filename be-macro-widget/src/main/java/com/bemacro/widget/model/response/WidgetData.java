@@ -6,6 +6,9 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo;
 /**
  * Marker interface for all widget data responses.
  * Polymorphic serialization ensures the Frontend gets the correct "type" field.
+ *
+ * Note: Domain-specific widget data types (e.g., BottleneckDetailWidgetData) should
+ * be registered via Jackson ObjectMapper configuration in their respective modules.
  */
 @JsonTypeInfo(
     use = JsonTypeInfo.Id.NAME,

@@ -19,9 +19,10 @@ public class MessageSourceConfig {
             new ReloadableResourceBundleMessageSource();
         
         // Load messages from all modules
-        // Each module can have its own messages.properties in resources/
+        // Each module has its own named message bundle to avoid conflicts
         messageSource.setBasenames(
-            "classpath:messages"  // be-macro-git bottleneck messages
+            "classpath:messages",                    // Default server messages
+            "classpath:bottleneck-messages"          // Bottleneck specific messages (git module)
         );
         
         messageSource.setDefaultEncoding("UTF-8");
