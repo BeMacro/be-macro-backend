@@ -5,6 +5,7 @@ import com.bemacro.exception.ErrorCode;
 import com.bemacro.integration.azure.specification.application.handler.BoardHandler;
 import com.bemacro.integration.azure.specification.application.handler.ConnectionHandler;
 import com.bemacro.integration.azure.specification.application.handler.SprintHandler;
+import com.bemacro.integration.azure.specification.application.handler.TeamHandler;
 import com.bemacro.integration.azure.specification.application.handler.WorkItemHandler;
 import com.bemacro.integration.azure.specification.domain.AzureBoardDTO;
 import com.bemacro.integration.azure.specification.domain.AzureIterationDTO;
@@ -15,6 +16,7 @@ import com.bemacro.integration.core.model.TestConnectionResponse;
 import com.bemacro.integration.core.model.specification.Board;
 import com.bemacro.integration.core.model.specification.BoardConfig;
 import com.bemacro.integration.core.model.specification.Project;
+import com.bemacro.integration.core.model.specification.Team;
 import com.bemacro.integration.core.model.specification.WorkItem;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import lombok.RequiredArgsConstructor;
@@ -39,6 +41,7 @@ public class AzureDevOpsSpecificationService implements IntegrationSpecification
     private final BoardHandler boardHandler;
     private final WorkItemHandler workItemHandler;
     private final SprintHandler sprintHandler;
+    private final TeamHandler teamHandler;
 
     @Override
     @CircuitBreaker(name = "azureSpecification", fallbackMethod = "testConnectionFallback")
@@ -84,6 +87,63 @@ public class AzureDevOpsSpecificationService implements IntegrationSpecification
 
     public List<AzureWorkItemDTO> getIterationWorkItems(String token, String organization, String project, String iterationId) {
         return sprintHandler.getIterationWorkItems(token, organization, project, iterationId);
+    }
+
+    /**
+     * Lists all teams for a project (interface method).
+     * Teams scope boards, iterations, and area paths.
+     *
+     * @param url        Base URL (contains organization info for Azure)
+     * @param token      Auth token
+     * @param projectKey Project key/name
+     * @param query      Optional search query (not used for Azure)
+     * @return List of teams
+     */
+    @Override
+    public List<Team> listTeams(String url, String token, String projectKey, String query) {
+        String[] parts = parseOrganizationAndProject(url, projectKey);
+        return teamHandler.listTeams(token, parts[0], parts[1]);
+    }
+
+    /**
+     * Lists all area paths for a project (interface method).
+     * Returns flat list of area path strings (e.g., "Project\\Area1\\SubArea").
+     *
+     * @param url        Base URL (contains organization info for Azure)
+     * @param token      Auth token
+     * @param projectKey Project key/name
+     * @return List of area path strings
+     */
+    @Override
+    public List<String> listAreaPaths(String url, String token, String projectKey) {
+        String[] parts = parseOrganizationAndProject(url, projectKey);
+        return teamHandler.listAreaPaths(token, parts[0], parts[1]);
+    }
+
+    /**
+     * Helper methods for organization/project (keeping for direct use).
+     */
+    public List<Team> listTeamsInternal(String token, String organization, String project) {
+        return teamHandler.listTeams(token, organization, project);
+    }
+
+    public List<String> listAreaPathsInternal(String token, String organization, String project) {
+        return teamHandler.listAreaPaths(token, organization, project);
+    }
+
+    /**
+     * Parses organization and project from URL and projectKey.
+     * URL format: https://dev.azure.com/{organization}
+     * Returns [organization, project]
+     */
+    private String[] parseOrganizationAndProject(String url, String projectKey) {
+        String organization = "";
+        if (url != null && url.contains("dev.azure.com/")) {
+            String afterDomain = url.substring(url.indexOf("dev.azure.com/") + 14);
+            int slashIdx = afterDomain.indexOf('/');
+            organization = slashIdx > 0 ? afterDomain.substring(0, slashIdx) : afterDomain;
+        }
+        return new String[]{organization, projectKey};
     }
 
     public TestConnectionResponse testConnectionFallback(TestConnectionRequest request, Throwable t) {

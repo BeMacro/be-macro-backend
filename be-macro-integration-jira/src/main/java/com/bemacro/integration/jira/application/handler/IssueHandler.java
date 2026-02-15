@@ -1,7 +1,9 @@
 package com.bemacro.integration.jira.application.handler;
 
 import com.bemacro.integration.core.http.IntegrationHttpClient;
+import com.bemacro.integration.core.model.scm.WorkItemPayload;
 import com.bemacro.integration.core.parser.JsonResponseParser;
+import com.bemacro.integration.jira.application.mapper.JiraIssueMapper;
 import com.bemacro.integration.jira.domain.JiraEndpoint;
 import com.fasterxml.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
@@ -9,17 +11,20 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
 
-import com.bemacro.integration.core.model.scm.WorkItemPayload;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * Handles Jira Issue operations.
+ * Handler for Jira Issue HTTP operations.
+ * Uses {@link JiraIssueMapper} for JSON parsing.
+ * Updated to use /rest/api/3/search/jql (GET) as per Jira API migration.
+ *
+ * @author Ömer Karabaş
  */
 @Slf4j
 @Component
@@ -29,98 +34,97 @@ public class IssueHandler {
     private final IntegrationHttpClient httpClient;
     private final JsonResponseParser jsonParser;
     private final ConnectionHandler connectionHandler;
-    
+    private final JiraIssueMapper issueMapper;
+
     private static final DateTimeFormatter JIRA_DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
             .withZone(ZoneId.of("UTC"));
 
+    /**
+     * Searches issues using JQL query.
+     * Uses GET /rest/api/3/search/jql endpoint.
+     */
     public List<JiraIssue> searchIssues(String url, String token, String jql) {
-        List<JiraIssue> issues = new ArrayList<>();
         HttpHeaders headers = connectionHandler.createHeaders(token);
-        
-        // Use POST search to support larger JQL strings
-        String endpoint = JiraEndpoint.SEARCH.toUrl(url);
-        Map<String, Object> body = Map.of(
-                "jql", jql,
-                "maxResults", 100, // Chunking needed for production
-                "fields", List.of("summary", "status", "issuetype", "assignee", "priority", "created", "updated")
-        );
+
+        String endpoint = buildSearchUrl(url, jql, 100,
+                "summary,status,issuetype,assignee,priority,created,updated", null);
 
         try {
-            // Updated IntegrationHttpClient supports POST with custom headers now
-            String response = httpClient.post(endpoint, body, headers);
+            String response = httpClient.get(endpoint, headers);
             JsonNode root = jsonParser.parse(response);
-            JsonNode values = root.get("issues");
-
-            if (values != null && values.isArray()) {
-                for (JsonNode node : values) {
-                    JsonNode fields = node.get("fields");
-                    Map<String, Object> fieldMap = new HashMap<>();
-                    if (fields != null) {
-                        fields.fields().forEachRemaining(entry -> fieldMap.put(entry.getKey(), entry.getValue()));
-                    }
-                    
-                    issues.add(new JiraIssue(
-                            node.get("id").asLong(),
-                            node.get("key").asText(),
-                            jsonParser.getString(fields, "summary"),
-                            fieldMap
-                    ));
-                }
-            }
+            return issueMapper.mapSearchResponse(root);
         } catch (Exception e) {
             log.error("Failed to search Jira issues with JQL: {}", jql, e);
+            return List.of();
         }
-        return issues;
     }
 
+    /**
+     * Fetches raw issues for sync with changelog expanded - single project.
+     * Uses GET /rest/api/3/search/jql endpoint.
+     */
     public List<WorkItemPayload> fetchRawIssues(String url, String token, String projectKey, Instant since) {
-        List<WorkItemPayload> rawItems = new ArrayList<>();
+        return fetchRawIssuesWithJql(url, token, "project = '" + projectKey + "'", since);
+    }
+
+    /**
+     * Fetches raw issues for sync with changelog expanded - multi-project.
+     * Uses JQL `project in ('A', 'B', 'C')` for efficient single query.
+     */
+    public List<WorkItemPayload> fetchRawIssuesMultiProject(String url, String token, List<String> projectKeys, Instant since) {
+        if (projectKeys == null || projectKeys.isEmpty()) {
+            return List.of();
+        }
+
+        // Build JQL: project in ('PROJ1', 'PROJ2', 'PROJ3')
+        String projectsJql = projectKeys.stream()
+                .map(pk -> "'" + pk + "'")
+                .collect(java.util.stream.Collectors.joining(", ", "project in (", ")"));
+
+        return fetchRawIssuesWithJql(url, token, projectsJql, since);
+    }
+
+    /**
+     * Internal method to fetch issues with a given JQL project filter.
+     */
+    private List<WorkItemPayload> fetchRawIssuesWithJql(String url, String token, String projectJql, Instant since) {
         HttpHeaders headers = connectionHandler.createHeaders(token);
-        
-        StringBuilder jql = new StringBuilder("project = '").append(projectKey).append("'");
+
+        StringBuilder jql = new StringBuilder(projectJql);
         if (since != null) {
             jql.append(" AND updated >= '").append(JIRA_DATE_FORMATTER.format(since)).append("'");
         }
-        
-        String endpoint = JiraEndpoint.SEARCH.toUrl(url);
-        Map<String, Object> body = Map.of(
-                "jql", jql.toString(),
-                "maxResults", 100, // TODO: Pagination
-                "expand", List.of("changelog"), // CRITICAL: Fetch history
-                "fields", List.of("*all")
-        );
+
+        String endpoint = buildSearchUrl(url, jql.toString(), 100, "*all", "changelog");
 
         try {
-            String response = httpClient.post(endpoint, body, headers);
+            String response = httpClient.get(endpoint, headers);
             JsonNode root = jsonParser.parse(response);
-            JsonNode values = root.get("issues");
-
-            if (values != null && values.isArray()) {
-                for (JsonNode node : values) {
-                    String id = node.get("id").asText();
-                    String key = node.get("key").asText();
-                    
-                    // Extract updated date for sync logic
-                    Instant updated = Instant.now();
-                    if (node.has("fields") && node.get("fields").has("updated")) {
-                        String updatedStr = node.get("fields").get("updated").asText();
-                        updated = Instant.parse(updatedStr); // Jira uses ISO-8601
-                    }
-
-                    rawItems.add(new WorkItemPayload(
-                            id,
-                            key,
-                            updated,
-                            node.toString() // Store RAW JSON payload
-                    ));
-                }
-            }
+            return issueMapper.mapToWorkItemPayloads(root);
         } catch (Exception e) {
-            log.error("Failed to fetch raw Jira issues for project: {}", projectKey, e);
-            throw new RuntimeException("Sync failed for project: " + projectKey, e);
+            log.error("Failed to fetch raw Jira issues with JQL: {}", jql, e);
+            throw new RuntimeException("Sync failed with JQL: " + jql, e);
         }
-        return rawItems;
     }
-    
+
+    /**
+     * Builds the search URL with query parameters for GET /rest/api/3/search/jql
+     */
+    private String buildSearchUrl(String baseUrl, String jql, int maxResults, String fields, String expand) {
+        StringBuilder urlBuilder = new StringBuilder(JiraEndpoint.SEARCH.toUrl(baseUrl));
+        urlBuilder.append("?jql=").append(URLEncoder.encode(jql, StandardCharsets.UTF_8));
+        urlBuilder.append("&maxResults=").append(maxResults);
+
+        if (fields != null && !fields.isBlank()) {
+            urlBuilder.append("&fields=").append(URLEncoder.encode(fields, StandardCharsets.UTF_8));
+        }
+
+        if (expand != null && !expand.isBlank()) {
+            urlBuilder.append("&expand=").append(URLEncoder.encode(expand, StandardCharsets.UTF_8));
+        }
+
+        return urlBuilder.toString();
+    }
+
     public record JiraIssue(Long id, String key, String summary, Map<String, Object> fields) {}
 }

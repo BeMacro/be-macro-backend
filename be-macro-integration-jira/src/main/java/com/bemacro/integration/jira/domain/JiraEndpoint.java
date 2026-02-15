@@ -14,7 +14,7 @@ public enum JiraEndpoint {
     MYSELF("/rest/api/3/myself"),
     PROJECTS("/rest/api/3/project"),
     PROJECT_SEARCH("/rest/api/3/project/search"),
-    SEARCH("/rest/api/3/search"), // JQL search
+    SEARCH("/rest/api/3/search/jql"), // JQL search (migrated from /search)
     
     // Agile API
     BOARDS("/rest/agile/1.0/board"),

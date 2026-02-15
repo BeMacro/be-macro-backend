@@ -3,9 +3,11 @@ package com.bemacro.integration.core.adapter;
 import com.bemacro.integration.core.model.specification.Board;
 import com.bemacro.integration.core.model.specification.BoardConfig;
 import com.bemacro.integration.core.model.specification.Project;
+import com.bemacro.integration.core.model.specification.Team;
 import com.bemacro.integration.core.model.specification.WorkItem;
 
 import java.time.Instant;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -44,4 +46,52 @@ public interface IntegrationSpecificationAdapter extends IntegrationAdapter {
      * @return List of work items in canonical format
      */
     List<WorkItem> fetchWorkItems(String url, String token, String projectKey, String boardId, Instant since);
+
+    /**
+     * Fetches work items with platform-specific options.
+     * Default implementation ignores options and delegates to basic fetchWorkItems.
+     *
+     * @param url        Base URL
+     * @param token      Auth token
+     * @param projectKey Project Key
+     * @param boardId    Board ID (Optional)
+     * @param since      Incremental sync timestamp
+     * @param options    Platform-specific options (e.g., team, areaPaths for Azure DevOps)
+     * @return List of work items in canonical format
+     */
+    default List<WorkItem> fetchWorkItemsWithOptions(
+            String url, String token, String projectKey, String boardId, Instant since, java.util.Map<String, Object> options) {
+        return fetchWorkItems(url, token, projectKey, boardId, since);
+    }
+
+    // ═══════════════════════════════════════════════════════════════
+    // AZURE DEVOPS SPECIFIC (default empty implementations)
+    // ═══════════════════════════════════════════════════════════════
+
+    /**
+     * Lists teams for a project (Azure DevOps only).
+     * Default implementation returns empty list for platforms without team concept.
+     *
+     * @param url        Base URL
+     * @param token      Auth token
+     * @param projectKey Project key/name
+     * @param query      Optional search query
+     * @return List of teams (empty for non-Azure platforms)
+     */
+    default List<Team> listTeams(String url, String token, String projectKey, String query) {
+        return Collections.emptyList();
+    }
+
+    /**
+     * Lists area paths for a project (Azure DevOps only).
+     * Default implementation returns empty list for platforms without area path concept.
+     *
+     * @param url        Base URL
+     * @param token      Auth token
+     * @param projectKey Project key/name
+     * @return List of area path strings (empty for non-Azure platforms)
+     */
+    default List<String> listAreaPaths(String url, String token, String projectKey) {
+        return Collections.emptyList();
+    }
 }

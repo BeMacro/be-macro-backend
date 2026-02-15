@@ -90,6 +90,7 @@ public class JiraService implements IntegrationSpecificationAdapter {
                 .map(p -> WorkItem.builder()
                         .id(p.getExternalId())
                         .key(p.getExternalKey())
+                        .projectKey(projectKey)
                         .updatedAt(p.getUpdatedAt())
                         .rawJsonPayload(p.getRawJsonPayload())
                         .build())

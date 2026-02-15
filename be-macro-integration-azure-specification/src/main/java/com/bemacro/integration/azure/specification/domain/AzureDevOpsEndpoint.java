@@ -20,7 +20,15 @@ public enum AzureDevOpsEndpoint {
     WIQL("/{organization}/{project}/_apis/wit/wiql?api-version=7.1"),
     ITERATIONS("/{organization}/{project}/_apis/work/teamsettings/iterations?api-version=7.1"),
     ITERATION("/{organization}/{project}/_apis/work/teamsettings/iterations/{iterationId}?api-version=7.1"),
-    ITERATION_WORK_ITEMS("/{organization}/{project}/_apis/work/teamsettings/iterations/{iterationId}/workitems?api-version=7.1");
+    ITERATION_WORK_ITEMS("/{organization}/{project}/_apis/work/teamsettings/iterations/{iterationId}/workitems?api-version=7.1"),
+
+    // Project and Team endpoints
+    PROJECTS("/{organization}/_apis/projects?$top=100&api-version=7.1"),
+    TEAMS("/{organization}/_apis/projects/{project}/teams?$top=100&api-version=7.1"),
+    TEAM("/{organization}/_apis/projects/{project}/teams/{teamId}?api-version=7.1"),
+
+    // Area Path endpoint
+    AREA_PATHS("/{organization}/{project}/_apis/wit/classificationnodes/Areas?$depth=10&api-version=7.1");
 
     private static final String DEFAULT_BASE_URL = "https://dev.azure.com";
     private static final String PROFILE_BASE_URL = "https://app.vssps.visualstudio.com";
@@ -50,5 +58,9 @@ public enum AzureDevOpsEndpoint {
 
     public String toUrlWithIteration(String baseUrl, String organization, String project, String iterationId) {
         return toUrl(baseUrl, organization, project).replace("{iterationId}", iterationId);
+    }
+
+    public String toUrlWithTeam(String baseUrl, String organization, String project, String teamId) {
+        return toUrl(baseUrl, organization, project).replace("{teamId}", teamId);
     }
 }
