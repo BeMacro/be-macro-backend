@@ -41,13 +41,23 @@ public class GitBottleneckDefinitionProvider implements BottleneckDefinitionProv
     private BottleneckTypeDefinitionDto toDefinition(BottleneckType type, Locale locale) {
         return BottleneckTypeDefinitionDto.builder()
                 .typeCode(type.name())
+                .baseType(type.isPrBottleneck() ? "PR" : "COMMIT")
                 .category(toCategory(type))
                 .title(messageResolver.getTitle(type, locale))
                 .description(messageResolver.getDescription(type, locale))
                 .suggestedAction(messageResolver.getSuggestedAction(type, locale))
-                .subjectType(type.isPrBottleneck() ? "PR" : "COMMIT")
+                .subjectType(toSubjectType(type))
                 .displayOrder(type.ordinal())
                 .build();
+    }
+
+    private String toSubjectType(BottleneckType type) {
+        // Most bottlenecks affect the same type as their base
+        // Exception: HOT_FILES is commit-based but affects files
+        return switch (type) {
+            case HOT_FILES -> "FILE";
+            default -> type.isPrBottleneck() ? "PR" : "COMMIT";
+        };
     }
 
     private String toCategory(BottleneckType type) {

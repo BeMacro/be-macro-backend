@@ -21,7 +21,10 @@ public class BottleneckTypeDefinitionDto {
     /** Unique code for the bottleneck type. */
     private String typeCode;
 
-    /** Category for UI grouping (module-defined, e.g. domain-specific categories). */
+    /** Base type for top-level filtering (module-defined, e.g. "PR", "COMMIT"). */
+    private String baseType;
+
+    /** Category for UI grouping - subcategory under baseType (module-defined). */
     private String category;
 
     /** Display title (resolved from i18n or static). */
