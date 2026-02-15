@@ -5,6 +5,7 @@ import com.bemacro.datasource.application.service.DatasourceConnectionService;
 import com.bemacro.datasource.application.service.DatasourceService;
 import com.bemacro.datasource.model.dto.request.CreateDatasourceRequest;
 import com.bemacro.datasource.model.dto.response.DatasourceResponse;
+import com.bemacro.datasource.model.enums.IntegrationCategory;
 import com.bemacro.integration.core.model.TestConnectionResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -46,8 +47,11 @@ public class DatasourceController {
     }
 
     @GetMapping
-    public ApiResponse<List<DatasourceResponse>> getAll() {
-        List<DatasourceResponse> responses = datasourceService.getAll();
+    public ApiResponse<List<DatasourceResponse>> getAll(
+            @RequestParam(required = false) IntegrationCategory category) {
+        List<DatasourceResponse> responses = category != null
+                ? datasourceService.getAllByCategory(category)
+                : datasourceService.getAll();
         return ApiResponse.success(responses);
     }
 

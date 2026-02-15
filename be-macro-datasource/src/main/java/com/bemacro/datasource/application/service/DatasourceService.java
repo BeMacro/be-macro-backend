@@ -14,6 +14,7 @@ import com.bemacro.datasource.model.dto.request.CreateDatasourceRequest;
 import com.bemacro.datasource.model.dto.request.UpdateDatasourceRequest;
 import com.bemacro.datasource.model.dto.response.DatasourceResponse;
 import com.bemacro.datasource.model.enums.DatasourceStatus;
+import com.bemacro.datasource.model.enums.IntegrationCategory;
 import com.bemacro.datasource.model.enums.SCMType;
 import com.bemacro.datasource.presentation.mapper.DatasourceMapper;
 import com.bemacro.domain.valueobject.Url;
@@ -85,6 +86,14 @@ public class DatasourceService {
     @Transactional(readOnly = true)
     public List<DatasourceResponse> getAll() {
         return datasourceRepository.findAll().stream()
+                .map(datasourceMapper::toResponse)
+                .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public List<DatasourceResponse> getAllByCategory(IntegrationCategory category) {
+        log.debug("Fetching datasources by category: {}", category);
+        return datasourceRepository.findAllByScmTypeIn(SCMType.getByCategory(category)).stream()
                 .map(datasourceMapper::toResponse)
                 .collect(Collectors.toList());
     }

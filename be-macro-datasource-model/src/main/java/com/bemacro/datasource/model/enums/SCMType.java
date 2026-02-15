@@ -15,7 +15,7 @@ import java.util.stream.Collectors;
 @Getter
 @RequiredArgsConstructor
 public enum SCMType {
-    
+
     /**
      * GitHub - Uses Personal Access Token (PAT) or Fine-grained Token.
      * Cloud URL: https://api.github.com
@@ -29,7 +29,9 @@ public enum SCMType {
         List.of(CredentialField.URL, CredentialField.VERSION),
         "https://api.github.com",
         true,
-        false
+        false,
+        IntegrationCategory.SCM,
+        "github"
     ),
 
     /**
@@ -45,7 +47,9 @@ public enum SCMType {
         List.of(CredentialField.URL, CredentialField.VERSION),
         "https://gitlab.com",
         true,
-        false
+        false,
+        IntegrationCategory.SCM,
+        "gitlab"
     ),
 
     /**
@@ -61,7 +65,9 @@ public enum SCMType {
         List.of(CredentialField.URL, CredentialField.VERSION),
         "https://api.bitbucket.org",
         true,
-        false
+        false,
+        IntegrationCategory.SCM,
+        "bitbucket"
     ),
 
     /**
@@ -77,7 +83,27 @@ public enum SCMType {
         List.of(CredentialField.URL, CredentialField.VERSION),
         "https://dev.azure.com",
         true,
-        false
+        false,
+        IntegrationCategory.SCM,
+        "azure"
+    ),
+
+    /**
+     * Azure DevOps Boards - Specification/board integration for Azure DevOps.
+     * Uses Personal Access Token with Basic Auth.
+     * Cloud URL: https://dev.azure.com/{organization}
+     * @see <a href="https://learn.microsoft.com/en-us/azure/devops/organizations/accounts/use-personal-access-tokens-to-authenticate">Azure DevOps PAT docs</a>
+     */
+    AZURE_DEVOPS_BOARDS(
+        "Azure DevOps Boards",
+        CredentialField.PERSONAL_ACCESS_TOKEN,
+        List.of(CredentialField.ORGANIZATION, CredentialField.PERSONAL_ACCESS_TOKEN),
+        List.of(CredentialField.URL, CredentialField.VERSION),
+        "https://dev.azure.com",
+        true,
+        false,
+        IntegrationCategory.SPECIFICATION,
+        "azure_devops"
     ),
 
     /**
@@ -93,7 +119,9 @@ public enum SCMType {
         List.of(CredentialField.URL),
         "",
         false,
-        true
+        true,
+        IntegrationCategory.SPECIFICATION,
+        "jira"
     );
 
     private final String displayName;
@@ -104,6 +132,10 @@ public enum SCMType {
     private final boolean supportsCloud;
     /** When true, create/update request must provide a non-blank URL (e.g. Jira instance URL). */
     private final boolean requiresRequestUrl;
+    /** The category of integration (SCM or SPECIFICATION). */
+    private final IntegrationCategory category;
+    /** The Spring bean name for the adapter implementation. */
+    private final String adapterName;
 
     /**
      * Get the token value from credentials map.
@@ -217,12 +249,60 @@ public enum SCMType {
 
     /**
      * Get all credential fields (required + optional).
-     * 
+     *
      * @return list of all credential fields
      */
     public List<CredentialField> getAllFields() {
         List<CredentialField> all = new java.util.ArrayList<>(requiredFields);
         all.addAll(optionalFields);
         return all;
+    }
+
+    /**
+     * Check if this SCMType belongs to the SCM category.
+     *
+     * @return true if SCM category
+     */
+    public boolean isScm() {
+        return category == IntegrationCategory.SCM;
+    }
+
+    /**
+     * Check if this SCMType belongs to the SPECIFICATION category.
+     *
+     * @return true if SPECIFICATION category
+     */
+    public boolean isSpecification() {
+        return category == IntegrationCategory.SPECIFICATION;
+    }
+
+    /**
+     * Get all SCMTypes belonging to a specific category.
+     *
+     * @param category the category to filter by
+     * @return list of SCMTypes in that category
+     */
+    public static List<SCMType> getByCategory(IntegrationCategory category) {
+        return Arrays.stream(values())
+                .filter(type -> type.getCategory() == category)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Get all SCM category types.
+     *
+     * @return list of SCM types
+     */
+    public static List<SCMType> getScmTypes() {
+        return getByCategory(IntegrationCategory.SCM);
+    }
+
+    /**
+     * Get all SPECIFICATION category types.
+     *
+     * @return list of specification types
+     */
+    public static List<SCMType> getSpecificationTypes() {
+        return getByCategory(IntegrationCategory.SPECIFICATION);
     }
 }
