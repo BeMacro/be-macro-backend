@@ -8,7 +8,9 @@ import com.bemacro.bottleneck.domain.definition.AtomicRuleDefinition;
 import com.bemacro.git.application.port.output.BottleneckDetectionResultRepository;
 import com.bemacro.git.application.service.bottleneck.dto.BottleneckType;
 import com.bemacro.git.domain.entity.BottleneckDetectionResult;
+import com.bemacro.git.infrastructure.adapter.bottleneck.provider.BottleneckAffectedItemsProvider;
 import com.bemacro.widget.model.response.TableWidgetData;
+import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -17,8 +19,10 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -26,6 +30,9 @@ import java.util.stream.Collectors;
 /**
  * Git module's implementation of BottleneckWidgetDataPort.
  * Provides bottleneck data to the reusable widget providers.
+ *
+ * Uses provider pattern: each bottleneck type has its own provider class
+ * for affected items and column definitions.
  */
 @Component
 @RequiredArgsConstructor
@@ -34,6 +41,17 @@ public class GitBottleneckWidgetDataAdapter implements BottleneckWidgetDataPort 
     private final BottleneckDetectionResultRepository resultRepository;
     private final GitBottleneckDefinitionProvider definitionProvider;
     private final GitBottleneckMetricAdapter metricAdapter;
+    private final List<BottleneckAffectedItemsProvider> affectedItemsProviders;
+
+    private Map<String, BottleneckAffectedItemsProvider> providerMap;
+
+    @PostConstruct
+    public void init() {
+        providerMap = new HashMap<>();
+        for (BottleneckAffectedItemsProvider provider : affectedItemsProviders) {
+            providerMap.put(provider.getRuleCode(), provider);
+        }
+    }
 
     @Override
     public String getContextType() {
@@ -84,15 +102,28 @@ public class GitBottleneckWidgetDataAdapter implements BottleneckWidgetDataPort 
 
     @Override
     public List<AffectedItemDto> getAffectedItems(UUID contextId, String typeCode, LocalDate startDate, LocalDate endDate) {
-        // Delegate to GitBottleneckMetricAdapter which queries live data
-        // instead of relying on stored subjectId (which may be null for aggregated results)
         Instant start = startDate.atStartOfDay().toInstant(ZoneOffset.UTC);
         Instant end = endDate.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC);
+
+        // First check if we have a dedicated provider for this rule
+        BottleneckAffectedItemsProvider provider = providerMap.get(typeCode);
+        if (provider != null) {
+            return provider.getAffectedItems(contextId, start, end);
+        }
+
+        // Fall back to GitBottleneckMetricAdapter for rules not yet migrated to providers
         return metricAdapter.getAffectedItems(contextId, typeCode, start, end);
     }
 
     @Override
     public List<TableWidgetData.ColumnDef> getColumnsForAffectedItems(String subjectType, String ruleCode) {
+        // First check if we have a dedicated provider for this rule
+        BottleneckAffectedItemsProvider provider = providerMap.get(ruleCode);
+        if (provider != null) {
+            return provider.getColumns();
+        }
+
+        // Fall back to generic columns for rules not yet migrated to providers
         List<TableWidgetData.ColumnDef> columns = new ArrayList<>();
 
         if ("PR".equals(subjectType)) {
@@ -128,17 +159,23 @@ public class GitBottleneckWidgetDataAdapter implements BottleneckWidgetDataPort 
                 .sorter(true)
                 .build());
         } else if ("COMMIT".equals(subjectType)) {
-            // Commit columns: SHA (clickable), Message, Author, Date
+            // Commit template columns (common for all commit bottlenecks)
+            columns.add(TableWidgetData.ColumnDef.builder()
+                .title("Date")
+                .dataIndex("date")
+                .key("date")
+                .sorter(true)
+                .build());
             columns.add(TableWidgetData.ColumnDef.builder()
                 .title("SHA")
-                .dataIndex("sha")
+                .dataIndex("shortSha")
                 .key("sha")
                 .sorter(false)
                 .build());
             columns.add(TableWidgetData.ColumnDef.builder()
                 .title("Message")
-                .dataIndex("name")
-                .key("name")
+                .dataIndex("message")
+                .key("message")
                 .sorter(true)
                 .build());
             columns.add(TableWidgetData.ColumnDef.builder()
@@ -148,11 +185,51 @@ public class GitBottleneckWidgetDataAdapter implements BottleneckWidgetDataPort 
                 .sorter(true)
                 .build());
             columns.add(TableWidgetData.ColumnDef.builder()
-                .title("Date")
-                .dataIndex("committedAt")
-                .key("committedAt")
+                .title("Organization")
+                .dataIndex("organization")
+                .key("organization")
                 .sorter(true)
                 .build());
+            columns.add(TableWidgetData.ColumnDef.builder()
+                .title("Repository")
+                .dataIndex("repository")
+                .key("repository")
+                .sorter(true)
+                .build());
+
+            // LARGE_COMMITS specific columns
+            if ("LARGE_COMMITS".equals(ruleCode)) {
+                columns.add(TableWidgetData.ColumnDef.builder()
+                    .title("Added")
+                    .dataIndex("linesAdded")
+                    .key("linesAdded")
+                    .sorter(true)
+                    .build());
+                columns.add(TableWidgetData.ColumnDef.builder()
+                    .title("Deleted")
+                    .dataIndex("linesDeleted")
+                    .key("linesDeleted")
+                    .sorter(true)
+                    .build());
+                columns.add(TableWidgetData.ColumnDef.builder()
+                    .title("Edited")
+                    .dataIndex("linesEdited")
+                    .key("linesEdited")
+                    .sorter(true)
+                    .build());
+                columns.add(TableWidgetData.ColumnDef.builder()
+                    .title("Net")
+                    .dataIndex("netLines")
+                    .key("netLines")
+                    .sorter(true)
+                    .build());
+                columns.add(TableWidgetData.ColumnDef.builder()
+                    .title("Total")
+                    .dataIndex("totalChanges")
+                    .key("totalChanges")
+                    .sorter(true)
+                    .build());
+            }
         } else if ("FILE".equals(subjectType)) {
             // File columns: Name, Changes, Last Commit SHA, Last Commit Date
             columns.add(TableWidgetData.ColumnDef.builder()
