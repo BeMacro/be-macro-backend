@@ -9,7 +9,9 @@ import com.bemacro.git.application.port.output.PullRequestSyncStateRepository;
 import com.bemacro.git.application.port.output.ScmIntegrationPort;
 import com.bemacro.git.domain.port.output.CommitRepository;
 
+import com.bemacro.exception.BusinessException;
 import com.bemacro.git.domain.entity.DevelopmentAnalysis;
+import com.bemacro.git.domain.exception.GitErrorCode;
 import com.bemacro.git.domain.valueobject.constants.AnalysisStatus;
 import com.bemacro.git.domain.valueobject.constants.SCMPlatform;
 import com.bemacro.git.infrastructure.adapter.web.dto.BatchAnalysisCreationResult;
@@ -93,29 +95,15 @@ public class DevelopmentAnalysisService {
     }
 
     /**
-     * Legacy create method for backward compatibility.
-     * Delegates to createAnalyses and returns the first created analysis.
-     */
-    @Transactional
-    public DevelopmentAnalysis create(CreateDevelopmentAnalysisRequest request) {
-        BatchAnalysisCreationResult result = createAnalyses(request);
-
-        if (result.analyses().isEmpty()) {
-            throw new IllegalStateException("No analyses were created");
-        }
-
-        // Return the first created analysis
-        UUID firstAnalysisId = result.analyses().get(0).id();
-        return getById(firstAnalysisId);
-    }
-
-    /**
      * Creates a single analysis (COMBINED mode or single repo).
      */
     private DevelopmentAnalysis createSingleAnalysis(CreateDevelopmentAnalysisRequest request, String selectionMode) {
         String organization = request.organization();
         String repositoryFullName = request.repositoryFullName();
         String repositoryUrl = request.repositoryUrl();
+
+        log.debug("createSingleAnalysis - Input: selectionMode={}, organization={}, repositoryFullName={}, repositoryUrl={}",
+                selectionMode, organization, repositoryFullName, repositoryUrl);
 
         if ("ALL_ACCESSIBLE".equals(selectionMode)) {
             organization = organization != null ? organization : "*";
@@ -125,18 +113,36 @@ public class DevelopmentAnalysisService {
         } else if ("FILTER_BY_ORG".equals(selectionMode)) {
             repositoryFullName = organization != null ? organization + "/*" : "*";
             repositoryUrl = null;
-            log.info("Creating COMBINED FILTER_BY_ORG analysis for org: {}", organization);
+            log.info("Creating COMBINED FILTER_BY_ORG analysis for org: {}, repositoryFullName: {}",
+                    organization, repositoryFullName);
         } else {
             // Single repo: repositoryFullName already set from request
+            log.info("Creating SINGLE_REPO analysis for repo: {}", repositoryFullName);
         }
 
-        // Duplicate check for all modes (datasource + repository_full_name is unique in DB)
+        // Duplicate check: datasource + repository_full_name must be unique
+        // Different repository selections (different orgs, different repos) are allowed
         Optional<DevelopmentAnalysis> existing = repository.findByDatasourceIdAndRepositoryFullName(
                 request.datasourceId(), repositoryFullName);
         if (existing.isPresent()) {
-            throw new IllegalArgumentException(
-                    "An analysis for this datasource and scope already exists. Existing analysis id: "
-                            + existing.get().getId() + ". Use it or delete it before creating another.");
+            DevelopmentAnalysis existingAnalysis = existing.get();
+            log.warn("Duplicate analysis detected. Existing: id={}, name={}, repositoryFullName={}, selectionMode={}. " +
+                            "New request: repositoryFullName={}, selectionMode={}",
+                    existingAnalysis.getId(), existingAnalysis.getName(),
+                    existingAnalysis.getRepositoryFullName(), existingAnalysis.getSelectionMode(),
+                    repositoryFullName, selectionMode);
+
+            String message = String.format(
+                    "An analysis with the same scope already exists: '%s' (id: %s, scope: %s). " +
+                    "To create a new analysis, select a different organization or repository.",
+                    existingAnalysis.getName(),
+                    existingAnalysis.getId(),
+                    existingAnalysis.getRepositoryFullName()
+            );
+            throw new BusinessException(GitErrorCode.ANALYSIS_ALREADY_EXISTS, message)
+                    .addMetadata("existingAnalysisId", existingAnalysis.getId().toString())
+                    .addMetadata("existingAnalysisName", existingAnalysis.getName())
+                    .addMetadata("existingScope", existingAnalysis.getRepositoryFullName());
         }
 
         DevelopmentAnalysis analysis = buildAnalysis(request, selectionMode, organization, repositoryFullName,

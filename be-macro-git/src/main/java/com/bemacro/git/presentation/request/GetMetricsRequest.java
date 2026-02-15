@@ -27,6 +27,8 @@ public class GetMetricsRequest extends WidgetRequest {
     private LocalDate endDate;
     /** Set from path by controller; not bound from query. */
     private String widgetType;
+    /** Context type for cross-module widgets (e.g., BOTTLENECK.*). Always "DEVELOPMENT" for git module. */
+    private String contextType;
 
     @Override
     public DateRange getDateRange() {

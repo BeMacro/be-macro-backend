@@ -38,6 +38,9 @@ public class MetricsQueryService {
         GetMetricsRequest request = new GetMetricsRequest();
         request.setAnalysisId(analysisId);
         request.setWidgetType(widgetType);
+        // Auto-set contextType for cross-module widgets (e.g., BOTTLENECK.*)
+        // This endpoint is under /development-analyses, so context is always DEVELOPMENT
+        request.setContextType("DEVELOPMENT");
         if (startDate != null) {
             request.setStartDate(startDate);
         }

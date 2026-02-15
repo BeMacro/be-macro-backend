@@ -38,7 +38,8 @@ public class BottleneckDetectionResultRepositoryAdapter implements BottleneckDet
     @Override
     public List<BottleneckDetectionResult> findByDevelopmentAnalysisIdAndDateRange(
             UUID developmentAnalysisId, Instant rangeStart, Instant rangeEnd) {
-        return jpaRepository.findByDevelopmentAnalysisIdAndDateRangeStartAndDateRangeEnd(
+        // Use overlap query: finds results where stored range overlaps with requested range
+        return jpaRepository.findByDevelopmentAnalysisIdAndDateRangeOverlap(
                         developmentAnalysisId, rangeStart, rangeEnd).stream()
                 .map(mapper::toDomain)
                 .collect(Collectors.toList());

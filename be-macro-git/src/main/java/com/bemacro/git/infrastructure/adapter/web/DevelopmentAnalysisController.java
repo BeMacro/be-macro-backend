@@ -83,20 +83,6 @@ public class DevelopmentAnalysisController {
     }
 
     /**
-     * Creates a single development analysis (legacy endpoint for backward compatibility).
-     * Always creates a single analysis regardless of analysisMode.
-     * 
-     * @deprecated Use POST /api/v1/development-analyses instead
-     */
-    @PostMapping("/single")
-    public ResponseEntity<DevelopmentAnalysisDto> createSingle(@RequestBody CreateDevelopmentAnalysisRequest request) {
-        log.info("Creating single development analysis: {}", request.name());
-
-        DevelopmentAnalysis analysis = developmentAnalysisService.create(request);
-        return ResponseEntity.ok(DevelopmentAnalysisDto.from(analysis));
-    }
-
-    /**
      * Updates an existing development analysis.
      */
     @PutMapping("/{id}")
