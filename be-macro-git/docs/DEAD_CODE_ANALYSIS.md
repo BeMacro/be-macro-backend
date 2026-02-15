@@ -1,38 +1,40 @@
 # be-macro-git – Ölü / Atıl Kod Analizi
 
-**Amaç:** Kullanılmayan, eskimiş veya tekrarlayan iş mantığını tespit etmek.  
+**Amaç:** Kullanılmayan, eskimiş veya tekrarlayan iş mantığını tespit etmek.
 **Mantık:** En iyi kod, yazmadığımız koddur.
+
+**Son güncelleme:** 2026-02-14
 
 ---
 
-## 1. Kesin kullanılmayan (no usage)
+## 1. Temizlenen kodlar (✅ Tamamlandı)
 
-### 1.1 `Assert` (domain/exception)
-- **Dosya:** `com.bemacro.git.domain.exception.Assert`
-- **Durum:** Hiçbir yerde çağrılmıyor (sadece kendi Javadoc örneklerinde geçiyor).
-- **Öneri:** Kaldırılabilir. İleride validation ihtiyacı olursa tekrar eklenebilir veya `Objects.requireNonNull` / manuel kontroller kullanılabilir.
+### 1.1 `Assert` (domain/exception) ✅
+- **Durum:** Kaldırıldı.
 
-### 1.2 `AnalysisMode` enum (valueobject/constants)
-- **Dosya:** `com.bemacro.git.domain.valueobject.constants.AnalysisMode`
-- **Durum:** Enum değerleri (COMBINED, SEPARATE) hiç kullanılmıyor. `DevelopmentAnalysisService` içinde yalnızca string `"ORGANIZATIONS"` / `"REPOSITORIES"` kullanılıyor.
-- **Öneri:** Kaldırılabilir. Aynı mantık string ile yürüyor.
+### 1.2 `AnalysisMode` enum (valueobject/constants) ✅
+- **Durum:** Kaldırıldı.
 
-### 1.3 `SeparateBy` enum (valueobject/constants)
-- **Dosya:** `com.bemacro.git.domain.valueobject.constants.SeparateBy`
-- **Durum:** Enum (ORGANIZATIONS, REPOSITORIES) hiç referans edilmiyor; sadece string karşılaştırmaları var.
-- **Öneri:** Kaldırılabilir.
+### 1.3 `SeparateBy` enum (valueobject/constants) ✅
+- **Durum:** Kaldırıldı.
 
-### 1.4 `DevelopmentAnalysisRuleConfigRepository.findByDevelopmentAnalysisId`
-- **Durum:** Port ve adapter’da tanımlı ama hiçbir yerde çağrılmıyor. Sadece `saveAll` ve `deleteByDevelopmentAnalysisId` kullanılıyor.
-- **Öneri:** Interface ve adapter’dan `findByDevelopmentAnalysisId` kaldırılabilir (okuma artık bottleneck-core `rule_selections` üzerinden).
+### 1.4 `DevelopmentAnalysisRuleConfigRepository.findByDevelopmentAnalysisId` ✅
+- **Durum:** Metot kaldırıldı, sadece `saveAll` ve `deleteByDevelopmentAnalysisId` kaldı.
 
-### 1.5 `PrBottleneckRepository.findById(UUID id)`
-- **Durum:** Port ve adapter’da var; hiçbir servis veya controller çağırmıyor.
-- **Öneri:** Kaldırılabilir.
+### 1.5 `PrBottleneckRepository.findById(UUID id)` ✅
+- **Durum:** Kaldırıldı.
 
-### 1.6 `PrBottleneckJpaRepository.findByAnalysisIdAndBottleneckType`
-- **Durum:** Sadece JPA repository’de tanımlı; port’a taşınmamış, hiçbir yer çağırmıyor.
-- **Öneri:** Kaldırılabilir (ölü altyapı metodu).
+### 1.6 `PrBottleneckJpaRepository.findByAnalysisIdAndBottleneckType` ✅
+- **Durum:** Kaldırıldı.
+
+### 1.7 `DevelopmentAnalysisFilterRequest.java` ✅
+- **Dosya:** `com.bemacro.git.infrastructure.adapter.web.dto.DevelopmentAnalysisFilterRequest`
+- **Durum:** Kaldırıldı. Hiçbir yerde kullanılmıyordu.
+
+### 1.8 `createSingle` endpoint + `DevelopmentAnalysisService.create()` ✅
+- **Dosya:** `DevelopmentAnalysisController.java` ve `DevelopmentAnalysisService.java`
+- **Durum:** Deprecated endpoint ve ilgili legacy metot kaldırıldı.
+- **Alternatif:** `POST /api/v1/development-analyses` (createAnalyses) kullanılmalı.
 
 ---
 
