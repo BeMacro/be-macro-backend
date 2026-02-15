@@ -25,6 +25,10 @@
             <groupId>com.bemacro</groupId>
             <artifactId>be-macro-common</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.bemacro</groupId>
+            <artifactId>be-macro-widget</artifactId>
+        </dependency>
 
         <!-- Spring Boot -->
         <dependency>
