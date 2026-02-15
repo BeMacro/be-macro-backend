@@ -60,6 +60,9 @@ public class SpecificationMetricsService {
         SpecificationWidgetRequest request = new SpecificationWidgetRequest();
         request.setAnalysisId(analysisId);
         request.setWidgetType(widgetType);
+        // Auto-set contextType for cross-module widgets (e.g., BOTTLENECK.*)
+        // This endpoint is under /specification-analyses, so context is always SPECIFICATION
+        request.setContextType("SPECIFICATION");
         return widgetRegistry.getData(request);
     }
 }

@@ -8,6 +8,7 @@ import com.bemacro.integration.core.adapter.IntegrationSpecificationAdapter;
 import com.bemacro.integration.core.model.specification.Board;
 import com.bemacro.integration.core.model.specification.BoardConfig;
 import com.bemacro.integration.core.model.specification.Project;
+import com.bemacro.integration.core.model.specification.Team;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -55,14 +56,42 @@ public class SpecificationDiscoveryService {
         return adapter.getBoardConfiguration(url, token, boardId);
     }
 
+    // ═══════════════════════════════════════════════════════════════
+    // AZURE DEVOPS SPECIFIC
+    // ═══════════════════════════════════════════════════════════════
+
+    /**
+     * List teams for a project (Azure DevOps only).
+     * For Jira, returns empty list.
+     */
+    public List<Team> listTeams(UUID datasourceId, String projectKey, String query) {
+        Datasource datasource = getDatasource(datasourceId);
+        IntegrationSpecificationAdapter adapter = getSpecAdapter(datasource);
+        String url = datasource.getUrl() != null ? datasource.getUrl().getValue() : null;
+        String token = datasourceService.getToken(datasourceId);
+        return adapter.listTeams(url, token, projectKey, query);
+    }
+
+    /**
+     * List area paths for a project (Azure DevOps only).
+     * For Jira, returns empty list.
+     */
+    public List<String> listAreaPaths(UUID datasourceId, String projectKey) {
+        Datasource datasource = getDatasource(datasourceId);
+        IntegrationSpecificationAdapter adapter = getSpecAdapter(datasource);
+        String url = datasource.getUrl() != null ? datasource.getUrl().getValue() : null;
+        String token = datasourceService.getToken(datasourceId);
+        return adapter.listAreaPaths(url, token, projectKey);
+    }
+
     private Datasource getDatasource(UUID id) {
         return datasourceRepository.findById(id)
                 .orElseThrow(() -> new DatasourceNotFoundException(id));
     }
 
     private IntegrationSpecificationAdapter getSpecAdapter(Datasource datasource) {
-        String beanName = datasource.getScmType().name().toLowerCase();
-        IntegrationSpecificationAdapter adapter = specificationAdapters.get(beanName);
+        String adapterName = datasource.getScmType().getAdapterName();
+        IntegrationSpecificationAdapter adapter = specificationAdapters.get(adapterName);
         if (adapter == null) {
             throw new IllegalArgumentException(
                     "Specification discovery is not supported for this integration: " + datasource.getScmType());

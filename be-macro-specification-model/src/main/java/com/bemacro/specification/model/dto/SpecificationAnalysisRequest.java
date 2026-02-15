@@ -43,9 +43,31 @@ public class SpecificationAnalysisRequest {
     private String projectId;
 
     /**
-     * Optional board ID.
+     * Board ID.
      */
     private String boardId;
+
+    /**
+     * Board methodology type (scrum, kanban).
+     */
+    private String boardType;
+
+    // ═══════════════════════════════════════════════════════════════
+    // AZURE DEVOPS SPECIFIC
+    // ═══════════════════════════════════════════════════════════════
+
+    /**
+     * Azure DevOps team name (optional).
+     * Teams scope boards, iterations, and area paths.
+     */
+    private String team;
+
+    /**
+     * Azure DevOps area paths (optional).
+     * Used to filter work items by area.
+     */
+    @Builder.Default
+    private List<String> areaPaths = new ArrayList<>();
 
     // ═══════════════════════════════════════════════════════════════
     // PHASE CONFIGURATION

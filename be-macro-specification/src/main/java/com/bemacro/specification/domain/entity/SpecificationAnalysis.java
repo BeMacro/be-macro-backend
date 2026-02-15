@@ -56,10 +56,37 @@ public class SpecificationAnalysis {
     private String projectId;
 
     /**
-     * Optional: specific board ID to analyze.
+     * Board ID to analyze.
      */
     @Column(name = "board_id")
     private String boardId;
+
+    /**
+     * Board methodology type (scrum, kanban).
+     */
+    @Column(name = "board_type")
+    private String boardType;
+
+    // ═══════════════════════════════════════════════════════════════
+    // AZURE DEVOPS SPECIFIC
+    // ═══════════════════════════════════════════════════════════════
+
+    /**
+     * Azure DevOps team name (optional).
+     * Teams scope boards, iterations, and area paths.
+     */
+    @Column(name = "team")
+    private String team;
+
+    /**
+     * Azure DevOps area paths (optional).
+     * Used to filter work items by area.
+     */
+    @ElementCollection
+    @CollectionTable(name = "analysis_area_paths", joinColumns = @JoinColumn(name = "analysis_id"))
+    @Column(name = "area_path")
+    @Builder.Default
+    private List<String> areaPaths = new ArrayList<>();
 
     // ═══════════════════════════════════════════════════════════════
     // PHASE CONFIGURATION

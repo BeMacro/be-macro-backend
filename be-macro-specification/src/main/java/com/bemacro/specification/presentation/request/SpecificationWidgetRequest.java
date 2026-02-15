@@ -19,6 +19,12 @@ public class SpecificationWidgetRequest extends WidgetRequest {
 
     private String widgetType;
 
+    /**
+     * Context type for cross-module widgets (e.g., BOTTLENECK.*).
+     * Always "SPECIFICATION" for specification module.
+     */
+    private String contextType;
+
     @Override
     public String getWidgetType() {
         return widgetType;

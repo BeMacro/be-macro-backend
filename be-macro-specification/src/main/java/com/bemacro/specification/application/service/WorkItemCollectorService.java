@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -51,17 +52,16 @@ public class WorkItemCollectorService {
         Datasource datasource = datasourceRepository.findById(datasourceId)
                 .orElseThrow(() -> new IllegalArgumentException("Datasource not found"));
 
-        IntegrationSpecificationAdapter adapter = getAdapter(datasource.getScmType().name());
+        IntegrationSpecificationAdapter adapter = getAdapter(datasource.getScmType().getAdapterName());
         String url = datasource.getUrl() != null ? datasource.getUrl().getValue() : null;
         String token = datasourceService.getToken(datasourceId);
 
         Instant since = workItemSourceRepository.findLatestSourceUpdate(datasourceId).orElse(null);
 
-        log.info("Fetching payloads for project: {} since: {}", analysis.getProjectKey(), since);
+        log.info("Fetching payloads for analysis: {} project: {} since: {}", analysisId, analysis.getProjectKey(), since);
 
         try {
-            List<WorkItem> workItems = adapter.fetchWorkItems(
-                    url, token, analysis.getProjectKey(), analysis.getBoardId(), since);
+            List<WorkItem> workItems = fetchWorkItems(adapter, url, token, analysis, since);
             List<WorkItemPayload> payloads = workItems.stream()
                     .map(this::toWorkItemPayload)
                     .collect(Collectors.toList());
@@ -123,11 +123,58 @@ public class WorkItemCollectorService {
         }
     }
 
-    private IntegrationSpecificationAdapter getAdapter(String typeName) {
-        String beanName = typeName.toLowerCase();
-        IntegrationSpecificationAdapter adapter = specificationAdapters.get(beanName);
+    /**
+     * Fetches work items for the analysis.
+     * Supports Azure-specific options (team, areaPaths) when configured.
+     */
+    private List<WorkItem> fetchWorkItems(
+            IntegrationSpecificationAdapter adapter,
+            String url,
+            String token,
+            SpecificationAnalysis analysis,
+            Instant since
+    ) {
+        // Build options map for Azure-specific features
+        Map<String, Object> options = buildOptions(analysis);
+        boolean hasOptions = !options.isEmpty();
+
+        log.info("Fetching work items for project: {} (options: {})",
+                analysis.getProjectKey(), hasOptions ? options.keySet() : "none");
+
+        if (hasOptions) {
+            return adapter.fetchWorkItemsWithOptions(url, token, analysis.getProjectKey(),
+                    analysis.getBoardId(), since, options);
+        } else {
+            return adapter.fetchWorkItems(url, token, analysis.getProjectKey(),
+                    analysis.getBoardId(), since);
+        }
+    }
+
+    /**
+     * Builds platform-specific options from analysis configuration.
+     * Currently supports Azure DevOps options: team, areaPaths.
+     */
+    private Map<String, Object> buildOptions(SpecificationAnalysis analysis) {
+        Map<String, Object> options = new HashMap<>();
+
+        // Azure DevOps specific: Team
+        if (analysis.getTeam() != null && !analysis.getTeam().isBlank()) {
+            options.put("team", analysis.getTeam());
+        }
+
+        // Azure DevOps specific: Area Paths
+        List<String> areaPaths = analysis.getAreaPaths();
+        if (areaPaths != null && !areaPaths.isEmpty()) {
+            options.put("areaPaths", areaPaths);
+        }
+
+        return options;
+    }
+
+    private IntegrationSpecificationAdapter getAdapter(String adapterName) {
+        IntegrationSpecificationAdapter adapter = specificationAdapters.get(adapterName);
         if (adapter == null) {
-            throw new IllegalArgumentException("No specification adapter found for: " + typeName);
+            throw new IllegalArgumentException("No specification adapter found for: " + adapterName);
         }
         return adapter;
     }

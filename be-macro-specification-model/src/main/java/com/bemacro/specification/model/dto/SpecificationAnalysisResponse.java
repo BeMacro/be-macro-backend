@@ -34,6 +34,25 @@ public class SpecificationAnalysisResponse {
 
     private String boardId;
 
+    /**
+     * Board methodology type (scrum, kanban).
+     */
+    private String boardType;
+
+    // ═══════════════════════════════════════════════════════════════
+    // AZURE DEVOPS SPECIFIC
+    // ═══════════════════════════════════════════════════════════════
+
+    /**
+     * Azure DevOps team name (optional).
+     */
+    private String team;
+
+    /**
+     * Azure DevOps area paths (optional).
+     */
+    private List<String> areaPaths;
+
     // ═══════════════════════════════════════════════════════════════
     // PHASE CONFIGURATION
     // ═══════════════════════════════════════════════════════════════

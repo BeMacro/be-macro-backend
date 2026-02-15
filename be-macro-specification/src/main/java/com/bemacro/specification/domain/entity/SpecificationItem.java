@@ -25,6 +25,13 @@ public class SpecificationItem {
     @Column(name = "analysis_id", nullable = false)
     private UUID analysisId;
 
+    /**
+     * Source project key for this item.
+     * Important for multi-project analyses to track item origin.
+     */
+    @Column(name = "project_key")
+    private String projectKey;
+
     @Column(name = "external_id", nullable = false)
     private String externalId;
 
@@ -66,6 +73,24 @@ public class SpecificationItem {
 
     @Column(name = "is_defect")
     private boolean isDefect;
+
+    @Column(name = "time_in_backlog_days")
+    private Double timeInBacklogDays;
+
+    @Column(name = "time_in_progress_days")
+    private Double timeInProgressDays;
+
+    @Column(name = "first_in_progress_at")
+    private Instant firstInProgressAt;
+
+    @Column(name = "regression_count")
+    private Integer regressionCount;
+
+    @Column(name = "web_url", length = 2000)
+    private String webUrl;
+
+    @Column(name = "priority", length = 100)
+    private String priority;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "analysis_id", insertable = false, updatable = false)
