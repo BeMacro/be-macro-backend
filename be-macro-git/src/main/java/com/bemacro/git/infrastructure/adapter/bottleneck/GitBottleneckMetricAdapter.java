@@ -286,9 +286,68 @@ public class GitBottleneckMetricAdapter implements BottleneckMetricPort {
                     int totalLines = metrics.linesAdded() + metrics.linesDeleted();
                     return totalLines >= threshold;
                 })
-                .map(this::toAffectedItemDto)
+                .sorted((a, b) -> {
+                    // Sort by total changes descending
+                    var metricsA = commitMetricsCalculator.calculate(a, settings);
+                    var metricsB = commitMetricsCalculator.calculate(b, settings);
+                    int totalA = metricsA.linesAdded() + metricsA.linesDeleted();
+                    int totalB = metricsB.linesAdded() + metricsB.linesDeleted();
+                    return Integer.compare(totalB, totalA);
+                })
                 .limit(50)
+                .map(c -> toCommitAffectedItem(c, settings))
                 .toList();
+    }
+
+    /**
+     * Creates a rich AffectedItemDto for commit-based bottlenecks.
+     * Includes all commit template fields plus line change metrics.
+     */
+    private AffectedItemDto toCommitAffectedItem(Commit commit, DevelopmentAnalysisSettingsSnapshot settings) {
+        var metrics = commitMetricsCalculator.calculate(commit, settings);
+
+        String sha = commit.getId() != null ? commit.getId().value() : null;
+        String shortSha = commit.shortSha();
+
+        // Parse organization and repository from repositoryFullName
+        String organization = null;
+        String repository = null;
+        if (commit.getRepositoryFullName() != null && commit.getRepositoryFullName().contains("/")) {
+            String[] parts = commit.getRepositoryFullName().split("/", 2);
+            organization = parts[0];
+            repository = parts[1];
+        }
+
+        Map<String, Object> metadata = new HashMap<>();
+        // Commit template fields
+        metadata.put("sha", sha);
+        metadata.put("shortSha", shortSha);
+        metadata.put("message", commit.getMessage());
+        metadata.put("author", commit.getAuthor() != null ? commit.getAuthor().name() : null);
+        metadata.put("date", commit.getAuthorDate() != null ? commit.getAuthorDate().toString() : null);
+        metadata.put("organization", organization);
+        metadata.put("repository", repository);
+
+        // LARGE_COMMITS specific fields
+        metadata.put("linesAdded", metrics.linesAdded());
+        metadata.put("linesDeleted", metrics.linesDeleted());
+        metadata.put("linesEdited", metrics.linesEdited());
+        metadata.put("netLines", metrics.linesAdded() - metrics.linesDeleted());
+        metadata.put("totalChanges", metrics.linesAdded() + metrics.linesDeleted() + metrics.linesEdited());
+
+        String displayName = commit.getMessage() != null
+                ? (commit.getMessage().length() > 80
+                        ? commit.getMessage().substring(0, 77) + "..."
+                        : commit.getMessage())
+                : (shortSha != null ? shortSha : "unknown");
+
+        return AffectedItemDto.builder()
+                .id(sha)
+                .displayName(displayName)
+                .url(commit.getWebUrl())
+                .subjectType("COMMIT")
+                .metadata(metadata)
+                .build();
     }
 
     private List<AffectedItemDto> getAffectedCommitsPoorMsg(DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd,
