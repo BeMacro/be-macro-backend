@@ -2,7 +2,6 @@ package com.bemacro.server.adapter;
 
 import com.bemacro.git.application.port.output.ScmIntegrationPort;
 import com.bemacro.integration.core.adapter.IntegrationSourceCodeManagementAdapter;
-import com.bemacro.integration.core.model.CommitResponse;
 import com.bemacro.integration.core.model.OrganizationResponse;
 import com.bemacro.integration.core.model.PullRequestResponse;
 import com.bemacro.integration.core.model.RepositoryResponse;
@@ -10,16 +9,17 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
 /**
- * Adapter for source code only: commits, PRs, repos, organizations.
+ * Adapter for source code: PRs, repos, organizations.
  * Fulfills {@link ScmIntegrationPort} by delegating to {@link IntegrationSourceCodeManagementAdapter}
  * per platform. Integration holds no settings; it only fetches data via endpoints and pagination.
  * Supports multiple repositories/organizations under a single development analysis.
+ * <p>
+ * <b>Note:</b> Commits are fetched via JGit (local clone analysis), not through this adapter.
  */
 @Slf4j
 @Component
@@ -27,14 +27,6 @@ import java.util.Map;
 public class ScmIntegrationAdapter implements ScmIntegrationPort {
 
     private final Map<String, IntegrationSourceCodeManagementAdapter> scmAdapters;
-
-    @Override
-    public List<CommitResponse> fetchCommits(String token, String platform, String owner, String repo,
-                                              Instant since, Instant until) {
-        IntegrationSourceCodeManagementAdapter adapter = getScmAdapter(platform);
-        if (adapter == null) return new ArrayList<>();
-        return adapter.fetchCommits(token, owner, repo, since, until);
-    }
 
     @Override
     public List<PullRequestResponse> fetchPullRequests(String token, String platform, String owner, String repo,

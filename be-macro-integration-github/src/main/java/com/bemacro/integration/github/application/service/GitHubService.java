@@ -6,7 +6,6 @@ import com.bemacro.integration.core.adapter.IntegrationAdapter;
 import com.bemacro.integration.core.adapter.IntegrationSourceCodeManagementAdapter;
 import com.bemacro.integration.core.http.IntegrationHttpClient;
 import com.bemacro.integration.core.model.OrganizationResponse;
-import com.bemacro.integration.core.model.CommitResponse;
 import com.bemacro.integration.core.model.PullRequestResponse;
 import com.bemacro.integration.core.model.RepositoryResponse;
 import com.bemacro.integration.core.model.RepositoryVerificationResponse;
@@ -25,7 +24,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import java.time.Instant;
 import java.util.List;
 
 /**
@@ -101,11 +99,6 @@ public class GitHubService implements IntegrationAdapter, IntegrationSourceCodeM
     @Override
     public RepositoryVerificationResponse verifyRepository(String token, String repositoryUrl) {
         return repositoryHandler.verifyRepository(token, repositoryUrl);
-    }
-
-    @Override
-    public List<CommitResponse> fetchCommits(String token, String owner, String repo, Instant since, Instant until) {
-        return repositoryHandler.listCommits(token, owner, repo, since, until);
     }
 
     @Override

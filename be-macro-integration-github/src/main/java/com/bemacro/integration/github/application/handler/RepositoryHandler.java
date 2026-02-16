@@ -1,7 +1,6 @@
 package com.bemacro.integration.github.application.handler;
 
 import com.bemacro.integration.core.http.IntegrationHttpClient;
-import com.bemacro.integration.core.model.CommitResponse;
 import com.bemacro.integration.core.model.RepositoryResponse;
 import com.bemacro.integration.core.model.RepositoryVerificationResponse;
 import com.bemacro.integration.core.parser.JsonResponseParser;
@@ -14,14 +13,11 @@ import org.springframework.stereotype.Component;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.time.Instant;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.StreamSupport;
 
 /**
  * Handles repository listing for GitHub.
@@ -358,186 +354,5 @@ public class RepositoryHandler {
         headers.set("Accept", "application/vnd.github+json");
         headers.set("X-GitHub-Api-Version", "2022-11-28");
         return headers;
-    }
-
-    /**
-     * Lists ALL commits for a repository within a date range.
-     * Fetches all pages using GitHub's pagination.
-     */
-    /**
-     * Lists ALL commits for a repository within a date range from ALL branches.
-     * Fetches all pages using GitHub's pagination.
-     */
-    public List<CommitResponse> listCommits(String token, String owner, String repo,
-            Instant since, Instant until) {
-        // Use a Map to deduplicate commits by SHA
-        java.util.Map<String, CommitResponse> uniqueCommits = new java.util.HashMap<>();
-
-        // 1. Fetch all branches
-        List<String> branches = listBranches(token, owner, repo);
-        log.info("Found {} branches for {}/{}", branches.size(), owner, repo);
-
-        if (branches.isEmpty()) {
-            // Fallback to default branch if no branches found (shouldn't happen usually)
-            branches.add("HEAD");
-        }
-
-        // 2. Fetch commits for each branch
-        for (String branch : branches) {
-            log.debug("Fetching commits for branch: {}", branch);
-            fetchCommitsForBranch(token, owner, repo, branch, since, until, uniqueCommits);
-        }
-
-        log.info("Total unique commits fetched for {}/{}: {}", owner, repo, uniqueCommits.size());
-        return new ArrayList<>(uniqueCommits.values());
-    }
-
-    private void fetchCommitsForBranch(String token, String owner, String repo, String branchSha,
-            Instant since, Instant until, java.util.Map<String, CommitResponse> uniqueCommits) {
-        HttpHeaders headers = createHeaders(token);
-        String baseUrl = GitHubEndpoint.REPO.toUrl(null)
-                .replace("{owner}", owner)
-                .replace("{repo}", repo) + "/commits?per_page=" + DEFAULT_PAGE_SIZE + "&sha="
-                + URLEncoder.encode(branchSha, StandardCharsets.UTF_8);
-
-        if (since != null) {
-            baseUrl += "&since=" + since.toString();
-        }
-        if (until != null) {
-            baseUrl += "&until=" + until.toString();
-        }
-
-        int page = 1;
-        int maxPages = 200; // Increased limit
-
-        try {
-            while (page <= maxPages) {
-                String url = baseUrl + "&page=" + page;
-                String response = httpClient.get(url, headers);
-                JsonNode commitsArray = jsonParser.parse(response);
-
-                if (!commitsArray.isArray() || commitsArray.isEmpty()) {
-                    break;
-                }
-
-                int pageSize = 0;
-
-                for (JsonNode commitNode : commitsArray) {
-                    String sha = commitNode.get("sha").asText();
-
-                    // Optimization: If we already have this commit, we might have processed this
-                    // history
-                    // BUT: Different branches might merge into same history.
-                    // To be safe, we process, but skip adding if exists.
-                    // Ideally, we could stop if we see a commit we fully processed, but DAGs are
-                    // complex.
-                    // For now, simple deduplication.
-                    if (!uniqueCommits.containsKey(sha)) {
-                        uniqueCommits.put(sha, parseCommit(commitNode));
-
-                    }
-                    pageSize++;
-                }
-
-                // logging reduced to avoid noise
-                // log.debug("Fetched page {} for branch {} with {} items", page, branchSha,
-                // pageSize);
-
-                if (pageSize < DEFAULT_PAGE_SIZE) {
-                    break;
-                }
-
-                // If massive repo, optimization: stop if entire page was already known?
-                // Risky if history diverges and converges. Keeping it simple for now.
-
-                page++;
-            }
-        } catch (Exception e) {
-            log.error("Failed to fetch commits for {}/{} branch {} at page {}", owner, repo, branchSha, page, e);
-        }
-    }
-
-    /**
-     * Lists all branches for a repository.
-     */
-    public List<String> listBranches(String token, String owner, String repo) {
-        List<String> branches = new ArrayList<>();
-        HttpHeaders headers = createHeaders(token);
-        String baseUrl = GitHubEndpoint.REPO.toUrl(null)
-                .replace("{owner}", owner)
-                .replace("{repo}", repo) + "/branches?per_page=" + DEFAULT_PAGE_SIZE;
-
-        int page = 1;
-        int maxPages = 50;
-
-        try {
-            while (page <= maxPages) {
-                String url = baseUrl + "&page=" + page;
-                String response = httpClient.get(url, headers);
-                JsonNode branchesArray = jsonParser.parse(response);
-
-                if (!branchesArray.isArray() || branchesArray.isEmpty()) {
-                    break;
-                }
-
-                int pageSize = 0;
-                for (JsonNode branchNode : branchesArray) {
-                    branches.add(branchNode.get("name").asText());
-                    pageSize++;
-                }
-
-                if (pageSize < DEFAULT_PAGE_SIZE) {
-                    break;
-                }
-                page++;
-            }
-        } catch (Exception e) {
-            log.error("Failed to fetch branches for {}/{}", owner, repo, e);
-        }
-        return branches;
-    }
-
-    private CommitResponse parseCommit(JsonNode commitNode) {
-        JsonNode commit = commitNode.get("commit");
-        JsonNode author = commit.get("author");
-        JsonNode committer = commit.get("committer");
-        JsonNode ghAuthor = commitNode.get("author");
-
-        List<String> parentShas = new ArrayList<>();
-        JsonNode parents = commitNode.get("parents");
-        if (parents != null && parents.isArray()) {
-            for (JsonNode parent : parents) {
-                parentShas.add(parent.get("sha").asText());
-            }
-        }
-
-        return CommitResponse.builder()
-                .sha(commitNode.get("sha").asText())
-                .message(commit.get("message").asText())
-                .authorName(author != null ? jsonParser.getString(author, "name") : null)
-                .authorEmail(author != null ? jsonParser.getString(author, "email") : null)
-                .authorUsername(ghAuthor != null ? jsonParser.getString(ghAuthor, "login") : null)
-                .committerName(committer != null ? jsonParser.getString(committer, "name") : null)
-                .committerEmail(committer != null ? jsonParser.getString(committer, "email") : null)
-                .authorDate(author != null ? parseInstant(jsonParser.getString(author, "date")) : null)
-                .committerDate(committer != null ? parseInstant(jsonParser.getString(committer, "date")) : null)
-                .parentShas(parentShas)
-                .webUrl(jsonParser.getString(commitNode, "html_url"))
-                .additions(0) // Would need separate API call for stats
-                .deletions(0)
-                .filesChanged(0)
-                .build();
-    }
-
-    private Instant parseInstant(String dateStr) {
-        if (dateStr == null || dateStr.isBlank()) {
-            return null;
-        }
-        try {
-            return Instant.parse(dateStr);
-        } catch (Exception e) {
-            log.debug("Failed to parse date: {}", dateStr);
-            return null;
-        }
     }
 }

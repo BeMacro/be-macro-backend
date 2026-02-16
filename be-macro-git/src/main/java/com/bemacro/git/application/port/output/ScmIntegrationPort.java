@@ -1,15 +1,13 @@
 package com.bemacro.git.application.port.output;
 
-import com.bemacro.integration.core.model.CommitResponse;
 import com.bemacro.integration.core.model.OrganizationResponse;
 import com.bemacro.integration.core.model.PullRequestResponse;
 import com.bemacro.integration.core.model.RepositoryResponse;
 
-import java.time.Instant;
 import java.util.List;
 
 /**
- * Output port for source code (SCM) data: commits, PRs, repos, organizations.
+ * Output port for source code (SCM) data: PRs, repos, organizations.
  * <p>
  * <b>Dependency direction (hexagonal):</b> This port is <i>defined</i> by the core
  * (be-macro-git). The core never calls integration modules directly. The <i>implementor</i>
@@ -21,16 +19,13 @@ import java.util.List;
  * This module maps DTO → entity and persists. Specification/board discovery is
  * separate (SpecificationDiscoveryService, /api/v1/specification-discovery).
  * <p>
+ * <b>Note:</b> Commits are fetched via JGit (local clone analysis), not through this port.
+ * This port handles repository discovery, PR metadata, and organization listing only.
+ * <p>
  * See: be-macro-docs/architecture/source_code_integration_philosophy.md
  */
 public interface ScmIntegrationPort {
-    
-    /**
-     * Fetch commits from SCM provider.
-     */
-    List<CommitResponse> fetchCommits(String token, String platform, String owner, String repo,
-                                       Instant since, Instant until);
-    
+
     /**
      * Fetch pull requests from SCM provider.
      */
