@@ -4,7 +4,6 @@ import com.bemacro.exception.BusinessException;
 import com.bemacro.exception.ErrorCode;
 import com.bemacro.integration.core.adapter.IntegrationAdapter;
 import com.bemacro.integration.core.adapter.IntegrationSourceCodeManagementAdapter;
-import com.bemacro.integration.core.model.CommitResponse;
 import com.bemacro.integration.core.model.OrganizationResponse;
 import com.bemacro.integration.core.model.PullRequestResponse;
 import com.bemacro.integration.core.model.RepositoryResponse;
@@ -12,17 +11,23 @@ import com.bemacro.integration.core.model.RepositoryVerificationResponse;
 import com.bemacro.integration.core.model.TestConnectionRequest;
 import com.bemacro.integration.core.model.TestConnectionResponse;
 import com.bemacro.integration.core.model.TokenValidationResponse;
+import com.bemacro.integration.core.model.PullRequestState;
 import com.bemacro.integration.gitlab.application.handler.ConnectionHandler;
 import com.bemacro.integration.gitlab.application.handler.GroupHandler;
+import com.bemacro.integration.gitlab.application.handler.MergeRequestHandler;
 import com.bemacro.integration.gitlab.application.handler.ProjectHandler;
+import com.bemacro.integration.gitlab.domain.MRState;
+import com.bemacro.integration.gitlab.domain.MergeRequestDTO;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import java.time.Instant;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * GitLab integration service.
@@ -36,6 +41,7 @@ public class GitLabService implements IntegrationAdapter, IntegrationSourceCodeM
     private final ConnectionHandler connectionHandler;
     private final GroupHandler groupHandler;
     private final ProjectHandler projectHandler;
+    private final MergeRequestHandler mergeRequestHandler;
     private final com.bemacro.integration.core.http.IntegrationHttpClient httpClient;
     private final com.bemacro.integration.core.parser.JsonResponseParser jsonParser;
 
@@ -66,15 +72,70 @@ public class GitLabService implements IntegrationAdapter, IntegrationSourceCodeM
     }
 
     @Override
-    public List<CommitResponse> fetchCommits(String token, String owner, String repo, Instant since, Instant until) {
-        // TODO: implement GitLab commit fetch
-        return new ArrayList<>();
+    public List<PullRequestResponse> fetchPullRequests(String token, String owner, String repo, String state) {
+        // GitLab uses URL-encoded project path (owner/repo)
+        String projectPath = URLEncoder.encode(owner + "/" + repo, StandardCharsets.UTF_8);
+
+        // Fetch merge requests
+        List<MergeRequestDTO> mergeRequests = mergeRequestHandler.fetchMergeRequests(
+                projectPath, token, null, null);
+
+        // Filter by state if specified
+        if (state != null && !state.equalsIgnoreCase("all")) {
+            MRState targetState = parseState(state);
+            mergeRequests = mergeRequests.stream()
+                    .filter(mr -> mr.getState() == targetState)
+                    .collect(Collectors.toList());
+        }
+
+        // Map to PullRequestResponse
+        return mergeRequests.stream()
+                .map(this::mapToPullRequestResponse)
+                .collect(Collectors.toList());
     }
 
-    @Override
-    public List<PullRequestResponse> fetchPullRequests(String token, String owner, String repo, String state) {
-        // TODO: implement GitLab MR fetch
-        return new ArrayList<>();
+    private MRState parseState(String state) {
+        return switch (state.toLowerCase()) {
+            case "open", "opened" -> MRState.OPENED;
+            case "merged" -> MRState.MERGED;
+            case "closed" -> MRState.CLOSED;
+            default -> MRState.OPENED;
+        };
+    }
+
+    private PullRequestResponse mapToPullRequestResponse(MergeRequestDTO mr) {
+        return PullRequestResponse.builder()
+                .externalId(String.valueOf(mr.getId()))
+                .number(mr.getIid())
+                .title(mr.getTitle())
+                .description(mr.getDescription())
+                .authorUsername(mr.getAuthorUsername())
+                .authorEmail(mr.getAuthorEmail())
+                .sourceBranch(mr.getSourceBranch())
+                .targetBranch(mr.getTargetBranch())
+                .state(mapState(mr.getState(), mr.isDraft() || mr.isWorkInProgress()))
+                .isDraft(mr.isDraft() || mr.isWorkInProgress())
+                .createdAt(mr.getCreatedAt())
+                .updatedAt(mr.getUpdatedAt())
+                .mergedAt(mr.getMergedAt())
+                .closedAt(mr.getClosedAt())
+                .mergedBy(mr.getMergedBy())
+                .mergeCommitSha(mr.getMergeCommitSha())
+                .webUrl(mr.getWebUrl())
+                .additions(mr.getAdditions())
+                .deletions(mr.getDeletions())
+                .filesChanged(mr.getChangesCount())
+                .commitShas(mr.getCommitShas() != null ? new ArrayList<>(mr.getCommitShas()) : null)
+                .build();
+    }
+
+    private PullRequestState mapState(MRState mrState, boolean isDraft) {
+        if (isDraft) return PullRequestState.DRAFT;
+        return switch (mrState) {
+            case OPENED -> PullRequestState.OPEN;
+            case MERGED -> PullRequestState.MERGED;
+            case CLOSED, LOCKED -> PullRequestState.CLOSED;
+        };
     }
 
     public List<RepositoryResponse> listProjects(String token, String groupId, boolean isPersonal) {
