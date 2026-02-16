@@ -1,4 +1,4 @@
-package com.bemacro.bottleneck.widget.domain;
+package com.bemacro.bottleneck.domain.valueobject;
 
 /**
  * Trend direction specific to bottleneck metrics.

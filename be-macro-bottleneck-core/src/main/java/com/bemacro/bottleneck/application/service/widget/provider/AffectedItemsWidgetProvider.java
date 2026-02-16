@@ -1,9 +1,9 @@
-package com.bemacro.bottleneck.widget.provider;
+package com.bemacro.bottleneck.application.service.widget.provider;
 
 import com.bemacro.bottleneck.application.dto.AffectedItemDto;
+import com.bemacro.bottleneck.application.dto.widget.BottleneckWidgetRequest;
 import com.bemacro.bottleneck.application.port.output.BottleneckWidgetDataPort;
-import com.bemacro.bottleneck.widget.domain.BottleneckWidgetType;
-import com.bemacro.bottleneck.widget.model.request.BottleneckWidgetRequest;
+import com.bemacro.bottleneck.domain.valueobject.BottleneckWidgetType;
 import com.bemacro.widget.domain.SortDirection;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
@@ -39,7 +39,7 @@ public class AffectedItemsWidgetProvider extends AbstractBottleneckWidgetProvide
     public TableWidgetData getData(BottleneckWidgetRequest request) {
         validateRequest(request);
 
-        String typeCode = getTypeCode(request);
+        String typeCode = getRequiredFilter(request, "typeCode");
         BottleneckWidgetDataPort port = getDataPort(request.getContextType());
         DateRange dateRange = getDateRange(request);
 
@@ -141,14 +141,6 @@ public class AffectedItemsWidgetProvider extends AbstractBottleneckWidgetProvide
 
         int end = Math.min(start + pageSize, rows.size());
         return rows.subList(start, end);
-    }
-
-    private String getTypeCode(BottleneckWidgetRequest request) {
-        Object typeCode = request.getFilters().get("typeCode");
-        if (typeCode == null) {
-            throw new IllegalArgumentException("typeCode filter is required for affected items widget");
-        }
-        return typeCode.toString();
     }
 
     /**

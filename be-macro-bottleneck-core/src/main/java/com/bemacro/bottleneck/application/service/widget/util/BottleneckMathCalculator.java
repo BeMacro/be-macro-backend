@@ -1,9 +1,9 @@
-package com.bemacro.bottleneck.widget.math;
+package com.bemacro.bottleneck.application.service.widget.util;
 
-import com.bemacro.bottleneck.widget.domain.BottleneckTrendDirection;
-import com.bemacro.bottleneck.widget.model.response.HealthScoreResult;
-import com.bemacro.bottleneck.widget.model.response.PeriodComparisonResult;
-import com.bemacro.bottleneck.widget.model.response.SeverityCountsDto;
+import com.bemacro.bottleneck.application.dto.widget.HealthScoreResult;
+import com.bemacro.bottleneck.application.dto.widget.PeriodComparisonResult;
+import com.bemacro.bottleneck.application.dto.widget.SeverityCountsDto;
+import com.bemacro.bottleneck.domain.valueobject.BottleneckTrendDirection;
 import com.bemacro.widget.math.StatisticsCalculator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

@@ -1,16 +1,16 @@
-package com.bemacro.bottleneck.widget.provider;
+package com.bemacro.bottleneck.application.service.widget.provider;
 
 import com.bemacro.bottleneck.application.dto.BottleneckResultDto;
 import com.bemacro.bottleneck.application.dto.BottleneckTypeDefinitionDto;
+import com.bemacro.bottleneck.application.dto.widget.BottleneckWidgetRequest;
+import com.bemacro.bottleneck.application.dto.widget.SeveritySummaryWidgetData;
+import com.bemacro.bottleneck.application.dto.widget.SeveritySummaryWidgetData.BottleneckEntry;
+import com.bemacro.bottleneck.application.dto.widget.SeveritySummaryWidgetData.Comparison;
+import com.bemacro.bottleneck.application.dto.widget.SeveritySummaryWidgetData.PeriodData;
+import com.bemacro.bottleneck.application.dto.widget.SeveritySummaryWidgetData.TrendPoint;
 import com.bemacro.bottleneck.application.port.output.BottleneckWidgetDataPort;
-import com.bemacro.bottleneck.widget.domain.BottleneckWidgetType;
-import com.bemacro.bottleneck.widget.model.request.BottleneckWidgetRequest;
-import com.bemacro.bottleneck.widget.model.response.SeveritySummaryWidgetData;
-import com.bemacro.bottleneck.widget.model.response.SeveritySummaryWidgetData.BottleneckEntry;
-import com.bemacro.bottleneck.widget.model.response.SeveritySummaryWidgetData.Comparison;
-import com.bemacro.bottleneck.widget.model.response.SeveritySummaryWidgetData.PeriodData;
-import com.bemacro.bottleneck.widget.model.response.SeveritySummaryWidgetData.TrendPoint;
-import com.bemacro.bottleneck.widget.util.BottleneckAggregator;
+import com.bemacro.bottleneck.application.service.widget.util.BottleneckAggregator;
+import com.bemacro.bottleneck.domain.valueobject.BottleneckWidgetType;
 import com.bemacro.widget.domain.TrendDirection;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
@@ -28,6 +28,12 @@ import java.util.stream.Collectors;
  */
 @Component
 public class SeveritySummaryWidgetProvider extends AbstractBottleneckWidgetProvider<SeveritySummaryWidgetData> {
+
+    /**
+     * Threshold for considering count change as "stable" (no significant change).
+     * Changes below this percentage are considered stable.
+     */
+    private static final double STABILITY_THRESHOLD_PERCENT = 5.0;
 
     @Override
     public WidgetType getType() {
@@ -117,7 +123,7 @@ public class SeveritySummaryWidgetProvider extends AbstractBottleneckWidgetProvi
             ((currentCount - previousCount) / (double) previousCount) * 100;
 
         TrendDirection direction;
-        if (Math.abs(changePercent) < 5) {
+        if (Math.abs(changePercent) < STABILITY_THRESHOLD_PERCENT) {
             direction = TrendDirection.STABLE;
         } else if (changePercent < 0) {
             direction = TrendDirection.DECREASED; // Less = good
@@ -138,41 +144,64 @@ public class SeveritySummaryWidgetProvider extends AbstractBottleneckWidgetProvi
             .collect(Collectors.toList());
 
         // Group by dateRangeStart (the period each detection covered)
+        // Use detectedAt as fallback if dateRangeStart is null
         Map<LocalDate, List<BottleneckResultDto>> byPeriod = results.stream()
-            .filter(r -> r.getDateRangeStart() != null)
-            .collect(Collectors.groupingBy(r ->
-                r.getDateRangeStart().atZone(ZoneId.systemDefault()).toLocalDate()
-            ));
+            .collect(Collectors.groupingBy(r -> {
+                java.time.Instant effectiveDate = r.getDateRangeStart() != null
+                    ? r.getDateRangeStart()
+                    : r.getDetectedAt();
+                return effectiveDate != null
+                    ? effectiveDate.atZone(ZoneId.systemDefault()).toLocalDate()
+                    : LocalDate.now();
+            }));
 
-        // Build trend points sorted by date
-        return byPeriod.entrySet().stream()
-            .sorted(Map.Entry.comparingByKey())
-            .map(entry -> {
-                LocalDate date = entry.getKey();
-                List<BottleneckResultDto> periodResults = entry.getValue();
-
-                // Use utility for aggregation
-                List<BottleneckAggregator.BottleneckEntry> aggregated = BottleneckAggregator.aggregateToEntries(
-                    periodResults,
-                    ruleCode -> typeTitles.getOrDefault(ruleCode, ruleCode)
-                );
-
-                // Convert to widget-specific entry type
-                List<BottleneckEntry> entries = aggregated.stream()
-                    .map(e -> BottleneckEntry.builder()
-                        .typeCode(e.getTypeCode())
-                        .title(e.getTitle())
-                        .affectedCount(e.getAffectedCount())
-                        .build())
-                    .collect(Collectors.toList());
-
-                return TrendPoint.builder()
-                    .date(date.toString())
-                    .count(entries.size())
-                    .bottlenecks(entries)
-                    .build();
-            })
+        // Build CUMULATIVE trend points sorted by date
+        // Each point shows all unique bottleneck types seen UP TO AND INCLUDING that date
+        List<LocalDate> sortedDates = byPeriod.keySet().stream()
+            .sorted()
             .collect(Collectors.toList());
+
+        Set<String> cumulativeTypes = new LinkedHashSet<>();
+        Map<String, BottleneckEntry> cumulativeEntries = new LinkedHashMap<>();
+
+        List<TrendPoint> trendPoints = new ArrayList<>();
+
+        for (LocalDate date : sortedDates) {
+            List<BottleneckResultDto> periodResults = byPeriod.get(date);
+
+            // Add this period's entries to cumulative
+            for (BottleneckResultDto r : periodResults) {
+                String key = r.getRuleCode();
+                if (!cumulativeTypes.contains(key)) {
+                    cumulativeTypes.add(key);
+                    cumulativeEntries.put(key, BottleneckEntry.builder()
+                        .typeCode(key)
+                        .title(typeTitles.getOrDefault(key, key))
+                        .affectedCount(r.getAffectedCount())
+                        .build());
+                } else {
+                    // Update affected count
+                    BottleneckEntry existing = cumulativeEntries.get(key);
+                    cumulativeEntries.put(key, BottleneckEntry.builder()
+                        .typeCode(existing.getTypeCode())
+                        .title(existing.getTitle())
+                        .affectedCount(existing.getAffectedCount() + r.getAffectedCount())
+                        .build());
+                }
+            }
+
+            // Build trend point with cumulative data
+            List<BottleneckEntry> entries = new ArrayList<>(cumulativeEntries.values());
+            entries.sort((a, b) -> a.getTitle().compareToIgnoreCase(b.getTitle()));
+
+            trendPoints.add(TrendPoint.builder()
+                .date(date.toString())
+                .count(cumulativeTypes.size())
+                .bottlenecks(entries)
+                .build());
+        }
+
+        return trendPoints;
     }
 
     @Override

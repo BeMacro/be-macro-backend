@@ -1,14 +1,15 @@
-package com.bemacro.bottleneck.widget.provider;
+package com.bemacro.bottleneck.application.service.widget.provider;
 
 import com.bemacro.bottleneck.application.dto.BottleneckResultDto;
+import com.bemacro.bottleneck.application.dto.widget.BottleneckWidgetRequest;
 import com.bemacro.bottleneck.application.port.output.BottleneckWidgetDataPort;
-import com.bemacro.bottleneck.widget.math.BottleneckMathCalculator;
-import com.bemacro.bottleneck.widget.model.request.BottleneckWidgetRequest;
+import com.bemacro.bottleneck.application.service.widget.util.BottleneckMathCalculator;
 import com.bemacro.exception.Assert;
 import com.bemacro.exception.ErrorCode;
 import com.bemacro.widget.model.request.DateRange;
 import com.bemacro.widget.model.response.WidgetData;
 import com.bemacro.widget.service.BaseWidgetProvider;
+import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.time.LocalDate;
@@ -30,7 +31,20 @@ public abstract class AbstractBottleneckWidgetProvider<T extends WidgetData>
     @Autowired
     protected List<BottleneckWidgetDataPort> dataPorts;
 
-    private Map<String, BottleneckWidgetDataPort> dataPortMap;
+    private volatile Map<String, BottleneckWidgetDataPort> dataPortMap;
+
+    /**
+     * Initialize the data port map after dependency injection.
+     * Thread-safe initialization using @PostConstruct.
+     */
+    @PostConstruct
+    protected void initDataPortMap() {
+        this.dataPortMap = dataPorts.stream()
+            .collect(Collectors.toConcurrentMap(
+                BottleneckWidgetDataPort::getContextType,
+                Function.identity()
+            ));
+    }
 
     /**
      * Get the data port for the specified context type.
@@ -39,14 +53,6 @@ public abstract class AbstractBottleneckWidgetProvider<T extends WidgetData>
      * @return The appropriate data port
      */
     protected BottleneckWidgetDataPort getDataPort(String contextType) {
-        if (dataPortMap == null) {
-            dataPortMap = dataPorts.stream()
-                .collect(Collectors.toMap(
-                    BottleneckWidgetDataPort::getContextType,
-                    Function.identity()
-                ));
-        }
-
         BottleneckWidgetDataPort port = dataPortMap.get(contextType);
         Assert.validateNotNull(port, "error.unknownContextType", contextType);
         return port;
@@ -110,5 +116,21 @@ public abstract class AbstractBottleneckWidgetProvider<T extends WidgetData>
             ErrorCode.BAD_REQUEST,
             "error.contextTypeRequired"
         );
+    }
+
+    /**
+     * Get a required filter value from the request.
+     * Throws IllegalArgumentException if the filter is not present.
+     *
+     * @param request    The widget request
+     * @param filterName The name of the filter to retrieve
+     * @return The filter value as a string
+     */
+    protected String getRequiredFilter(BottleneckWidgetRequest request, String filterName) {
+        Object value = request.getFilters().get(filterName);
+        if (value == null) {
+            throw new IllegalArgumentException(filterName + " filter is required");
+        }
+        return value.toString();
     }
 }

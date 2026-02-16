@@ -1,4 +1,4 @@
-package com.bemacro.bottleneck.widget.domain;
+package com.bemacro.bottleneck.domain.valueobject;
 
 import com.bemacro.widget.domain.WidgetType;
 

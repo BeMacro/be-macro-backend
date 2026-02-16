@@ -46,7 +46,11 @@ public class WidgetRegistry {
                         WidgetProvider::getMetadata
                 ));
 
-        log.info("Initialized WidgetRegistry with {} widgets", providers.size());
+        // Log each registered widget for debugging
+        if (log.isDebugEnabled()) {
+            providers.keySet().forEach(type -> log.debug("Registered widget: {}", type));
+        }
+        log.info("Initialized WidgetRegistry with {} widgets: {}", providers.size(), providers.keySet());
     }
 
     /**

@@ -1,7 +1,7 @@
 package com.bemacro.git.application.service.bottleneck.dto;
 
+import com.bemacro.bottleneck.application.dto.widget.FormulaDisplayData;
 import com.bemacro.bottleneck.domain.valueobject.Severity;
-import com.bemacro.bottleneck.widget.model.response.FormulaDisplayData;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Builder;
 import lombok.Data;

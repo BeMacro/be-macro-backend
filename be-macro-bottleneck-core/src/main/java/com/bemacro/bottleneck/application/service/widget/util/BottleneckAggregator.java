@@ -1,4 +1,4 @@
-package com.bemacro.bottleneck.widget.util;
+package com.bemacro.bottleneck.application.service.widget.util;
 
 import com.bemacro.bottleneck.application.dto.BottleneckResultDto;
 import lombok.Builder;

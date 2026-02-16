@@ -1,4 +1,4 @@
-package com.bemacro.bottleneck.widget.model.response;
+package com.bemacro.bottleneck.application.dto.widget;
 
 import com.bemacro.widget.model.response.WidgetData;
 import lombok.AllArgsConstructor;

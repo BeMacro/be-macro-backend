@@ -1,13 +1,13 @@
-package com.bemacro.bottleneck.widget.provider;
+package com.bemacro.bottleneck.application.service.widget.provider;
 
 import com.bemacro.bottleneck.application.dto.BottleneckResultDto;
 import com.bemacro.bottleneck.application.dto.BottleneckTypeDefinitionDto;
+import com.bemacro.bottleneck.application.dto.widget.BottleneckDetailWidgetData;
+import com.bemacro.bottleneck.application.dto.widget.BottleneckWidgetRequest;
+import com.bemacro.bottleneck.application.dto.widget.FormulaDisplayData;
 import com.bemacro.bottleneck.application.port.output.BottleneckWidgetDataPort;
 import com.bemacro.bottleneck.domain.definition.AtomicRuleDefinition;
-import com.bemacro.bottleneck.widget.domain.BottleneckWidgetType;
-import com.bemacro.bottleneck.widget.model.request.BottleneckWidgetRequest;
-import com.bemacro.bottleneck.widget.model.response.BottleneckDetailWidgetData;
-import com.bemacro.bottleneck.widget.model.response.FormulaDisplayData;
+import com.bemacro.bottleneck.domain.valueobject.BottleneckWidgetType;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
 import org.springframework.stereotype.Component;
@@ -34,7 +34,7 @@ public class BottleneckDetailWidgetProvider extends AbstractBottleneckWidgetProv
         validateRequest(request);
 
         // Get type code from filters
-        String typeCode = getTypeCode(request);
+        String typeCode = getRequiredFilter(request, "typeCode");
 
         BottleneckWidgetDataPort port = getDataPort(request.getContextType());
 
@@ -84,14 +84,6 @@ public class BottleneckDetailWidgetProvider extends AbstractBottleneckWidgetProv
             .category(definition != null ? definition.getCategory() : null)
             .affectedCount(affectedCount)
             .build();
-    }
-
-    private String getTypeCode(BottleneckWidgetRequest request) {
-        Object typeCode = request.getFilters().get("typeCode");
-        if (typeCode == null) {
-            throw new IllegalArgumentException("typeCode filter is required for bottleneck detail widget");
-        }
-        return typeCode.toString();
     }
 
     @Override

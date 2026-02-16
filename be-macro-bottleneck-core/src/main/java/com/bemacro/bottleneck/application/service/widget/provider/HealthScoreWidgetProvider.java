@@ -1,10 +1,10 @@
-package com.bemacro.bottleneck.widget.provider;
+package com.bemacro.bottleneck.application.service.widget.provider;
 
 import com.bemacro.bottleneck.application.dto.BottleneckResultDto;
+import com.bemacro.bottleneck.application.dto.widget.BottleneckWidgetRequest;
+import com.bemacro.bottleneck.application.dto.widget.HealthScoreResult;
 import com.bemacro.bottleneck.application.port.output.BottleneckWidgetDataPort;
-import com.bemacro.bottleneck.widget.domain.BottleneckWidgetType;
-import com.bemacro.bottleneck.widget.model.request.BottleneckWidgetRequest;
-import com.bemacro.bottleneck.widget.model.response.HealthScoreResult;
+import com.bemacro.bottleneck.domain.valueobject.BottleneckWidgetType;
 import com.bemacro.widget.domain.TrendDirection;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
@@ -22,6 +22,12 @@ import java.util.stream.Collectors;
  */
 @Component
 public class HealthScoreWidgetProvider extends AbstractBottleneckWidgetProvider<ScorecardWidgetData> {
+
+    /**
+     * Threshold for considering health score change as "stable" (no significant change).
+     * Changes below this percentage are considered stable.
+     */
+    private static final double STABILITY_THRESHOLD_PERCENT = 2.0;
 
     @Override
     public WidgetType getType() {
@@ -56,7 +62,7 @@ public class HealthScoreWidgetProvider extends AbstractBottleneckWidgetProvider<
 
         // For health score: higher is better, so positive change = INCREASED (good)
         TrendDirection direction;
-        if (Math.abs(changePercentage) < 2.0) {
+        if (Math.abs(changePercentage) < STABILITY_THRESHOLD_PERCENT) {
             direction = TrendDirection.STABLE;
         } else {
             direction = changePercentage > 0 ? TrendDirection.INCREASED : TrendDirection.DECREASED;

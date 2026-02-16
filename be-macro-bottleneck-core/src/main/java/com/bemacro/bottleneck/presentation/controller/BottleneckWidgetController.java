@@ -1,8 +1,8 @@
 package com.bemacro.bottleneck.presentation.controller;
 
+import com.bemacro.bottleneck.application.dto.widget.BottleneckWidgetRequest;
 import com.bemacro.bottleneck.application.port.output.BottleneckWidgetDataPort;
-import com.bemacro.bottleneck.widget.domain.BottleneckWidgetType;
-import com.bemacro.bottleneck.widget.model.request.BottleneckWidgetRequest;
+import com.bemacro.bottleneck.domain.valueobject.BottleneckWidgetType;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.model.request.DateRange;
 import com.bemacro.widget.model.response.WidgetData;

@@ -1,12 +1,12 @@
-package com.bemacro.bottleneck.widget.provider;
+package com.bemacro.bottleneck.application.service.widget.provider;
 
 import com.bemacro.bottleneck.application.dto.BottleneckResultDto;
 import com.bemacro.bottleneck.application.dto.BottleneckTypeDefinitionDto;
+import com.bemacro.bottleneck.application.dto.widget.BottleneckWidgetRequest;
 import com.bemacro.bottleneck.application.port.output.BottleneckWidgetDataPort;
-import com.bemacro.bottleneck.widget.domain.BottleneckWidgetType;
-import com.bemacro.bottleneck.widget.model.request.BottleneckWidgetRequest;
-import com.bemacro.bottleneck.widget.util.BottleneckAggregator;
-import com.bemacro.bottleneck.widget.util.BottleneckAggregator.AggregatedBottleneck;
+import com.bemacro.bottleneck.application.service.widget.util.BottleneckAggregator;
+import com.bemacro.bottleneck.domain.valueobject.BottleneckWidgetType;
+import com.bemacro.bottleneck.application.service.widget.util.BottleneckAggregator.AggregatedBottleneck;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.model.response.TableWidgetData;
