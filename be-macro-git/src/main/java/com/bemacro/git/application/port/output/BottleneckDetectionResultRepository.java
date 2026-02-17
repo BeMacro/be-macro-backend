@@ -1,22 +1,11 @@
 package com.bemacro.git.application.port.output;
 
+import com.bemacro.bottleneck.application.port.output.BottleneckResultRepository;
 import com.bemacro.git.domain.entity.BottleneckDetectionResult;
-
-import java.time.Instant;
-import java.util.List;
-import java.util.UUID;
 
 /**
  * Repository for persisted rule-based bottleneck detection results (git module's own table).
+ * Extends the shared generic interface from bottleneck-core.
  */
-public interface BottleneckDetectionResultRepository {
-
-    List<BottleneckDetectionResult> saveAll(List<BottleneckDetectionResult> results);
-
-    void deleteByDevelopmentAnalysisIdAndDateRange(UUID developmentAnalysisId, Instant rangeStart, Instant rangeEnd);
-
-    List<BottleneckDetectionResult> findByDevelopmentAnalysisIdAndDateRange(
-            UUID developmentAnalysisId, Instant rangeStart, Instant rangeEnd);
-
-    void deleteByDevelopmentAnalysisId(UUID developmentAnalysisId);
+public interface BottleneckDetectionResultRepository extends BottleneckResultRepository<BottleneckDetectionResult> {
 }

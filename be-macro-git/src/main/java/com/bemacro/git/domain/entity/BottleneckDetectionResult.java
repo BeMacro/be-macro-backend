@@ -1,36 +1,33 @@
 package com.bemacro.git.domain.entity;
 
+import com.bemacro.bottleneck.domain.entity.BaseBottleneckDetectionResult;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.time.Instant;
-import java.util.Map;
 import java.util.UUID;
 
 /**
  * Persisted result of rule-based bottleneck detection for a development analysis.
- * Stored in git module's own DB; root cause shape aligns with bottleneck-core (library) types.
+ * Stored in git module's own DB; extends the shared base entity from bottleneck-core.
+ *
+ * <p>Note: Uses 'developmentAnalysisId' field name for backward compatibility,
+ * but maps to 'analysisId' in the base class.</p>
  */
 @Getter
 @Setter
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class BottleneckDetectionResult {
+public class BottleneckDetectionResult extends BaseBottleneckDetectionResult {
 
-    private UUID id;
-    private UUID developmentAnalysisId;
-    private String ruleCode;
-    private String severity;
-    private String rootCauseMessage;
-    private String subjectType; // COMMIT | PR
-    private String subjectId;
-    private int affectedCount;
-    private Map<String, Object> payload;
-    private Instant detectedAt;
-    private Instant dateRangeStart;
-    private Instant dateRangeEnd;
+    public UUID getDevelopmentAnalysisId() {
+        return getAnalysisId();
+    }
+
+    public void setDevelopmentAnalysisId(UUID developmentAnalysisId) {
+        setAnalysisId(developmentAnalysisId);
+    }
 }

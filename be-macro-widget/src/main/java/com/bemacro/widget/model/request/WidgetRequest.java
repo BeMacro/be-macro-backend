@@ -26,15 +26,26 @@ public abstract class WidgetRequest {
 
     private DateRange dateRange;
 
-    // Generic filters for simple widgets
-    @lombok.Builder.Default
-    private Map<String, Object> filters = new HashMap<>();
+    private Map<String, Object> filters;
 
-    @lombok.Builder.Default
-    private PageCriteria page = PageCriteria.builder().build();
+    private PageCriteria page;
 
     private SortCriteria sort;
     private SearchCriteria search;
+
+    public Map<String, Object> getFilters() {
+        if (filters == null) {
+            filters = new HashMap<>();
+        }
+        return filters;
+    }
+
+    public PageCriteria getPage() {
+        if (page == null) {
+            page = PageCriteria.builder().build();
+        }
+        return page;
+    }
 
     /**
      * @return The unique widget type identifier this request belongs to.

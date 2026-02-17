@@ -17,15 +17,8 @@ import lombok.experimental.SuperBuilder;
 @EqualsAndHashCode(callSuper = true)
 public class BottleneckWidgetRequest extends WidgetRequest {
 
-    /**
-     * The specific bottleneck widget type being requested.
-     */
     private BottleneckWidgetType bottleneckWidgetType;
 
-    /**
-     * Context type for cross-module bottleneck widgets.
-     * "DEVELOPMENT" for git module, "SPECIFICATION" for specification module.
-     */
     private String contextType;
 
     @Override

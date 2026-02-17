@@ -30,24 +30,23 @@ public class BottleneckDetectionResultRepositoryAdapter implements BottleneckDet
 
     @Override
     @Transactional
-    public void deleteByDevelopmentAnalysisIdAndDateRange(UUID developmentAnalysisId, Instant rangeStart, Instant rangeEnd) {
+    public void deleteByAnalysisIdAndDateRange(UUID analysisId, Instant rangeStart, Instant rangeEnd) {
         jpaRepository.deleteByDevelopmentAnalysisIdAndDateRangeStartAndDateRangeEnd(
-                developmentAnalysisId, rangeStart, rangeEnd);
+                analysisId, rangeStart, rangeEnd);
     }
 
     @Override
-    public List<BottleneckDetectionResult> findByDevelopmentAnalysisIdAndDateRange(
-            UUID developmentAnalysisId, Instant rangeStart, Instant rangeEnd) {
-        // Use overlap query: finds results where stored range overlaps with requested range
+    public List<BottleneckDetectionResult> findByAnalysisIdAndDateRange(
+            UUID analysisId, Instant rangeStart, Instant rangeEnd) {
         return jpaRepository.findByDevelopmentAnalysisIdAndDateRangeOverlap(
-                        developmentAnalysisId, rangeStart, rangeEnd).stream()
+                        analysisId, rangeStart, rangeEnd).stream()
                 .map(mapper::toDomain)
                 .collect(Collectors.toList());
     }
 
     @Override
     @Transactional
-    public void deleteByDevelopmentAnalysisId(UUID developmentAnalysisId) {
-        jpaRepository.deleteByDevelopmentAnalysisId(developmentAnalysisId);
+    public void deleteByAnalysisId(UUID analysisId) {
+        jpaRepository.deleteByDevelopmentAnalysisId(analysisId);
     }
 }
