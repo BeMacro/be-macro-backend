@@ -50,4 +50,35 @@ public interface SchedulableAnalysisProvider {
     default void triggerReanalysis(UUID analysisId) {
         // no-op
     }
+
+    /**
+     * Returns analysis IDs that have been stuck in RUNNING state for too long.
+     * These should be reset to allow the scheduler to pick them up again.
+     *
+     * @param staleThreshold analyses running since before this instant are considered stale
+     * @return list of stale analysis IDs
+     */
+    default List<UUID> findStaleRunning(Instant staleThreshold) {
+        return List.of();
+    }
+
+    /**
+     * Resets a stale RUNNING analysis back to ACTIVE state.
+     * Called when an analysis has been stuck in RUNNING for too long.
+     *
+     * @param analysisId the analysis to reset
+     */
+    default void resetStaleRunning(UUID analysisId) {
+        // no-op
+    }
+
+    /**
+     * Resets all RUNNING analyses to ACTIVE state.
+     * Called during graceful shutdown to prevent analyses from being stuck.
+     *
+     * @return number of analyses reset
+     */
+    default int resetAllRunningOnShutdown() {
+        return 0;
+    }
 }

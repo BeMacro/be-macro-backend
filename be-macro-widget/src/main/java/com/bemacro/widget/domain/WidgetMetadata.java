@@ -1,5 +1,6 @@
 package com.bemacro.widget.domain;
 
+import com.bemacro.widget.design.WidgetStyleConfig;
 import lombok.Builder;
 import lombok.Data;
 
@@ -25,4 +26,7 @@ public class WidgetMetadata {
 
     // Visualization Hint
     private String visualizationType; // e.g., "CHART", "TABLE", "METRIC"
+
+    // Complete style configuration (colors, layout, filters, chart config)
+    private WidgetStyleConfig styleConfig;
 }

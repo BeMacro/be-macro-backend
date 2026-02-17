@@ -1,6 +1,7 @@
 package com.bemacro.widget.model.request;
 
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
+import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
@@ -20,7 +21,9 @@ import java.util.UUID;
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "widgetType", visible = true)
 public abstract class WidgetRequest {
 
+    @NotNull(message = "analysisId is required")
     private UUID analysisId;
+
     private DateRange dateRange;
 
     // Generic filters for simple widgets

@@ -2,12 +2,14 @@ package com.bemacro.scheduler.application.service;
 
 import com.bemacro.scheduler.application.port.input.SchedulableAnalysisProvider;
 import com.bemacro.scheduler.application.port.input.SchedulerRunIntervalProvider;
+import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -18,6 +20,10 @@ import java.util.concurrent.atomic.AtomicLong;
  * Central scheduler: runs sync and reanalysis for due analyses on a fixed interval.
  * Run interval comes from {@link SchedulerRunIntervalProvider} if present, else
  * {@code bemacro.scheduler.run-interval-minutes}. Disable with {@code bemacro.scheduler.enabled=false}.
+ *
+ * Also handles:
+ * - Stale RUNNING detection: resets analyses stuck in RUNNING for too long
+ * - Graceful shutdown: resets all RUNNING analyses on application shutdown
  */
 @Slf4j
 @Component
@@ -30,7 +36,11 @@ public class AnalysisSchedulerRunner {
     @Value("${bemacro.scheduler.run-interval-minutes:60}")
     private int fallbackRunIntervalMinutes;
 
+    @Value("${bemacro.scheduler.stale-running-threshold-minutes:30}")
+    private int staleRunningThresholdMinutes;
+
     private final AtomicLong lastRunMillis = new AtomicLong(0);
+    private final AtomicLong lastStaleCheckMillis = new AtomicLong(0);
 
     public AnalysisSchedulerRunner(
             List<SchedulableAnalysisProvider> providers,
@@ -39,12 +49,70 @@ public class AnalysisSchedulerRunner {
         this.runIntervalProvider = runIntervalProvider != null ? runIntervalProvider : Optional.empty();
     }
 
+    /**
+     * Called on application shutdown to reset all RUNNING analyses.
+     * This prevents analyses from being stuck after restart.
+     */
+    @PreDestroy
+    public void onShutdown() {
+        log.info("Scheduler shutting down, resetting RUNNING analyses...");
+        for (SchedulableAnalysisProvider provider : providers) {
+            try {
+                int count = provider.resetAllRunningOnShutdown();
+                if (count > 0) {
+                    log.info("Reset {} RUNNING {} analyses on shutdown", count, provider.getType());
+                }
+            } catch (Exception e) {
+                log.warn("Failed to reset RUNNING analyses for {} on shutdown: {}",
+                        provider.getType(), e.getMessage());
+            }
+        }
+    }
+
     @Scheduled(fixedDelayString = "${bemacro.scheduler.wake-up-interval-ms:60000}")
     public void runDueAnalyses() {
-        if (providers.isEmpty() || !shouldRunThisTick()) return;
+        if (providers.isEmpty()) return;
 
         Instant now = Instant.now();
+
+        // Always check for stale RUNNING analyses (every wake-up)
+        resetStaleRunningAnalyses(now);
+
+        // Only run sync/reanalysis on the configured interval
+        if (!shouldRunThisTick()) return;
+
         providers.forEach(provider -> runForProvider(provider, now));
+    }
+
+    /**
+     * Checks for and resets analyses that have been stuck in RUNNING state for too long.
+     * This handles cases where the server was restarted while analyses were running.
+     */
+    private void resetStaleRunningAnalyses(Instant now) {
+        // Only check every 5 minutes to avoid too frequent DB queries
+        long nowMs = System.currentTimeMillis();
+        long lastCheck = lastStaleCheckMillis.get();
+        if (lastCheck != 0 && (nowMs - lastCheck) < 5 * 60 * 1000) return;
+        lastStaleCheckMillis.set(nowMs);
+
+        Instant staleThreshold = now.minus(Duration.ofMinutes(staleRunningThresholdMinutes));
+
+        for (SchedulableAnalysisProvider provider : providers) {
+            try {
+                List<UUID> staleIds = provider.findStaleRunning(staleThreshold);
+                for (UUID id : staleIds) {
+                    try {
+                        log.warn("Resetting stale RUNNING {} analysis: {}", provider.getType(), id);
+                        provider.resetStaleRunning(id);
+                    } catch (Exception e) {
+                        log.error("Failed to reset stale {} analysis {}: {}",
+                                provider.getType(), id, e.getMessage());
+                    }
+                }
+            } catch (Exception e) {
+                log.warn("Failed to check stale RUNNING for {}: {}", provider.getType(), e.getMessage());
+            }
+        }
     }
 
     private boolean shouldRunThisTick() {
