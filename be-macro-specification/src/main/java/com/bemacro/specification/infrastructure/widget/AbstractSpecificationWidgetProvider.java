@@ -7,10 +7,8 @@ import com.bemacro.specification.infrastructure.repository.SpecificationItemRepo
 import com.bemacro.specification.presentation.request.SpecificationWidgetRequest;
 import com.bemacro.widget.domain.SortDirection;
 import com.bemacro.widget.model.response.WidgetData;
-import com.bemacro.widget.service.WidgetProvider;
-import lombok.RequiredArgsConstructor;
+import com.bemacro.widget.service.BaseWidgetProvider;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.*;
@@ -18,17 +16,24 @@ import java.util.stream.Collectors;
 
 /**
  * Base class for specification widget providers.
- * Provides common functionality for fetching items and applying filters.
+ * Extends BaseWidgetProvider for common utilities and adds
+ * Specification-specific functionality for item fetching and filtering.
  *
  * @author Ömer Karabaş
  */
 @Slf4j
-@RequiredArgsConstructor
 public abstract class AbstractSpecificationWidgetProvider<T extends WidgetData>
-        implements WidgetProvider<T, SpecificationWidgetRequest> {
+        extends BaseWidgetProvider<T, SpecificationWidgetRequest> {
 
     protected final SpecificationItemRepository itemRepository;
     protected final SpecificationAnalysisRepository analysisRepository;
+
+    protected AbstractSpecificationWidgetProvider(
+            SpecificationItemRepository itemRepository,
+            SpecificationAnalysisRepository analysisRepository) {
+        this.itemRepository = itemRepository;
+        this.analysisRepository = analysisRepository;
+    }
 
     @Override
     public Class<SpecificationWidgetRequest> getRequestClass() {
@@ -59,18 +64,6 @@ public abstract class AbstractSpecificationWidgetProvider<T extends WidgetData>
     protected SpecificationAnalysis getAnalysis(UUID analysisId) {
         return analysisRepository.findById(analysisId)
                 .orElseThrow(() -> new IllegalArgumentException("Analysis not found: " + analysisId));
-    }
-
-    /**
-     * Validates the request has required fields.
-     */
-    protected void validateRequest(SpecificationWidgetRequest request) {
-        if (request == null) {
-            throw new IllegalArgumentException("Request cannot be null");
-        }
-        if (request.getAnalysisId() == null) {
-            throw new IllegalArgumentException("Analysis ID is required");
-        }
     }
 
     /**
@@ -123,28 +116,10 @@ public abstract class AbstractSpecificationWidgetProvider<T extends WidgetData>
     }
 
     /**
-     * Applies pagination to the items list.
+     * Applies pagination to the items list using the base class utility.
      */
-    protected List<SpecificationItem> applyPagination(List<SpecificationItem> items, SpecificationWidgetRequest request) {
-        if (items == null || items.isEmpty()) {
-            return items;
-        }
-        if (request.getPage() == null) {
-            return items;
-        }
-
-        int page = request.getPage().getPage();
-        int size = request.getPage().getSize();
-
-        int skip = page * size;
-        if (skip >= items.size()) {
-            return List.of();
-        }
-
-        return items.stream()
-                .skip(skip)
-                .limit(size)
-                .collect(Collectors.toList());
+    protected List<SpecificationItem> applyItemPagination(List<SpecificationItem> items, SpecificationWidgetRequest request) {
+        return applyPagination(items, request.getPage());
     }
 
     // === Filter Matchers ===

@@ -127,21 +127,7 @@ public class AffectedItemsWidgetProvider extends AbstractBottleneckWidgetProvide
         return stream.sorted(ascending ? comparator : comparator.reversed());
     }
 
-    private List<Map<String, Object>> applyPagination(List<Map<String, Object>> rows, PageCriteria page) {
-        if (page == null) {
-            return rows;
-        }
-        int pageNum = page.getPage();
-        int pageSize = page.getSize();
-        int start = pageNum * pageSize;
-
-        if (start >= rows.size()) {
-            return List.of();
-        }
-
-        int end = Math.min(start + pageSize, rows.size());
-        return rows.subList(start, end);
-    }
+    // Pagination is now inherited from BaseWidgetProvider.applyPagination(List<I>, PageCriteria)
 
     /**
      * Convert AffectedItemDto to a row map.

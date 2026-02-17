@@ -54,7 +54,7 @@ public class SpecificationItemListWidgetProvider extends AbstractSpecificationWi
         items = applySorting(items, request);
 
         // Apply pagination
-        items = applyPagination(items, request);
+        items = applyItemPagination(items, request);
 
         // Convert to rows
         List<Map<String, Object>> rows = items.stream()
