@@ -16,6 +16,7 @@ import com.bemacro.integration.core.model.TestConnectionResponse;
 import com.bemacro.integration.core.model.specification.Board;
 import com.bemacro.integration.core.model.specification.BoardConfig;
 import com.bemacro.integration.core.model.specification.Project;
+import com.bemacro.integration.core.model.specification.Sprint;
 import com.bemacro.integration.core.model.specification.Team;
 import com.bemacro.integration.core.model.specification.WorkItem;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
@@ -83,6 +84,23 @@ public class AzureDevOpsSpecificationService implements IntegrationSpecification
 
     public List<AzureIterationDTO> listIterations(String token, String organization, String project) {
         return sprintHandler.listIterations(token, organization, project);
+    }
+
+    @Override
+    public List<Sprint> listSprints(String url, String token, String boardId, String query) {
+        String[] parts = parseOrganizationAndProject(url, boardId);
+        return sprintHandler.listIterations(token, parts[0], parts[1]).stream()
+                .map(i -> Sprint.builder()
+                        .id(i.getId())
+                        .name(i.getName())
+                        .state(i.getAttributes() != null && i.getAttributes().getTimeFrame() != null 
+                                ? i.getAttributes().getTimeFrame().toLowerCase() 
+                                : "unknown")
+                        .startDate(i.getAttributes() != null ? i.getAttributes().getStartDate() : null)
+                        .endDate(i.getAttributes() != null ? i.getAttributes().getFinishDate() : null)
+                        .boardId(boardId)
+                        .build())
+                .collect(Collectors.toList());
     }
 
     public List<AzureWorkItemDTO> getIterationWorkItems(String token, String organization, String project, String iterationId) {

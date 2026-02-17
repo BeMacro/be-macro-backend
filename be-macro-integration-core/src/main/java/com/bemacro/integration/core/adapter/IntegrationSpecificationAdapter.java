@@ -3,6 +3,7 @@ package com.bemacro.integration.core.adapter;
 import com.bemacro.integration.core.model.specification.Board;
 import com.bemacro.integration.core.model.specification.BoardConfig;
 import com.bemacro.integration.core.model.specification.Project;
+import com.bemacro.integration.core.model.specification.Sprint;
 import com.bemacro.integration.core.model.specification.Team;
 import com.bemacro.integration.core.model.specification.WorkItem;
 
@@ -33,6 +34,21 @@ public interface IntegrationSpecificationAdapter extends IntegrationAdapter {
      * Get configuration (statuses, issue types) for a specific board.
      */
     BoardConfig getBoardConfiguration(String url, String token, String boardId);
+
+    /**
+     * List sprints for a board (Scrum boards only).
+     * Follows "First 100 + Search" pattern.
+     * Default implementation returns empty list for platforms without sprint concept.
+     *
+     * @param url     Base URL
+     * @param token   Auth token
+     * @param boardId Board ID
+     * @param query   Optional search query
+     * @return List of sprints (empty for non-scrum boards)
+     */
+    default List<Sprint> listSprints(String url, String token, String boardId, String query) {
+        return Collections.emptyList();
+    }
 
     /**
      * Fetches work items (including history/changelog) for sync.

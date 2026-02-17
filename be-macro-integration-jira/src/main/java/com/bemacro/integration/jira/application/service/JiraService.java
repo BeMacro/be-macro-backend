@@ -9,6 +9,7 @@ import com.bemacro.integration.core.model.specification.Board;
 import com.bemacro.integration.core.model.specification.BoardConfig;
 import com.bemacro.integration.core.model.specification.BoardStatus;
 import com.bemacro.integration.core.model.specification.Project;
+import com.bemacro.integration.core.model.specification.Sprint;
 import com.bemacro.integration.core.model.specification.WorkItem;
 import com.bemacro.integration.jira.application.handler.BoardHandler;
 import com.bemacro.integration.jira.application.handler.ConnectionHandler;
@@ -93,6 +94,20 @@ public class JiraService implements IntegrationSpecificationAdapter {
                         .projectKey(projectKey)
                         .updatedAt(p.getUpdatedAt())
                         .rawJsonPayload(p.getRawJsonPayload())
+                        .build())
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<Sprint> listSprints(String url, String token, String boardId, String query) {
+        return sprintHandler.listSprints(url, token, Long.valueOf(boardId)).stream()
+                .map(s -> Sprint.builder()
+                        .id(String.valueOf(s.id()))
+                        .name(s.name())
+                        .state(s.state())
+                        .startDate(s.startDate() != null ? Instant.parse(s.startDate()) : null)
+                        .endDate(s.endDate() != null ? Instant.parse(s.endDate()) : null)
+                        .boardId(boardId)
                         .build())
                 .collect(Collectors.toList());
     }
