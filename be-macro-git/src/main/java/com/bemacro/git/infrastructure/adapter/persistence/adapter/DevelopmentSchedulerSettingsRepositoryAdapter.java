@@ -9,6 +9,7 @@ import com.bemacro.scheduler.presentation.dto.SchedulerSettingsDto;
 import com.bemacro.scheduler.presentation.request.UpdateSchedulerSettingsRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,6 +22,7 @@ import java.util.Optional;
  * @author Omer Karabas
  */
 @Component
+@Primary
 @Qualifier("development")
 @RequiredArgsConstructor
 public class DevelopmentSchedulerSettingsRepositoryAdapter implements SchedulerSettingsRepository {
