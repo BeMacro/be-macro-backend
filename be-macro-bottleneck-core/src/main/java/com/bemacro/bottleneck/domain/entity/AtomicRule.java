@@ -70,6 +70,9 @@ public class AtomicRule implements BaseRule {
     @Builder.Default
     private Instant createdAt = Instant.now();
 
+    @Column(name = "domain", length = 50)
+    private String domain;
+
     /**
      * Evaluates if a value violates this rule.
      */
