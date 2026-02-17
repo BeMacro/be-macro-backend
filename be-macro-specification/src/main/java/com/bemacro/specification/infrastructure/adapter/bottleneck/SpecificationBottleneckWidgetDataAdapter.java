@@ -6,11 +6,13 @@ import com.bemacro.bottleneck.application.dto.BottleneckTypeDefinitionDto;
 import com.bemacro.bottleneck.application.port.output.BottleneckWidgetDataPort;
 import com.bemacro.bottleneck.domain.definition.AtomicRuleDefinition;
 import com.bemacro.bottleneck.domain.valueobject.Operator;
+import com.bemacro.specification.application.port.output.SpecificationBottleneckDetectionResultRepository;
 import com.bemacro.specification.application.service.bottleneck.SpecificationBottleneckDetectionService;
 import com.bemacro.specification.application.service.bottleneck.SpecificationBottleneckDetectionService.BottleneckItem;
 import com.bemacro.specification.application.service.bottleneck.SpecificationBottleneckDetectionService.BottleneckSummary;
 import com.bemacro.specification.application.service.bottleneck.SpecificationBottleneckDetectionService.SpecificationBottleneckResponse;
 import com.bemacro.specification.application.service.bottleneck.dto.SpecificationBottleneckType;
+import com.bemacro.specification.domain.entity.SpecificationBottleneckDetectionResult;
 import com.bemacro.specification.domain.entity.SpecificationItem;
 import com.bemacro.specification.infrastructure.repository.SpecificationItemRepository;
 import lombok.RequiredArgsConstructor;
@@ -27,9 +29,12 @@ import java.util.stream.Stream;
 /**
  * Specification module's implementation of BottleneckWidgetDataPort.
  * Provides bottleneck data to the reusable widget providers.
- * Uses on-the-fly detection from SpecificationItem data.
+ * 
+ * Historical data support:
+ * - Results are persisted in specification_bottleneck_detection_results table
+ * - Enables trend analysis and previous period comparison
  *
- * @author Ömer Karabaş
+ * @author Ömer Karabas
  */
 @Component
 @RequiredArgsConstructor
@@ -38,6 +43,7 @@ public class SpecificationBottleneckWidgetDataAdapter implements BottleneckWidge
     private final SpecificationBottleneckDetectionService detectionService;
     private final SpecificationBottleneckDefinitionProvider definitionProvider;
     private final SpecificationItemRepository itemRepository;
+    private final SpecificationBottleneckDetectionResultRepository resultRepository;
 
     @Override
     public String getContextType() {
@@ -46,18 +52,43 @@ public class SpecificationBottleneckWidgetDataAdapter implements BottleneckWidge
 
     @Override
     public List<BottleneckResultDto> getResults(UUID contextId, LocalDate startDate, LocalDate endDate) {
-        // Detect bottlenecks on-the-fly for the analysis
-        SpecificationBottleneckResponse response = detectionService.detectBottlenecks(contextId);
+        Instant start = startDate.atStartOfDay().toInstant(ZoneOffset.UTC);
+        Instant end = endDate.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC);
 
-        // Convert item bottlenecks and analysis summaries to BottleneckResultDto
+        // Get persisted results from DB
+        List<SpecificationBottleneckDetectionResult> results = 
+            resultRepository.findByAnalysisIdAndDateRange(contextId, start, end);
+
+        // If no persisted results, fall back to on-the-fly detection
+        if (results.isEmpty()) {
+            return getResultsFromDetection(contextId);
+        }
+
+        return results.stream()
+            .map(this::toDto)
+            .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<BottleneckResultDto> getPreviousPeriodResults(UUID contextId, LocalDate startDate, LocalDate endDate) {
+        // Calculate previous period with same duration (same as Git implementation)
+        long days = ChronoUnit.DAYS.between(startDate, endDate);
+        LocalDate prevEnd = startDate.minusDays(1);
+        LocalDate prevStart = prevEnd.minusDays(days);
+
+        return getResults(contextId, prevStart, prevEnd);
+    }
+
+    /**
+     * Fallback method: Detect bottlenecks on-the-fly when no persisted results exist.
+     */
+    private List<BottleneckResultDto> getResultsFromDetection(UUID contextId) {
+        SpecificationBottleneckResponse response = detectionService.detectBottlenecks(contextId);
         List<BottleneckResultDto> results = new ArrayList<>();
 
-        // Convert item-level bottlenecks
         for (BottleneckItem item : response.itemBottlenecks()) {
             results.add(toDto(item, contextId));
         }
-
-        // Convert analysis-level bottlenecks (summaries)
         for (BottleneckSummary summary : response.analysisSummaries()) {
             results.add(toDto(summary, contextId));
         }
@@ -65,11 +96,21 @@ public class SpecificationBottleneckWidgetDataAdapter implements BottleneckWidge
         return results;
     }
 
-    @Override
-    public List<BottleneckResultDto> getPreviousPeriodResults(UUID contextId, LocalDate startDate, LocalDate endDate) {
-        // Specification bottlenecks are detected on current state, no historical data
-        // Return empty list for previous period comparison
-        return Collections.emptyList();
+    /**
+     * Convert persisted result entity to DTO.
+     */
+    private BottleneckResultDto toDto(SpecificationBottleneckDetectionResult result) {
+        return BottleneckResultDto.builder()
+            .contextId(result.getAnalysisId())
+            .ruleCode(result.getRuleCode())
+            .severity(result.getSeverity())
+            .rootCauseMessage(result.getRootCauseMessage())
+            .subjectType(result.getSubjectType())
+            .subjectId(result.getSubjectId())
+            .affectedCount(result.getAffectedCount())
+            .payload(result.getPayload())
+            .detectedAt(result.getDetectedAt())
+            .build();
     }
 
     @Override

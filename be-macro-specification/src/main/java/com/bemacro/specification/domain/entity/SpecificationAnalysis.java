@@ -1,7 +1,11 @@
 package com.bemacro.specification.domain.entity;
 
+import com.bemacro.specification.model.enums.AgileMethodology;
 import com.bemacro.specification.model.enums.AnalysisPlatform;
 import com.bemacro.specification.model.enums.AnalysisStatus;
+import com.bemacro.specification.model.enums.PhaseType;
+import com.bemacro.specification.model.enums.ReactionTimeCalculationType;
+import com.bemacro.specification.model.enums.SprintFilterMode;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -12,10 +16,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Root entity for Specification Analysis configuration.
- * Represents the complete analysis setup for a board/project from Jira or Azure DevOps.
- */
 @Entity
 @Table(name = "specification_analysis")
 @Getter
@@ -43,45 +43,41 @@ public class SpecificationAnalysis {
     @Column(nullable = false)
     private AnalysisPlatform platform;
 
-    /**
-     * Jira project key (e.g., "PROJ") or Azure DevOps project name.
-     */
     @Column(name = "project_key")
     private String projectKey;
 
-    /**
-     * Azure DevOps project ID (UUID format).
-     */
     @Column(name = "project_id")
     private String projectId;
 
-    /**
-     * Board ID to analyze.
-     */
     @Column(name = "board_id")
     private String boardId;
 
-    /**
-     * Board methodology type (scrum, kanban).
-     */
+    @Enumerated(EnumType.STRING)
     @Column(name = "board_type")
-    private String boardType;
+    private AgileMethodology boardType;
+
+    // ═══════════════════════════════════════════════════════════════
+    // SPRINT FILTER (Scrum-specific)
+    // ═══════════════════════════════════════════════════════════════
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "sprint_filter_mode")
+    @Builder.Default
+    private SprintFilterMode sprintFilterMode = SprintFilterMode.ALL;
+
+    @Column(name = "sprint_filter_start_id")
+    private String sprintFilterStartId;
+
+    @Column(name = "sprint_filter_start_date")
+    private Instant sprintFilterStartDate;
 
     // ═══════════════════════════════════════════════════════════════
     // AZURE DEVOPS SPECIFIC
     // ═══════════════════════════════════════════════════════════════
 
-    /**
-     * Azure DevOps team name (optional).
-     * Teams scope boards, iterations, and area paths.
-     */
     @Column(name = "team")
     private String team;
 
-    /**
-     * Azure DevOps area paths (optional).
-     * Used to filter work items by area.
-     */
     @ElementCollection
     @CollectionTable(name = "analysis_area_paths", joinColumns = @JoinColumn(name = "analysis_id"))
     @Column(name = "area_path")
@@ -89,46 +85,42 @@ public class SpecificationAnalysis {
     private List<String> areaPaths = new ArrayList<>();
 
     // ═══════════════════════════════════════════════════════════════
-    // PHASE CONFIGURATION
+    // PHASE CONFIGURATION (Single list with PhaseType)
     // ═══════════════════════════════════════════════════════════════
 
-    /**
-     * Backlog/Reaction time phases (ordered).
-     * Optional - if empty, reaction time won't be calculated.
-     */
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
-    @JoinColumn(name = "analysis_id_reaction")
+    @JoinColumn(name = "analysis_id")
     @OrderColumn(name = "phase_order")
     @Builder.Default
-    private List<PhaseConfig> backlogPhases = new ArrayList<>();
+    private List<PhaseConfig> phases = new ArrayList<>();
 
-    /**
-     * In Progress/Cycle time phases (ordered).
-     * At least one phase is required.
-     */
-    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
-    @JoinColumn(name = "analysis_id_cycle")
-    @OrderColumn(name = "phase_order")
-    @Builder.Default
-    private List<PhaseConfig> inProgressPhases = new ArrayList<>();
-
-    /**
-     * Statuses that represent "Done" state.
-     */
     @ElementCollection
     @CollectionTable(name = "analysis_done_statuses", joinColumns = @JoinColumn(name = "analysis_id"))
     @Column(name = "status")
     @Builder.Default
     private List<String> doneStatuses = new ArrayList<>();
 
-    /**
-     * Statuses to ignore (won't be included in metrics).
-     */
     @ElementCollection
     @CollectionTable(name = "analysis_ignored_statuses", joinColumns = @JoinColumn(name = "analysis_id"))
     @Column(name = "status")
     @Builder.Default
     private List<String> ignoredStatuses = new ArrayList<>();
+
+    // ═══════════════════════════════════════════════════════════════
+    // REACTION TIME CONFIGURATION
+    // ═══════════════════════════════════════════════════════════════
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "reaction_time_calc_type")
+    @Builder.Default
+    private ReactionTimeCalculationType reactionTimeCalculationType = ReactionTimeCalculationType.ISSUE_CREATION_DATE;
+
+    @Column(name = "reaction_time_custom_state")
+    private String reactionTimeCustomState;
+
+    @Column(name = "planning_day_grace_period")
+    @Builder.Default
+    private Integer planningDayGracePeriod = 1;
 
     // ═══════════════════════════════════════════════════════════════
     // CONFIGURATION EMBEDDABLES
@@ -149,6 +141,28 @@ public class SpecificationAnalysis {
     @Embedded
     @Builder.Default
     private IssueTypeConfig issueTypeConfig = new IssueTypeConfig();
+
+    // ═══════════════════════════════════════════════════════════════
+    // HELPER METHODS
+    // ═══════════════════════════════════════════════════════════════
+
+    public List<PhaseConfig> getBacklogPhases() {
+        return phases.stream()
+            .filter(p -> p.getPhaseType() == PhaseType.BACKLOG)
+            .toList();
+    }
+
+    public List<PhaseConfig> getTodoPhases() {
+        return phases.stream()
+            .filter(p -> p.getPhaseType() == PhaseType.TODO)
+            .toList();
+    }
+
+    public List<PhaseConfig> getInProgressPhases() {
+        return phases.stream()
+            .filter(p -> p.getPhaseType() == PhaseType.IN_PROGRESS)
+            .toList();
+    }
 
     // ═══════════════════════════════════════════════════════════════
     // SYNC STATE

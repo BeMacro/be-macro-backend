@@ -40,6 +40,16 @@ public class SpecificationAnalysisResponse {
     private String boardType;
 
     // ═══════════════════════════════════════════════════════════════
+    // SPRINT FILTER (Scrum-specific)
+    // ═══════════════════════════════════════════════════════════════
+
+    private String sprintFilterMode;
+
+    private String sprintFilterStartId;
+
+    private Instant sprintFilterStartDate;
+
+    // ═══════════════════════════════════════════════════════════════
     // AZURE DEVOPS SPECIFIC
     // ═══════════════════════════════════════════════════════════════
 
@@ -54,16 +64,24 @@ public class SpecificationAnalysisResponse {
     private List<String> areaPaths;
 
     // ═══════════════════════════════════════════════════════════════
-    // PHASE CONFIGURATION
+    // PHASE CONFIGURATION (Single list with PhaseType)
     // ═══════════════════════════════════════════════════════════════
 
-    private List<PhaseConfigDto> backlogPhases;
-
-    private List<PhaseConfigDto> inProgressPhases;
+    private List<PhaseConfigDto> phases;
 
     private List<String> doneStatuses;
 
     private List<String> ignoredStatuses;
+
+    // ═══════════════════════════════════════════════════════════════
+    // REACTION TIME CONFIGURATION
+    // ═══════════════════════════════════════════════════════════════
+
+    private String reactionTimeCalculationType;
+
+    private String reactionTimeCustomState;
+
+    private Integer planningDayGracePeriod;
 
     // ═══════════════════════════════════════════════════════════════
     // CONFIGURATION

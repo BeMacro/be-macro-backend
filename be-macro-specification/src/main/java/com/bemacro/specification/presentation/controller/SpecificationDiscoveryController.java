@@ -4,6 +4,7 @@ import com.bemacro.common.model.ApiResponse;
 import com.bemacro.integration.core.model.specification.Board;
 import com.bemacro.integration.core.model.specification.BoardConfig;
 import com.bemacro.integration.core.model.specification.Project;
+import com.bemacro.integration.core.model.specification.Sprint;
 import com.bemacro.integration.core.model.specification.Team;
 import com.bemacro.specification.application.service.SpecificationDiscoveryService;
 import lombok.RequiredArgsConstructor;
@@ -43,6 +44,14 @@ public class SpecificationDiscoveryController {
             @PathVariable UUID datasourceId,
             @PathVariable String boardId) {
         return ApiResponse.success(discoveryService.getBoardConfiguration(datasourceId, boardId));
+    }
+
+    @GetMapping("/{datasourceId}/boards/{boardId}/sprints")
+    public ApiResponse<List<Sprint>> listSprints(
+            @PathVariable UUID datasourceId,
+            @PathVariable String boardId,
+            @RequestParam(required = false) String query) {
+        return ApiResponse.success(discoveryService.listSprints(datasourceId, boardId, query));
     }
 
     // ═══════════════════════════════════════════════════════════════

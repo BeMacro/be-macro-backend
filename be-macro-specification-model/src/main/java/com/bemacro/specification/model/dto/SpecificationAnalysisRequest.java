@@ -1,6 +1,9 @@
 package com.bemacro.specification.model.dto;
 
+import com.bemacro.specification.model.enums.AgileMethodology;
 import com.bemacro.specification.model.enums.AnalysisPlatform;
+import com.bemacro.specification.model.enums.ReactionTimeCalculationType;
+import com.bemacro.specification.model.enums.SprintFilterMode;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
@@ -10,13 +13,11 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Request DTO for creating or updating a Specification Analysis.
- */
 @Data
 @Builder
 @NoArgsConstructor
@@ -32,82 +33,64 @@ public class SpecificationAnalysisRequest {
     @NotNull(message = "Platform is required")
     private AnalysisPlatform platform;
 
-    /**
-     * Jira project key or Azure DevOps project name.
-     */
     private String projectKey;
-
-    /**
-     * Azure DevOps project ID.
-     */
     private String projectId;
-
-    /**
-     * Board ID.
-     */
     private String boardId;
 
-    /**
-     * Board methodology type (scrum, kanban).
-     */
-    private String boardType;
+    private AgileMethodology boardType;
+
+    // ═══════════════════════════════════════════════════════════════
+    // SPRINT FILTER (Scrum-specific)
+    // ═══════════════════════════════════════════════════════════════
+
+    @Builder.Default
+    private SprintFilterMode sprintFilterMode = SprintFilterMode.ALL;
+
+    private String sprintFilterStartId;
+
+    private Instant sprintFilterStartDate;
 
     // ═══════════════════════════════════════════════════════════════
     // AZURE DEVOPS SPECIFIC
     // ═══════════════════════════════════════════════════════════════
 
-    /**
-     * Azure DevOps team name (optional).
-     * Teams scope boards, iterations, and area paths.
-     */
     private String team;
 
-    /**
-     * Azure DevOps area paths (optional).
-     * Used to filter work items by area.
-     */
     @Builder.Default
     private List<String> areaPaths = new ArrayList<>();
 
     // ═══════════════════════════════════════════════════════════════
-    // PHASE CONFIGURATION
+    // PHASE CONFIGURATION (Single list with PhaseType)
     // ═══════════════════════════════════════════════════════════════
 
-    /**
-     * Backlog phases for reaction time calculation (optional).
-     */
     @Valid
     @Builder.Default
-    private List<PhaseConfigDto> backlogPhases = new ArrayList<>();
+    private List<PhaseConfigDto> phases = new ArrayList<>();
 
-    /**
-     * In Progress phases for cycle time calculation (required, min 1).
-     */
-    @Valid
-    @NotEmpty(message = "At least one in-progress phase is required")
-    private List<PhaseConfigDto> inProgressPhases;
-
-    /**
-     * Done statuses (required, min 1).
-     */
     @NotEmpty(message = "At least one done status is required")
     private List<String> doneStatuses;
 
-    /**
-     * Ignored statuses (optional).
-     */
     @Builder.Default
     private List<String> ignoredStatuses = new ArrayList<>();
 
     // ═══════════════════════════════════════════════════════════════
-    // CONFIGURATION
+    // REACTION TIME CONFIGURATION
+    // ═══════════════════════════════════════════════════════════════
+
+    @Builder.Default
+    private ReactionTimeCalculationType reactionTimeCalculationType = ReactionTimeCalculationType.ISSUE_CREATION_DATE;
+
+    private String reactionTimeCustomState;
+
+    @Builder.Default
+    private Integer planningDayGracePeriod = 1;
+
+    // ═══════════════════════════════════════════════════════════════
+    // OTHER CONFIGURATION
     // ═══════════════════════════════════════════════════════════════
 
     private DefectConfigDto defectConfig;
-
     private PolicyConfigDto policyConfig;
-
     private SchedulerConfigDto schedulerConfig;
-
     private IssueTypeConfigDto issueTypeConfig;
 }

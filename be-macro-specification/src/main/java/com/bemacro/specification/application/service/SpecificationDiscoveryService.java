@@ -8,6 +8,7 @@ import com.bemacro.integration.core.adapter.IntegrationSpecificationAdapter;
 import com.bemacro.integration.core.model.specification.Board;
 import com.bemacro.integration.core.model.specification.BoardConfig;
 import com.bemacro.integration.core.model.specification.Project;
+import com.bemacro.integration.core.model.specification.Sprint;
 import com.bemacro.integration.core.model.specification.Team;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -54,6 +55,17 @@ public class SpecificationDiscoveryService {
         String url = datasource.getUrl() != null ? datasource.getUrl().getValue() : null;
         String token = datasourceService.getToken(datasourceId);
         return adapter.getBoardConfiguration(url, token, boardId);
+    }
+
+    /**
+     * List sprints for a board (Scrum boards only).
+     */
+    public List<Sprint> listSprints(UUID datasourceId, String boardId, String query) {
+        Datasource datasource = getDatasource(datasourceId);
+        IntegrationSpecificationAdapter adapter = getSpecAdapter(datasource);
+        String url = datasource.getUrl() != null ? datasource.getUrl().getValue() : null;
+        String token = datasourceService.getToken(datasourceId);
+        return adapter.listSprints(url, token, boardId, query);
     }
 
     // ═══════════════════════════════════════════════════════════════

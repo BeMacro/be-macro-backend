@@ -1,5 +1,6 @@
 package com.bemacro.specification.domain.entity;
 
+import com.bemacro.specification.model.enums.PhaseType;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -7,11 +8,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Entity representing a phase configuration (e.g., Coding, Review, Test).
- * Phases are ordered and the order determines regression detection.
- * Each phase has active statuses (work in progress) and wait statuses (blocked/waiting).
- */
 @Entity
 @Table(name = "phase_config")
 @Getter
@@ -25,11 +21,15 @@ public class PhaseConfig {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    /**
-     * User-defined name for this phase (e.g., "Coding", "Review", "Testing").
-     */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "phase_type", nullable = false)
+    private PhaseType phaseType;
+
     @Column(nullable = false)
     private String name;
+
+    @Column(name = "sort_order")
+    private Integer sortOrder;
 
     /**
      * Active statuses - when work is actively being done in this phase.
