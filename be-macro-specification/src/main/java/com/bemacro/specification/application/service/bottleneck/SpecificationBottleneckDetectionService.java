@@ -1,8 +1,10 @@
 package com.bemacro.specification.application.service.bottleneck;
 
+import com.bemacro.specification.application.port.output.SpecificationBottleneckDetectionResultRepository;
 import com.bemacro.specification.application.service.bottleneck.dto.SpecificationBottleneckType;
 import com.bemacro.specification.domain.entity.PolicyConfig;
 import com.bemacro.specification.domain.entity.SpecificationAnalysis;
+import com.bemacro.specification.domain.entity.SpecificationBottleneckDetectionResult;
 import com.bemacro.specification.domain.entity.SpecificationItem;
 import com.bemacro.specification.infrastructure.repository.SpecificationAnalysisRepository;
 import com.bemacro.specification.infrastructure.repository.SpecificationItemRepository;
@@ -21,8 +23,10 @@ import java.util.UUID;
 /**
  * Service for detecting bottlenecks in specification analysis.
  * Uses PolicyConfig thresholds to identify problematic items.
+ * 
+ * Supports persisting detection results for historical data and trend analysis.
  *
- * @author Ömer Karabaş
+ * @author Ömer Karabas
  */
 @Service
 @RequiredArgsConstructor
@@ -32,6 +36,7 @@ public class SpecificationBottleneckDetectionService {
     private final SpecificationAnalysisRepository analysisRepository;
     private final SpecificationItemRepository itemRepository;
     private final SpecificationBottleneckMessageResolver messageResolver;
+    private final SpecificationBottleneckDetectionResultRepository resultRepository;
 
     /**
      * Detects all bottlenecks for the given analysis.
@@ -197,6 +202,20 @@ public class SpecificationBottleneckDetectionService {
         return summaries;
     }
 
+    private double calculateDaysStuck(SpecificationItem item) {
+        if (item.getUpdatedAt() == null) {
+            return 0;
+        }
+        return ChronoUnit.DAYS.between(item.getUpdatedAt(), Instant.now());
+    }
+
+    private double calculateDaysSinceUpdate(SpecificationItem item) {
+        if (item.getUpdatedAt() == null) {
+            return 0;
+        }
+        return ChronoUnit.DAYS.between(item.getUpdatedAt(), Instant.now());
+    }
+
     private BottleneckItem createBottleneckItem(
             SpecificationItem item,
             SpecificationBottleneckType type,
@@ -218,20 +237,90 @@ public class SpecificationBottleneckDetectionService {
                 .build();
     }
 
-    private double calculateDaysStuck(SpecificationItem item) {
-        if (item.getUpdatedAt() == null) return 0;
-        long hours = ChronoUnit.HOURS.between(item.getUpdatedAt(), Instant.now());
-        return hours / 24.0;
+    /**
+     * Detects bottlenecks and persists results to database.
+     * This enables historical data and trend analysis.
+     *
+     * @param analysisId the analysis ID
+     * @param dateRangeStart start of the date range
+     * @param dateRangeEnd end of the date range
+     * @return response containing all detected bottlenecks
+     */
+    @Transactional
+    public SpecificationBottleneckResponse detectAndPersist(
+            UUID analysisId, 
+            Instant dateRangeStart, 
+            Instant dateRangeEnd) {
+        
+        // First, delete existing results for this date range
+        resultRepository.deleteByAnalysisIdAndDateRange(analysisId, dateRangeStart, dateRangeEnd);
+        
+        // Detect bottlenecks
+        SpecificationBottleneckResponse response = detectBottlenecks(analysisId);
+        
+        // Convert and save results
+        List<SpecificationBottleneckDetectionResult> results = new ArrayList<>();
+        Instant detectedAt = Instant.now();
+        
+        for (BottleneckItem item : response.itemBottlenecks()) {
+            results.add(SpecificationBottleneckDetectionResult.builder()
+                    .id(UUID.randomUUID())
+                    .analysisId(analysisId)
+                    .ruleCode(item.bottleneckType().name())
+                    .severity(determineSeverityFromItem(item))
+                    .rootCauseMessage(item.description())
+                    .subjectType("ITEM")
+                    .subjectId(item.itemId().toString())
+                    .affectedCount(1)
+                    .detectedAt(detectedAt)
+                    .dateRangeStart(dateRangeStart)
+                    .dateRangeEnd(dateRangeEnd)
+                    .build());
+        }
+        
+        for (BottleneckSummary summary : response.analysisSummaries()) {
+            results.add(SpecificationBottleneckDetectionResult.builder()
+                    .id(UUID.randomUUID())
+                    .analysisId(analysisId)
+                    .ruleCode(summary.type().name())
+                    .severity(determineSeverityFromSummary(summary))
+                    .rootCauseMessage(summary.description())
+                    .subjectType("ANALYSIS")
+                    .subjectId(analysisId.toString())
+                    .affectedCount(summary.value() != null ? summary.value().intValue() : 0)
+                    .detectedAt(detectedAt)
+                    .dateRangeStart(dateRangeStart)
+                    .dateRangeEnd(dateRangeEnd)
+                    .build());
+        }
+        
+        resultRepository.saveAll(results);
+        log.info("Persisted {} bottleneck results for analysis {}", results.size(), analysisId);
+        
+        return response;
+    }
+    
+    private String determineSeverityFromItem(BottleneckItem item) {
+        return switch (item.bottleneckType()) {
+            case ZOMBIE_ITEM -> item.value() != null && item.value() > 30 ? "CRITICAL" : "WARNING";
+            case STALE_ITEM -> item.value() != null && item.value() > 14 ? "WARNING" : "INFO";
+            case PING_PONG_ITEM -> item.value() != null && item.value() > 5 ? "CRITICAL" : "WARNING";
+            case LONG_CYCLE_TIME -> item.value() != null && item.value() > 14 ? "CRITICAL" : "WARNING";
+            case UNASSIGNED_ITEM -> "WARNING";
+            default -> "INFO";
+        };
+    }
+    
+    private String determineSeverityFromSummary(BottleneckSummary summary) {
+        return switch (summary.type()) {
+            case HIGH_WIP -> summary.value() != null && summary.value() > 20 ? "CRITICAL" : "WARNING";
+            case HIGH_DEFECT_RATE -> summary.value() != null && summary.value() > 30 ? "CRITICAL" : "WARNING";
+            case BLOCKED_RATIO -> summary.value() != null && summary.value() > 20 ? "CRITICAL" : "WARNING";
+            default -> "INFO";
+        };
     }
 
-    private double calculateDaysSinceUpdate(SpecificationItem item) {
-        if (item.getUpdatedAt() == null) return 0;
-        long hours = ChronoUnit.HOURS.between(item.getUpdatedAt(), Instant.now());
-        return hours / 24.0;
-    }
-
-    // === Response DTOs ===
-
+    // DTOs
     @Builder
     public record SpecificationBottleneckResponse(
             UUID analysisId,
