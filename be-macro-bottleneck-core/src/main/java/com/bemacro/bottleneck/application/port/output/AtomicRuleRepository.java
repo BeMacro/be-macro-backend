@@ -21,6 +21,8 @@ public interface AtomicRuleRepository {
 
     List<AtomicRule> findByEnabledByDefault(boolean enabledByDefault);
 
+    List<AtomicRule> findByDomain(String domain);
+
     boolean existsByCode(String code);
 
     void deleteById(UUID id);

@@ -31,7 +31,11 @@ public class RuleApiService {
     // ============ ATOMIC RULES ============
 
     public List<AtomicRuleResponse> listAtomicRules() {
-        return ruleManagementService.listAtomicRules().stream()
+        return listAtomicRules(null);
+    }
+
+    public List<AtomicRuleResponse> listAtomicRules(String domain) {
+        return ruleManagementService.listAtomicRules(domain).stream()
                 .map(AtomicRuleResponse::from)
                 .toList();
     }

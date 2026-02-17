@@ -15,5 +15,7 @@ public interface AtomicRuleJpaRepository extends JpaRepository<AtomicRule, UUID>
 
     List<AtomicRule> findByEnabledByDefault(boolean enabledByDefault);
 
+    List<AtomicRule> findByDomain(String domain);
+
     boolean existsByCode(String code);
 }

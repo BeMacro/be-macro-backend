@@ -42,6 +42,11 @@ public class AtomicRuleRepositoryAdapter implements AtomicRuleRepository {
     }
 
     @Override
+    public List<AtomicRule> findByDomain(String domain) {
+        return jpaRepository.findByDomain(domain);
+    }
+
+    @Override
     public boolean existsByCode(String code) {
         return jpaRepository.existsByCode(code);
     }

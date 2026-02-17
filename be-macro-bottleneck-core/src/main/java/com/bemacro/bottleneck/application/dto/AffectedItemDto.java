@@ -29,6 +29,9 @@ public class AffectedItemDto {
     /** URL to the item in the external system. */
     private String url;
 
+    /** Row-level severity (CRITICAL, WARNING). */
+    private String severity;
+
     /**
      * Additional metadata (module-defined).
      * Each module provides relevant fields for its domain.

@@ -102,17 +102,23 @@ public class RuleEvaluationService {
             return null;
         }
 
-        double effectiveThreshold = selection.getEffectiveThreshold(rule.getDefaultValue());
-        double effectiveWarning = selection.getEffectiveWarningThreshold(rule.getWarningThreshold());
-        double effectiveCritical = selection.getEffectiveCriticalThreshold(rule.getCriticalThreshold());
+        Double effectiveThreshold = selection.getEffectiveThreshold(rule.getDefaultValue());
+        Double effectiveWarning = selection.getEffectiveWarningThreshold(rule.getWarningThreshold());
+        Double effectiveCritical = selection.getEffectiveCriticalThreshold(rule.getCriticalThreshold());
+
+        // Null-safe threshold check
+        if (effectiveThreshold == null) {
+            return null;
+        }
 
         boolean violated = rule.getDefaultOperator().evaluate(actualValue, effectiveThreshold);
 
         Severity severity = null;
         if (violated) {
-            if (effectiveCritical != 0 && rule.getDefaultOperator().evaluate(actualValue, effectiveCritical)) {
+            // Use null check instead of != 0 for proper threshold validation
+            if (effectiveCritical != null && rule.getDefaultOperator().evaluate(actualValue, effectiveCritical)) {
                 severity = Severity.CRITICAL;
-            } else if (effectiveWarning != 0 && rule.getDefaultOperator().evaluate(actualValue, effectiveWarning)) {
+            } else if (effectiveWarning != null && rule.getDefaultOperator().evaluate(actualValue, effectiveWarning)) {
                 severity = Severity.WARNING;
             } else {
                 severity = rule.getDefaultSeverity();

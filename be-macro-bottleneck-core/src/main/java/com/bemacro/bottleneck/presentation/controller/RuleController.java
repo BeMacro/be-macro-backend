@@ -23,8 +23,9 @@ public class RuleController {
     private final RuleApiService ruleApiService;
 
     @GetMapping("/atomic")
-    public ResponseEntity<List<AtomicRuleResponse>> getAtomicRules() {
-        return ResponseEntity.ok(ruleApiService.listAtomicRules());
+    public ResponseEntity<List<AtomicRuleResponse>> getAtomicRules(
+            @RequestParam(required = false) String domain) {
+        return ResponseEntity.ok(ruleApiService.listAtomicRules(domain));
     }
 
     @GetMapping("/atomic/{id}")

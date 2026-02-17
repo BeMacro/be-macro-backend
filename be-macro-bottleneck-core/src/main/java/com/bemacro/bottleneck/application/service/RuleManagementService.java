@@ -48,6 +48,14 @@ public class RuleManagementService {
         return atomicRuleRepository.findAll();
     }
 
+    /** Domain'e göre atomic rule'ları döndürür (örn: GIT, SPECIFICATION). */
+    public List<AtomicRule> listAtomicRules(String domain) {
+        if (domain == null || domain.isBlank()) {
+            return atomicRuleRepository.findAll();
+        }
+        return atomicRuleRepository.findByDomain(domain);
+    }
+
     public AtomicRule getAtomicRuleById(UUID id) {
         return Assert.requirePresent(
                 atomicRuleRepository.findById(id),
