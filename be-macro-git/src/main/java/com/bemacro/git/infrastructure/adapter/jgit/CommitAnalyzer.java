@@ -206,7 +206,7 @@ public class CommitAnalyzer {
                 .parentShas(parentShas)
                 .isMergeCommit(revCommit.getParentCount() > 1)
                 .isRevertCommit(detectRevert(revCommit))
-                .webUrl(repositoryUrl != null ? repositoryUrl + "/commit/" + revCommit.getName() : null)
+                .webUrl(repositoryUrl != null ? sanitizeRepoUrl(repositoryUrl) + "/commit/" + revCommit.getName() : null)
                 .fileChanges(new ArrayList<>())
                 .build();
 
@@ -374,5 +374,19 @@ public class CommitAnalyzer {
      */
     private Contributor toContributor(PersonIdent personIdent) {
         return new Contributor(personIdent.getName(), personIdent.getEmailAddress());
+    }
+
+    /**
+     * Sanitizes repository URL by removing .git suffix if present.
+     * Example: "https://github.com/owner/repo.git" -> "https://github.com/owner/repo"
+     */
+    private String sanitizeRepoUrl(String url) {
+        if (url == null) {
+            return null;
+        }
+        if (url.endsWith(".git")) {
+            return url.substring(0, url.length() - 4);
+        }
+        return url;
     }
 }

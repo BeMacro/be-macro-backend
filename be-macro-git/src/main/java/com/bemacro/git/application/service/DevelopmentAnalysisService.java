@@ -64,6 +64,7 @@ public class DevelopmentAnalysisService {
     private final DevelopmentSettingsUseCase developmentSettingsUseCase;
     private final DevelopmentAnalysisRuleConfigRepository ruleConfigRepository;
     private final com.bemacro.settings.application.service.WorkScheduleService workScheduleService;
+    private final CommitMetricsPersistenceService commitMetricsPersistenceService;
 
     /**
      * Creates development analysis/analyses based on request configuration.
@@ -599,6 +600,14 @@ public class DevelopmentAnalysisService {
         analysis.startAnalysis();
         repository.save(analysis);
 
+        // Recalculate commit metrics (contribution score, work type breakdown)
+        try {
+            int metricsCalculated = commitMetricsPersistenceService.calculateAndPersistMetrics(id);
+            log.info("Recalculated metrics for {} commits during reanalysis: {}", metricsCalculated, id);
+        } catch (Exception ex) {
+            log.warn("Commit metrics calculation during reanalysis failed for {}: {}", id, ex.getMessage());
+        }
+
         try {
             var start = analysis.getSchedulerConfig().getEffectiveStartDate().atStartOfDay(java.time.ZoneOffset.UTC).toInstant();
             var end = java.time.Instant.now();
@@ -607,8 +616,15 @@ public class DevelopmentAnalysisService {
             log.warn("Bottleneck detection during reanalysis failed for {}: {}", id, ex.getMessage());
         }
 
-        log.info("Reanalysis triggered for: {}", id);
-        return TriggerResult.success(id, 0, 0);
+        // Mark analysis as complete after reanalysis
+        long totalCommits = commitRepository.count(com.bemacro.git.domain.query.CommitFilterCriteria.byAnalysis(id));
+        long totalPrs = pullRequestRepository.count(com.bemacro.git.domain.query.PullRequestFilterCriteria.builder()
+                .developmentAnalysisId(id).build());
+        analysis.completeAnalysis((int) totalCommits, (int) totalPrs);
+        repository.save(analysis);
+
+        log.info("Reanalysis completed for: {}", id);
+        return TriggerResult.success(id, (int) totalCommits, (int) totalPrs);
     }
 
     @Transactional

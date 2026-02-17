@@ -203,4 +203,40 @@ public class CommitRepositoryAdapter implements CommitRepository {
     public java.util.Set<String> findShas(CommitFilterCriteria criteria) {
         return commitJpaRepository.findShas(CommitSpecificationFactory.toSpecification(criteria));
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Commit> findCommitsNeedingMetricsCalculation(UUID developmentAnalysisId, String expectedConfigHash, int limit) {
+        log.debug("Finding commits needing metrics calculation for analysis: {}, configHash: {}, limit: {}",
+                developmentAnalysisId, expectedConfigHash, limit);
+
+        List<CommitJpaEntity> entities = commitJpaRepository.findCommitsNeedingMetricsCalculation(
+                developmentAnalysisId,
+                expectedConfigHash,
+                PageRequest.of(0, limit));
+
+        if (entities.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        // Fetch file changes for all commits
+        List<String> commitShas = entities.stream()
+                .map(CommitJpaEntity::getSha)
+                .collect(Collectors.toList());
+
+        List<FileChangeJpaEntity> allFileChanges = fileChangeJpaRepository.findByCommitShaIn(commitShas);
+        java.util.Map<String, List<FileChangeJpaEntity>> fileChangesBySha = allFileChanges.stream()
+                .collect(Collectors.groupingBy(FileChangeJpaEntity::getCommitSha));
+
+        return entities.stream()
+                .map(entity -> {
+                    List<FileChangeJpaEntity> fileChangeEntities = fileChangesBySha.getOrDefault(
+                            entity.getSha(), Collections.emptyList());
+                    List<FileChange> domainFileChanges = fileChangeEntities.stream()
+                            .map(mapper::toDomain)
+                            .collect(Collectors.toList());
+                    return mapper.toDomain(entity, domainFileChanges);
+                })
+                .collect(Collectors.toList());
+    }
 }

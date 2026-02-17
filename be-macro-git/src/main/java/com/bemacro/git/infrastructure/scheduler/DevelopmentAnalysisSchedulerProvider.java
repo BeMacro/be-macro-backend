@@ -61,4 +61,31 @@ public class DevelopmentAnalysisSchedulerProvider implements SchedulableAnalysis
             log.warn("Development analysis reanalysis trigger failed for {}: {}", analysisId, e.getMessage());
         }
     }
+
+    @Override
+    public List<UUID> findStaleRunning(Instant staleThreshold) {
+        return repository.findStaleRunning(staleThreshold).stream()
+                .map(DevelopmentAnalysis::getId)
+                .toList();
+    }
+
+    @Override
+    public void resetStaleRunning(UUID analysisId) {
+        repository.findById(analysisId).ifPresent(analysis -> {
+            log.info("Resetting stale RUNNING analysis {} to IDLE", analysisId);
+            analysis.resetToIdle("Reset by scheduler: stuck in RUNNING state");
+            repository.save(analysis);
+        });
+    }
+
+    @Override
+    public int resetAllRunningOnShutdown() {
+        List<DevelopmentAnalysis> running = repository.findByStatus(
+                com.bemacro.git.domain.valueobject.constants.AnalysisStatus.RUNNING);
+        for (DevelopmentAnalysis analysis : running) {
+            analysis.resetToIdle("Reset on shutdown: server restarting");
+            repository.save(analysis);
+        }
+        return running.size();
+    }
 }

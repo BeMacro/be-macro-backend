@@ -44,6 +44,18 @@ public interface DevelopmentAnalysisJpaRepository extends JpaRepository<Developm
       """)
   List<DevelopmentAnalysis> findReadyForReanalysis(@Param("threshold") Instant threshold);
 
+  /**
+   * Finds analyses stuck in RUNNING state since before the given threshold.
+   * These analyses started running before the threshold time and haven't completed,
+   * indicating they are likely stuck (e.g., server restart during sync).
+   */
+  @Query("""
+      SELECT d FROM DevelopmentAnalysis d
+      WHERE d.status = 'RUNNING'
+        AND (d.lastSyncAt IS NULL OR d.lastSyncAt < :staleThreshold)
+      """)
+  List<DevelopmentAnalysis> findStaleRunning(@Param("staleThreshold") Instant staleThreshold);
+
   Optional<DevelopmentAnalysis> findByRepositoryFullName(String repositoryFullName);
 
   Optional<DevelopmentAnalysis> findByDatasourceIdAndRepositoryFullName(UUID datasourceId, String repositoryFullName);

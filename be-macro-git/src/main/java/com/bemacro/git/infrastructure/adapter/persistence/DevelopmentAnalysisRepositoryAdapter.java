@@ -59,6 +59,11 @@ public class DevelopmentAnalysisRepositoryAdapter implements DevelopmentAnalysis
     }
 
     @Override
+    public List<DevelopmentAnalysis> findStaleRunning(Instant staleThreshold) {
+        return jpaRepository.findStaleRunning(staleThreshold);
+    }
+
+    @Override
     public Optional<DevelopmentAnalysis> findByRepositoryFullName(String repositoryFullName) {
         return jpaRepository.findByRepositoryFullName(repositoryFullName);
     }

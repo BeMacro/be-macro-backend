@@ -51,6 +51,15 @@ public interface DevelopmentAnalysisRepository {
     List<DevelopmentAnalysis> findReadyForReanalysis(Instant now);
 
     /**
+     * Finds analyses stuck in RUNNING state since before the given threshold.
+     * These are considered "stale" and should be reset.
+     *
+     * @param staleThreshold analyses with lastSyncAt before this are considered stale
+     * @return list of stale RUNNING analyses
+     */
+    List<DevelopmentAnalysis> findStaleRunning(Instant staleThreshold);
+
+    /**
      * Finds by repository full name.
      */
     Optional<DevelopmentAnalysis> findByRepositoryFullName(String repositoryFullName);

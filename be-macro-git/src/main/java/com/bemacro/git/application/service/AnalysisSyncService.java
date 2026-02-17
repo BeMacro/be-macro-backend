@@ -40,6 +40,7 @@ public class AnalysisSyncService {
     private final PullRequestRepository pullRequestRepository;
     private final ScmIntegrationPort scmIntegrationPort;
     private final BottleneckDetectionOrchestrationService bottleneckDetectionOrchestrationService;
+    private final CommitMetricsPersistenceService commitMetricsPersistenceService;
     private final AnalysisSyncService self;
 
     public AnalysisSyncService(
@@ -51,6 +52,7 @@ public class AnalysisSyncService {
             PullRequestRepository pullRequestRepository,
             ScmIntegrationPort scmIntegrationPort,
             BottleneckDetectionOrchestrationService bottleneckDetectionOrchestrationService,
+            CommitMetricsPersistenceService commitMetricsPersistenceService,
             @Lazy AnalysisSyncService self) {
         this.repository = repository;
         this.commitCollectionUseCase = commitCollectionUseCase;
@@ -60,6 +62,7 @@ public class AnalysisSyncService {
         this.pullRequestRepository = pullRequestRepository;
         this.scmIntegrationPort = scmIntegrationPort;
         this.bottleneckDetectionOrchestrationService = bottleneckDetectionOrchestrationService;
+        this.commitMetricsPersistenceService = commitMetricsPersistenceService;
         this.self = self;
     }
 
@@ -243,6 +246,14 @@ public class AnalysisSyncService {
         log.info(
                 "Sync completed for analysis: {} - Repos: {}, New Commits: {}, Total Commits: {}, New PRs: {}, Total PRs: {}",
                 analysisId, repoCount, newCommitCount, totalCommitCount, newPrCount, totalPrCount);
+
+        // Calculate and persist commit metrics (contribution score, work type breakdown)
+        try {
+            int metricsCalculated = commitMetricsPersistenceService.calculateAndPersistMetrics(analysisId);
+            log.info("Calculated metrics for {} commits in analysis: {}", metricsCalculated, analysisId);
+        } catch (Exception ex) {
+            log.warn("Commit metrics calculation failed for analysis {}: {}", analysisId, ex.getMessage());
+        }
 
         try {
             bottleneckDetectionOrchestrationService.runDetection(analysisId, startDate, endDate);

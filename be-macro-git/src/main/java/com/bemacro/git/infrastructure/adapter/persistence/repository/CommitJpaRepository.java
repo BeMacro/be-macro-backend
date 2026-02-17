@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -24,4 +25,19 @@ public interface CommitJpaRepository extends JpaRepository<CommitJpaEntity, Stri
     @Transactional
     @Query("DELETE FROM CommitJpaEntity c WHERE c.developmentAnalysisId = :developmentAnalysisId")
     void deleteByDevelopmentAnalysisId(@Param("developmentAnalysisId") UUID developmentAnalysisId);
+
+    /**
+     * Finds commits needing metrics calculation.
+     * Returns commits where metricsCalculatedAt is null OR configHash doesn't match.
+     */
+    @Query("""
+        SELECT c FROM CommitJpaEntity c
+        WHERE c.developmentAnalysisId = :analysisId
+          AND (c.metricsCalculatedAt IS NULL OR c.configHash IS NULL OR c.configHash <> :configHash)
+        ORDER BY c.authorDate DESC
+        """)
+    List<CommitJpaEntity> findCommitsNeedingMetricsCalculation(
+            @Param("analysisId") UUID analysisId,
+            @Param("configHash") String configHash,
+            org.springframework.data.domain.Pageable pageable);
 }

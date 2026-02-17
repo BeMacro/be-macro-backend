@@ -48,6 +48,18 @@ public class CommitDataAccessMapper {
                 .webUrl(commit.getWebUrl())
                 .platform(commit.getPlatform())
                 .rawJson(commit.getRawJson())
+                // Computed metrics
+                .workTypeNewWorkLines(commit.getWorkTypeNewWorkLines())
+                .workTypeRefactorLines(commit.getWorkTypeRefactorLines())
+                .workTypeChurnLines(commit.getWorkTypeChurnLines())
+                .workTypeHelpOthersLines(commit.getWorkTypeHelpOthersLines())
+                .workTypeDeletedLines(commit.getWorkTypeDeletedLines())
+                .contributionScore(commit.getContributionScore())
+                .computedTotalAdditions(commit.getComputedTotalAdditions())
+                .computedTotalDeletions(commit.getComputedTotalDeletions())
+                .computedFilesChanged(commit.getComputedFilesChanged())
+                .configHash(commit.getConfigHash())
+                .metricsCalculatedAt(commit.getMetricsCalculatedAt())
                 .build();
     }
 
@@ -72,6 +84,18 @@ public class CommitDataAccessMapper {
                 .platform(entity.getPlatform())
                 .rawJson(entity.getRawJson())
                 .fileChanges(fileChanges != null ? fileChanges : new ArrayList<>())
+                // Computed metrics
+                .workTypeNewWorkLines(entity.getWorkTypeNewWorkLines())
+                .workTypeRefactorLines(entity.getWorkTypeRefactorLines())
+                .workTypeChurnLines(entity.getWorkTypeChurnLines())
+                .workTypeHelpOthersLines(entity.getWorkTypeHelpOthersLines())
+                .workTypeDeletedLines(entity.getWorkTypeDeletedLines())
+                .contributionScore(entity.getContributionScore())
+                .computedTotalAdditions(entity.getComputedTotalAdditions())
+                .computedTotalDeletions(entity.getComputedTotalDeletions())
+                .computedFilesChanged(entity.getComputedFilesChanged())
+                .configHash(entity.getConfigHash())
+                .metricsCalculatedAt(entity.getMetricsCalculatedAt())
                 .build();
 
         commit.setId(CommitSha.of(entity.getSha()));

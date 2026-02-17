@@ -130,6 +130,72 @@ public class Commit {
      */
     private String rawJson;
 
+    // ============ COMPUTED METRICS (PERSISTED) ============
+
+    /**
+     * Work type: NEW_WORK lines.
+     */
+    @Builder.Default
+    private Integer workTypeNewWorkLines = 0;
+
+    /**
+     * Work type: REFACTOR lines.
+     */
+    @Builder.Default
+    private Integer workTypeRefactorLines = 0;
+
+    /**
+     * Work type: CHURN lines.
+     */
+    @Builder.Default
+    private Integer workTypeChurnLines = 0;
+
+    /**
+     * Work type: HELP_OTHERS lines.
+     */
+    @Builder.Default
+    private Integer workTypeHelpOthersLines = 0;
+
+    /**
+     * Work type: DELETED lines.
+     */
+    @Builder.Default
+    private Integer workTypeDeletedLines = 0;
+
+    /**
+     * Contribution score (impact metric).
+     */
+    @Builder.Default
+    private Double contributionScore = 0.0;
+
+    /**
+     * Computed total additions.
+     */
+    @Builder.Default
+    private Integer computedTotalAdditions = 0;
+
+    /**
+     * Computed total deletions.
+     */
+    @Builder.Default
+    private Integer computedTotalDeletions = 0;
+
+    /**
+     * Computed files changed count.
+     */
+    @Builder.Default
+    private Integer computedFilesChanged = 0;
+
+    /**
+     * Config hash when metrics were calculated.
+     */
+    private String configHash;
+
+    /**
+     * Timestamp when metrics were last calculated.
+     */
+    private java.time.Instant metricsCalculatedAt;
+
     // ============ RUNTIME CALCULATIONS ============
     // These methods calculate from raw data when needed
 

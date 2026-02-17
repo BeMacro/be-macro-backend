@@ -1,5 +1,6 @@
 package com.bemacro.git.infrastructure.adapter.web;
 
+import com.bemacro.git.application.service.CommitMetricsPersistenceService;
 import com.bemacro.git.application.service.DevelopmentAnalysisService;
 import com.bemacro.git.application.service.DevelopmentAnalysisService.TriggerResult;
 import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
@@ -16,6 +17,8 @@ import com.bemacro.git.infrastructure.adapter.web.dto.UpdateDevelopmentAnalysisR
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -36,6 +39,7 @@ public class DevelopmentAnalysisController {
     private final DevelopmentAnalysisService developmentAnalysisService;
     private final DevelopmentAnalysisSettingsService developmentAnalysisSettingsService;
     private final ExcludedCommitService excludedCommitService;
+    private final CommitMetricsPersistenceService commitMetricsPersistenceService;
 
     /**
      * Lists all development analyses.
@@ -144,7 +148,7 @@ public class DevelopmentAnalysisController {
     }
 
     /**
-     * Triggers manual reanalysis.
+     * Triggers manual reanalysis (recalculates metrics and runs bottleneck detection).
      */
     @PostMapping("/{id}/reanalyze")
     public ResponseEntity<TriggerResult> triggerReanalysis(@PathVariable UUID id) {
@@ -153,6 +157,28 @@ public class DevelopmentAnalysisController {
         TriggerResult result = developmentAnalysisService.triggerReanalysis(id);
         return ResponseEntity.ok(result);
     }
+
+    /**
+     * Recalculates commit metrics (contribution score, work type breakdown) for an analysis.
+     * Use this to update metrics after settings changes or to fix missing metrics.
+     */
+    @PostMapping("/{id}/recalculate-metrics")
+    public ResponseEntity<MetricsRecalculationResult> recalculateMetrics(
+            @PathVariable UUID id,
+            @RequestParam(defaultValue = "false") boolean force) {
+        log.info("Recalculating metrics for analysis: {}, force: {}", id, force);
+
+        int processed;
+        if (force) {
+            processed = commitMetricsPersistenceService.forceRecalculateAllMetrics(id);
+        } else {
+            processed = commitMetricsPersistenceService.calculateAndPersistMetrics(id);
+        }
+
+        return ResponseEntity.ok(new MetricsRecalculationResult(id, processed, force));
+    }
+
+    public record MetricsRecalculationResult(UUID analysisId, int commitsProcessed, boolean forced) {}
 
     /**
      * Pauses scheduler for an analysis.
@@ -214,13 +240,22 @@ public class DevelopmentAnalysisController {
         log.info("Excluding commit {} from analysis {}", request.commitSha(), id);
 
         ExcludedCommit excluded = excludedCommitService.excludeCommit(
-                id, 
-                request.commitSha(), 
-                null, // TODO: Get from security context
+                id,
+                request.commitSha(),
+                getCurrentUsername(),
                 request.reason()
         );
 
         return ResponseEntity.ok(ExcludedCommitDto.from(excluded));
+    }
+
+    /**
+     * Gets the current authenticated username from security context.
+     * Returns null if no authentication is available (backwards compatible).
+     */
+    private String getCurrentUsername() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return (auth != null && auth.isAuthenticated()) ? auth.getName() : null;
     }
 
     /**

@@ -62,4 +62,15 @@ public interface CommitRepository {
      * or {@link com.bemacro.git.domain.query.CommitFilterCriteria#byAnalysisAndRepo(UUID, String)} for sync.
      */
     java.util.Set<String> findShas(CommitFilterCriteria criteria);
+
+    /**
+     * Finds commits that need metrics calculation.
+     * Returns commits where metricsCalculatedAt is null or configHash doesn't match.
+     *
+     * @param developmentAnalysisId the analysis ID
+     * @param expectedConfigHash    the current config hash
+     * @param limit                 max number of commits to return
+     * @return list of commits needing metrics calculation
+     */
+    List<Commit> findCommitsNeedingMetricsCalculation(UUID developmentAnalysisId, String expectedConfigHash, int limit);
 }

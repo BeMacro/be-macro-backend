@@ -232,6 +232,18 @@ public class DevelopmentAnalysis {
     }
 
     /**
+     * Resets the analysis from RUNNING back to IDLE state.
+     * Used when an analysis is stuck in RUNNING (e.g., server restart during sync).
+     *
+     * @param reason the reason for resetting (logged for debugging)
+     */
+    public void resetToIdle(String reason) {
+        this.status = AnalysisStatus.IDLE;
+        this.lastError = reason;
+        calculateNextSyncTime();
+    }
+
+    /**
      * Calculates next sync time based on scheduler config.
      */
     private void calculateNextSyncTime() {

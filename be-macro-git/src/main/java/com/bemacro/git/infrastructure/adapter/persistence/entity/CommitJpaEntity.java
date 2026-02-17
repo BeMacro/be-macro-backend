@@ -117,6 +117,84 @@ public class CommitJpaEntity {
     @Column(name = "updated_at")
     private Instant updatedAt;
 
+    // ==================== COMPUTED METRICS ====================
+
+    /**
+     * Work type breakdown: NEW_WORK lines (new code added).
+     */
+    @Column(name = "work_type_new_work_lines")
+    @Builder.Default
+    private Integer workTypeNewWorkLines = 0;
+
+    /**
+     * Work type breakdown: REFACTOR lines (modifying code older than churn threshold).
+     */
+    @Column(name = "work_type_refactor_lines")
+    @Builder.Default
+    private Integer workTypeRefactorLines = 0;
+
+    /**
+     * Work type breakdown: CHURN lines (self-rework within threshold).
+     */
+    @Column(name = "work_type_churn_lines")
+    @Builder.Default
+    private Integer workTypeChurnLines = 0;
+
+    /**
+     * Work type breakdown: HELP_OTHERS lines (fixing others' recent code).
+     */
+    @Column(name = "work_type_help_others_lines")
+    @Builder.Default
+    private Integer workTypeHelpOthersLines = 0;
+
+    /**
+     * Work type breakdown: DELETED lines.
+     */
+    @Column(name = "work_type_deleted_lines")
+    @Builder.Default
+    private Integer workTypeDeletedLines = 0;
+
+    /**
+     * Contribution score (impact metric: new + refactor + helpOthers).
+     */
+    @Column(name = "contribution_score")
+    @Builder.Default
+    private Double contributionScore = 0.0;
+
+    /**
+     * Computed total additions (for quick queries).
+     */
+    @Column(name = "computed_total_additions")
+    @Builder.Default
+    private Integer computedTotalAdditions = 0;
+
+    /**
+     * Computed total deletions (for quick queries).
+     */
+    @Column(name = "computed_total_deletions")
+    @Builder.Default
+    private Integer computedTotalDeletions = 0;
+
+    /**
+     * Computed files changed count (for quick queries).
+     */
+    @Column(name = "computed_files_changed")
+    @Builder.Default
+    private Integer computedFilesChanged = 0;
+
+    /**
+     * Config hash when metrics were calculated.
+     * Used to detect when settings change and metrics need recalculation.
+     */
+    @Column(name = "config_hash", length = 64)
+    private String configHash;
+
+    /**
+     * Timestamp when metrics were last calculated.
+     */
+    @Column(name = "metrics_calculated_at")
+    private Instant metricsCalculatedAt;
+
     @PrePersist
     protected void onCreate() {
         createdAt = Instant.now();
