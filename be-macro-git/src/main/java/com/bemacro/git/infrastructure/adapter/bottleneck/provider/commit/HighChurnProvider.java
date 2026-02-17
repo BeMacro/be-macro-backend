@@ -52,11 +52,8 @@ public class HighChurnProvider implements BottleneckAffectedItemsProvider {
         }
 
         DevelopmentAnalysisSettingsSnapshot settings = settingsService.getSettings(analysisId);
-        Double threshold = getThreshold(analysisId);
-        if (threshold == null) {
-            threshold = DEFAULT_THRESHOLD * 100; // Convert to percentage
-        }
-        double thresholdRatio = threshold / 100.0; // Convert back to ratio for comparison
+        Thresholds thresholds = getThresholds(analysisId);
+        double thresholdRatio = thresholds.warning / 100.0; // Convert to ratio for filtering
 
         List<Commit> commits = getCommitsForAnalysis(analysis, rangeStart, rangeEnd);
 
@@ -78,7 +75,7 @@ public class HighChurnProvider implements BottleneckAffectedItemsProvider {
                     return Double.compare(churnB, churnA); // Descending by churn rate
                 })
                 .limit(50)
-                .map(c -> toAffectedItem(c, settings))
+                .map(c -> toAffectedItem(c, settings, thresholds))
                 .toList();
     }
 
@@ -122,19 +119,7 @@ public class HighChurnProvider implements BottleneckAffectedItemsProvider {
                         .key("repository")
                         .sorter(true)
                         .build(),
-                // HIGH_CHURN specific columns
-                TableWidgetData.ColumnDef.builder()
-                        .title("Added")
-                        .dataIndex("linesAdded")
-                        .key("linesAdded")
-                        .sorter(true)
-                        .build(),
-                TableWidgetData.ColumnDef.builder()
-                        .title("Deleted")
-                        .dataIndex("linesDeleted")
-                        .key("linesDeleted")
-                        .sorter(true)
-                        .build(),
+                // HIGH_CHURN specific column
                 TableWidgetData.ColumnDef.builder()
                         .title("Churn %")
                         .dataIndex("churnRate")
@@ -144,7 +129,7 @@ public class HighChurnProvider implements BottleneckAffectedItemsProvider {
         );
     }
 
-    private AffectedItemDto toAffectedItem(Commit commit, DevelopmentAnalysisSettingsSnapshot settings) {
+    private AffectedItemDto toAffectedItem(Commit commit, DevelopmentAnalysisSettingsSnapshot settings, Thresholds thresholds) {
         var metrics = commitMetricsCalculator.calculate(commit, settings);
 
         String sha = commit.getId() != null ? commit.getId().value() : null;
@@ -163,6 +148,9 @@ public class HighChurnProvider implements BottleneckAffectedItemsProvider {
         int totalLines = metrics.linesAdded() + metrics.linesDeleted();
         double churnRate = totalLines > 0 ? (metrics.linesDeleted() * 100.0) / totalLines : 0;
 
+        // Determine row-level severity based on thresholds
+        String severity = churnRate >= thresholds.critical ? "CRITICAL" : "WARNING";
+
         Map<String, Object> metadata = new HashMap<>();
         // Commit template fields
         metadata.put("sha", sha);
@@ -173,9 +161,7 @@ public class HighChurnProvider implements BottleneckAffectedItemsProvider {
         metadata.put("organization", organization);
         metadata.put("repository", repository);
 
-        // HIGH_CHURN specific fields
-        metadata.put("linesAdded", metrics.linesAdded());
-        metadata.put("linesDeleted", metrics.linesDeleted());
+        // HIGH_CHURN specific field
         metadata.put("churnRate", Math.round(churnRate * 10) / 10.0); // Round to 1 decimal
 
         String displayName = commit.getMessage() != null
@@ -189,16 +175,26 @@ public class HighChurnProvider implements BottleneckAffectedItemsProvider {
                 .displayName(displayName)
                 .url(commit.getWebUrl())
                 .subjectType("COMMIT")
+                .severity(severity)
                 .metadata(metadata)
                 .build();
     }
 
-    private Double getThreshold(UUID analysisId) {
-        return ruleEvaluationService.getAtomicRulesWithSelections("ANALYSIS", analysisId).stream()
+    private record Thresholds(double warning, double critical) {}
+
+    private Thresholds getThresholds(UUID analysisId) {
+        var ruleOpt = ruleEvaluationService.getAtomicRulesWithSelections("ANALYSIS", analysisId).stream()
                 .filter(r -> RULE_CODE.equals(r.getRule().getCode()))
-                .findFirst()
+                .findFirst();
+
+        double warning = ruleOpt
                 .map(RuleEvaluationService.AtomicRuleWithSelection::getEffectiveWarningThreshold)
-                .orElse(null);
+                .orElse(DEFAULT_THRESHOLD * 100); // 50%
+        double critical = ruleOpt
+                .map(RuleEvaluationService.AtomicRuleWithSelection::getEffectiveCriticalThreshold)
+                .orElse(70.0); // 70% default critical
+
+        return new Thresholds(warning, critical);
     }
 
     private List<Commit> getCommitsForAnalysis(DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd) {

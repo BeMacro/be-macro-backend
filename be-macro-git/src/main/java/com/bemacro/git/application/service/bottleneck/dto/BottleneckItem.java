@@ -18,6 +18,8 @@ import java.util.List;
 public class BottleneckItem {
     /** Bottleneck type enum for internal use. */
     private BottleneckType type;
+    /** Category for grouping in UI. */
+    private BottleneckCategory category;
     /** Severity level: CRITICAL, WARNING, INFO. */
     private Severity severity;
     /** Human-readable title from i18n. */

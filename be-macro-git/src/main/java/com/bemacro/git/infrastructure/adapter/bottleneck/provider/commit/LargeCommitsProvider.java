@@ -51,10 +51,7 @@ public class LargeCommitsProvider implements BottleneckAffectedItemsProvider {
         }
 
         DevelopmentAnalysisSettingsSnapshot settings = settingsService.getSettings(analysisId);
-        Double threshold = getThreshold(analysisId);
-        if (threshold == null) {
-            return List.of();
-        }
+        Thresholds thresholds = getThresholds(analysisId);
 
         List<Commit> commits = getCommitsForAnalysis(analysis, rangeStart, rangeEnd);
 
@@ -62,7 +59,7 @@ public class LargeCommitsProvider implements BottleneckAffectedItemsProvider {
                 .filter(c -> {
                     var metrics = commitMetricsCalculator.calculate(c, settings);
                     int totalLines = metrics.linesAdded() + metrics.linesDeleted();
-                    return totalLines >= threshold;
+                    return totalLines >= thresholds.warning;
                 })
                 .sorted((a, b) -> {
                     var metricsA = commitMetricsCalculator.calculate(a, settings);
@@ -72,7 +69,7 @@ public class LargeCommitsProvider implements BottleneckAffectedItemsProvider {
                     return Integer.compare(totalB, totalA); // Descending
                 })
                 .limit(50)
-                .map(c -> toAffectedItem(c, settings))
+                .map(c -> toAffectedItem(c, settings, thresholds))
                 .toList();
     }
 
@@ -150,7 +147,7 @@ public class LargeCommitsProvider implements BottleneckAffectedItemsProvider {
         );
     }
 
-    private AffectedItemDto toAffectedItem(Commit commit, DevelopmentAnalysisSettingsSnapshot settings) {
+    private AffectedItemDto toAffectedItem(Commit commit, DevelopmentAnalysisSettingsSnapshot settings, Thresholds thresholds) {
         var metrics = commitMetricsCalculator.calculate(commit, settings);
 
         String sha = commit.getId() != null ? commit.getId().value() : null;
@@ -164,6 +161,10 @@ public class LargeCommitsProvider implements BottleneckAffectedItemsProvider {
             organization = parts[0];
             repository = parts[1];
         }
+
+        // Calculate total lines and determine severity
+        int totalLines = metrics.linesAdded() + metrics.linesDeleted();
+        String severity = totalLines >= thresholds.critical ? "CRITICAL" : "WARNING";
 
         Map<String, Object> metadata = new HashMap<>();
         // Commit template fields
@@ -193,16 +194,26 @@ public class LargeCommitsProvider implements BottleneckAffectedItemsProvider {
                 .displayName(displayName)
                 .url(commit.getWebUrl())
                 .subjectType("COMMIT")
+                .severity(severity)
                 .metadata(metadata)
                 .build();
     }
 
-    private Double getThreshold(UUID analysisId) {
-        return ruleEvaluationService.getAtomicRulesWithSelections("ANALYSIS", analysisId).stream()
+    private record Thresholds(double warning, double critical) {}
+
+    private Thresholds getThresholds(UUID analysisId) {
+        var ruleOpt = ruleEvaluationService.getAtomicRulesWithSelections("ANALYSIS", analysisId).stream()
                 .filter(r -> RULE_CODE.equals(r.getRule().getCode()))
-                .findFirst()
+                .findFirst();
+
+        double warning = ruleOpt
                 .map(RuleEvaluationService.AtomicRuleWithSelection::getEffectiveWarningThreshold)
-                .orElse(null);
+                .orElse(300.0); // default warning threshold
+        double critical = ruleOpt
+                .map(RuleEvaluationService.AtomicRuleWithSelection::getEffectiveCriticalThreshold)
+                .orElse(500.0); // default critical threshold
+
+        return new Thresholds(warning, critical);
     }
 
     private List<Commit> getCommitsForAnalysis(DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd) {

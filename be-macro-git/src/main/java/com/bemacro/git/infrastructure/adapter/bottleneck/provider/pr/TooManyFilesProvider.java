@@ -1,0 +1,159 @@
+package com.bemacro.git.infrastructure.adapter.bottleneck.provider.pr;
+
+import com.bemacro.bottleneck.application.dto.AffectedItemDto;
+import com.bemacro.bottleneck.application.service.RuleEvaluationService;
+import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
+import com.bemacro.git.application.port.output.PullRequestRepository;
+import com.bemacro.git.domain.entity.DevelopmentAnalysis;
+import com.bemacro.git.domain.entity.PullRequest;
+import com.bemacro.git.domain.query.PullRequestFilterCriteria;
+import com.bemacro.git.infrastructure.adapter.bottleneck.provider.BottleneckAffectedItemsProvider;
+import com.bemacro.widget.model.response.TableWidgetData;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Component;
+
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Provider for TOO_MANY_FILES bottleneck affected items.
+ * Shows PRs with too many file changes.
+ */
+@Component
+@RequiredArgsConstructor
+public class TooManyFilesProvider implements BottleneckAffectedItemsProvider {
+
+    private static final String RULE_CODE = "TOO_MANY_FILES";
+    private static final double DEFAULT_WARNING_THRESHOLD = 10.0;
+    private static final double DEFAULT_CRITICAL_THRESHOLD = 20.0;
+
+    private final DevelopmentAnalysisRepository analysisRepository;
+    private final PullRequestRepository pullRequestRepository;
+    private final RuleEvaluationService ruleEvaluationService;
+
+    @Override
+    public String getRuleCode() {
+        return RULE_CODE;
+    }
+
+    @Override
+    public List<AffectedItemDto> getAffectedItems(UUID analysisId, Instant rangeStart, Instant rangeEnd) {
+        DevelopmentAnalysis analysis = analysisRepository.findById(analysisId).orElse(null);
+        if (analysis == null) {
+            return List.of();
+        }
+
+        Thresholds thresholds = getThresholds(analysisId);
+        List<PullRequest> prs = getPullRequestsForAnalysis(analysis, rangeStart, rangeEnd);
+
+        return prs.stream()
+                .filter(pr -> {
+                    var metrics = pr.getComputedMetrics();
+                    if (metrics == null) return false;
+                    return metrics.filesChanged() >= thresholds.warning;
+                })
+                .sorted((a, b) -> {
+                    var metricsA = a.getComputedMetrics();
+                    var metricsB = b.getComputedMetrics();
+                    int filesA = metricsA != null ? metricsA.filesChanged() : 0;
+                    int filesB = metricsB != null ? metricsB.filesChanged() : 0;
+                    return Integer.compare(filesB, filesA);
+                })
+                .limit(50)
+                .map(pr -> toAffectedItem(pr, thresholds))
+                .toList();
+    }
+
+    @Override
+    public List<TableWidgetData.ColumnDef> getColumns() {
+        return List.of(
+                TableWidgetData.ColumnDef.builder()
+                        .title("Created")
+                        .dataIndex("createdAt")
+                        .key("createdAt")
+                        .sorter(true)
+                        .build(),
+                TableWidgetData.ColumnDef.builder()
+                        .title("PR")
+                        .dataIndex("number")
+                        .key("number")
+                        .sorter(true)
+                        .build(),
+                TableWidgetData.ColumnDef.builder()
+                        .title("Title")
+                        .dataIndex("title")
+                        .key("title")
+                        .sorter(true)
+                        .build(),
+                TableWidgetData.ColumnDef.builder()
+                        .title("Author")
+                        .dataIndex("author")
+                        .key("author")
+                        .sorter(true)
+                        .build(),
+                TableWidgetData.ColumnDef.builder()
+                        .title("Files Changed")
+                        .dataIndex("filesChanged")
+                        .key("filesChanged")
+                        .sorter(true)
+                        .build()
+        );
+    }
+
+    private record Thresholds(double warning, double critical) {}
+
+    private Thresholds getThresholds(UUID analysisId) {
+        var ruleOpt = ruleEvaluationService.getAtomicRulesWithSelections("ANALYSIS", analysisId).stream()
+                .filter(r -> RULE_CODE.equals(r.getRule().getCode()))
+                .findFirst();
+
+        double warning = ruleOpt
+                .map(RuleEvaluationService.AtomicRuleWithSelection::getEffectiveWarningThreshold)
+                .orElse(DEFAULT_WARNING_THRESHOLD);
+        double critical = ruleOpt
+                .map(RuleEvaluationService.AtomicRuleWithSelection::getEffectiveCriticalThreshold)
+                .orElse(DEFAULT_CRITICAL_THRESHOLD);
+
+        return new Thresholds(warning, critical);
+    }
+
+    private AffectedItemDto toAffectedItem(PullRequest pr, Thresholds thresholds) {
+        var metrics = pr.getComputedMetrics();
+        int filesChanged = metrics != null ? metrics.filesChanged() : 0;
+        String severity = filesChanged >= thresholds.critical ? "CRITICAL" : "WARNING";
+
+        Map<String, Object> metadata = new HashMap<>();
+        metadata.put("number", pr.getNumber());
+        metadata.put("title", pr.getTitle());
+        metadata.put("author", pr.getAuthor() != null ? pr.getAuthor().name() : null);
+        metadata.put("createdAt", pr.getCreatedAt() != null ? pr.getCreatedAt().toString() : null);
+        metadata.put("filesChanged", filesChanged);
+
+        String displayName = pr.getTitle() != null
+                ? (pr.getTitle().length() > 80 ? pr.getTitle().substring(0, 77) + "..." : pr.getTitle())
+                : "#" + pr.getNumber();
+
+        return AffectedItemDto.builder()
+                .id(pr.getId() != null ? pr.getId().toString() : null)
+                .displayName(displayName)
+                .url(pr.getWebUrl())
+                .subjectType("PR")
+                .severity(severity)
+                .metadata(metadata)
+                .build();
+    }
+
+    private List<PullRequest> getPullRequestsForAnalysis(DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd) {
+        PullRequestFilterCriteria criteria = PullRequestFilterCriteria.builder()
+                .developmentAnalysisId(analysis.getId())
+                .createdAtFrom(rangeStart)
+                .createdAtTo(rangeEnd)
+                .build();
+
+        return pullRequestRepository.find(criteria, Pageable.unpaged()).getContent();
+    }
+}

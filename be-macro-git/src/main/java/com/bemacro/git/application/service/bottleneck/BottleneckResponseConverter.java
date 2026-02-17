@@ -51,6 +51,8 @@ public class BottleneckResponseConverter {
                     .prBottlenecks(List.of())
                     .commitBottlenecks(List.of())
                     .okStatuses(List.of())
+                    .prCategories(buildCategoryGroups(List.of(), true))
+                    .commitCategories(buildCategoryGroups(List.of(), false))
                     .build();
         }
 
@@ -84,11 +86,17 @@ public class BottleneckResponseConverter {
         // Calculate summary
         BottleneckSummary summary = calculateSummary(prItems, commitItems, okStatuses);
 
+        // Build category groups
+        Map<String, CategoryBottleneckGroup> prCategories = buildCategoryGroups(prItems, true);
+        Map<String, CategoryBottleneckGroup> commitCategories = buildCategoryGroups(commitItems, false);
+
         return BottleneckResponse.builder()
                 .summary(summary)
                 .prBottlenecks(prItems)
                 .commitBottlenecks(commitItems)
                 .okStatuses(okStatuses)
+                .prCategories(prCategories)
+                .commitCategories(commitCategories)
                 .build();
     }
 
@@ -160,6 +168,7 @@ public class BottleneckResponseConverter {
 
         return BottleneckItem.builder()
                 .type(type)
+                .category(type.getCategory())
                 .severity(severity)
                 .title(title)
                 .description(dto.getRootCauseMessage())
@@ -245,6 +254,35 @@ public class BottleneckResponseConverter {
             Map.entry("AFTER_HOURS", new RuleMetricInfo("afterHoursPercent", "After Hours", ">=", "%", "afterHoursPercent")),
             Map.entry("WEEKEND_WORK", new RuleMetricInfo("weekendPercent", "Weekend Work", ">=", "%", "weekendPercent"))
     );
+
+    /**
+     * Builds category groups from bottleneck items.
+     * Groups items by their category and creates summary info for each group.
+     */
+    private Map<String, CategoryBottleneckGroup> buildCategoryGroups(List<BottleneckItem> items, boolean isPr) {
+        Map<String, CategoryBottleneckGroup> groups = new LinkedHashMap<>();
+
+        // Determine which categories to include
+        List<BottleneckCategory> categories = isPr
+                ? List.of(BottleneckCategory.PR_HEALTH, BottleneckCategory.REVIEW_QUALITY, BottleneckCategory.TEAM_COLLABORATION)
+                : List.of(BottleneckCategory.CODE_QUALITY, BottleneckCategory.DEVELOPER_WELLBEING, BottleneckCategory.KNOWLEDGE_DISTRIBUTION);
+
+        // Group items by category
+        Map<BottleneckCategory, List<BottleneckItem>> groupedItems = items.stream()
+                .filter(item -> item.getCategory() != null)
+                .collect(Collectors.groupingBy(BottleneckItem::getCategory));
+
+        // Build groups for each category (including empty ones)
+        for (BottleneckCategory category : categories) {
+            List<BottleneckItem> categoryItems = groupedItems.getOrDefault(category, List.of());
+            CategoryBottleneckGroup group = categoryItems.isEmpty()
+                    ? CategoryBottleneckGroup.empty(category)
+                    : CategoryBottleneckGroup.fromBottlenecks(category, categoryItems);
+            groups.put(category.getCode(), group);
+        }
+
+        return groups;
+    }
 
     private List<OkStatus> buildOkStatuses(List<BottleneckItem> prBottlenecks, List<BottleneckItem> commitBottlenecks) {
         List<OkStatus> okStatuses = new ArrayList<>();

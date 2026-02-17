@@ -6,46 +6,61 @@ package com.bemacro.git.application.service.bottleneck.dto;
  * Message keys: bottleneck.{name}.title and bottleneck.{name}.description
  */
 public enum BottleneckType {
-    // ========== PR Bottlenecks ==========
-    SLOW_PICKUP,
-    LONG_REVIEW,
-    OVERSIZED_PR,
-    PING_PONG,
-    STALE_PR,
-    
-    // ========== PR Quality Bottlenecks ==========
-    TOO_MANY_FILES,
-    SELF_MERGE,
-    NO_REVIEWER,
-    HIGH_REWORK,
-    
-    // ========== Review Quality Bottlenecks ==========
-    REVIEWER_OVERLOAD,
-    RUBBER_STAMP,
-    SINGLE_REVIEWER,
-    QUICK_MERGE,
-    NO_CROSS_TEAM_REVIEW,
-    UNRESOLVED_THREADS,
-    SLOW_AUTHOR_RESPONSE,
-    
-    // ========== Commit Bottlenecks ==========
-    HIGH_CHURN,
-    LARGE_COMMITS,
-    HOT_FILES,
-    
-    // ========== Commit Quality Bottlenecks ==========
-    POOR_COMMIT_MSG,
-    FIXUP_COMMITS,
-    
-    // ========== Developer Wellbeing Bottlenecks ==========
-    AFTER_HOURS,
-    WEEKEND_WORK,
-    CONTINUOUS_WORK,
-    
-    // ========== Knowledge & Risk Bottlenecks ==========
-    KNOWLEDGE_ISLAND,
-    LOW_OWNERSHIP,
-    FORMER_CONTRIBUTOR;
+
+    // ========== PR Health (Time + Size) ==========
+    SLOW_PICKUP(BottleneckCategory.PR_HEALTH, "PR"),
+    LONG_REVIEW(BottleneckCategory.PR_HEALTH, "PR"),
+    STALE_PR(BottleneckCategory.PR_HEALTH, "PR"),
+    SLOW_AUTHOR_RESPONSE(BottleneckCategory.PR_HEALTH, "PR"),
+    OVERSIZED_PR(BottleneckCategory.PR_HEALTH, "PR"),
+    TOO_MANY_FILES(BottleneckCategory.PR_HEALTH, "PR"),
+    PING_PONG(BottleneckCategory.PR_HEALTH, "PR"),
+
+    // ========== Review Quality ==========
+    NO_REVIEWER(BottleneckCategory.REVIEW_QUALITY, "PR"),
+    SINGLE_REVIEWER(BottleneckCategory.REVIEW_QUALITY, "PR"),
+    RUBBER_STAMP(BottleneckCategory.REVIEW_QUALITY, "PR"),
+    QUICK_MERGE(BottleneckCategory.REVIEW_QUALITY, "PR"),
+    UNRESOLVED_THREADS(BottleneckCategory.REVIEW_QUALITY, "PR"),
+    HIGH_REWORK(BottleneckCategory.REVIEW_QUALITY, "PR"),
+    REVIEWER_OVERLOAD(BottleneckCategory.REVIEW_QUALITY, "PR"),
+
+    // ========== Team Collaboration ==========
+    SELF_MERGE(BottleneckCategory.TEAM_COLLABORATION, "PR"),
+    NO_CROSS_TEAM_REVIEW(BottleneckCategory.TEAM_COLLABORATION, "PR"),
+
+    // ========== Code Quality (Commit) ==========
+    HIGH_CHURN(BottleneckCategory.CODE_QUALITY, "COMMIT"),
+    LARGE_COMMITS(BottleneckCategory.CODE_QUALITY, "COMMIT"),
+    HOT_FILES(BottleneckCategory.CODE_QUALITY, "FILE"),
+    POOR_COMMIT_MSG(BottleneckCategory.CODE_QUALITY, "COMMIT"),
+    FIXUP_COMMITS(BottleneckCategory.CODE_QUALITY, "COMMIT"),
+
+    // ========== Developer Wellbeing ==========
+    AFTER_HOURS(BottleneckCategory.DEVELOPER_WELLBEING, "COMMIT"),
+    WEEKEND_WORK(BottleneckCategory.DEVELOPER_WELLBEING, "COMMIT"),
+    CONTINUOUS_WORK(BottleneckCategory.DEVELOPER_WELLBEING, "COMMIT"),
+
+    // ========== Knowledge Distribution ==========
+    KNOWLEDGE_ISLAND(BottleneckCategory.KNOWLEDGE_DISTRIBUTION, "FILE"),
+    LOW_OWNERSHIP(BottleneckCategory.KNOWLEDGE_DISTRIBUTION, "FILE"),
+    FORMER_CONTRIBUTOR(BottleneckCategory.KNOWLEDGE_DISTRIBUTION, "FILE");
+
+    private final BottleneckCategory category;
+    private final String subjectType;
+
+    BottleneckType(BottleneckCategory category, String subjectType) {
+        this.category = category;
+        this.subjectType = subjectType;
+    }
+
+    public BottleneckCategory getCategory() {
+        return category;
+    }
+
+    public String getSubjectType() {
+        return subjectType;
+    }
 
     /**
      * Returns the message key for title.
@@ -64,18 +79,10 @@ public enum BottleneckType {
     }
 
     public boolean isPrBottleneck() {
-        return this == SLOW_PICKUP || this == LONG_REVIEW ||
-               this == OVERSIZED_PR || this == PING_PONG || this == STALE_PR ||
-               this == TOO_MANY_FILES || this == SELF_MERGE || this == NO_REVIEWER ||
-               this == HIGH_REWORK || this == REVIEWER_OVERLOAD || this == RUBBER_STAMP ||
-               this == SINGLE_REVIEWER || this == QUICK_MERGE || this == NO_CROSS_TEAM_REVIEW ||
-               this == UNRESOLVED_THREADS || this == SLOW_AUTHOR_RESPONSE;
+        return category.isPrCategory();
     }
 
     public boolean isCommitBottleneck() {
-        return this == HIGH_CHURN || this == LARGE_COMMITS || this == HOT_FILES ||
-               this == POOR_COMMIT_MSG || this == FIXUP_COMMITS ||
-               this == AFTER_HOURS || this == WEEKEND_WORK || this == CONTINUOUS_WORK ||
-               this == KNOWLEDGE_ISLAND || this == LOW_OWNERSHIP || this == FORMER_CONTRIBUTOR;
+        return category.isCommitCategory();
     }
 }
