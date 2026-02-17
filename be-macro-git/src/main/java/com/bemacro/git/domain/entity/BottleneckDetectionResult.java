@@ -1,11 +1,10 @@
 package com.bemacro.git.domain.entity;
 
 import com.bemacro.bottleneck.domain.entity.BaseBottleneckDetectionResult;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.experimental.SuperBuilder;
 
 import java.util.UUID;
 
@@ -18,9 +17,8 @@ import java.util.UUID;
  */
 @Getter
 @Setter
-@Builder
+@SuperBuilder
 @NoArgsConstructor
-@AllArgsConstructor
 public class BottleneckDetectionResult extends BaseBottleneckDetectionResult {
 
     public UUID getDevelopmentAnalysisId() {

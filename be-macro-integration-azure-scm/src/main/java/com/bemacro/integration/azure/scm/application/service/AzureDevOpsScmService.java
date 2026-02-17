@@ -1,50 +1,98 @@
 package com.bemacro.integration.azure.scm.application.service;
 
-import com.bemacro.exception.BusinessException;
-import com.bemacro.exception.ErrorCode;
 import com.bemacro.integration.azure.scm.application.handler.ConnectionHandler;
 import com.bemacro.integration.azure.scm.application.handler.OrganizationHandler;
 import com.bemacro.integration.azure.scm.application.handler.PullRequestHandler;
 import com.bemacro.integration.azure.scm.application.handler.RepositoryListHandler;
+import com.bemacro.integration.azure.scm.domain.AzureDevOpsEndpoint;
 import com.bemacro.integration.azure.scm.domain.AzureDevOpsPRDTO;
-import com.bemacro.integration.core.model.PullRequestState;
-import com.bemacro.integration.core.adapter.IntegrationSourceCodeManagementAdapter;
+import com.bemacro.integration.core.adapter.AbstractScmIntegrationService;
+import com.bemacro.integration.core.http.IntegrationHttpClient;
 import com.bemacro.integration.core.model.OrganizationResponse;
 import com.bemacro.integration.core.model.PullRequestResponse;
+import com.bemacro.integration.core.model.PullRequestState;
 import com.bemacro.integration.core.model.RepositoryResponse;
 import com.bemacro.integration.core.model.RepositoryVerificationResponse;
 import com.bemacro.integration.core.model.TestConnectionRequest;
 import com.bemacro.integration.core.model.TestConnectionResponse;
 import com.bemacro.integration.core.model.TokenValidationResponse;
-import com.bemacro.integration.azure.scm.domain.AzureDevOpsEndpoint;
-import com.bemacro.integration.core.http.IntegrationHttpClient;
 import com.bemacro.integration.core.parser.JsonResponseParser;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * Azure DevOps SCM integration: repos, organizations, test connection, verify repository.
- * Registered as "azure" for {@link IntegrationSourceCodeManagementAdapter} map.
+ * Azure DevOps SCM integration service.
+ * Extends AbstractScmIntegrationService for common SCM patterns.
+ * Registered as "azure" for IntegrationSourceCodeManagementAdapter map.
  */
 @Service("azure")
-@RequiredArgsConstructor
 @Slf4j
-public class AzureDevOpsScmService implements IntegrationSourceCodeManagementAdapter {
+public class AzureDevOpsScmService extends AbstractScmIntegrationService {
+
+    private static final String PLATFORM_NAME = "Azure DevOps";
 
     private final ConnectionHandler connectionHandler;
     private final OrganizationHandler organizationHandler;
     private final RepositoryListHandler repositoryHandler;
     private final PullRequestHandler pullRequestHandler;
-    private final IntegrationHttpClient httpClient;
-    private final JsonResponseParser jsonParser;
+
+    public AzureDevOpsScmService(
+            ConnectionHandler connectionHandler,
+            OrganizationHandler organizationHandler,
+            RepositoryListHandler repositoryHandler,
+            PullRequestHandler pullRequestHandler,
+            IntegrationHttpClient httpClient,
+            JsonResponseParser jsonParser) {
+        super(httpClient, jsonParser);
+        this.connectionHandler = connectionHandler;
+        this.organizationHandler = organizationHandler;
+        this.repositoryHandler = repositoryHandler;
+        this.pullRequestHandler = pullRequestHandler;
+    }
+
+    // ==================== ABSTRACT METHOD IMPLEMENTATIONS ====================
+
+    @Override
+    protected String getPlatformName() {
+        return PLATFORM_NAME;
+    }
+
+    @Override
+    protected HttpHeaders createAuthHeaders(String token) {
+        HttpHeaders headers = new HttpHeaders();
+        String encodedToken = Base64.getEncoder().encodeToString((":" + token).getBytes());
+        headers.set("Authorization", "Basic " + encodedToken);
+        return headers;
+    }
+
+    @Override
+    protected String getUserEndpoint() {
+        return AzureDevOpsEndpoint.PROFILE.toUrl(null);
+    }
+
+    @Override
+    protected TokenValidationResponse parseTokenValidationResponse(JsonNode root) {
+        return TokenValidationResponse.success(
+                jsonParser.getString(root, "id"),
+                jsonParser.getString(root, "displayName"),
+                jsonParser.getString(root, "emailAddress"),
+                null);
+    }
+
+    @Override
+    protected List<OrganizationResponse> doListOrganizations(String token, TokenValidationResponse validation) {
+        return organizationHandler.listOrganizations(token, validation.username());
+    }
+
+    // ==================== INTERFACE IMPLEMENTATIONS ====================
 
     @Override
     @CircuitBreaker(name = "azure", fallbackMethod = "testConnectionFallback")
@@ -54,42 +102,32 @@ public class AzureDevOpsScmService implements IntegrationSourceCodeManagementAda
     }
 
     @Override
-    public List<OrganizationResponse> listOrganizations(String token) {
-        var validation = validateToken(token);
-        if (!validation.valid()) {
-            throw new BusinessException(ErrorCode.UNAUTHORIZED, "Invalid token");
-        }
-        return organizationHandler.listOrganizations(token, validation.username());
-    }
-
-    @Override
-    public List<RepositoryResponse> listAccessibleRepositories(String token) {
+    public List<RepositoryResponse> listRepositories(String token, String organization, boolean isPersonal) {
         List<RepositoryResponse> allRepos = new ArrayList<>();
-        try {
-            // Get all organizations
-            var validation = validateToken(token);
-            if (!validation.valid()) {
-                return allRepos;
+        var projects = repositoryHandler.listProjects(token, organization);
+        for (var project : projects) {
+            try {
+                allRepos.addAll(repositoryHandler.listRepositories(token, organization, project.name()));
+            } catch (Exception e) {
+                log.warn("Failed to fetch repositories for project {} in organization {}",
+                        project.name(), organization, e);
             }
-            List<OrganizationResponse> organizations = organizationHandler.listOrganizations(token, validation.username());
-
-            // For each organization, get all repositories
-            for (OrganizationResponse org : organizations) {
-                try {
-                    allRepos.addAll(listRepositories(token, org.id(), false));
-                } catch (Exception e) {
-                    log.warn("Failed to fetch repositories for organization {}", org.id(), e);
-                }
-            }
-        } catch (Exception e) {
-            log.error("Failed to list accessible repositories", e);
         }
         return allRepos;
     }
 
     @Override
+    public List<RepositoryResponse> searchRepositories(String token, String orgId, String query, boolean isPersonal) {
+        return listRepositories(token, orgId, isPersonal);
+    }
+
+    @Override
+    public RepositoryVerificationResponse verifyRepository(String token, String repositoryUrl) {
+        return repositoryHandler.verifyRepository(token, repositoryUrl);
+    }
+
+    @Override
     public List<PullRequestResponse> fetchPullRequests(String token, String owner, String repo, String state) {
-        // Azure DevOps: owner=organization, repo=project/repositoryId
         String organization = owner;
         String project;
         String repositoryId;
@@ -99,16 +137,13 @@ public class AzureDevOpsScmService implements IntegrationSourceCodeManagementAda
             project = parts[0];
             repositoryId = parts[1];
         } else {
-            // Assume repo is both project and repository name
             project = repo;
             repositoryId = repo;
         }
 
-        // Fetch pull requests
         List<AzureDevOpsPRDTO> pullRequests = pullRequestHandler.fetchPullRequests(
                 organization, project, repositoryId, token, null);
 
-        // Filter by state if specified
         if (state != null && !state.equalsIgnoreCase("all")) {
             String targetStatus = mapStateToAzureStatus(state);
             pullRequests = pullRequests.stream()
@@ -116,11 +151,12 @@ public class AzureDevOpsScmService implements IntegrationSourceCodeManagementAda
                     .collect(Collectors.toList());
         }
 
-        // Map to PullRequestResponse
         return pullRequests.stream()
                 .map(this::mapToPullRequestResponse)
                 .collect(Collectors.toList());
     }
+
+    // ==================== PLATFORM-SPECIFIC HELPERS ====================
 
     private String mapStateToAzureStatus(String state) {
         return switch (state.toLowerCase()) {
@@ -132,7 +168,6 @@ public class AzureDevOpsScmService implements IntegrationSourceCodeManagementAda
     }
 
     private PullRequestResponse mapToPullRequestResponse(AzureDevOpsPRDTO pr) {
-        // Extract branch names from refs/heads/xxx format
         String sourceBranch = pr.getSourceRefName();
         String targetBranch = pr.getTargetRefName();
         if (sourceBranch != null && sourceBranch.startsWith("refs/heads/")) {
@@ -173,66 +208,9 @@ public class AzureDevOpsScmService implements IntegrationSourceCodeManagementAda
         };
     }
 
-    @Override
-    public List<RepositoryResponse> listRepositories(String token, String organization, boolean isPersonal) {
-        List<RepositoryResponse> allRepos = new ArrayList<>();
-        var projects = repositoryHandler.listProjects(token, organization);
-        for (var project : projects) {
-            try {
-                allRepos.addAll(repositoryHandler.listRepositories(token, organization, project.name()));
-            } catch (Exception e) {
-                log.warn("Failed to fetch repositories for project {} in organization {}", project.name(), organization, e);
-            }
-        }
-        return allRepos;
-    }
-
-    @Override
-    public List<RepositoryResponse> searchRepositories(String token, String orgId, String query, boolean isPersonal) {
-        return listRepositories(token, orgId, isPersonal);
-    }
-
-    @Override
-    public List<RepositoryResponse> searchAccessibleRepositories(String token, String query) {
-        // Azure DevOps doesn't have a global search API - filter client-side
-        List<RepositoryResponse> allRepos = listAccessibleRepositories(token);
-        if (query == null || query.isBlank()) {
-            return allRepos;
-        }
-        String lowerQuery = query.toLowerCase();
-        return allRepos.stream()
-                .filter(repo -> repo.name().toLowerCase().contains(lowerQuery) ||
-                        (repo.fullName() != null && repo.fullName().toLowerCase().contains(lowerQuery)))
-                .collect(Collectors.toList());
-    }
-
-    @Override
-    public RepositoryVerificationResponse verifyRepository(String token, String repositoryUrl) {
-        return repositoryHandler.verifyRepository(token, repositoryUrl);
-    }
+    // ==================== FALLBACK ====================
 
     public TestConnectionResponse testConnectionFallback(TestConnectionRequest request, Throwable t) {
-        log.error("Azure DevOps circuit breaker triggered", t);
-        throw new BusinessException(ErrorCode.INTERNAL_ERROR, "Azure DevOps service is temporarily unavailable");
-    }
-
-    private TokenValidationResponse validateToken(String token) {
-        try {
-            HttpHeaders headers = new HttpHeaders();
-            String encodedToken = java.util.Base64.getEncoder().encodeToString(("" + ":" + token).getBytes());
-            headers.set("Authorization", "Basic " + encodedToken);
-            String url = AzureDevOpsEndpoint.PROFILE.toUrl(null);
-            String response = httpClient.get(url, headers);
-            JsonNode root = jsonParser.parse(response);
-            return TokenValidationResponse.success(
-                    jsonParser.getString(root, "id"),
-                    jsonParser.getString(root, "displayName"),
-                    jsonParser.getString(root, "emailAddress"),
-                    null
-            );
-        } catch (Exception e) {
-            log.error("Token validation failed", e);
-            return TokenValidationResponse.failure(e.getMessage());
-        }
+        return handleTestConnectionFallback(request, t);
     }
 }

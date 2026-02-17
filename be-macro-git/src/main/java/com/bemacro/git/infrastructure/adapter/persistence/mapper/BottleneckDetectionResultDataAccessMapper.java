@@ -13,7 +13,7 @@ public class BottleneckDetectionResultDataAccessMapper {
         if (entity == null) return null;
         return BottleneckDetectionResult.builder()
                 .id(entity.getId())
-                .developmentAnalysisId(entity.getDevelopmentAnalysisId())
+                .analysisId(entity.getDevelopmentAnalysisId())
                 .ruleCode(entity.getRuleCode())
                 .severity(entity.getSeverity())
                 .rootCauseMessage(entity.getRootCauseMessage())

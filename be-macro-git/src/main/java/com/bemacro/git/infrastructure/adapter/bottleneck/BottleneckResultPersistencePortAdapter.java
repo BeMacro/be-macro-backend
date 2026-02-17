@@ -33,18 +33,18 @@ public class BottleneckResultPersistencePortAdapter implements BottleneckResultP
 
     @Override
     public List<BottleneckResultDto> findByContextAndDateRange(UUID contextId, Instant rangeStart, Instant rangeEnd) {
-        List<BottleneckDetectionResult> list = repository.findByDevelopmentAnalysisIdAndDateRange(contextId, rangeStart, rangeEnd);
+        List<BottleneckDetectionResult> list = repository.findByAnalysisIdAndDateRange(contextId, rangeStart, rangeEnd);
         return list.stream().map(this::toDto).collect(Collectors.toList());
     }
 
     @Override
     public void deleteByContextAndDateRange(UUID contextId, Instant rangeStart, Instant rangeEnd) {
-        repository.deleteByDevelopmentAnalysisIdAndDateRange(contextId, rangeStart, rangeEnd);
+        repository.deleteByAnalysisIdAndDateRange(contextId, rangeStart, rangeEnd);
     }
 
     private BottleneckDetectionResult toDomain(UUID contextId, BottleneckResultDto dto, Instant rangeStart, Instant rangeEnd) {
         return BottleneckDetectionResult.builder()
-                .developmentAnalysisId(contextId)
+                .analysisId(contextId)
                 .ruleCode(dto.getRuleCode())
                 .severity(dto.getSeverity())
                 .rootCauseMessage(dto.getRootCauseMessage())

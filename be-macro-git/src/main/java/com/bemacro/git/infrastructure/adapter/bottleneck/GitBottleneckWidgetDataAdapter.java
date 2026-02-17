@@ -63,7 +63,7 @@ public class GitBottleneckWidgetDataAdapter implements BottleneckWidgetDataPort 
         Instant start = startDate.atStartOfDay().toInstant(ZoneOffset.UTC);
         Instant end = endDate.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC);
 
-        return resultRepository.findByDevelopmentAnalysisIdAndDateRange(contextId, start, end)
+        return resultRepository.findByAnalysisIdAndDateRange(contextId, start, end)
             .stream()
             .map(this::toDto)
             .collect(Collectors.toList());
