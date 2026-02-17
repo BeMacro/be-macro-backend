@@ -12,9 +12,9 @@ import com.bemacro.datasource.model.enums.DatasourceStatus;
 import com.bemacro.exception.Assert;
 import com.bemacro.exception.BusinessException;
 import com.bemacro.exception.ErrorCode;
-import com.bemacro.integration.core.adapter.IntegrationAdapter;
-import com.bemacro.integration.core.model.TestConnectionRequest;
-import com.bemacro.integration.core.model.TestConnectionResponse;
+import com.bemacro.integration.core.application.port.output.IntegrationPort;
+import com.bemacro.integration.core.presentation.model.TestConnectionRequest;
+import com.bemacro.integration.core.presentation.model.TestConnectionResponse;
 import com.bemacro.messaging.event.HistoryEventType;
 import com.bemacro.messaging.event.HistoryStatus;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -59,7 +59,7 @@ public class DatasourceConnectionService {
         log.info("Testing connection for datasource: {}", datasourceId);
 
         Datasource datasource = findById(datasourceId);
-        IntegrationAdapter adapter = adapterRegistry.getAdapter(datasource.getAddonId());
+        IntegrationPort adapter = adapterRegistry.getAdapter(datasource.getAddonId());
 
         long startTime = System.currentTimeMillis();
         Map<String, String> credentials = parseCredentials(datasource.getCredentialsJson());
@@ -103,8 +103,8 @@ public class DatasourceConnectionService {
                 String.join(", ", missingFields)
         );
 
-        String addonId = request.getScmType().name().toLowerCase();
-        IntegrationAdapter adapter = adapterRegistry.getAdapter(addonId);
+        String addonId = request.getScmType().getAdapterName();
+        IntegrationPort adapter = adapterRegistry.getAdapter(addonId);
 
         TestConnectionRequest testRequest = TestConnectionRequest.builder()
                 .addonId(addonId)

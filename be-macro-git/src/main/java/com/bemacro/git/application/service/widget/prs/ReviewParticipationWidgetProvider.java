@@ -9,7 +9,7 @@ import com.bemacro.git.application.service.widget.prs.dto.ReviewParticipationDat
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.entity.PullRequestReview;
 import com.bemacro.git.domain.port.output.CommitRepository;
-import com.bemacro.integration.core.model.ReviewState;
+import com.bemacro.integration.core.presentation.model.ReviewState;
 import com.bemacro.widget.domain.TrendDirection;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;

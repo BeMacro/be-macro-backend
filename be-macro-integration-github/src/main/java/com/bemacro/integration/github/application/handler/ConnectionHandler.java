@@ -1,9 +1,9 @@
 package com.bemacro.integration.github.application.handler;
 
-import com.bemacro.integration.core.model.TestConnectionRequest;
-import com.bemacro.integration.core.model.TestConnectionResponse;
-import com.bemacro.integration.core.parser.JsonResponseParser;
-import com.bemacro.integration.core.http.IntegrationHttpClient;
+import com.bemacro.integration.core.presentation.model.TestConnectionRequest;
+import com.bemacro.integration.core.presentation.model.TestConnectionResponse;
+import com.bemacro.integration.core.infrastructure.parser.JsonResponseParser;
+import com.bemacro.integration.core.infrastructure.http.IntegrationHttpClient;
 import com.bemacro.integration.github.domain.GitHubEndpoint;
 import com.fasterxml.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;

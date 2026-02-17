@@ -32,7 +32,6 @@
         <module>be-macro-integration-azure-scm</module>
         <module>be-macro-integration-azure-specification</module>
         <module>be-macro-integration-jira</module>
-        <module>be-macro-integration-api</module>
         <module>be-macro-datasource-model</module>
         <module>be-macro-bottleneck-core</module>
         <module>be-macro-settings</module>
@@ -161,11 +160,6 @@
             <dependency>
                 <groupId>com.bemacro</groupId>
                 <artifactId>be-macro-integration-jira</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.bemacro</groupId>
-                <artifactId>be-macro-integration-api</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

@@ -1,11 +1,11 @@
 package com.bemacro.integration.github.presentation.controller;
 
-import com.bemacro.integration.core.model.OrganizationResponse;
-import com.bemacro.integration.core.model.RepositoryResponse;
-import com.bemacro.integration.core.model.RepositoryVerificationResponse;
-import com.bemacro.integration.core.model.TestConnectionRequest;
-import com.bemacro.integration.core.model.TestConnectionResponse;
-import com.bemacro.integration.core.model.VerifyRepositoryRequest;
+import com.bemacro.integration.core.presentation.model.OrganizationResponse;
+import com.bemacro.integration.core.presentation.model.RepositoryResponse;
+import com.bemacro.integration.core.presentation.model.RepositoryVerificationResponse;
+import com.bemacro.integration.core.presentation.model.TestConnectionRequest;
+import com.bemacro.integration.core.presentation.model.TestConnectionResponse;
+import com.bemacro.integration.core.presentation.model.VerifyRepositoryRequest;
 import com.bemacro.integration.github.application.service.GitHubService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

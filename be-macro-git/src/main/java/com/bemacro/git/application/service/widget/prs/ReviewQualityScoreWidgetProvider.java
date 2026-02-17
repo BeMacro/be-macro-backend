@@ -10,7 +10,7 @@ import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.entity.PullRequestReview;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.valueobject.metrics.CycleTimeBreakdown;
-import com.bemacro.integration.core.model.PullRequestState;
+import com.bemacro.integration.core.presentation.model.PullRequestState;
 import com.bemacro.widget.design.WidgetStyleFactory;
 import com.bemacro.widget.domain.TrendDirection;
 import com.bemacro.widget.domain.WidgetMetadata;

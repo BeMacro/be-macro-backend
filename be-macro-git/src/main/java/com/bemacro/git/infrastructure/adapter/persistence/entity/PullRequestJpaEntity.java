@@ -2,7 +2,7 @@ package com.bemacro.git.infrastructure.adapter.persistence.entity;
 
 import com.bemacro.git.infrastructure.adapter.persistence.converter.ContributorJsonConverter;
 import com.bemacro.git.infrastructure.adapter.persistence.entity.CommitJpaEntity.ContributorJson;
-import com.bemacro.integration.core.model.PullRequestState;
+import com.bemacro.integration.core.presentation.model.PullRequestState;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.JdbcTypeCode;

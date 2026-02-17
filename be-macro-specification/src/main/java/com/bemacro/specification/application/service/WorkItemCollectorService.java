@@ -4,9 +4,9 @@ import com.bemacro.datasource.application.port.output.DatasourceRepository;
 import com.bemacro.datasource.application.service.DatasourceService;
 import com.bemacro.datasource.domain.entity.Datasource;
 import com.bemacro.domain.entity.WorkItemSource;
-import com.bemacro.integration.core.adapter.IntegrationSpecificationAdapter;
-import com.bemacro.integration.core.model.specification.WorkItem;
-import com.bemacro.integration.core.model.scm.WorkItemPayload;
+import com.bemacro.integration.core.application.port.output.IntegrationSpecificationPort;
+import com.bemacro.integration.core.presentation.model.specification.WorkItem;
+import com.bemacro.integration.core.presentation.model.scm.WorkItemPayload;
 import com.bemacro.specification.domain.entity.SpecificationAnalysis;
 import com.bemacro.specification.infrastructure.repository.SpecificationAnalysisRepository;
 import com.bemacro.domain.repository.WorkItemSourceRepository;
@@ -38,7 +38,7 @@ public class WorkItemCollectorService {
     private final WorkItemSourceRepository workItemSourceRepository;
     private final DatasourceRepository datasourceRepository;
     private final DatasourceService datasourceService;
-    private final Map<String, IntegrationSpecificationAdapter> specificationAdapters;
+    private final Map<String, IntegrationSpecificationPort> specificationAdapters;
     private final WorkItemProcessorService processorService;
 
     @Transactional
@@ -52,7 +52,7 @@ public class WorkItemCollectorService {
         Datasource datasource = datasourceRepository.findById(datasourceId)
                 .orElseThrow(() -> new IllegalArgumentException("Datasource not found"));
 
-        IntegrationSpecificationAdapter adapter = getAdapter(datasource.getScmType().getAdapterName());
+        IntegrationSpecificationPort adapter = getAdapter(datasource.getScmType().getAdapterName());
         String url = datasource.getUrl() != null ? datasource.getUrl().getValue() : null;
         String token = datasourceService.getToken(datasourceId);
 
@@ -128,7 +128,7 @@ public class WorkItemCollectorService {
      * Supports Azure-specific options (team, areaPaths) when configured.
      */
     private List<WorkItem> fetchWorkItems(
-            IntegrationSpecificationAdapter adapter,
+            IntegrationSpecificationPort adapter,
             String url,
             String token,
             SpecificationAnalysis analysis,
@@ -171,8 +171,8 @@ public class WorkItemCollectorService {
         return options;
     }
 
-    private IntegrationSpecificationAdapter getAdapter(String adapterName) {
-        IntegrationSpecificationAdapter adapter = specificationAdapters.get(adapterName);
+    private IntegrationSpecificationPort getAdapter(String adapterName) {
+        IntegrationSpecificationPort adapter = specificationAdapters.get(adapterName);
         if (adapter == null) {
             throw new IllegalArgumentException("No specification adapter found for: " + adapterName);
         }

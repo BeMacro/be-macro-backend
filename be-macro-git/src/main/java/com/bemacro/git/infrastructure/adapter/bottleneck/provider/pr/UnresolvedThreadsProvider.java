@@ -131,7 +131,7 @@ public class UnresolvedThreadsProvider implements BottleneckAffectedItemsProvide
         // This is a simplified implementation - real implementation may track thread resolution
         return (int) pr.getReviews().stream()
                 .filter(r -> r.getBody() != null && !r.getBody().isBlank())
-                .filter(r -> r.getState() == com.bemacro.integration.core.model.ReviewState.CHANGES_REQUESTED)
+                .filter(r -> r.getState() == com.bemacro.integration.core.presentation.model.ReviewState.CHANGES_REQUESTED)
                 .count();
     }
 

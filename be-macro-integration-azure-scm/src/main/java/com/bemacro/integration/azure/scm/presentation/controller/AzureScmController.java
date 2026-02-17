@@ -6,10 +6,10 @@ import com.bemacro.datasource.domain.entity.Datasource;
 import com.bemacro.exception.BusinessException;
 import com.bemacro.exception.ErrorCode;
 import com.bemacro.integration.azure.scm.application.service.AzureDevOpsScmService;
-import com.bemacro.integration.core.model.RepositoryVerificationResponse;
-import com.bemacro.integration.core.model.TestConnectionRequest;
-import com.bemacro.integration.core.model.TestConnectionResponse;
-import com.bemacro.integration.core.model.VerifyRepositoryRequest;
+import com.bemacro.integration.core.presentation.model.RepositoryVerificationResponse;
+import com.bemacro.integration.core.presentation.model.TestConnectionRequest;
+import com.bemacro.integration.core.presentation.model.TestConnectionResponse;
+import com.bemacro.integration.core.presentation.model.VerifyRepositoryRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -34,14 +34,14 @@ public class AzureScmController {
     }
 
     @GetMapping("/datasources/{datasourceId}/organizations")
-    public ApiResponse<List<com.bemacro.integration.core.model.OrganizationResponse>> listOrganizations(
+    public ApiResponse<List<com.bemacro.integration.core.presentation.model.OrganizationResponse>> listOrganizations(
             @PathVariable UUID datasourceId) {
         String token = datasourceService.getToken(datasourceId);
         return ApiResponse.success(azureDevOpsScmService.listOrganizations(token));
     }
 
     @GetMapping("/datasources/{datasourceId}/repositories")
-    public ApiResponse<List<com.bemacro.integration.core.model.RepositoryResponse>> listRepositories(
+    public ApiResponse<List<com.bemacro.integration.core.presentation.model.RepositoryResponse>> listRepositories(
             @PathVariable UUID datasourceId,
             @RequestParam String organization) {
         String token = datasourceService.getToken(datasourceId);

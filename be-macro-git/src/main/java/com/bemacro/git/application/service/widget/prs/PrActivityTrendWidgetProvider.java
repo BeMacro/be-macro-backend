@@ -9,7 +9,7 @@ import com.bemacro.git.application.service.widget.prs.dto.PrActivityTrendData;
 import com.bemacro.git.application.service.widget.prs.dto.PrActivityTrendData.ActivityDataPoint;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.port.output.CommitRepository;
-import com.bemacro.integration.core.model.PullRequestState;
+import com.bemacro.integration.core.presentation.model.PullRequestState;
 import com.bemacro.widget.design.WidgetStyleFactory;
 import com.bemacro.widget.domain.TrendDirection;
 import com.bemacro.widget.domain.WidgetMetadata;

@@ -4,12 +4,10 @@ import com.bemacro.common.model.ApiResponse;
 import com.bemacro.datasource.application.service.DatasourceService;
 import com.bemacro.exception.BusinessException;
 import com.bemacro.exception.ErrorCode;
-import com.bemacro.integration.core.model.OrganizationResponse;
-import com.bemacro.integration.core.model.RepositoryResponse;
-import com.bemacro.integration.core.model.RepositoryVerificationResponse;
-import com.bemacro.integration.core.model.TestConnectionRequest;
-import com.bemacro.integration.core.model.TestConnectionResponse;
-import com.bemacro.integration.core.model.VerifyRepositoryRequest;
+import com.bemacro.integration.core.presentation.model.OrganizationResponse;
+import com.bemacro.integration.core.presentation.model.RepositoryResponse;
+import com.bemacro.integration.core.presentation.model.TestConnectionRequest;
+import com.bemacro.integration.core.presentation.model.TestConnectionResponse;
 import com.bemacro.integration.gitlab.application.service.GitLabService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
@@ -18,8 +16,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * REST controller for GitLab integration endpoints.
- * All endpoints use datasource ID; token is resolved internally.
+ * GitLab-specific endpoints. Generic SCM operations use /api/v1/scm/*.
  */
 @RestController
 @RequestMapping("/api/v1/integrations/gitlab")
@@ -36,8 +33,7 @@ public class GitLabController {
 
     @GetMapping("/datasources/{datasourceId}/groups")
     public ApiResponse<List<OrganizationResponse>> listGroups(@PathVariable UUID datasourceId) {
-        String token = datasourceService.getToken(datasourceId);
-        validateToken(token, datasourceId);
+        String token = requireToken(datasourceId);
         return ApiResponse.success(gitLabService.listGroups(token));
     }
 
@@ -46,39 +42,15 @@ public class GitLabController {
             @PathVariable UUID datasourceId,
             @RequestParam String groupId,
             @RequestParam(defaultValue = "false") boolean isPersonal) {
-        String token = datasourceService.getToken(datasourceId);
-        validateToken(token, datasourceId);
+        String token = requireToken(datasourceId);
         return ApiResponse.success(gitLabService.listProjects(token, groupId, isPersonal));
     }
 
-    @GetMapping("/datasources/{datasourceId}/repositories/accessible")
-    public ApiResponse<List<RepositoryResponse>> listAccessibleProjects(@PathVariable UUID datasourceId) {
+    private String requireToken(UUID datasourceId) {
         String token = datasourceService.getToken(datasourceId);
-        validateToken(token, datasourceId);
-        return ApiResponse.success(gitLabService.listAccessibleProjects(token));
-    }
-
-    @GetMapping("/datasources/{datasourceId}/repositories/accessible/search")
-    public ApiResponse<List<RepositoryResponse>> searchAccessibleProjects(
-            @PathVariable UUID datasourceId,
-            @RequestParam(required = false) String query) {
-        String token = datasourceService.getToken(datasourceId);
-        validateToken(token, datasourceId);
-        return ApiResponse.success(gitLabService.searchAccessibleProjects(token, query));
-    }
-
-    @PostMapping("/datasources/{datasourceId}/repositories/verify")
-    public ApiResponse<RepositoryVerificationResponse> verifyRepository(
-            @PathVariable UUID datasourceId,
-            @RequestBody VerifyRepositoryRequest request) {
-        String token = datasourceService.getToken(datasourceId);
-        validateToken(token, datasourceId);
-        return ApiResponse.success(gitLabService.verifyRepository(token, request.repositoryUrl()));
-    }
-
-    private void validateToken(String token, UUID datasourceId) {
         if (token == null || token.isBlank()) {
-            throw new BusinessException(ErrorCode.UNAUTHORIZED, "Token not found for datasource");
+            throw new BusinessException(ErrorCode.UNAUTHORIZED, "Token not found");
         }
+        return token;
     }
 }

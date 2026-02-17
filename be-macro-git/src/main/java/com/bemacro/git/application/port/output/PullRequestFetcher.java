@@ -1,6 +1,6 @@
 package com.bemacro.git.application.port.output;
 
-import com.bemacro.integration.core.model.PullRequestResponse;
+import com.bemacro.integration.core.presentation.model.PullRequestResponse;
 
 import java.time.Instant;
 import java.util.List;

@@ -1,11 +1,11 @@
 package com.bemacro.specification.presentation.controller;
 
 import com.bemacro.common.model.ApiResponse;
-import com.bemacro.integration.core.model.specification.Board;
-import com.bemacro.integration.core.model.specification.BoardConfig;
-import com.bemacro.integration.core.model.specification.Project;
-import com.bemacro.integration.core.model.specification.Sprint;
-import com.bemacro.integration.core.model.specification.Team;
+import com.bemacro.integration.core.presentation.model.specification.Board;
+import com.bemacro.integration.core.presentation.model.specification.BoardConfig;
+import com.bemacro.integration.core.presentation.model.specification.Project;
+import com.bemacro.integration.core.presentation.model.specification.Sprint;
+import com.bemacro.integration.core.presentation.model.specification.Team;
 import com.bemacro.specification.application.service.SpecificationDiscoveryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;

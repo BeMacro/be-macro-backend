@@ -2,15 +2,15 @@ package com.bemacro.integration.jira.application.service;
 
 import com.bemacro.exception.BusinessException;
 import com.bemacro.exception.ErrorCode;
-import com.bemacro.integration.core.adapter.IntegrationSpecificationAdapter;
-import com.bemacro.integration.core.model.TestConnectionRequest;
-import com.bemacro.integration.core.model.TestConnectionResponse;
-import com.bemacro.integration.core.model.specification.Board;
-import com.bemacro.integration.core.model.specification.BoardConfig;
-import com.bemacro.integration.core.model.specification.BoardStatus;
-import com.bemacro.integration.core.model.specification.Project;
-import com.bemacro.integration.core.model.specification.Sprint;
-import com.bemacro.integration.core.model.specification.WorkItem;
+import com.bemacro.integration.core.application.port.output.IntegrationSpecificationPort;
+import com.bemacro.integration.core.presentation.model.TestConnectionRequest;
+import com.bemacro.integration.core.presentation.model.TestConnectionResponse;
+import com.bemacro.integration.core.presentation.model.specification.Board;
+import com.bemacro.integration.core.presentation.model.specification.BoardConfig;
+import com.bemacro.integration.core.presentation.model.specification.BoardStatus;
+import com.bemacro.integration.core.presentation.model.specification.Project;
+import com.bemacro.integration.core.presentation.model.specification.Sprint;
+import com.bemacro.integration.core.presentation.model.specification.WorkItem;
 import com.bemacro.integration.jira.application.handler.BoardHandler;
 import com.bemacro.integration.jira.application.handler.ConnectionHandler;
 import com.bemacro.integration.jira.application.handler.IssueHandler;
@@ -33,7 +33,7 @@ import java.util.stream.Collectors;
 @Service("jira")
 @RequiredArgsConstructor
 @Slf4j
-public class JiraService implements IntegrationSpecificationAdapter {
+public class JiraService implements IntegrationSpecificationPort {
 
     private final ConnectionHandler connectionHandler;
     private final BoardHandler boardHandler;

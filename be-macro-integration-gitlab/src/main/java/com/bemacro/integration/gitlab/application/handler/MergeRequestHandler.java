@@ -1,7 +1,7 @@
 package com.bemacro.integration.gitlab.application.handler;
 
-import com.bemacro.integration.core.http.IntegrationHttpClient;
-import com.bemacro.integration.core.parser.JsonResponseParser;
+import com.bemacro.integration.core.infrastructure.http.IntegrationHttpClient;
+import com.bemacro.integration.core.infrastructure.parser.JsonResponseParser;
 import com.bemacro.integration.gitlab.domain.GitLabEndpoint;
 import com.bemacro.integration.gitlab.domain.MRState;
 import com.bemacro.integration.gitlab.domain.MergeRequestDTO;

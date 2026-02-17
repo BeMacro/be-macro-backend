@@ -1,8 +1,8 @@
 package com.bemacro.integration.jira.application.handler;
 
-import com.bemacro.integration.core.http.IntegrationHttpClient;
-import com.bemacro.integration.core.model.scm.WorkItemPayload;
-import com.bemacro.integration.core.parser.JsonResponseParser;
+import com.bemacro.integration.core.infrastructure.http.IntegrationHttpClient;
+import com.bemacro.integration.core.presentation.model.scm.WorkItemPayload;
+import com.bemacro.integration.core.infrastructure.parser.JsonResponseParser;
 import com.bemacro.integration.jira.application.mapper.JiraIssueMapper;
 import com.bemacro.integration.jira.domain.JiraEndpoint;
 import com.fasterxml.jackson.databind.JsonNode;

@@ -1,7 +1,7 @@
 package com.bemacro.specification.application.service;
 
 import com.bemacro.domain.entity.WorkItemSource;
-import com.bemacro.integration.core.model.specification.WorkItem;
+import com.bemacro.integration.core.presentation.model.specification.WorkItem;
 import com.bemacro.specification.domain.entity.PhaseConfig;
 import com.bemacro.specification.domain.entity.SpecificationAnalysis;
 import com.bemacro.specification.domain.entity.SpecificationItem;

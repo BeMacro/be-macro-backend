@@ -1,7 +1,7 @@
 package com.bemacro.integration.jira.application.mapper;
 
-import com.bemacro.integration.core.model.scm.WorkItemPayload;
-import com.bemacro.integration.core.parser.JsonResponseParser;
+import com.bemacro.integration.core.presentation.model.scm.WorkItemPayload;
+import com.bemacro.integration.core.infrastructure.parser.JsonResponseParser;
 import com.bemacro.integration.jira.application.handler.IssueHandler.JiraIssue;
 import com.fasterxml.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;

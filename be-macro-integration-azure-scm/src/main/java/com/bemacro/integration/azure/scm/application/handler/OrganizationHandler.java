@@ -1,8 +1,8 @@
 package com.bemacro.integration.azure.scm.application.handler;
 
-import com.bemacro.integration.core.http.IntegrationHttpClient;
-import com.bemacro.integration.core.model.OrganizationResponse;
-import com.bemacro.integration.core.parser.JsonResponseParser;
+import com.bemacro.integration.core.infrastructure.http.IntegrationHttpClient;
+import com.bemacro.integration.core.presentation.model.OrganizationResponse;
+import com.bemacro.integration.core.infrastructure.parser.JsonResponseParser;
 import com.fasterxml.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

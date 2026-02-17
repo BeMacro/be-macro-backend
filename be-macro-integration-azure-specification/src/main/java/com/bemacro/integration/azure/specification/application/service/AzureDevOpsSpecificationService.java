@@ -10,15 +10,15 @@ import com.bemacro.integration.azure.specification.application.handler.WorkItemH
 import com.bemacro.integration.azure.specification.domain.AzureBoardDTO;
 import com.bemacro.integration.azure.specification.domain.AzureIterationDTO;
 import com.bemacro.integration.azure.specification.domain.AzureWorkItemDTO;
-import com.bemacro.integration.core.adapter.IntegrationSpecificationAdapter;
-import com.bemacro.integration.core.model.TestConnectionRequest;
-import com.bemacro.integration.core.model.TestConnectionResponse;
-import com.bemacro.integration.core.model.specification.Board;
-import com.bemacro.integration.core.model.specification.BoardConfig;
-import com.bemacro.integration.core.model.specification.Project;
-import com.bemacro.integration.core.model.specification.Sprint;
-import com.bemacro.integration.core.model.specification.Team;
-import com.bemacro.integration.core.model.specification.WorkItem;
+import com.bemacro.integration.core.application.port.output.IntegrationSpecificationPort;
+import com.bemacro.integration.core.presentation.model.TestConnectionRequest;
+import com.bemacro.integration.core.presentation.model.TestConnectionResponse;
+import com.bemacro.integration.core.presentation.model.specification.Board;
+import com.bemacro.integration.core.presentation.model.specification.BoardConfig;
+import com.bemacro.integration.core.presentation.model.specification.Project;
+import com.bemacro.integration.core.presentation.model.specification.Sprint;
+import com.bemacro.integration.core.presentation.model.specification.Team;
+import com.bemacro.integration.core.presentation.model.specification.WorkItem;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -36,7 +36,7 @@ import java.util.stream.Collectors;
 @Service("azure_devops")
 @RequiredArgsConstructor
 @Slf4j
-public class AzureDevOpsSpecificationService implements IntegrationSpecificationAdapter {
+public class AzureDevOpsSpecificationService implements IntegrationSpecificationPort {
 
     private final ConnectionHandler connectionHandler;
     private final BoardHandler boardHandler;

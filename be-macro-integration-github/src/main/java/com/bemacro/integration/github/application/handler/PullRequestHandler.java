@@ -1,9 +1,9 @@
 package com.bemacro.integration.github.application.handler;
 
-import com.bemacro.integration.core.http.IntegrationHttpClient;
-import com.bemacro.integration.core.model.PullRequestResponse;
-import com.bemacro.integration.core.model.PullRequestState;
-import com.bemacro.integration.core.parser.JsonResponseParser;
+import com.bemacro.integration.core.infrastructure.http.IntegrationHttpClient;
+import com.bemacro.integration.core.presentation.model.PullRequestResponse;
+import com.bemacro.integration.core.presentation.model.PullRequestState;
+import com.bemacro.integration.core.infrastructure.parser.JsonResponseParser;
 import com.bemacro.integration.github.domain.*;
 import com.fasterxml.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
@@ -393,15 +393,15 @@ public class PullRequestHandler {
         };
     }
 
-    private static com.bemacro.integration.core.model.ReviewState toCoreReviewState(String state) {
+    private static com.bemacro.integration.core.presentation.model.ReviewState toCoreReviewState(String state) {
         if (state == null || state.isBlank())
-            return com.bemacro.integration.core.model.ReviewState.PENDING;
+            return com.bemacro.integration.core.presentation.model.ReviewState.PENDING;
         return switch (state.toUpperCase()) {
-            case "APPROVED" -> com.bemacro.integration.core.model.ReviewState.APPROVED;
-            case "CHANGES_REQUESTED" -> com.bemacro.integration.core.model.ReviewState.CHANGES_REQUESTED;
-            case "COMMENTED" -> com.bemacro.integration.core.model.ReviewState.COMMENTED;
-            case "DISMISSED" -> com.bemacro.integration.core.model.ReviewState.DISMISSED;
-            default -> com.bemacro.integration.core.model.ReviewState.PENDING;
+            case "APPROVED" -> com.bemacro.integration.core.presentation.model.ReviewState.APPROVED;
+            case "CHANGES_REQUESTED" -> com.bemacro.integration.core.presentation.model.ReviewState.CHANGES_REQUESTED;
+            case "COMMENTED" -> com.bemacro.integration.core.presentation.model.ReviewState.COMMENTED;
+            case "DISMISSED" -> com.bemacro.integration.core.presentation.model.ReviewState.DISMISSED;
+            default -> com.bemacro.integration.core.presentation.model.ReviewState.PENDING;
         };
     }
 

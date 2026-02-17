@@ -1,16 +1,16 @@
 package com.bemacro.integration.gitlab.application.service;
 
-import com.bemacro.integration.core.adapter.AbstractScmIntegrationService;
-import com.bemacro.integration.core.http.IntegrationHttpClient;
-import com.bemacro.integration.core.model.OrganizationResponse;
-import com.bemacro.integration.core.model.PullRequestResponse;
-import com.bemacro.integration.core.model.PullRequestState;
-import com.bemacro.integration.core.model.RepositoryResponse;
-import com.bemacro.integration.core.model.RepositoryVerificationResponse;
-import com.bemacro.integration.core.model.TestConnectionRequest;
-import com.bemacro.integration.core.model.TestConnectionResponse;
-import com.bemacro.integration.core.model.TokenValidationResponse;
-import com.bemacro.integration.core.parser.JsonResponseParser;
+import com.bemacro.integration.core.application.service.AbstractScmIntegrationService;
+import com.bemacro.integration.core.infrastructure.http.IntegrationHttpClient;
+import com.bemacro.integration.core.presentation.model.OrganizationResponse;
+import com.bemacro.integration.core.presentation.model.PullRequestResponse;
+import com.bemacro.integration.core.presentation.model.PullRequestState;
+import com.bemacro.integration.core.presentation.model.RepositoryResponse;
+import com.bemacro.integration.core.presentation.model.RepositoryVerificationResponse;
+import com.bemacro.integration.core.presentation.model.TestConnectionRequest;
+import com.bemacro.integration.core.presentation.model.TestConnectionResponse;
+import com.bemacro.integration.core.presentation.model.TokenValidationResponse;
+import com.bemacro.integration.core.infrastructure.parser.JsonResponseParser;
 import com.bemacro.integration.gitlab.application.handler.ConnectionHandler;
 import com.bemacro.integration.gitlab.application.handler.GroupHandler;
 import com.bemacro.integration.gitlab.application.handler.MergeRequestHandler;

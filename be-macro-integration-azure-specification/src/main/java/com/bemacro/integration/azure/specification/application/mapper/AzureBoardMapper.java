@@ -2,7 +2,7 @@ package com.bemacro.integration.azure.specification.application.mapper;
 
 import com.bemacro.integration.azure.specification.domain.AzureBoardColumnDTO;
 import com.bemacro.integration.azure.specification.domain.AzureBoardDTO;
-import com.bemacro.integration.core.parser.JsonResponseParser;
+import com.bemacro.integration.core.infrastructure.parser.JsonResponseParser;
 import com.fasterxml.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

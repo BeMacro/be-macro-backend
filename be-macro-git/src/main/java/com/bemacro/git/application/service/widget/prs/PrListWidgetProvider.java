@@ -12,7 +12,7 @@ import com.bemacro.git.domain.valueobject.constants.TableColumnKey;
 import com.bemacro.git.domain.valueobject.constants.WorkType;
 import com.bemacro.git.domain.valueobject.metrics.PrSizeCategory;
 import com.bemacro.git.domain.valueobject.metrics.WorkTypeBreakdown;
-import com.bemacro.integration.core.model.PullRequestState;
+import com.bemacro.integration.core.presentation.model.PullRequestState;
 import com.bemacro.widget.domain.SortDirection;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;

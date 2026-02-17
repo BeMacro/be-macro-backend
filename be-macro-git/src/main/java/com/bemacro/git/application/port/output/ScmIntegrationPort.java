@@ -1,8 +1,8 @@
 package com.bemacro.git.application.port.output;
 
-import com.bemacro.integration.core.model.OrganizationResponse;
-import com.bemacro.integration.core.model.PullRequestResponse;
-import com.bemacro.integration.core.model.RepositoryResponse;
+import com.bemacro.integration.core.presentation.model.OrganizationResponse;
+import com.bemacro.integration.core.presentation.model.PullRequestResponse;
+import com.bemacro.integration.core.presentation.model.RepositoryResponse;
 
 import java.util.List;
 

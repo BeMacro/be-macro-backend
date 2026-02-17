@@ -1,10 +1,10 @@
 package com.bemacro.server.adapter;
 
 import com.bemacro.git.application.port.output.ScmIntegrationPort;
-import com.bemacro.integration.core.adapter.IntegrationSourceCodeManagementAdapter;
-import com.bemacro.integration.core.model.OrganizationResponse;
-import com.bemacro.integration.core.model.PullRequestResponse;
-import com.bemacro.integration.core.model.RepositoryResponse;
+import com.bemacro.integration.core.application.port.output.IntegrationScmPort;
+import com.bemacro.integration.core.presentation.model.OrganizationResponse;
+import com.bemacro.integration.core.presentation.model.PullRequestResponse;
+import com.bemacro.integration.core.presentation.model.RepositoryResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -15,7 +15,7 @@ import java.util.Map;
 
 /**
  * Adapter for source code: PRs, repos, organizations.
- * Fulfills {@link ScmIntegrationPort} by delegating to {@link IntegrationSourceCodeManagementAdapter}
+ * Fulfills {@link ScmIntegrationPort} by delegating to {@link IntegrationScmPort}
  * per platform. Integration holds no settings; it only fetches data via endpoints and pagination.
  * Supports multiple repositories/organizations under a single development analysis.
  * <p>
@@ -26,40 +26,40 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class ScmIntegrationAdapter implements ScmIntegrationPort {
 
-    private final Map<String, IntegrationSourceCodeManagementAdapter> scmAdapters;
+    private final Map<String, IntegrationScmPort> scmAdapters;
 
     @Override
     public List<PullRequestResponse> fetchPullRequests(String token, String platform, String owner, String repo,
                                                         String state) {
-        IntegrationSourceCodeManagementAdapter adapter = getScmAdapter(platform);
+        IntegrationScmPort adapter = getScmAdapter(platform);
         if (adapter == null) return new ArrayList<>();
         return adapter.fetchPullRequests(token, owner, repo, state);
     }
 
     @Override
     public List<OrganizationResponse> listOrganizations(String token, String platform) {
-        IntegrationSourceCodeManagementAdapter adapter = getScmAdapter(platform);
+        IntegrationScmPort adapter = getScmAdapter(platform);
         if (adapter == null) return new ArrayList<>();
         return adapter.listOrganizations(token);
     }
 
     @Override
     public List<RepositoryResponse> listRepositories(String token, String platform, String organization, boolean isPersonal) {
-        IntegrationSourceCodeManagementAdapter adapter = getScmAdapter(platform);
+        IntegrationScmPort adapter = getScmAdapter(platform);
         if (adapter == null) return new ArrayList<>();
         return adapter.listRepositories(token, organization, isPersonal);
     }
 
     @Override
     public List<RepositoryResponse> listAccessibleRepositories(String token, String platform) {
-        IntegrationSourceCodeManagementAdapter adapter = getScmAdapter(platform);
+        IntegrationScmPort adapter = getScmAdapter(platform);
         if (adapter == null) return new ArrayList<>();
         return adapter.listAccessibleRepositories(token);
     }
 
-    private IntegrationSourceCodeManagementAdapter getScmAdapter(String platform) {
+    private IntegrationScmPort getScmAdapter(String platform) {
         String key = toAdapterKey(platform);
-        IntegrationSourceCodeManagementAdapter adapter = scmAdapters.get(key);
+        IntegrationScmPort adapter = scmAdapters.get(key);
         if (adapter == null) {
             log.warn("No SCM adapter for platform: {} (key: {})", platform, key);
         }
