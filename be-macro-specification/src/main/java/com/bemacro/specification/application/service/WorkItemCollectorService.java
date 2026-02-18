@@ -1,5 +1,7 @@
 package com.bemacro.specification.application.service;
 
+import com.bemacro.exception.Assert;
+import com.bemacro.exception.ErrorCode;
 import com.bemacro.datasource.application.port.output.DatasourceRepository;
 import com.bemacro.datasource.application.service.DatasourceService;
 import com.bemacro.datasource.domain.entity.Datasource;
@@ -45,12 +47,14 @@ public class WorkItemCollectorService {
     public void syncAnalysis(UUID analysisId) {
         log.info("Starting sync for analysis: {}", analysisId);
 
-        SpecificationAnalysis analysis = analysisRepository.findById(analysisId)
-                .orElseThrow(() -> new IllegalArgumentException("Analysis not found: " + analysisId));
+        SpecificationAnalysis analysis = Assert.requirePresent(
+                analysisRepository.findById(analysisId),
+                ErrorCode.NOT_FOUND, "error.notFound");
 
         UUID datasourceId = analysis.getDatasourceId();
-        Datasource datasource = datasourceRepository.findById(datasourceId)
-                .orElseThrow(() -> new IllegalArgumentException("Datasource not found"));
+        Datasource datasource = Assert.requirePresent(
+                datasourceRepository.findById(datasourceId),
+                ErrorCode.NOT_FOUND, "error.notFound");
 
         IntegrationSpecificationPort adapter = getAdapter(datasource.getScmType().getAdapterName());
         String url = datasource.getUrl() != null ? datasource.getUrl().getValue() : null;
@@ -173,9 +177,7 @@ public class WorkItemCollectorService {
 
     private IntegrationSpecificationPort getAdapter(String adapterName) {
         IntegrationSpecificationPort adapter = specificationAdapters.get(adapterName);
-        if (adapter == null) {
-            throw new IllegalArgumentException("No specification adapter found for: " + adapterName);
-        }
+        Assert.notNull(adapter, ErrorCode.BAD_REQUEST, "error.unsupportedIntegration", adapterName);
         return adapter;
     }
 }

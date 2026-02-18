@@ -1,5 +1,7 @@
 package com.bemacro.specification.application.service;
 
+import com.bemacro.exception.Assert;
+import com.bemacro.exception.ErrorCode;
 import com.bemacro.datasource.application.port.output.DatasourceRepository;
 import com.bemacro.datasource.application.service.DatasourceService;
 import com.bemacro.datasource.domain.entity.Datasource;
@@ -104,10 +106,8 @@ public class SpecificationDiscoveryService {
     private IntegrationSpecificationPort getSpecAdapter(Datasource datasource) {
         String adapterName = datasource.getScmType().getAdapterName();
         IntegrationSpecificationPort adapter = specificationAdapters.get(adapterName);
-        if (adapter == null) {
-            throw new IllegalArgumentException(
-                    "Specification discovery is not supported for this integration: " + datasource.getScmType());
-        }
+        Assert.notNull(adapter, ErrorCode.BAD_REQUEST, "error.unsupportedIntegration",
+                datasource.getScmType());
         return adapter;
     }
 }

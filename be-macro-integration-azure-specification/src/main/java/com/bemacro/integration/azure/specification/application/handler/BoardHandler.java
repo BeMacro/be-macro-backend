@@ -1,6 +1,8 @@
 package com.bemacro.integration.azure.specification.application.handler;
 
 import com.bemacro.integration.azure.specification.application.mapper.AzureBoardMapper;
+import com.bemacro.integration.core.domain.exception.IntegrationErrorCode;
+import com.bemacro.integration.core.domain.exception.IntegrationException;
 import com.bemacro.integration.azure.specification.domain.AzureBoardDTO;
 import com.bemacro.integration.azure.specification.domain.AzureDevOpsEndpoint;
 import com.bemacro.integration.core.infrastructure.http.IntegrationHttpClient;
@@ -61,7 +63,7 @@ public class BoardHandler {
             return boardMapper.mapBoardDetail(root);
         } catch (Exception e) {
             log.error("Failed to fetch board details for boardId: {}", boardId, e);
-            throw new RuntimeException("Failed to fetch board details", e);
+            throw new IntegrationException(IntegrationErrorCode.API_REQUEST_FAILED, "Failed to fetch board details", e);
         }
     }
 

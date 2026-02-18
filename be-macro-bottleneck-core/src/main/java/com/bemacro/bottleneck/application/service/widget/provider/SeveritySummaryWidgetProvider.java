@@ -1,5 +1,8 @@
 package com.bemacro.bottleneck.application.service.widget.provider;
 
+import com.bemacro.exception.Assert;
+import com.bemacro.exception.ErrorCode;
+import com.bemacro.exception.ValidationException;
 import com.bemacro.bottleneck.application.dto.BottleneckResultDto;
 import com.bemacro.bottleneck.application.dto.BottleneckTypeDefinitionDto;
 import com.bemacro.bottleneck.application.dto.widget.BottleneckWidgetRequest;
@@ -77,13 +80,10 @@ public class SeveritySummaryWidgetProvider extends AbstractBottleneckWidgetProvi
 
     private String getSeverityFilter(BottleneckWidgetRequest request) {
         Object severity = request.getFilters().get("severity");
-        if (severity == null) {
-            throw new IllegalArgumentException("severity filter is required (CRITICAL, WARNING, or INFO)");
-        }
+        Assert.notNull(severity, ErrorCode.VALIDATION_ERROR, "error.severityRequired");
         String value = severity.toString().toUpperCase();
-        if (!List.of("CRITICAL", "WARNING", "INFO").contains(value)) {
-            throw new IllegalArgumentException("Invalid severity: " + value + ". Must be CRITICAL, WARNING, or INFO");
-        }
+        Assert.isTrue(List.of("CRITICAL", "WARNING", "INFO").contains(value),
+                ErrorCode.VALIDATION_ERROR, "error.invalidSeverity");
         return value;
     }
 

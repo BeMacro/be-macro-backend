@@ -1,5 +1,8 @@
 package com.bemacro.bottleneck.presentation.controller;
 
+import com.bemacro.exception.Assert;
+import com.bemacro.exception.ErrorCode;
+import com.bemacro.exception.ValidationException;
 import com.bemacro.bottleneck.application.dto.widget.BottleneckWidgetRequest;
 import com.bemacro.bottleneck.application.port.output.BottleneckWidgetDataPort;
 import com.bemacro.bottleneck.domain.valueobject.BottleneckWidgetType;
@@ -105,15 +108,15 @@ public class BottleneckWidgetController {
         try {
             return BottleneckWidgetType.valueOf(normalized);
         } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException("Unknown widget type: " + widgetType +
-                    ". Available types: HEALTH_SCORE, SEVERITY_SUMMARY, LIST, DETAIL, AFFECTED_ITEMS");
+            throw new ValidationException("widgetType",
+                    "Unknown widget type: " + widgetType +
+                    ". Available types: HEALTH_SCORE, SEVERITY_SUMMARY, LIST, DETAIL, AFFECTED_ITEMS",
+                    widgetType);
         }
     }
 
     private String autoDetectContextType() {
-        if (dataPorts.isEmpty()) {
-            throw new IllegalStateException("No bottleneck data ports available");
-        }
+        Assert.notEmpty(dataPorts, ErrorCode.INTERNAL_ERROR, "error.noBottleneckDataPorts");
         if (dataPorts.size() == 1) {
             return dataPorts.get(0).getContextType();
         }

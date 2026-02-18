@@ -1,5 +1,7 @@
 package com.bemacro.integration.jira.application.handler;
 
+import com.bemacro.integration.core.domain.exception.IntegrationErrorCode;
+import com.bemacro.integration.core.domain.exception.IntegrationException;
 import com.bemacro.integration.core.infrastructure.http.IntegrationHttpClient;
 import com.bemacro.integration.core.presentation.model.scm.WorkItemPayload;
 import com.bemacro.integration.core.infrastructure.parser.JsonResponseParser;
@@ -103,7 +105,7 @@ public class IssueHandler {
             return issueMapper.mapToWorkItemPayloads(root);
         } catch (Exception e) {
             log.error("Failed to fetch raw Jira issues with JQL: {}", jql, e);
-            throw new RuntimeException("Sync failed with JQL: " + jql, e);
+            throw new IntegrationException(IntegrationErrorCode.SYNC_FAILED, "Sync failed with JQL: " + jql, e);
         }
     }
 

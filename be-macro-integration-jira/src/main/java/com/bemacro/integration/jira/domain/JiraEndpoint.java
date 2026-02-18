@@ -1,5 +1,7 @@
 package com.bemacro.integration.jira.domain;
 
+import com.bemacro.exception.Assert;
+import com.bemacro.exception.ErrorCode;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
@@ -32,9 +34,7 @@ public enum JiraEndpoint {
      * Normalizes base: trims, strips trailing slash, ensures scheme (defaults to https for Jira Cloud).
      */
     public String toUrl(String baseUrl) {
-        if (baseUrl == null || baseUrl.isBlank()) {
-            throw new IllegalArgumentException("Jira base URL is required");
-        }
+        Assert.notBlank(baseUrl, ErrorCode.VALIDATION_ERROR, "error.jiraBaseUrlRequired");
         String base = baseUrl.trim();
         if (base.endsWith("/")) {
             base = base.substring(0, base.length() - 1);

@@ -1,8 +1,10 @@
 package com.bemacro.organization.domain.exception;
 
-public class IdentityAlreadyExistsException extends RuntimeException {
-    
+public class IdentityAlreadyExistsException extends OrganizationException {
+
     public IdentityAlreadyExistsException(String identity) {
-        super("Identity already exists: " + identity);
+        super(OrganizationErrorCode.IDENTITY_ALREADY_EXISTS,
+              "Identity already exists: " + identity, identity);
+        addMetadata("identity", identity);
     }
 }

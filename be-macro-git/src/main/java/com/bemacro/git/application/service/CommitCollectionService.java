@@ -1,6 +1,8 @@
 package com.bemacro.git.application.service;
 
 import com.bemacro.git.application.port.input.CommitCollectionUseCase;
+import com.bemacro.git.domain.exception.GitErrorCode;
+import com.bemacro.git.domain.exception.GitException;
 import com.bemacro.git.application.port.output.DatasourcePort;
 import com.bemacro.git.domain.entity.Commit;
 import com.bemacro.git.domain.entity.ExclusionConfig;
@@ -210,7 +212,7 @@ public class CommitCollectionService implements CommitCollectionUseCase {
                                         "Failed to collect commits: " + e.getMessage(),
                                         startTime);
 
-                        throw new RuntimeException("Failed to collect commits", e);
+                        throw new GitException(GitErrorCode.COMMIT_ANALYSIS_FAILED, "Failed to collect commits", e);
                 }
         }
 

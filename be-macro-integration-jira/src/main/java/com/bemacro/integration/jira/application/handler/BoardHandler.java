@@ -1,5 +1,7 @@
 package com.bemacro.integration.jira.application.handler;
 
+import com.bemacro.integration.core.domain.exception.IntegrationErrorCode;
+import com.bemacro.integration.core.domain.exception.IntegrationException;
 import com.bemacro.integration.core.infrastructure.http.IntegrationHttpClient;
 import com.bemacro.integration.core.infrastructure.parser.JsonResponseParser;
 import com.bemacro.integration.jira.application.mapper.JiraBoardMapper;
@@ -69,7 +71,7 @@ public class BoardHandler {
             return boardMapper.mapBoardConfiguration(root, boardId);
         } catch (Exception e) {
             log.error("Failed to get board configuration for boardId: {}", boardId, e);
-            throw new RuntimeException("Failed to get board configuration", e);
+            throw new IntegrationException(IntegrationErrorCode.API_REQUEST_FAILED, "Failed to get board configuration", e);
         }
     }
 
