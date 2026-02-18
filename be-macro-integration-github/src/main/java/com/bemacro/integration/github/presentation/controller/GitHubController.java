@@ -1,5 +1,7 @@
 package com.bemacro.integration.github.presentation.controller;
 
+import com.bemacro.exception.Assert;
+import com.bemacro.integration.core.domain.exception.IntegrationErrorCode;
 import com.bemacro.integration.core.presentation.model.OrganizationResponse;
 import com.bemacro.integration.core.presentation.model.RepositoryResponse;
 import com.bemacro.integration.core.presentation.model.RepositoryVerificationResponse;
@@ -8,9 +10,7 @@ import com.bemacro.integration.core.presentation.model.TestConnectionResponse;
 import com.bemacro.integration.core.presentation.model.VerifyRepositoryRequest;
 import com.bemacro.integration.github.application.service.GitHubService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -36,9 +36,7 @@ public class GitHubController {
     @GetMapping("/organizations")
     public List<OrganizationResponse> listOrganizations(
             @RequestHeader("X-GitHub-Token") String token) {
-        if (token == null || token.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "GitHub token is required");
-        }
+        requireToken(token);
         return gitHubService.listOrganizations(token);
     }
 
@@ -51,9 +49,7 @@ public class GitHubController {
             @RequestHeader("X-GitHub-Token") String token,
             @PathVariable String orgId,
             @RequestParam(defaultValue = "false") boolean isPersonal) {
-        if (token == null || token.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "GitHub token is required");
-        }
+        requireToken(token);
         return gitHubService.listRepositories(token, orgId, isPersonal);
     }
 
@@ -67,9 +63,7 @@ public class GitHubController {
             @PathVariable String orgId,
             @RequestParam(required = false) String query,
             @RequestParam(defaultValue = "false") boolean isPersonal) {
-        if (token == null || token.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "GitHub token is required");
-        }
+        requireToken(token);
         return gitHubService.searchRepositories(token, orgId, query, isPersonal);
     }
 
@@ -81,9 +75,7 @@ public class GitHubController {
     @GetMapping("/repositories/accessible")
     public List<RepositoryResponse> listAccessibleRepositories(
             @RequestHeader("X-GitHub-Token") String token) {
-        if (token == null || token.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "GitHub token is required");
-        }
+        requireToken(token);
         return gitHubService.listAccessibleRepositories(token);
     }
 
@@ -94,9 +86,7 @@ public class GitHubController {
     public List<RepositoryResponse> searchAccessibleRepositories(
             @RequestHeader("X-GitHub-Token") String token,
             @RequestParam(required = false) String query) {
-        if (token == null || token.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "GitHub token is required");
-        }
+        requireToken(token);
         return gitHubService.searchAccessibleRepositories(token, query);
     }
 
@@ -108,9 +98,11 @@ public class GitHubController {
     public RepositoryVerificationResponse verifyRepository(
             @RequestHeader("X-GitHub-Token") String token,
             @RequestBody VerifyRepositoryRequest request) {
-        if (token == null || token.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "GitHub token is required");
-        }
+        requireToken(token);
         return gitHubService.verifyRepository(token, request.repositoryUrl());
+    }
+
+    private void requireToken(String token) {
+        Assert.notBlank(token, IntegrationErrorCode.TOKEN_REQUIRED, "integration.error.tokenRequired");
     }
 }

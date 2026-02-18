@@ -1,5 +1,9 @@
 package com.bemacro.git.application.service;
 
+import com.bemacro.exception.Assert;
+import com.bemacro.exception.ErrorCode;
+import com.bemacro.git.domain.exception.GitErrorCode;
+import com.bemacro.git.domain.exception.GitException;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.GlobalDevelopmentAnalysisSettingsRepository;
 import com.bemacro.git.domain.entity.AnalysisSettings;
@@ -31,11 +35,12 @@ public class DevelopmentAnalysisSettingsService {
      */
     @Transactional(readOnly = true)
     public DevelopmentAnalysisSettingsSnapshot getSettings(UUID analysisId) {
-        DevelopmentAnalysis analysis = analysisRepository.findById(analysisId)
-                .orElseThrow(() -> new IllegalArgumentException("Analysis not found: " + analysisId));
+        DevelopmentAnalysis analysis = Assert.requirePresent(
+                analysisRepository.findById(analysisId),
+                GitErrorCode.ANALYSIS_NOT_FOUND, "git.error.analysisNotFound");
         if (analysis.getSettings() == null || analysis.getExclusionConfig() == null || analysis.getSchedulerConfig() == null) {
             return globalRepository.find()
-                    .orElseThrow(() -> new IllegalStateException("Global development settings not found."))
+                    .orElseThrow(() -> new GitException(GitErrorCode.ANALYSIS_NOT_FOUND, "Global development settings not found"))
                     .toSettingsSnapshot();
         }
         return toSnapshot(analysis);
@@ -62,15 +67,9 @@ public class DevelopmentAnalysisSettingsService {
         AnalysisSettings s = analysis.getSettings();
         ExclusionConfig e = analysis.getExclusionConfig();
         SchedulerConfig sc = analysis.getSchedulerConfig();
-        if (s == null) {
-            throw new IllegalStateException("Analiz ayarları tanımlı değil. Lütfen analizi başlatırken ayarları kaydedin.");
-        }
-        if (e == null) {
-            throw new IllegalStateException("Analiz dışlama ayarları tanımlı değil. Lütfen analizi başlatırken ayarları kaydedin.");
-        }
-        if (sc == null) {
-            throw new IllegalStateException("Analiz zamanlayıcı ayarları tanımlı değil. Lütfen analizi başlatırken ayarları kaydedin.");
-        }
+        Assert.notNull(s, ErrorCode.INTERNAL_ERROR, "git.error.settingsNotDefined");
+        Assert.notNull(e, ErrorCode.INTERNAL_ERROR, "git.error.exclusionNotDefined");
+        Assert.notNull(sc, ErrorCode.INTERNAL_ERROR, "git.error.schedulerNotDefined");
         require("churnThresholdDays", s.getChurnThresholdDays());
         require("maxCommitsPerRun", s.getMaxCommitsPerRun());
         require("batchSize", s.getBatchSize());
@@ -137,10 +136,6 @@ public class DevelopmentAnalysisSettingsService {
     }
 
     private static void require(String fieldName, Object value) {
-        if (value == null) {
-            throw new IllegalStateException(
-                    "Analiz ayarları eksik: '" + fieldName + "' tanımlı değil. " +
-                    "Global ayarları kaydedin veya analizi güncelleyin.");
-        }
+        Assert.notNull(value, ErrorCode.INTERNAL_ERROR, "git.error.settingsFieldMissing", fieldName);
     }
 }

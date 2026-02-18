@@ -1,5 +1,7 @@
 package com.bemacro.integration.bitbucket.application.handler;
 
+import com.bemacro.integration.core.domain.exception.IntegrationErrorCode;
+import com.bemacro.integration.core.domain.exception.IntegrationException;
 import com.bemacro.integration.core.presentation.model.TestConnectionRequest;
 import com.bemacro.integration.core.presentation.model.TestConnectionResponse;
 import com.bemacro.integration.core.infrastructure.parser.JsonResponseParser;
@@ -94,7 +96,8 @@ public class ConnectionHandler {
             return headers;
         }
 
-        throw new IllegalArgumentException("Either 'token' (API token) or 'username'+'appPassword' must be provided");
+        throw new IntegrationException(IntegrationErrorCode.INVALID_CREDENTIALS,
+                "Either 'token' (API token) or 'username'+'appPassword' must be provided");
     }
 }
 

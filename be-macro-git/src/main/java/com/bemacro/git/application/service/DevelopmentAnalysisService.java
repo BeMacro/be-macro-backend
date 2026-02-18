@@ -9,9 +9,12 @@ import com.bemacro.git.application.port.output.PullRequestSyncStateRepository;
 import com.bemacro.git.application.port.output.ScmIntegrationPort;
 import com.bemacro.git.domain.port.output.CommitRepository;
 
+import com.bemacro.exception.Assert;
 import com.bemacro.exception.BusinessException;
+import com.bemacro.exception.ErrorCode;
 import com.bemacro.git.domain.entity.DevelopmentAnalysis;
 import com.bemacro.git.domain.exception.GitErrorCode;
+import com.bemacro.git.domain.exception.GitException;
 import com.bemacro.git.domain.valueobject.constants.AnalysisStatus;
 import com.bemacro.git.domain.valueobject.constants.SCMPlatform;
 import com.bemacro.git.infrastructure.adapter.web.dto.BatchAnalysisCreationResult;
@@ -206,8 +209,9 @@ public class DevelopmentAnalysisService {
         log.info("Triggering sync for analysis: {}", analysisId);
 
         // Fetch the analysis to get the datasource ID
-        DevelopmentAnalysis analysis = repository.findById(analysisId)
-                .orElseThrow(() -> new IllegalArgumentException("Analysis not found: " + analysisId));
+        DevelopmentAnalysis analysis = Assert.requirePresent(
+                repository.findById(analysisId),
+                GitErrorCode.ANALYSIS_NOT_FOUND, "git.error.analysisNotFound");
 
         // Get the valid token from the datasource
         String token = datasourcePort.getToken(analysis.getDatasourceId());
@@ -233,11 +237,7 @@ public class DevelopmentAnalysisService {
             // SEPARATE BY ORGANIZATIONS - Create one analysis per organization
             List<OrganizationResponse> organizations = scmIntegrationPort.listOrganizations(token, platform);
 
-            if (organizations.isEmpty()) {
-                log.warn("No organizations found for datasource: {}", request.datasourceId());
-                throw new IllegalArgumentException(
-                        "No organizations found. Cannot create separate analyses by organizations.");
-            }
+            Assert.notEmpty(organizations, ErrorCode.BAD_REQUEST, "error.noOrganizationsFound");
 
             log.info("Creating {} separate analyses (by organizations) for datasource: {}",
                     organizations.size(), request.datasourceId());
@@ -296,14 +296,11 @@ public class DevelopmentAnalysisService {
                 boolean isPersonal = org != null && org.contains("(personal)");
                 repositories = scmIntegrationPort.listRepositories(token, platform, org, isPersonal);
             } else {
-                throw new IllegalArgumentException(
+                throw new BusinessException(ErrorCode.BAD_REQUEST,
                         "SEPARATE mode requires ALL_ACCESSIBLE or FILTER_BY_ORG selection mode");
             }
 
-            if (repositories.isEmpty()) {
-                log.warn("No repositories found for datasource: {}", request.datasourceId());
-                throw new IllegalArgumentException("No repositories found. Cannot create separate analyses.");
-            }
+            Assert.notEmpty(repositories, ErrorCode.BAD_REQUEST, "error.noRepositoriesFound");
 
             log.info("Creating {} separate analyses (by repositories) for datasource: {}",
                     repositories.size(), request.datasourceId());
@@ -541,8 +538,8 @@ public class DevelopmentAnalysisService {
 
     @Transactional(readOnly = true)
     public DevelopmentAnalysis getById(UUID id) {
-        return repository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Analysis not found: " + id));
+        return Assert.requirePresent(repository.findById(id),
+                GitErrorCode.ANALYSIS_NOT_FOUND, "git.error.analysisNotFound");
     }
 
     @Transactional(readOnly = true)
@@ -655,8 +652,8 @@ public class DevelopmentAnalysisService {
     public void delete(UUID id) {
         log.info("Deleting analysis: {}", id);
 
-        DevelopmentAnalysis analysis = repository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Analysis not found: " + id));
+        DevelopmentAnalysis analysis = Assert.requirePresent(repository.findById(id),
+                GitErrorCode.ANALYSIS_NOT_FOUND, "git.error.analysisNotFound");
 
         UUID analysisId = analysis.getId();
         long commitCount = commitRepository.count(com.bemacro.git.domain.query.CommitFilterCriteria.byAnalysis(analysisId));

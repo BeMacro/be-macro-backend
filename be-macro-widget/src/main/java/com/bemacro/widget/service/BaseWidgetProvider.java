@@ -1,6 +1,7 @@
 package com.bemacro.widget.service;
 
 import com.bemacro.exception.Assert;
+import com.bemacro.exception.ErrorCode;
 import com.bemacro.widget.math.StatisticsCalculator;
 import com.bemacro.widget.model.request.DateRange;
 import com.bemacro.widget.model.request.PageCriteria;
@@ -116,9 +117,7 @@ public abstract class BaseWidgetProvider<T extends WidgetData, R extends WidgetR
      */
     protected String getRequiredFilter(R request, String filterName) {
         String value = getFilterAsString(request, filterName);
-        if (value == null) {
-            throw new IllegalArgumentException(filterName + " filter is required");
-        }
+        Assert.notNull(value, ErrorCode.VALIDATION_ERROR, "error.filterRequired", filterName);
         return value;
     }
 

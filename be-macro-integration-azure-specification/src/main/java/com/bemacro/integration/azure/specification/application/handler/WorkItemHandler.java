@@ -1,6 +1,8 @@
 package com.bemacro.integration.azure.specification.application.handler;
 
 import com.bemacro.integration.azure.specification.application.mapper.AzureWorkItemMapper;
+import com.bemacro.integration.core.domain.exception.IntegrationErrorCode;
+import com.bemacro.integration.core.domain.exception.IntegrationException;
 import com.bemacro.integration.azure.specification.domain.AzureDevOpsEndpoint;
 import com.bemacro.integration.azure.specification.domain.AzureWorkItemDTO;
 import com.bemacro.integration.core.infrastructure.http.IntegrationHttpClient;
@@ -53,7 +55,7 @@ public class WorkItemHandler {
             return getWorkItemsBatch(pat, organization, project, ids);
         } catch (Exception e) {
             log.error("Failed to execute WIQL query for {}/{}", organization, project, e);
-            throw new RuntimeException("Failed to execute WIQL query", e);
+            throw new IntegrationException(IntegrationErrorCode.API_REQUEST_FAILED, "Failed to execute WIQL query", e);
         }
     }
 
@@ -79,7 +81,7 @@ public class WorkItemHandler {
             return workItemMapper.mapBatchResponse(root);
         } catch (Exception e) {
             log.error("Failed to fetch work items batch for {}/{}", organization, project, e);
-            throw new RuntimeException("Failed to fetch work items batch", e);
+            throw new IntegrationException(IntegrationErrorCode.API_REQUEST_FAILED, "Failed to fetch work items batch", e);
         }
     }
 

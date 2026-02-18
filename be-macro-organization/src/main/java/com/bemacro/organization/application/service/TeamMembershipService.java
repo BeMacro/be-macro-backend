@@ -6,6 +6,10 @@ import com.bemacro.organization.domain.entity.Team;
 import com.bemacro.organization.domain.entity.TeamMembership;
 import com.bemacro.organization.domain.entity.User;
 import com.bemacro.organization.domain.enums.TeamRole;
+import com.bemacro.exception.Assert;
+import com.bemacro.exception.ErrorCode;
+import com.bemacro.organization.domain.exception.OrganizationErrorCode;
+import com.bemacro.organization.domain.exception.OrganizationException;
 import com.bemacro.organization.domain.exception.TeamNotFoundException;
 import com.bemacro.organization.domain.exception.UserNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -32,9 +36,9 @@ public class TeamMembershipService {
         
         User user = userService.findById(userId);
         
-        if (membershipRepository.existsByTeamIdAndUserId(teamId, userId)) {
-            throw new IllegalStateException("User is already a member of this team");
-        }
+        Assert.isFalse(membershipRepository.existsByTeamIdAndUserId(teamId, userId),
+            OrganizationErrorCode.MEMBER_ALREADY_EXISTS,
+            "organization.error.memberAlreadyExists");
         
         TeamMembership membership = new TeamMembership();
         membership.setTeam(team);
@@ -61,25 +65,29 @@ public class TeamMembershipService {
     }
 
     public TeamMembership updateRole(UUID teamId, UUID userId, TeamRole role) {
-        TeamMembership membership = membershipRepository.findByTeamIdAndUserId(teamId, userId)
-            .orElseThrow(() -> new IllegalStateException("Membership not found"));
+        TeamMembership membership = Assert.requirePresent(
+            membershipRepository.findByTeamIdAndUserId(teamId, userId),
+            OrganizationErrorCode.MEMBERSHIP_NOT_FOUND,
+            "organization.error.membershipNotFound");
         
         membership.setRole(role);
         return membershipRepository.save(membership);
     }
 
     public TeamMembership updatePrimary(UUID teamId, UUID userId, Boolean isPrimary) {
-        TeamMembership membership = membershipRepository.findByTeamIdAndUserId(teamId, userId)
-            .orElseThrow(() -> new IllegalStateException("Membership not found"));
+        TeamMembership membership = Assert.requirePresent(
+            membershipRepository.findByTeamIdAndUserId(teamId, userId),
+            OrganizationErrorCode.MEMBERSHIP_NOT_FOUND,
+            "organization.error.membershipNotFound");
         
         membership.setIsPrimary(isPrimary);
         return membershipRepository.save(membership);
     }
 
     public void removeMember(UUID teamId, UUID userId) {
-        if (!membershipRepository.existsByTeamIdAndUserId(teamId, userId)) {
-            throw new IllegalStateException("Membership not found");
-        }
+        Assert.isTrue(membershipRepository.existsByTeamIdAndUserId(teamId, userId),
+            OrganizationErrorCode.MEMBERSHIP_NOT_FOUND,
+            "organization.error.membershipNotFound");
         membershipRepository.deleteByTeamIdAndUserId(teamId, userId);
     }
 

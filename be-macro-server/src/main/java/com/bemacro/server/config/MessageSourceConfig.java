@@ -22,7 +22,9 @@ public class MessageSourceConfig {
         // Each module has its own named message bundle to avoid conflicts
         messageSource.setBasenames(
             "classpath:messages",                    // Default server messages
-            "classpath:bottleneck-messages"          // Bottleneck specific messages (git module)
+            "classpath:bottleneck-messages",          // Bottleneck specific messages (git module)
+            "classpath:organization-messages",        // Organization module messages
+            "classpath:integration-messages"          // Integration module messages
         );
         
         messageSource.setDefaultEncoding("UTF-8");
