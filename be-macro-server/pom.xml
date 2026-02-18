@@ -73,6 +73,10 @@
         </dependency>
         <dependency>
             <groupId>com.bemacro</groupId>
+            <artifactId>be-macro-widget-export</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.bemacro</groupId>
             <artifactId>be-macro-settings</artifactId>
             <version>${project.version}</version>
         </dependency>
