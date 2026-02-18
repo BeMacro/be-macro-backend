@@ -1,6 +1,9 @@
 package com.bemacro.git.application.service;
 
 import com.bemacro.git.application.port.input.DevelopmentSettingsUseCase;
+import com.bemacro.git.application.port.input.command.BottleneckOverrideCommand;
+import com.bemacro.git.application.port.input.command.CreateAnalysisCommand;
+import com.bemacro.git.application.port.input.command.UpdateAnalysisCommand;
 import com.bemacro.git.application.port.output.DatasourcePort;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PrBottleneckRepository;
@@ -19,10 +22,7 @@ import com.bemacro.git.application.port.output.BottleneckDetectionResultReposito
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRuleConfigRepository;
 import com.bemacro.bottleneck.application.service.BottleneckDetectionOrchestrationService;
 import com.bemacro.git.domain.entity.DevelopmentAnalysisRuleConfig;
-import com.bemacro.git.infrastructure.adapter.web.dto.BottleneckRuleOverride;
-import com.bemacro.git.infrastructure.adapter.web.dto.CreateDevelopmentAnalysisRequest;
 import com.bemacro.git.infrastructure.adapter.web.dto.SourceDisplayDto;
-import com.bemacro.git.infrastructure.adapter.web.dto.UpdateDevelopmentAnalysisRequest;
 import com.bemacro.integration.core.presentation.model.OrganizationResponse;
 import com.bemacro.integration.core.presentation.model.RepositoryResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -65,6 +65,7 @@ public class DevelopmentAnalysisService {
     private final DevelopmentAnalysisRuleConfigRepository ruleConfigRepository;
     private final com.bemacro.settings.application.service.WorkScheduleService workScheduleService;
     private final CommitMetricsPersistenceService commitMetricsPersistenceService;
+    private final ObjectMapper objectMapper;
 
     /**
      * Creates development analysis/analyses based on request configuration.
@@ -75,22 +76,22 @@ public class DevelopmentAnalysisService {
      * @return BatchAnalysisCreationResult with created analysis details
      */
     @Transactional
-    public BatchAnalysisCreationResult createAnalyses(CreateDevelopmentAnalysisRequest request) {
-        log.info("Creating development analysis: {}, analysisMode: {}", request.name(), request.analysisMode());
+    public BatchAnalysisCreationResult createAnalyses(CreateAnalysisCommand command) {
+        log.info("Creating development analysis: {}, analysisMode: {}", command.name(), command.analysisMode());
 
         // Determine selection mode
-        String rawSelectionMode = request.selectionMode() != null ? request.selectionMode() : "SINGLE_REPO";
-        String selectionMode = normalizeSelectionMode(rawSelectionMode, request.filterMode());
+        String rawSelectionMode = command.selectionMode() != null ? command.selectionMode() : "SINGLE_REPO";
+        String selectionMode = normalizeSelectionMode(rawSelectionMode, command.filterMode());
 
         // Check if SEPARATE mode with multi-repo selection
-        boolean isSeparateMode = request.isSeparateMode();
+        boolean isSeparateMode = command.isSeparateMode();
         boolean isMultiRepoSelection = "ALL_ACCESSIBLE".equals(selectionMode) || "FILTER_BY_ORG".equals(selectionMode);
 
         if (isSeparateMode && isMultiRepoSelection) {
-            return createSeparateAnalyses(request, selectionMode);
+            return createSeparateAnalyses(command, selectionMode);
         } else {
             // COMBINED mode or single repo - create single analysis
-            DevelopmentAnalysis analysis = createSingleAnalysis(request, selectionMode);
+            DevelopmentAnalysis analysis = createSingleAnalysis(command, selectionMode);
             return BatchAnalysisCreationResult.single(analysis.getId(), analysis.getName());
         }
     }
@@ -98,10 +99,10 @@ public class DevelopmentAnalysisService {
     /**
      * Creates a single analysis (COMBINED mode or single repo).
      */
-    private DevelopmentAnalysis createSingleAnalysis(CreateDevelopmentAnalysisRequest request, String selectionMode) {
-        String organization = request.organization();
-        String repositoryFullName = request.repositoryFullName();
-        String repositoryUrl = request.repositoryUrl();
+    private DevelopmentAnalysis createSingleAnalysis(CreateAnalysisCommand command, String selectionMode) {
+        String organization = command.organization();
+        String repositoryFullName = command.repositoryFullName();
+        String repositoryUrl = command.repositoryUrl();
 
         log.debug("createSingleAnalysis - Input: selectionMode={}, organization={}, repositoryFullName={}, repositoryUrl={}",
                 selectionMode, organization, repositoryFullName, repositoryUrl);
@@ -110,7 +111,7 @@ public class DevelopmentAnalysisService {
             organization = organization != null ? organization : "*";
             repositoryFullName = "*";
             repositoryUrl = null;
-            log.info("Creating COMBINED ALL_ACCESSIBLE analysis for datasource: {}", request.datasourceId());
+            log.info("Creating COMBINED ALL_ACCESSIBLE analysis for datasource: {}", command.datasourceId());
         } else if ("FILTER_BY_ORG".equals(selectionMode)) {
             repositoryFullName = organization != null ? organization + "/*" : "*";
             repositoryUrl = null;
@@ -124,7 +125,7 @@ public class DevelopmentAnalysisService {
         // Duplicate check: datasource + repository_full_name must be unique
         // Different repository selections (different orgs, different repos) are allowed
         Optional<DevelopmentAnalysis> existing = repository.findByDatasourceIdAndRepositoryFullName(
-                request.datasourceId(), repositoryFullName);
+                command.datasourceId(), repositoryFullName);
         if (existing.isPresent()) {
             DevelopmentAnalysis existingAnalysis = existing.get();
             log.warn("Duplicate analysis detected. Existing: id={}, name={}, repositoryFullName={}, selectionMode={}. " +
@@ -146,13 +147,13 @@ public class DevelopmentAnalysisService {
                     .addMetadata("existingScope", existingAnalysis.getRepositoryFullName());
         }
 
-        DevelopmentAnalysis analysis = buildAnalysis(request, selectionMode, organization, repositoryFullName,
-                repositoryUrl, request.name());
-        List<SourceDisplayDto> sourceDisplays = computeSourceDisplays(request, selectionMode, organization,
+        DevelopmentAnalysis analysis = buildAnalysis(command, selectionMode, organization, repositoryFullName,
+                repositoryUrl, command.name());
+        List<SourceDisplayDto> sourceDisplays = computeSourceDisplays(command, selectionMode, organization,
                 repositoryFullName);
         if (CollectionUtils.isNotEmpty(sourceDisplays)) {
             try {
-                analysis.setSourceDisplays(new ObjectMapper().writeValueAsString(sourceDisplays));
+                analysis.setSourceDisplays(objectMapper.writeValueAsString(sourceDisplays));
             } catch (Exception e) {
                 log.warn("Could not serialize source displays for analysis", e);
             }
@@ -161,13 +162,13 @@ public class DevelopmentAnalysisService {
         log.info("Created development analysis with ID: {}, selectionMode: {}", saved.getId(), selectionMode);
 
         // Apply bottleneck overrides if present
-        handleBottleneckOverrides(saved.getId(), request.bottleneckOverrides());
+        handleBottleneckOverrides(saved.getId(), command.bottleneckOverrides());
 
         // Apply Work Schedule override if present
-        if (request.workScheduleOverride() != null) {
+        if (command.workScheduleOverride() != null) {
             String contextName = "analysis:" + saved.getId();
             log.info("Applying Work Schedule override for analysis: {}", saved.getId());
-            workScheduleService.updateWorkSchedule(contextName, request.workScheduleOverride());
+            workScheduleService.updateWorkSchedule(contextName, command.workScheduleOverride());
         }
 
         // Schedule sync to run after transaction commits
@@ -221,37 +222,37 @@ public class DevelopmentAnalysisService {
      * BY_ORGANIZATIONS: One analysis per organization
      * BY_REPOSITORIES: One analysis per repository
      */
-    private BatchAnalysisCreationResult createSeparateAnalyses(CreateDevelopmentAnalysisRequest request,
+    private BatchAnalysisCreationResult createSeparateAnalyses(CreateAnalysisCommand command,
             String selectionMode) {
-        String platform = request.platform().toUpperCase();
-        String token = datasourcePort.getToken(request.datasourceId());
+        String platform = command.platform().toUpperCase();
+        String token = datasourcePort.getToken(command.datasourceId());
 
         List<BatchAnalysisCreationResult.CreatedAnalysisSummary> createdAnalyses = new ArrayList<>();
-        String separateBy = request.isSeparateByOrganizations() ? "ORGANIZATIONS" : "REPOSITORIES";
+        String separateBy = command.isSeparateByOrganizations() ? "ORGANIZATIONS" : "REPOSITORIES";
 
-        if (request.isSeparateByOrganizations() && "ALL_ACCESSIBLE".equals(selectionMode)) {
+        if (command.isSeparateByOrganizations() && "ALL_ACCESSIBLE".equals(selectionMode)) {
             // SEPARATE BY ORGANIZATIONS - Create one analysis per organization
             List<OrganizationResponse> organizations = scmIntegrationPort.listOrganizations(token, platform);
 
             if (organizations.isEmpty()) {
-                log.warn("No organizations found for datasource: {}", request.datasourceId());
+                log.warn("No organizations found for datasource: {}", command.datasourceId());
                 throw new IllegalArgumentException(
                         "No organizations found. Cannot create separate analyses by organizations.");
             }
 
             log.info("Creating {} separate analyses (by organizations) for datasource: {}",
-                    organizations.size(), request.datasourceId());
+                    organizations.size(), command.datasourceId());
 
             for (OrganizationResponse org : organizations) {
                 String repoFullName = org.id() + "/*";
-                if (repository.existsByDatasourceIdAndRepositoryFullName(request.datasourceId(), repoFullName)) {
+                if (repository.existsByDatasourceIdAndRepositoryFullName(command.datasourceId(), repoFullName)) {
                     log.info("Skipping organization {} - analysis already exists", org.id());
                     continue;
                 }
                 String analysisName = org.name() + " - All Repositories";
 
                 DevelopmentAnalysis analysis = buildAnalysis(
-                        request,
+                        command,
                         "FILTER_BY_ORG",
                         org.id(),
                         repoFullName,
@@ -260,19 +261,19 @@ public class DevelopmentAnalysisService {
                 boolean personal = org.name() != null && org.name().contains("(personal)");
                 List<SourceDisplayDto> displayList = List.of(new SourceDisplayDto(org.id(), org.avatarUrl(), personal));
                 try {
-                    analysis.setSourceDisplays(new ObjectMapper().writeValueAsString(displayList));
+                    analysis.setSourceDisplays(objectMapper.writeValueAsString(displayList));
                 } catch (Exception e) {
                     log.warn("Could not serialize source displays for org {}", org.id(), e);
                 }
                 DevelopmentAnalysis saved = repository.save(analysis);
 
                 // Apply bottleneck overrides if present
-                handleBottleneckOverrides(saved.getId(), request.bottleneckOverrides());
+                handleBottleneckOverrides(saved.getId(), command.bottleneckOverrides());
 
                 // Apply Work Schedule override if present
-                if (request.workScheduleOverride() != null) {
+                if (command.workScheduleOverride() != null) {
                     String contextName = "analysis:" + saved.getId();
-                    workScheduleService.updateWorkSchedule(contextName, request.workScheduleOverride());
+                    workScheduleService.updateWorkSchedule(contextName, command.workScheduleOverride());
                 }
 
                 scheduleSyncAfterCommit(saved.getId());
@@ -292,7 +293,7 @@ public class DevelopmentAnalysisService {
             if ("ALL_ACCESSIBLE".equals(selectionMode)) {
                 repositories = scmIntegrationPort.listAccessibleRepositories(token, platform);
             } else if ("FILTER_BY_ORG".equals(selectionMode)) {
-                String org = request.organization();
+                String org = command.organization();
                 boolean isPersonal = org != null && org.contains("(personal)");
                 repositories = scmIntegrationPort.listRepositories(token, platform, org, isPersonal);
             } else {
@@ -301,16 +302,16 @@ public class DevelopmentAnalysisService {
             }
 
             if (repositories.isEmpty()) {
-                log.warn("No repositories found for datasource: {}", request.datasourceId());
+                log.warn("No repositories found for datasource: {}", command.datasourceId());
                 throw new IllegalArgumentException("No repositories found. Cannot create separate analyses.");
             }
 
             log.info("Creating {} separate analyses (by repositories) for datasource: {}",
-                    repositories.size(), request.datasourceId());
+                    repositories.size(), command.datasourceId());
 
             for (RepositoryResponse repo : repositories) {
                 // Skip if analysis already exists for this repo
-                if (repository.existsByDatasourceIdAndRepositoryFullName(request.datasourceId(), repo.fullName())) {
+                if (repository.existsByDatasourceIdAndRepositoryFullName(command.datasourceId(), repo.fullName())) {
                     log.info("Skipping repository {} - analysis already exists", repo.fullName());
                     continue;
                 }
@@ -319,7 +320,7 @@ public class DevelopmentAnalysisService {
                 String org = parts.length > 1 ? parts[0] : null;
 
                 DevelopmentAnalysis analysis = buildAnalysis(
-                        request,
+                        command,
                         "SINGLE_REPO",
                         org,
                         repo.fullName(),
@@ -349,31 +350,31 @@ public class DevelopmentAnalysisService {
      * Settings, exclusionConfig and schedulerConfig are optional. When null, defaults
      * from global (migration-seeded) are used so the UI does not have to send them.
      */
-    private DevelopmentAnalysis buildAnalysis(CreateDevelopmentAnalysisRequest request,
+    private DevelopmentAnalysis buildAnalysis(CreateAnalysisCommand command,
             String selectionMode,
             String organization,
             String repositoryFullName,
             String repositoryUrl,
             String name) {
         var global = developmentSettingsUseCase.getGlobalSettings();
-        var settings = request.settings() != null ? request.settings() : global.toAnalysisSettings();
-        var exclusionConfig = request.exclusionConfig() != null ? request.exclusionConfig() : global.toExclusionConfig();
-        var schedulerConfig = request.schedulerConfig() != null ? request.schedulerConfig() : global.toSchedulerConfig();
+        var settings = command.settings() != null ? command.settings() : global.toAnalysisSettings();
+        var exclusionConfig = command.exclusionConfig() != null ? command.exclusionConfig() : global.toExclusionConfig();
+        var schedulerConfig = command.schedulerConfig() != null ? command.schedulerConfig() : global.toSchedulerConfig();
         return DevelopmentAnalysis.builder()
-                .datasourceId(request.datasourceId())
+                .datasourceId(command.datasourceId())
                 .name(name)
-                .description(request.description())
-                .platform(SCMPlatform.valueOf(request.platform().toUpperCase()))
+                .description(command.description())
+                .platform(SCMPlatform.valueOf(command.platform().toUpperCase()))
                 .selectionMode(selectionMode)
                 .organization(organization)
                 .repositoryFullName(repositoryFullName)
                 .repositoryUrl(repositoryUrl)
-                .defaultBranch(request.defaultBranch() != null ? request.defaultBranch() : "main")
+                .defaultBranch(command.defaultBranch() != null ? command.defaultBranch() : "main")
                 .status(AnalysisStatus.PENDING)
                 .settings(settings)
                 .exclusionConfig(exclusionConfig)
                 .schedulerConfig(schedulerConfig)
-                .createdBy(request.createdBy())
+                .createdBy(command.createdBy())
                 .build();
     }
 
@@ -381,15 +382,15 @@ public class DevelopmentAnalysisService {
      * Computes source display list (org/user avatars for card) from SCM.
      * Personal = do not show user avatar on frontend. Only GITHUB/GITLAB supported.
      */
-    private List<SourceDisplayDto> computeSourceDisplays(CreateDevelopmentAnalysisRequest request,
+    private List<SourceDisplayDto> computeSourceDisplays(CreateAnalysisCommand command,
             String selectionMode, String organization, String repositoryFullName) {
-        String platform = request.platform() != null ? request.platform().toUpperCase() : "";
+        String platform = command.platform() != null ? command.platform().toUpperCase() : "";
         if (!"GITHUB".equals(platform) && !"GITLAB".equals(platform)) {
             return List.of();
         }
         String token;
         try {
-            token = datasourcePort.getToken(request.datasourceId());
+            token = datasourcePort.getToken(command.datasourceId());
         } catch (Exception e) {
             log.debug("Could not get token for source displays: {}", e.getMessage());
             return List.of();
@@ -471,33 +472,33 @@ public class DevelopmentAnalysisService {
      * Hangi alanların düzenlenebileceği global'daki override yetkilerine göre UI'da gösterilir.
      */
     @Transactional
-    public DevelopmentAnalysis update(UUID id, UpdateDevelopmentAnalysisRequest request) {
+    public DevelopmentAnalysis update(UUID id, UpdateAnalysisCommand command) {
         log.info("Updating development analysis: {}", id);
 
         DevelopmentAnalysis analysis = getById(id);
 
-        if (request.name() != null) {
-            analysis.setName(request.name());
+        if (command.name() != null) {
+            analysis.setName(command.name());
         }
-        if (request.description() != null) {
-            analysis.setDescription(request.description());
+        if (command.description() != null) {
+            analysis.setDescription(command.description());
         }
-        if (request.defaultBranch() != null) {
-            analysis.setDefaultBranch(request.defaultBranch());
+        if (command.defaultBranch() != null) {
+            analysis.setDefaultBranch(command.defaultBranch());
         }
-        if (request.settings() != null) {
-            analysis.setSettings(request.settings());
+        if (command.settings() != null) {
+            analysis.setSettings(command.settings());
         }
-        if (request.exclusionConfig() != null) {
-            analysis.setExclusionConfig(request.exclusionConfig());
+        if (command.exclusionConfig() != null) {
+            analysis.setExclusionConfig(command.exclusionConfig());
         }
-        if (request.schedulerConfig() != null) {
-            analysis.setSchedulerConfig(request.schedulerConfig());
+        if (command.schedulerConfig() != null) {
+            analysis.setSchedulerConfig(command.schedulerConfig());
         }
 
         // Apply bottleneck overrides if present
-        if (request.bottleneckOverrides() != null) {
-            handleBottleneckOverrides(analysis.getId(), request.bottleneckOverrides());
+        if (command.bottleneckOverrides() != null) {
+            handleBottleneckOverrides(analysis.getId(), command.bottleneckOverrides());
         }
 
         return repository.save(analysis);
@@ -507,7 +508,7 @@ public class DevelopmentAnalysisService {
      * Handles the application of bottleneck rule overrides.
      * Checks global permission before applying.
      */
-    private void handleBottleneckOverrides(UUID analysisId, List<BottleneckRuleOverride> overrides) {
+    private void handleBottleneckOverrides(UUID analysisId, List<BottleneckOverrideCommand> overrides) {
         // Clear existing overrides first (for updates)
         ruleConfigRepository.deleteByDevelopmentAnalysisId(analysisId);
 
