@@ -42,6 +42,7 @@
         <module>be-macro-server</module>
         <module>be-macro-settings-model</module>
         <module>be-macro-widget</module>
+        <module>be-macro-widget-export</module>
         <module>be-macro-query</module>
         <module>be-macro-scheduler</module>
         <module>be-macro-organization</module>
@@ -170,6 +171,11 @@
             <dependency>
                 <groupId>com.bemacro</groupId>
                 <artifactId>be-macro-widget</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.bemacro</groupId>
+                <artifactId>be-macro-widget-export</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
