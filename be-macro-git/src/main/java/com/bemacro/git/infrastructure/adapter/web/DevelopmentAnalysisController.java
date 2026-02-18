@@ -1,5 +1,7 @@
 package com.bemacro.git.infrastructure.adapter.web;
 
+import com.bemacro.git.application.port.input.command.CreateAnalysisCommand;
+import com.bemacro.git.application.port.input.command.UpdateAnalysisCommand;
 import com.bemacro.git.application.service.CommitMetricsPersistenceService;
 import com.bemacro.git.application.service.DevelopmentAnalysisService;
 import com.bemacro.git.application.service.DevelopmentAnalysisService.TriggerResult;
@@ -14,6 +16,7 @@ import com.bemacro.git.infrastructure.adapter.web.dto.DevelopmentAnalysisDto;
 import com.bemacro.git.infrastructure.adapter.web.dto.ExcludeCommitRequest;
 import com.bemacro.git.infrastructure.adapter.web.dto.ExcludedCommitDto;
 import com.bemacro.git.infrastructure.adapter.web.dto.UpdateDevelopmentAnalysisRequest;
+import com.bemacro.git.infrastructure.adapter.web.mapper.AnalysisCommandMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -40,6 +43,7 @@ public class DevelopmentAnalysisController {
     private final DevelopmentAnalysisSettingsService developmentAnalysisSettingsService;
     private final ExcludedCommitService excludedCommitService;
     private final CommitMetricsPersistenceService commitMetricsPersistenceService;
+    private final AnalysisCommandMapper analysisCommandMapper;
 
     /**
      * Lists all development analyses.
@@ -82,7 +86,8 @@ public class DevelopmentAnalysisController {
         log.info("Creating development analysis: {}, analysisMode: {}, separateBy: {}", 
                 request.name(), request.analysisMode(), request.separateBy());
 
-        BatchAnalysisCreationResult result = developmentAnalysisService.createAnalyses(request);
+        CreateAnalysisCommand command = analysisCommandMapper.toCommand(request);
+        BatchAnalysisCreationResult result = developmentAnalysisService.createAnalyses(command);
         return ResponseEntity.ok(result);
     }
 
@@ -94,7 +99,8 @@ public class DevelopmentAnalysisController {
             @RequestBody UpdateDevelopmentAnalysisRequest request) {
         log.info("Updating development analysis: {}", id);
 
-        DevelopmentAnalysis analysis = developmentAnalysisService.update(id, request);
+        UpdateAnalysisCommand command = analysisCommandMapper.toCommand(request);
+        DevelopmentAnalysis analysis = developmentAnalysisService.update(id, command);
         return ResponseEntity.ok(DevelopmentAnalysisDto.from(analysis));
     }
 
