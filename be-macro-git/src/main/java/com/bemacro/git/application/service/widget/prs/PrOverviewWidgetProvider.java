@@ -90,6 +90,7 @@ public class PrOverviewWidgetProvider extends AbstractGitWidgetProvider<Scorecar
     @Override
     public WidgetMetadata getMetadata() {
         return WidgetMetadata.builder()
+                .type(getType().getFullType())
                 .title(GitWidgetType.GIT_PR_OVERVIEW.getTitle())
                 .description(GitWidgetType.GIT_PR_OVERVIEW.getDescription())
                 .build();

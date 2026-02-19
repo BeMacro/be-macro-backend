@@ -166,6 +166,7 @@ public class ReviewParticipationWidgetProvider extends AbstractGitWidgetProvider
     @Override
     public WidgetMetadata getMetadata() {
         return WidgetMetadata.builder()
+                .type(getType().getFullType())
                 .title(GitWidgetType.REVIEW_PARTICIPATION_SUMMARY.getTitle())
                 .description(GitWidgetType.REVIEW_PARTICIPATION_SUMMARY.getDescription())
                 .build();

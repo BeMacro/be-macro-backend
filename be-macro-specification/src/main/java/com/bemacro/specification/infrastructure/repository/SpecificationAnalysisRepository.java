@@ -56,4 +56,15 @@ public interface SpecificationAnalysisRepository extends JpaRepository<Specifica
      * Check if an analysis exists for a datasource with the same project key.
      */
     boolean existsByDatasourceIdAndProjectKey(UUID datasourceId, String projectKey);
+
+    /**
+     * Find analyses that are due for reanalysis based on the reanalysis interval.
+     * An analysis is due when lastReanalysisAt + reanalysisIntervalHours < threshold.
+     */
+    @Query("SELECT a FROM SpecificationAnalysis a WHERE " +
+            "a.schedulerConfig.enabled = true AND " +
+            "a.status NOT IN ('PAUSED', 'DISABLED', 'RUNNING') AND " +
+            "a.lastReanalysisAt IS NOT NULL AND " +
+            "a.lastReanalysisAt <= :threshold")
+    List<SpecificationAnalysis> findAnalysesDueForReanalysis(@Param("threshold") Instant threshold);
 }

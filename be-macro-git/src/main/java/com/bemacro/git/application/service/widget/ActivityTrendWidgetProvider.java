@@ -105,6 +105,7 @@ public class ActivityTrendWidgetProvider extends AbstractGitWidgetProvider<Chart
     @Override
     public WidgetMetadata getMetadata() {
         return WidgetMetadata.builder()
+                .type(getType().getFullType())
                 .title(GitWidgetType.GIT_ACTIVITY_TREND.getTitle())
                 .description(GitWidgetType.GIT_ACTIVITY_TREND.getDescription())
                 .build();

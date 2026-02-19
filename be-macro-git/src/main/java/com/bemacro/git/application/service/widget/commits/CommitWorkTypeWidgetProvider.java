@@ -149,6 +149,7 @@ public class CommitWorkTypeWidgetProvider extends AbstractGitWidgetProvider<Char
     @Override
     public WidgetMetadata getMetadata() {
         return WidgetMetadata.builder()
+                .type(getType().getFullType())
                 .title(GitWidgetType.COMMIT_WORK_TYPE_BREAKDOWN.getTitle())
                 .description(GitWidgetType.COMMIT_WORK_TYPE_BREAKDOWN.getDescription())
                 .build();

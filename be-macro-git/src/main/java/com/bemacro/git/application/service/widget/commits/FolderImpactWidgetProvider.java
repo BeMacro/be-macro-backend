@@ -146,6 +146,7 @@ public class FolderImpactWidgetProvider extends AbstractGitWidgetProvider<TableW
     @Override
     public WidgetMetadata getMetadata() {
         return WidgetMetadata.builder()
+                .type(getType().getFullType())
                 .title(GitWidgetType.GIT_FOLDER_IMPACT.getTitle())
                 .description(GitWidgetType.GIT_FOLDER_IMPACT.getDescription())
                 .build();

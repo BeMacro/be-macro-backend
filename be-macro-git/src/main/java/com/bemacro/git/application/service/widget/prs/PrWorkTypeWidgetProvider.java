@@ -135,6 +135,7 @@ public class PrWorkTypeWidgetProvider extends AbstractGitWidgetProvider<ChartWid
     @Override
     public WidgetMetadata getMetadata() {
         return WidgetMetadata.builder()
+                .type(getType().getFullType())
                 .title(GitWidgetType.PR_WORK_TYPE_BREAKDOWN.getTitle())
                 .description(GitWidgetType.PR_WORK_TYPE_BREAKDOWN.getDescription())
                 .build();

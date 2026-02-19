@@ -94,6 +94,7 @@ public class ContributionTrendWidgetProvider extends AbstractGitWidgetProvider<C
     @Override
     public WidgetMetadata getMetadata() {
         return WidgetMetadata.builder()
+                .type(getType().getFullType())
                 .title(GitWidgetType.GIT_CONTRIBUTION_TREND.getTitle())
                 .description(GitWidgetType.GIT_CONTRIBUTION_TREND.getDescription())
                 .build();

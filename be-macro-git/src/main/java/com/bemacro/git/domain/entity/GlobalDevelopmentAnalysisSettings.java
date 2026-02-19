@@ -18,6 +18,16 @@ import java.util.UUID;
  */
 @Entity
 @Table(name = "global_development_analysis_settings")
+@NamedEntityGraph(
+    name = "GlobalDevelopmentAnalysisSettings.withAllSettings",
+    attributeNodes = {
+        @NamedAttributeNode("efficiencySettings"),
+        @NamedAttributeNode("prSettings"),
+        @NamedAttributeNode("exclusionSettings"),
+        @NamedAttributeNode("schedulerSettings"),
+        @NamedAttributeNode("workScheduleSettings")
+    }
+)
 @Getter
 @Setter
 @Builder
@@ -29,23 +39,23 @@ public class GlobalDevelopmentAnalysisSettings {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @OneToOne(cascade = CascadeType.ALL, fetch = FetchType.EAGER)
+    @OneToOne(cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     @JoinColumn(name = "efficiency_settings_id")
     private EfficiencySettings efficiencySettings;
 
-    @OneToOne(cascade = CascadeType.ALL, fetch = FetchType.EAGER)
+    @OneToOne(cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     @JoinColumn(name = "pr_settings_id")
     private PrSettings prSettings;
 
-    @OneToOne(cascade = CascadeType.ALL, fetch = FetchType.EAGER)
+    @OneToOne(cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     @JoinColumn(name = "exclusion_settings_id")
     private ExclusionSettings exclusionSettings;
 
-    @OneToOne(cascade = CascadeType.ALL, fetch = FetchType.EAGER)
+    @OneToOne(cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     @JoinColumn(name = "scheduler_settings_id")
     private SchedulerSettings schedulerSettings;
 
-    @OneToOne(cascade = CascadeType.ALL, fetch = FetchType.EAGER)
+    @OneToOne(cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     @JoinColumn(name = "work_schedule_settings_id")
     private WorkScheduleSettings workScheduleSettings;
 

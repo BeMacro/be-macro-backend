@@ -259,6 +259,7 @@ public class CommitListWidgetProvider extends AbstractGitWidgetProvider<TableWid
     @Override
     public WidgetMetadata getMetadata() {
         return WidgetMetadata.builder()
+                .type(getType().getFullType())
                 .title(GitWidgetType.GIT_COMMIT_LIST.getTitle())
                 .description(GitWidgetType.GIT_COMMIT_LIST.getDescription())
                 .build();

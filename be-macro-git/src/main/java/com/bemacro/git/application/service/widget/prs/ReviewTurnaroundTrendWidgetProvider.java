@@ -267,6 +267,7 @@ public class ReviewTurnaroundTrendWidgetProvider extends AbstractGitWidgetProvid
     @Override
     public WidgetMetadata getMetadata() {
         return WidgetMetadata.builder()
+                .type(getType().getFullType())
                 .title(GitWidgetType.REVIEW_TURNAROUND_TREND.getTitle())
                 .description(GitWidgetType.REVIEW_TURNAROUND_TREND.getDescription())
                 .visualizationType("LINE_CHART")

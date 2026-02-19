@@ -89,6 +89,7 @@ public class CodeVolumeWidgetProvider extends AbstractGitWidgetProvider<ChartWid
     @Override
     public WidgetMetadata getMetadata() {
         return WidgetMetadata.builder()
+                .type(getType().getFullType())
                 .title(GitWidgetType.GIT_CODE_VOLUME.getTitle())
                 .description(GitWidgetType.GIT_CODE_VOLUME.getDescription())
                 .build();

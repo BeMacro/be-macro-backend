@@ -74,6 +74,7 @@ public class WidgetRegistry {
      */
     public List<WidgetMetadata> getAvailableWidgets(String namespace) {
         return metadataMap.values().stream()
+                .filter(m -> m.getType() != null)
                 .filter(m -> namespace == null || m.getType().startsWith(namespace + "."))
                 .collect(Collectors.toList());
     }

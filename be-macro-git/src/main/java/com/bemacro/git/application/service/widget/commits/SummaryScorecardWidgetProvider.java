@@ -80,6 +80,7 @@ public class SummaryScorecardWidgetProvider extends AbstractGitWidgetProvider<Sc
     @Override
     public WidgetMetadata getMetadata() {
         return WidgetMetadata.builder()
+                .type(getType().getFullType())
                 .title(GitWidgetType.GIT_SUMMARY_SCORECARD.getTitle())
                 .description(GitWidgetType.GIT_SUMMARY_SCORECARD.getDescription())
                 .build();

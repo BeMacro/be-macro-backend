@@ -172,6 +172,7 @@ public class CollabTopPairsWidgetProvider extends AbstractGitWidgetProvider<Coll
     @Override
     public WidgetMetadata getMetadata() {
         return WidgetMetadata.builder()
+                .type(getType().getFullType())
                 .title(GitWidgetType.COLLAB_TOP_PAIRS.getTitle())
                 .description(GitWidgetType.COLLAB_TOP_PAIRS.getDescription())
                 .visualizationType("LEADERBOARD")

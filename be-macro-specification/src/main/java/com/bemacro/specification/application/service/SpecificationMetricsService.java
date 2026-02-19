@@ -4,17 +4,23 @@ import com.bemacro.specification.domain.entity.SpecificationItem;
 import com.bemacro.specification.infrastructure.repository.SpecificationItemRepository;
 import com.bemacro.specification.model.dto.SpecificationMetricsDto;
 import com.bemacro.specification.presentation.request.SpecificationWidgetRequest;
+import com.bemacro.widget.domain.SortDirection;
+import com.bemacro.widget.model.request.PageCriteria;
+import com.bemacro.widget.model.request.SortCriteria;
 import com.bemacro.widget.model.response.WidgetData;
 import com.bemacro.widget.service.WidgetRegistry;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 public class SpecificationMetricsService {
 
@@ -36,7 +42,7 @@ public class SpecificationMetricsService {
         int backlog = (int) items.stream().filter(i -> "BACKLOG".equals(i.getPhase())).count();
         int inProgress = (int) items.stream().filter(i -> "IN_PROGRESS".equals(i.getPhase())).count();
         int done = (int) items.stream().filter(i -> "DONE".equals(i.getPhase())).count();
-        int defects = (int) items.stream().filter(SpecificationItem::isDefect).count(); // Needs logic in processor to set isDefect
+        int defects = (int) items.stream().filter(SpecificationItem::isDefect).count();
 
         Map<String, Integer> byType = items.stream()
                 .collect(Collectors.groupingBy(SpecificationItem::getType, Collectors.summingInt(i -> 1)));
@@ -55,14 +61,49 @@ public class SpecificationMetricsService {
                 .build();
     }
 
-    /** Widget verisi: request hazırlama serviste, controller sadece delegasyon yapar. */
-    public WidgetData getWidgetData(UUID analysisId, String widgetType) {
+    /**
+     * Widget verisi: request hazırlama serviste, controller sadece delegasyon yapar.
+     * Supports date range, pagination, sorting, and filters.
+     */
+    public WidgetData getWidgetData(UUID analysisId, String widgetType,
+                                    LocalDate startDate, LocalDate endDate,
+                                    Integer pagePage, Integer pageSize,
+                                    String sortField, String sortDirection,
+                                    Map<String, Object> filters) {
         SpecificationWidgetRequest request = new SpecificationWidgetRequest();
         request.setAnalysisId(analysisId);
         request.setWidgetType(widgetType);
-        // Auto-set contextType for cross-module widgets (e.g., BOTTLENECK.*)
-        // This endpoint is under /specification-analyses, so context is always SPECIFICATION
         request.setContextType("SPECIFICATION");
+
+        if (startDate != null) {
+            request.setStartDate(startDate);
+        }
+        if (endDate != null) {
+            request.setEndDate(endDate);
+        }
+        if (request.getDateRange() == null) {
+            LocalDate end = endDate != null ? endDate : LocalDate.now();
+            LocalDate start = startDate != null ? startDate : end.minusDays(30);
+            request.setStartDate(start);
+            request.setEndDate(end);
+            log.debug("Metrics date range not provided, using default: {} to {}", start, end);
+        }
+        if (pagePage != null && pageSize != null) {
+            request.setPage(PageCriteria.builder().page(pagePage).size(pageSize).build());
+        }
+        if (sortField != null && !sortField.isBlank()) {
+            SortDirection dir = SortDirection.DESC;
+            if (sortDirection != null && "ASC".equalsIgnoreCase(sortDirection)) {
+                dir = SortDirection.ASC;
+            }
+            request.setSort(SortCriteria.builder().field(sortField.trim()).direction(dir).build());
+        }
+        if (filters != null && !filters.isEmpty()) {
+            request.setFilters(filters);
+        }
+
+        log.info("GET metrics for analysis: {}, widget: {}, range: {} to {}",
+                analysisId, widgetType, request.getStartDate(), request.getEndDate());
         return widgetRegistry.getData(request);
     }
 }

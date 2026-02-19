@@ -142,6 +142,7 @@ public class OpenPrsSummaryWidgetProvider extends AbstractGitWidgetProvider<Open
     @Override
     public WidgetMetadata getMetadata() {
         return WidgetMetadata.builder()
+                .type(getType().getFullType())
                 .title(GitWidgetType.PR_OPEN_SUMMARY.getTitle())
                 .description(GitWidgetType.PR_OPEN_SUMMARY.getDescription())
                 .visualizationType("SCORECARD_GROUP")

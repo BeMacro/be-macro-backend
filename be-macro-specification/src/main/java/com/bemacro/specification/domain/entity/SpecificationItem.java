@@ -92,6 +92,24 @@ public class SpecificationItem {
     @Column(name = "priority", length = 100)
     private String priority;
 
+    @Column(name = "sprint_id")
+    private String sprintId;
+
+    @Column(name = "sprint_name")
+    private String sprintName;
+
+    @Column(name = "reporter")
+    private String reporter;
+
+    @Column(name = "labels", length = 2000)
+    private String labels;
+
+    @Column(name = "time_in_sub_phases", columnDefinition = "TEXT")
+    private String timeInSubPhasesJson;
+
+    @Column(name = "reaction_time_days")
+    private Double reactionTimeDays;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "analysis_id", insertable = false, updatable = false)
     private SpecificationAnalysis analysis;

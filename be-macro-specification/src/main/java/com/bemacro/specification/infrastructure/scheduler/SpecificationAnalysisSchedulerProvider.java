@@ -48,7 +48,8 @@ public class SpecificationAnalysisSchedulerProvider implements SchedulableAnalys
 
     @Override
     public List<UUID> findReadyForReanalysis(Instant threshold) {
-        return List.of();
+        List<SpecificationAnalysis> due = repository.findAnalysesDueForReanalysis(threshold);
+        return due.stream().map(SpecificationAnalysis::getId).toList();
     }
 
     @Override

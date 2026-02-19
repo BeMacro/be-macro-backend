@@ -221,6 +221,7 @@ public class CycleTimeChartWidgetProvider extends AbstractGitWidgetProvider<Cycl
     @Override
     public WidgetMetadata getMetadata() {
         return WidgetMetadata.builder()
+                .type(getType().getFullType())
                 .title(GitWidgetType.PR_CYCLE_TIME_CHART.getTitle())
                 .description(GitWidgetType.PR_CYCLE_TIME_CHART.getDescription())
                 .visualizationType("BAR_CHART_STACKED")

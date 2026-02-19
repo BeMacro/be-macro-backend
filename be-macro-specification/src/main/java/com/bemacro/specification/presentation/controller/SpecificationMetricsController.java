@@ -5,10 +5,15 @@ import com.bemacro.specification.application.service.bottleneck.SpecificationBot
 import com.bemacro.specification.application.service.bottleneck.SpecificationBottleneckDetectionService.SpecificationBottleneckResponse;
 import com.bemacro.specification.model.dto.SpecificationMetricsDto;
 import com.bemacro.widget.model.response.WidgetData;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -27,12 +32,33 @@ public class SpecificationMetricsController {
 
     /**
      * Get widget data by type (e.g. SPECIFICATION.PHASE_DISTRIBUTION, SPECIFICATION.ITEMS_BY_TYPE).
+     * Supports date range, pagination, sorting, and filters.
      */
     @GetMapping("/widgets/{widgetType:.+}")
     public ResponseEntity<WidgetData> getWidget(
             @PathVariable UUID analysisId,
-            @PathVariable String widgetType) {
-        return ResponseEntity.ok(metricsService.getWidgetData(analysisId, widgetType));
+            @PathVariable String widgetType,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
+            @RequestParam(name = "page.page", required = false) Integer pagePage,
+            @RequestParam(name = "page.size", required = false) Integer pageSize,
+            @RequestParam(name = "sort.field", required = false) String sortField,
+            @RequestParam(name = "sort.direction", required = false) String sortDirection,
+            HttpServletRequest httpRequest) {
+
+        // Extract filters from query parameters (filters[key]=value)
+        Map<String, Object> filters = new HashMap<>();
+        for (Map.Entry<String, String[]> e : httpRequest.getParameterMap().entrySet()) {
+            String key = e.getKey();
+            if (key.startsWith("filters[") && key.endsWith("]") && e.getValue().length > 0) {
+                String filterKey = key.substring(8, key.length() - 1);
+                filters.put(filterKey, e.getValue()[0]);
+            }
+        }
+
+        return ResponseEntity.ok(
+                metricsService.getWidgetData(analysisId, widgetType, startDate, endDate,
+                        pagePage, pageSize, sortField, sortDirection, filters));
     }
 
     /**

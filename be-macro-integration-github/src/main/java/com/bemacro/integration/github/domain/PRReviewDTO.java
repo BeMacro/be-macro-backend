@@ -1,5 +1,6 @@
 package com.bemacro.integration.github.domain;
 
+import com.bemacro.integration.core.presentation.model.ReviewState;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;

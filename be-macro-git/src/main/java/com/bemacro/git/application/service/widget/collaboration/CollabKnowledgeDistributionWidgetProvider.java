@@ -284,6 +284,7 @@ public class CollabKnowledgeDistributionWidgetProvider extends AbstractGitWidget
     @Override
     public WidgetMetadata getMetadata() {
         return WidgetMetadata.builder()
+                .type(getType().getFullType())
                 .title(GitWidgetType.COLLAB_KNOWLEDGE_DISTRIBUTION.getTitle())
                 .description(GitWidgetType.COLLAB_KNOWLEDGE_DISTRIBUTION.getDescription())
                 .visualizationType("GAUGE_WITH_LIST")

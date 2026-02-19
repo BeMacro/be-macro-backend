@@ -9,12 +9,11 @@ import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * Calculates flow metrics for specification items based on state history.
- * Computes cycle time, lead time, time in phases, and regression count.
+ * Computes cycle time, lead time, time in phases, reaction time, sub-phase timing, and regression count.
  *
  * @author Ömer Karabaş
  */
@@ -49,6 +48,8 @@ public class SpecificationItemMetricsCalculator {
                     .firstInProgressAt(null)
                     .regressionCount(0)
                     .isDefect(isDefect(itemType, analysis.getDefectConfig()))
+                    .reactionTimeDays(null)
+                    .subPhaseTimes(Map.of())
                     .build();
         }
 
@@ -58,6 +59,7 @@ public class SpecificationItemMetricsCalculator {
         double timeInProgressDays = 0.0;
         int regressionCount = 0;
         String previousPhase = null;
+        Map<String, Double> subPhaseTimes = new LinkedHashMap<>();
 
         for (int i = 0; i < stateHistory.size(); i++) {
             StateTransition transition = stateHistory.get(i);
@@ -83,6 +85,12 @@ public class SpecificationItemMetricsCalculator {
                 timeInBacklogDays += daysInPhase;
             } else if ("IN_PROGRESS".equals(currentPhase)) {
                 timeInProgressDays += daysInPhase;
+
+                // Track sub-phase timing using PhaseConfig name
+                String subPhaseName = findSubPhaseName(transition.toState(), analysis);
+                if (subPhaseName != null) {
+                    subPhaseTimes.merge(subPhaseName, daysInPhase, Double::sum);
+                }
             }
 
             // Detect regressions (moving backwards in the workflow)
@@ -106,6 +114,12 @@ public class SpecificationItemMetricsCalculator {
             leadTimeDays = calculateDaysBetween(createdAt, lastDoneAt);
         }
 
+        // Calculate reaction time (creation to first IN_PROGRESS)
+        Double reactionTimeDays = null;
+        if (createdAt != null && firstInProgressAt != null) {
+            reactionTimeDays = calculateDaysBetween(createdAt, firstInProgressAt);
+        }
+
         return SpecificationItemMetrics.builder()
                 .cycleTimeDays(cycleTimeDays)
                 .leadTimeDays(leadTimeDays)
@@ -114,7 +128,23 @@ public class SpecificationItemMetricsCalculator {
                 .firstInProgressAt(firstInProgressAt)
                 .regressionCount(regressionCount)
                 .isDefect(isDefect(itemType, analysis.getDefectConfig()))
+                .reactionTimeDays(reactionTimeDays)
+                .subPhaseTimes(subPhaseTimes)
                 .build();
+    }
+
+    /**
+     * Finds the sub-phase (PhaseConfig) name for a given state within IN_PROGRESS phases.
+     */
+    private String findSubPhaseName(String state, SpecificationAnalysis analysis) {
+        if (state == null) return null;
+        for (PhaseConfig phase : analysis.getInProgressPhases()) {
+            if (containsIgnoreCase(phase.getActiveStatuses(), state) ||
+                    containsIgnoreCase(phase.getWaitStatuses(), state)) {
+                return phase.getName();
+            }
+        }
+        return "In Progress"; // fallback
     }
 
     /**
@@ -194,13 +224,15 @@ public class SpecificationItemMetricsCalculator {
      */
     @Builder
     public record SpecificationItemMetrics(
-            Double cycleTimeDays,      // Time from first IN_PROGRESS to DONE
-            Double leadTimeDays,       // Time from creation to DONE
-            Double timeInBacklogDays,  // Total time spent in BACKLOG phase
-            Double timeInProgressDays, // Total time spent in IN_PROGRESS phase
-            Instant firstInProgressAt, // When work started
-            int regressionCount,       // Number of backwards transitions (ping-pong)
-            boolean isDefect           // Whether this is a bug/defect
+            Double cycleTimeDays,
+            Double leadTimeDays,
+            Double timeInBacklogDays,
+            Double timeInProgressDays,
+            Instant firstInProgressAt,
+            int regressionCount,
+            boolean isDefect,
+            Double reactionTimeDays,
+            Map<String, Double> subPhaseTimes
     ) {
         /**
          * Returns true if the item has excessive regressions (ping-pong).

@@ -1,9 +1,7 @@
 package com.bemacro.organization.domain.exception;
 
 import com.bemacro.exception.BeMacroException;
-import lombok.Getter;
 
-@Getter
 public class OrganizationException extends BeMacroException {
 
     public OrganizationException(OrganizationErrorCode errorCode, String message) {

@@ -150,6 +150,7 @@ public class TopContributorsWidgetProvider extends AbstractGitWidgetProvider<Tab
     @Override
     public WidgetMetadata getMetadata() {
         return WidgetMetadata.builder()
+                .type(getType().getFullType())
                 .title(GitWidgetType.GIT_TOP_CONTRIBUTORS.getTitle())
                 .description(GitWidgetType.GIT_TOP_CONTRIBUTORS.getDescription())
                 .build();

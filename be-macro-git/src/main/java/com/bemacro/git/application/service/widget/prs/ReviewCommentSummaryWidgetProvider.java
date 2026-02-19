@@ -175,6 +175,7 @@ public class ReviewCommentSummaryWidgetProvider extends AbstractGitWidgetProvide
     @Override
     public WidgetMetadata getMetadata() {
         return WidgetMetadata.builder()
+                .type(getType().getFullType())
                 .title(GitWidgetType.REVIEW_COMMENT_SUMMARY.getTitle())
                 .description(GitWidgetType.REVIEW_COMMENT_SUMMARY.getDescription())
                 .build();

@@ -132,6 +132,7 @@ public class PrContributionTrendWidgetProvider extends AbstractGitWidgetProvider
     @Override
     public WidgetMetadata getMetadata() {
         return WidgetMetadata.builder()
+                .type(getType().getFullType())
                 .title(GitWidgetType.PR_CONTRIBUTION_TREND.getTitle())
                 .description(GitWidgetType.PR_CONTRIBUTION_TREND.getDescription())
                 .build();

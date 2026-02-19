@@ -88,6 +88,7 @@ public class PrSummaryScorecardWidgetProvider extends AbstractGitWidgetProvider<
     @Override
     public WidgetMetadata getMetadata() {
         return WidgetMetadata.builder()
+                .type(getType().getFullType())
                 .title(GitWidgetType.PR_SUMMARY_SCORECARD.getTitle())
                 .description(GitWidgetType.PR_SUMMARY_SCORECARD.getDescription())
                 .build();

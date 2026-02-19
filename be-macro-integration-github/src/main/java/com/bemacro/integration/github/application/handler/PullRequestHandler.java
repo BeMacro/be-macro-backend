@@ -4,6 +4,7 @@ import com.bemacro.integration.core.infrastructure.http.IntegrationHttpClient;
 import com.bemacro.integration.core.presentation.model.PullRequestResponse;
 import com.bemacro.integration.core.presentation.model.PullRequestState;
 import com.bemacro.integration.core.infrastructure.parser.JsonResponseParser;
+import com.bemacro.integration.core.presentation.model.ReviewState;
 import com.bemacro.integration.github.domain.*;
 import com.fasterxml.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
