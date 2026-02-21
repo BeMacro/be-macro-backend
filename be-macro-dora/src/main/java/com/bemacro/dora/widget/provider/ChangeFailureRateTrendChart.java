@@ -1,0 +1,71 @@
+package com.bemacro.dora.widget.provider;
+
+import com.bemacro.dora.domain.entity.DoraMetricSnapshot;
+import com.bemacro.dora.domain.port.output.DeploymentRepository;
+import com.bemacro.dora.domain.port.output.DoraAnalysisRepository;
+import com.bemacro.dora.domain.port.output.DoraMetricSnapshotRepository;
+import com.bemacro.dora.infrastructure.adapter.persistence.repository.DoraEnvironmentConfigJpaRepository;
+import com.bemacro.dora.widget.AbstractDoraWidgetProvider;
+import com.bemacro.dora.widget.DoraWidgetRequest;
+import com.bemacro.dora.widget.DoraWidgetType;
+import com.bemacro.widget.domain.WidgetType;
+import com.bemacro.widget.model.request.DateRange;
+import com.bemacro.widget.model.response.ChartWidgetData;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+@Slf4j
+@Component
+public class ChangeFailureRateTrendChart extends AbstractDoraWidgetProvider<ChartWidgetData> {
+
+    public ChangeFailureRateTrendChart(
+            DoraAnalysisRepository doraAnalysisRepository,
+            DeploymentRepository deploymentRepository,
+            DoraMetricSnapshotRepository snapshotRepository,
+            DoraEnvironmentConfigJpaRepository environmentConfigRepository) {
+        super(doraAnalysisRepository, deploymentRepository, snapshotRepository, environmentConfigRepository);
+    }
+
+    @Override
+    public WidgetType getType() {
+        return DoraWidgetType.CHANGE_FAILURE_RATE_TREND;
+    }
+
+    @Override
+    public ChartWidgetData getData(DoraWidgetRequest request) {
+        validateRequest(request);
+
+        DateRange dateRange = getEffectiveDateRange(request, 90);
+        Instant start = toStartOfDayUtc(dateRange.getStartDate());
+        Instant end = toEndOfDayUtc(dateRange.getEndDate());
+
+        List<DoraMetricSnapshot> snapshots = getSnapshots(request.getAnalysisId(), start, end);
+        snapshots.sort(Comparator.comparing(DoraMetricSnapshot::getPeriodStart));
+
+        List<Map<String, Object>> data = new ArrayList<>();
+        for (DoraMetricSnapshot snapshot : snapshots) {
+            Map<String, Object> point = new HashMap<>();
+            point.put("period", snapshot.getPeriodStart().toString());
+            double value = snapshot.getChangeFailureRatePercent() != null
+                    ? snapshot.getChangeFailureRatePercent() : 0.0;
+            point.put("value", Math.round(value * 100.0) / 100.0);
+            point.put("level", snapshot.getCfrLevel() != null ? snapshot.getCfrLevel().getDisplayName() : "N/A");
+            data.add(point);
+        }
+
+        return ChartWidgetData.builder()
+                .data(data)
+                .xField("period")
+                .yField("value")
+                .meta(Map.of("value", Map.of("alias", "CFR (%)")))
+                .tooltip(Map.of("showMarkers", true))
+                .build();
+    }
+}

@@ -1,0 +1,114 @@
+package com.bemacro.dora.widget.provider;
+
+import com.bemacro.dora.domain.entity.Deployment;
+import com.bemacro.dora.domain.port.output.DeploymentRepository;
+import com.bemacro.dora.domain.port.output.DoraAnalysisRepository;
+import com.bemacro.dora.domain.port.output.DoraMetricSnapshotRepository;
+import com.bemacro.dora.infrastructure.adapter.persistence.repository.DoraEnvironmentConfigJpaRepository;
+import com.bemacro.dora.widget.AbstractDoraWidgetProvider;
+import com.bemacro.dora.widget.DoraWidgetRequest;
+import com.bemacro.dora.widget.DoraWidgetType;
+import com.bemacro.widget.domain.WidgetType;
+import com.bemacro.widget.model.request.DateRange;
+import com.bemacro.widget.model.request.PageCriteria;
+import com.bemacro.widget.model.response.TableWidgetData;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+
+import java.time.Instant;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+@Slf4j
+@Component
+public class DeploymentListTable extends AbstractDoraWidgetProvider<TableWidgetData> {
+
+    public DeploymentListTable(
+            DoraAnalysisRepository doraAnalysisRepository,
+            DeploymentRepository deploymentRepository,
+            DoraMetricSnapshotRepository snapshotRepository,
+            DoraEnvironmentConfigJpaRepository environmentConfigRepository) {
+        super(doraAnalysisRepository, deploymentRepository, snapshotRepository, environmentConfigRepository);
+    }
+
+    @Override
+    public WidgetType getType() {
+        return DoraWidgetType.DEPLOYMENT_LIST;
+    }
+
+    @Override
+    public TableWidgetData getData(DoraWidgetRequest request) {
+        validateRequest(request);
+
+        DateRange dateRange = getEffectiveDateRange(request, 30);
+        Instant start = toStartOfDayUtc(dateRange.getStartDate());
+        Instant end = toEndOfDayUtc(dateRange.getEndDate());
+
+        List<Deployment> deployments = getProductionDeployments(request, start, end);
+        deployments.sort(Comparator.comparing(
+                Deployment::getCompletedAt, Comparator.nullsLast(Comparator.reverseOrder())));
+
+        long total = deployments.size();
+
+        // Apply pagination
+        PageCriteria pageCriteria = request.getPage();
+        int page = pageCriteria.getPage();
+        int size = pageCriteria.getSize() > 0 ? pageCriteria.getSize() : 20;
+        int from = page * size;
+        int to = Math.min(from + size, deployments.size());
+
+        List<Deployment> pageContent;
+        if (from >= deployments.size()) {
+            pageContent = List.of();
+        } else {
+            pageContent = deployments.subList(from, to);
+        }
+
+        List<Map<String, Object>> rows = pageContent.stream()
+                .map(this::mapToRow)
+                .collect(Collectors.toList());
+
+        return TableWidgetData.builder()
+                .rows(rows)
+                .total(total)
+                .columns(getColumns())
+                .build();
+    }
+
+    private Map<String, Object> mapToRow(Deployment deployment) {
+        Map<String, Object> row = new HashMap<>();
+        row.put("id", deployment.getId() != null ? deployment.getId().toString() : "");
+        row.put("environment", deployment.getEnvironment() != null ? deployment.getEnvironment() : "");
+        row.put("status", deployment.getStatus() != null ? deployment.getStatus().getDisplayName() : "");
+        row.put("commitSha", deployment.getCommitSha() != null ? deployment.getCommitSha() : "");
+        row.put("pipelineName", deployment.getPipelineName() != null ? deployment.getPipelineName() : "");
+        row.put("startedAt", deployment.getStartedAt() != null ? deployment.getStartedAt().toString() : "");
+        row.put("completedAt", deployment.getCompletedAt() != null ? deployment.getCompletedAt().toString() : "");
+        row.put("triggeredBy", deployment.getTriggeredBy() != null ? deployment.getTriggeredBy() : "");
+        return row;
+    }
+
+    private List<TableWidgetData.ColumnDef> getColumns() {
+        return List.of(
+                column("Environment", "environment", true),
+                column("Status", "status", true),
+                column("Commit SHA", "commitSha", false),
+                column("Pipeline", "pipelineName", true),
+                column("Started At", "startedAt", true),
+                column("Completed At", "completedAt", true),
+                column("Triggered By", "triggeredBy", true)
+        );
+    }
+
+    private TableWidgetData.ColumnDef column(String title, String key, boolean sortable) {
+        return TableWidgetData.ColumnDef.builder()
+                .title(title)
+                .dataIndex(key)
+                .key(key)
+                .sorter(sortable)
+                .build();
+    }
+}
