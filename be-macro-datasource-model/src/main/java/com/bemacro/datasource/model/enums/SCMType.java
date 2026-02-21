@@ -122,6 +122,88 @@ public enum SCMType {
         true,
         IntegrationCategory.SPECIFICATION,
         "jira"
+    ),
+
+    // === CI/CD Platforms ===
+
+    /**
+     * GitHub Actions - CI/CD integration for GitHub.
+     * Uses the same token as GitHub SCM but registered as CICD category.
+     */
+    GITHUB_ACTIONS(
+        "GitHub Actions",
+        CredentialField.TOKEN,
+        List.of(CredentialField.TOKEN),
+        List.of(CredentialField.URL),
+        "https://api.github.com",
+        true,
+        false,
+        IntegrationCategory.CICD,
+        "github_actions"
+    ),
+
+    /**
+     * GitLab CI/CD - CI/CD integration for GitLab.
+     * Uses the same token as GitLab SCM but registered as CICD category.
+     */
+    GITLAB_CI(
+        "GitLab CI/CD",
+        CredentialField.TOKEN,
+        List.of(CredentialField.TOKEN),
+        List.of(CredentialField.URL),
+        "https://gitlab.com",
+        true,
+        false,
+        IntegrationCategory.CICD,
+        "gitlab_ci"
+    ),
+
+    /**
+     * Azure Pipelines - CI/CD integration for Azure DevOps.
+     * Uses the same PAT as Azure DevOps SCM but registered as CICD category.
+     */
+    AZURE_PIPELINES(
+        "Azure Pipelines",
+        CredentialField.PERSONAL_ACCESS_TOKEN,
+        List.of(CredentialField.ORGANIZATION, CredentialField.PERSONAL_ACCESS_TOKEN),
+        List.of(CredentialField.URL),
+        "https://dev.azure.com",
+        true,
+        false,
+        IntegrationCategory.CICD,
+        "azure_pipelines"
+    ),
+
+    /**
+     * Bitbucket Pipelines - CI/CD integration for Bitbucket.
+     * Uses the same credentials as Bitbucket SCM but registered as CICD category.
+     */
+    BITBUCKET_PIPELINES(
+        "Bitbucket Pipelines",
+        CredentialField.APP_PASSWORD,
+        List.of(CredentialField.USERNAME, CredentialField.APP_PASSWORD),
+        List.of(CredentialField.URL),
+        "https://api.bitbucket.org",
+        true,
+        false,
+        IntegrationCategory.CICD,
+        "bitbucket_pipelines"
+    ),
+
+    /**
+     * Jenkins - Self-hosted CI/CD platform.
+     * Uses Basic Auth (username + API token). Always self-hosted.
+     */
+    JENKINS(
+        "Jenkins",
+        CredentialField.TOKEN,
+        List.of(CredentialField.USERNAME, CredentialField.TOKEN),
+        List.of(),
+        "",
+        false,
+        true,
+        IntegrationCategory.CICD,
+        "jenkins"
     );
 
     private final String displayName;
@@ -304,5 +386,23 @@ public enum SCMType {
      */
     public static List<SCMType> getSpecificationTypes() {
         return getByCategory(IntegrationCategory.SPECIFICATION);
+    }
+
+    /**
+     * Check if this SCMType belongs to the CICD category.
+     *
+     * @return true if CICD category
+     */
+    public boolean isCicd() {
+        return category == IntegrationCategory.CICD;
+    }
+
+    /**
+     * Get all CICD category types.
+     *
+     * @return list of CI/CD types
+     */
+    public static List<SCMType> getCicdTypes() {
+        return getByCategory(IntegrationCategory.CICD);
     }
 }

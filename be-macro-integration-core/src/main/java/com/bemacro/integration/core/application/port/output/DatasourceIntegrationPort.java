@@ -15,4 +15,6 @@ public interface DatasourceIntegrationPort {
     IntegrationScmPort resolveScmAdapter(UUID datasourceId);
 
     IntegrationSpecificationPort resolveSpecificationAdapter(UUID datasourceId);
+
+    IntegrationCicdPort resolveCicdAdapter(UUID datasourceId);
 }

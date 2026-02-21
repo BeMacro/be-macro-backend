@@ -5,6 +5,7 @@ import com.bemacro.datasource.domain.entity.Datasource;
 import com.bemacro.datasource.model.enums.SCMType;
 import com.bemacro.exception.BusinessException;
 import com.bemacro.exception.ErrorCode;
+import com.bemacro.integration.core.application.port.output.IntegrationCicdPort;
 import com.bemacro.integration.core.application.port.output.IntegrationPort;
 import com.bemacro.integration.core.application.port.output.IntegrationScmPort;
 import com.bemacro.integration.core.application.port.output.IntegrationSpecificationPort;
@@ -61,6 +62,16 @@ public class DatasourceIntegrationPortAdapter implements DatasourceIntegrationPo
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "Not a Specification adapter: " + addonId);
         }
         return spec;
+    }
+
+    @Override
+    public IntegrationCicdPort resolveCicdAdapter(UUID datasourceId) {
+        String addonId = resolveAddonId(datasourceId);
+        IntegrationPort adapter = adapterRegistry.getAdapter(addonId);
+        if (!(adapter instanceof IntegrationCicdPort cicd)) {
+            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "Not a CI/CD adapter: " + addonId);
+        }
+        return cicd;
     }
 
     private String resolveAddonId(UUID datasourceId) {

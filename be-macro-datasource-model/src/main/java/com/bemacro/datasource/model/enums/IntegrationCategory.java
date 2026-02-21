@@ -23,7 +23,13 @@ public enum IntegrationCategory {
      * Specification/Issue tracking integrations.
      * Used for specification analysis (work items, boards, sprints).
      */
-    SPECIFICATION("Specification");
+    SPECIFICATION("Specification"),
+
+    /**
+     * CI/CD integrations.
+     * Used for DORA metrics (deployments, pipeline runs).
+     */
+    CICD("CI/CD");
 
     private final String displayName;
 }
