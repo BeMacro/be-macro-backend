@@ -50,6 +50,16 @@
         </dependency>
         <dependency>
             <groupId>com.bemacro</groupId>
+            <artifactId>be-macro-integration-jenkins</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.bemacro</groupId>
+            <artifactId>be-macro-dora</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.bemacro</groupId>
             <artifactId>be-macro-bottleneck-core</artifactId>
             <version>${project.version}</version>
         </dependency>

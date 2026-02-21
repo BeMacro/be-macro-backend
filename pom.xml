@@ -32,6 +32,7 @@
         <module>be-macro-integration-azure-scm</module>
         <module>be-macro-integration-azure-specification</module>
         <module>be-macro-integration-jira</module>
+        <module>be-macro-integration-jenkins</module>
         <module>be-macro-datasource-model</module>
         <module>be-macro-bottleneck-core</module>
         <module>be-macro-settings</module>
@@ -46,6 +47,8 @@
         <module>be-macro-query</module>
         <module>be-macro-scheduler</module>
         <module>be-macro-organization</module>
+        <module>be-macro-dora-model</module>
+        <module>be-macro-dora</module>
     </modules>
     
     <properties>
@@ -165,6 +168,11 @@
             </dependency>
             <dependency>
                 <groupId>com.bemacro</groupId>
+                <artifactId>be-macro-integration-jenkins</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.bemacro</groupId>
                 <artifactId>be-macro-settings</artifactId>
                 <version>${project.version}</version>
             </dependency>
@@ -191,6 +199,16 @@
             <dependency>
                 <groupId>com.bemacro</groupId>
                 <artifactId>be-macro-organization</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.bemacro</groupId>
+                <artifactId>be-macro-dora-model</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.bemacro</groupId>
+                <artifactId>be-macro-dora</artifactId>
                 <version>${project.version}</version>
             </dependency>
 
