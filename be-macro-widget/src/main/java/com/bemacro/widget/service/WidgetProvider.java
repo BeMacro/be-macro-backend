@@ -3,6 +3,7 @@ package com.bemacro.widget.service;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.model.request.WidgetRequest;
+import com.bemacro.widget.model.response.TableWidgetData;
 import com.bemacro.widget.model.response.WidgetData;
 
 /**
@@ -32,6 +33,28 @@ public interface WidgetProvider<T extends WidgetData, R extends WidgetRequest> {
      * @return The formatted widget data
      */
     T getData(R request);
+
+    /**
+     * Returns a detail/drill-down table view for this widget's data.
+     * When {@code request.getSubContext()} is set, the WidgetRegistry calls this method
+     * instead of {@link #getData(WidgetRequest)}, returning a table with individual items.
+     * <p>
+     * Override this in any widget provider that supports drill-down detail views.
+     * By default, returns null (no detail view available).
+     *
+     * @param request The typed request object (with subContext set)
+     * @return TableWidgetData with individual item rows, or null if not supported
+     */
+    default TableWidgetData getDetailData(R request) {
+        return null;
+    }
+
+    /**
+     * @return true if this widget supports detail/drill-down table views
+     */
+    default boolean supportsDetail() {
+        return false;
+    }
 
     /**
      * @return Metadata describing this widget for the Frontend.

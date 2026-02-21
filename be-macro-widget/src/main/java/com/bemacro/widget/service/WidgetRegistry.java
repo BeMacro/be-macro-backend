@@ -5,6 +5,7 @@ import com.bemacro.exception.ErrorCode;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.exception.WidgetNotFoundException;
 import com.bemacro.widget.model.request.WidgetRequest;
+import com.bemacro.widget.model.response.TableWidgetData;
 import com.bemacro.widget.model.response.WidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -55,6 +56,8 @@ public class WidgetRegistry {
 
     /**
      * Dispatching method that finds the correct provider and executes it.
+     * When the request has a subContext set, delegates to {@link WidgetProvider#getDetailData}
+     * for a drill-down table view. Falls back to normal getData if detail is not supported.
      */
     @SuppressWarnings("unchecked")
     public <T extends WidgetData, R extends WidgetRequest> T getData(R request) {
@@ -64,6 +67,16 @@ public class WidgetRegistry {
         if (provider == null) {
             log.warn("Widget not found: {}", type);
             throw new WidgetNotFoundException(type);
+        }
+
+        // When subContext is set, try to return detail table data
+        if (request.getSubContext() != null && !request.getSubContext().isBlank()) {
+            TableWidgetData detailData = provider.getDetailData(request);
+            if (detailData != null) {
+                log.debug("Returning detail data for widget={}, subContext={}", type, request.getSubContext());
+                return (T) detailData;
+            }
+            log.debug("Widget {} does not support detail view, falling back to getData", type);
         }
 
         return provider.getData(request);

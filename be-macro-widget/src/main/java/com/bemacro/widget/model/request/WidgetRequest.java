@@ -33,6 +33,14 @@ public abstract class WidgetRequest {
     private SortCriteria sort;
     private SearchCriteria search;
 
+    /**
+     * Sub-context for detail/drill-down views.
+     * When set, the widget may return a different response type (e.g. TableWidgetData)
+     * showing individual item details instead of the aggregated chart/scorecard.
+     * This is a general-purpose field usable by any module (git, specification, dora, etc.).
+     */
+    private String subContext;
+
     public Map<String, Object> getFilters() {
         if (filters == null) {
             filters = new HashMap<>();
