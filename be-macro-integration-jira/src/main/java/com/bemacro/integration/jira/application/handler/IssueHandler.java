@@ -66,7 +66,7 @@ public class IssueHandler {
      * Uses GET /rest/api/3/search/jql endpoint.
      */
     public List<WorkItemPayload> fetchRawIssues(String url, String token, String projectKey, Instant since) {
-        return fetchRawIssuesWithJql(url, token, "project = '" + projectKey + "'", since);
+        return fetchRawIssuesWithJql(url, token, "project = " + projectKey, since);
     }
 
     /**
@@ -78,9 +78,8 @@ public class IssueHandler {
             return List.of();
         }
 
-        // Build JQL: project in ('PROJ1', 'PROJ2', 'PROJ3')
+        // Build JQL: project in (PROJ1, PROJ2, PROJ3)
         String projectsJql = projectKeys.stream()
-                .map(pk -> "'" + pk + "'")
                 .collect(java.util.stream.Collectors.joining(", ", "project in (", ")"));
 
         return fetchRawIssuesWithJql(url, token, projectsJql, since);

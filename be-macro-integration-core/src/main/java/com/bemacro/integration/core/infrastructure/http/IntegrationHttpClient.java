@@ -10,6 +10,7 @@ import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestTemplate;
 
+import java.net.URI;
 import java.util.Map;
 
 /**
@@ -79,7 +80,7 @@ public class IntegrationHttpClient {
 
         try {
             HttpEntity<?> entity = body != null ? new HttpEntity<>(body, headers) : new HttpEntity<>(headers);
-            ResponseEntity<String> response = restTemplate.exchange(url, method, entity, String.class);
+            ResponseEntity<String> response = restTemplate.exchange(URI.create(url), method, entity, String.class);
 
             log.debug("Response status: {}", response.getStatusCode());
             return response.getBody();
