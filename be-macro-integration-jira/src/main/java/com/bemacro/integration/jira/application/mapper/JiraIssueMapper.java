@@ -9,6 +9,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -84,9 +86,13 @@ public class JiraIssueMapper {
         if (node.has("fields") && node.get("fields").has("updated")) {
             String updatedStr = node.get("fields").get("updated").asText();
             try {
-                updated = Instant.parse(updatedStr); // Jira uses ISO-8601
+                updated = OffsetDateTime.parse(updatedStr, DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSZ")).toInstant();
             } catch (Exception e) {
-                log.warn("Failed to parse updated date: {}", updatedStr);
+                try {
+                    updated = Instant.parse(updatedStr);
+                } catch (Exception e2) {
+                    log.warn("Failed to parse updated date: {}", updatedStr);
+                }
             }
         }
 
