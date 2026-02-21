@@ -6,13 +6,17 @@ import com.bemacro.specification.infrastructure.repository.SpecificationAnalysis
 import com.bemacro.specification.infrastructure.repository.SpecificationItemRepository;
 import com.bemacro.specification.presentation.request.SpecificationWidgetRequest;
 import com.bemacro.widget.domain.SortDirection;
+import com.bemacro.widget.model.response.TableWidgetData;
 import com.bemacro.widget.model.response.WidgetData;
 import com.bemacro.widget.service.BaseWidgetProvider;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
+
+import static com.bemacro.widget.model.response.TableWidgetData.ColumnDef;
 
 /**
  * Base class for specification widget providers.
@@ -79,6 +83,7 @@ public abstract class AbstractSpecificationWidgetProvider<T extends WidgetData>
 
         Map<String, Object> filters = request.getFilters();
         return items.stream()
+                .filter(item -> matchesKeysFilter(item, filters))
                 .filter(item -> matchesPhaseFilter(item, filters))
                 .filter(item -> matchesTypeFilter(item, filters))
                 .filter(item -> matchesStateFilter(item, filters))
@@ -123,6 +128,20 @@ public abstract class AbstractSpecificationWidgetProvider<T extends WidgetData>
     }
 
     // === Filter Matchers ===
+
+    @SuppressWarnings("unchecked")
+    private boolean matchesKeysFilter(SpecificationItem item, Map<String, Object> filters) {
+        Object keys = filters.get("keys");
+        if (keys == null) return true;
+        if (keys instanceof Collection<?> keyCollection) {
+            return keyCollection.stream().anyMatch(k -> k.toString().equals(item.getKey()));
+        }
+        // Comma-separated string support
+        String keysStr = keys.toString();
+        if (keysStr.isBlank()) return true;
+        Set<String> keySet = Set.of(keysStr.split(","));
+        return keySet.contains(item.getKey());
+    }
 
     private boolean matchesPhaseFilter(SpecificationItem item, Map<String, Object> filters) {
         Object phase = filters.get("phase");
@@ -212,5 +231,43 @@ public abstract class AbstractSpecificationWidgetProvider<T extends WidgetData>
         row.put("resolvedAt", item.getResolvedAt());
         row.put("regressionCount", item.getRegressionCount());
         return row;
+    }
+
+    // === Detail Table Helpers (for getDetailData support) ===
+
+    /**
+     * Builds a detail table from items with sorting and pagination applied.
+     * Chart widgets call this from their {@code getDetailData()} implementation.
+     */
+    protected TableWidgetData buildDetailTable(
+            List<SpecificationItem> items,
+            SpecificationWidgetRequest request,
+            List<ColumnDef> columns,
+            Function<SpecificationItem, Map<String, Object>> rowMapper) {
+        items = applySorting(items, request);
+        int total = items.size();
+        items = applyItemPagination(items, request);
+
+        List<Map<String, Object>> rows = items.stream()
+                .map(rowMapper)
+                .collect(Collectors.toList());
+
+        return TableWidgetData.builder()
+                .rows(rows)
+                .total(total)
+                .columns(columns)
+                .build();
+    }
+
+    /**
+     * Helper to create a sortable column definition.
+     */
+    protected ColumnDef col(String key, String title) {
+        return ColumnDef.builder()
+                .key(key)
+                .dataIndex(key)
+                .title(title)
+                .sorter(true)
+                .build();
     }
 }

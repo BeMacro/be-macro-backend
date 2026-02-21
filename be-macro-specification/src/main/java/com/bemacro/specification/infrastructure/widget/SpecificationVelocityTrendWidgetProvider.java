@@ -7,6 +7,7 @@ import com.bemacro.specification.presentation.request.SpecificationWidgetRequest
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.model.response.ChartWidgetData;
+import com.bemacro.widget.model.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -78,6 +79,36 @@ public class SpecificationVelocityTrendWidgetProvider extends AbstractSpecificat
                 .yField("value")
                 .seriesField("type")
                 .build();
+    }
+
+    @Override
+    public boolean supportsDetail() {
+        return true;
+    }
+
+    @Override
+    public TableWidgetData getDetailData(SpecificationWidgetRequest request) {
+        validateRequest(request);
+        List<SpecificationItem> items = fetchItemsWithFilters(request).stream()
+                .filter(item -> item.getSprintName() != null)
+                .collect(Collectors.toList());
+
+        return buildDetailTable(items, request, List.of(
+                col("key", "Key"), col("title", "Title"), col("sprintName", "Sprint"),
+                col("storyPoints", "Story Points"), col("phase", "Phase"),
+                col("type", "Type"), col("assignee", "Assignee")
+        ), item -> {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("key", item.getKey());
+            row.put("title", item.getTitle());
+            row.put("sprintName", item.getSprintName());
+            row.put("storyPoints", item.getStoryPoints());
+            row.put("phase", item.getPhase());
+            row.put("type", item.getType());
+            row.put("assignee", item.getAssignee());
+            row.put("webUrl", item.getWebUrl());
+            return row;
+        });
     }
 
     @Override

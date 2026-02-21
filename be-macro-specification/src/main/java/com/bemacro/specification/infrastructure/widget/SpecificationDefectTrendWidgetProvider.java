@@ -7,6 +7,7 @@ import com.bemacro.specification.presentation.request.SpecificationWidgetRequest
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.model.response.ChartWidgetData;
+import com.bemacro.widget.model.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -83,6 +84,38 @@ public class SpecificationDefectTrendWidgetProvider extends AbstractSpecificatio
                 .xField("period")
                 .yField("rate")
                 .build();
+    }
+
+    @Override
+    public boolean supportsDetail() {
+        return true;
+    }
+
+    @Override
+    public TableWidgetData getDetailData(SpecificationWidgetRequest request) {
+        validateRequest(request);
+        List<SpecificationItem> items = fetchItemsWithFilters(request).stream()
+                .filter(SpecificationItem::isDefect)
+                .collect(Collectors.toList());
+
+        return buildDetailTable(items, request, List.of(
+                col("key", "Key"), col("title", "Title"), col("type", "Type"),
+                col("state", "State"), col("phase", "Phase"),
+                col("priority", "Priority"), col("assignee", "Assignee"),
+                col("createdAt", "Created")
+        ), item -> {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("key", item.getKey());
+            row.put("title", item.getTitle());
+            row.put("type", item.getType());
+            row.put("state", item.getState());
+            row.put("phase", item.getPhase());
+            row.put("priority", item.getPriority());
+            row.put("assignee", item.getAssignee());
+            row.put("createdAt", item.getCreatedAt());
+            row.put("webUrl", item.getWebUrl());
+            return row;
+        });
     }
 
     @Override

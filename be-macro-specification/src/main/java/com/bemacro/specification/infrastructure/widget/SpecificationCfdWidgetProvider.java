@@ -8,6 +8,7 @@ import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.model.request.DateRange;
 import com.bemacro.widget.model.response.ChartWidgetData;
+import com.bemacro.widget.model.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -16,6 +17,7 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoField;
 import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * Area chart widget that renders a Cumulative Flow Diagram (CFD).
@@ -138,6 +140,36 @@ public class SpecificationCfdWidgetProvider extends AbstractSpecificationWidgetP
 
         // Otherwise still in BACKLOG
         return PHASE_BACKLOG;
+    }
+
+    @Override
+    public boolean supportsDetail() {
+        return true;
+    }
+
+    @Override
+    public TableWidgetData getDetailData(SpecificationWidgetRequest request) {
+        validateRequest(request);
+        List<SpecificationItem> items = fetchItemsWithFilters(request);
+
+        return buildDetailTable(items, request, List.of(
+                col("key", "Key"), col("title", "Title"), col("phase", "Phase"),
+                col("state", "State"), col("cycleTimeDays", "Cycle Time (days)"),
+                col("createdAt", "Created"), col("resolvedAt", "Resolved"),
+                col("assignee", "Assignee")
+        ), item -> {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("key", item.getKey());
+            row.put("title", item.getTitle());
+            row.put("phase", item.getPhase());
+            row.put("state", item.getState());
+            row.put("cycleTimeDays", item.getCycleTimeDays());
+            row.put("createdAt", item.getCreatedAt());
+            row.put("resolvedAt", item.getResolvedAt());
+            row.put("assignee", item.getAssignee());
+            row.put("webUrl", item.getWebUrl());
+            return row;
+        });
     }
 
     @Override

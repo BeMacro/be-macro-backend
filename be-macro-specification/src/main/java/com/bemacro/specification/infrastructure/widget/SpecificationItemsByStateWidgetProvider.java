@@ -7,6 +7,7 @@ import com.bemacro.specification.presentation.request.SpecificationWidgetRequest
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.model.response.ChartWidgetData;
+import com.bemacro.widget.model.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -43,19 +44,24 @@ public class SpecificationItemsByStateWidgetProvider extends AbstractSpecificati
 
         List<SpecificationItem> items = fetchItems(request);
 
-        // Group by state and count
-        Map<String, Long> stateCounts = items.stream()
-                .filter(item -> item.getState() != null)
+        // Group by state -> list of item keys
+        Map<String, List<String>> stateKeys = items.stream()
+                .filter(item -> item.getState() != null && item.getKey() != null)
                 .collect(Collectors.groupingBy(
                         SpecificationItem::getState,
                         LinkedHashMap::new,
-                        Collectors.counting()
+                        Collectors.mapping(SpecificationItem::getKey, Collectors.toList())
                 ));
 
-        // Convert to chart data format
+        // Convert to chart data format with itemKeys
         List<Map<String, Object>> data = new ArrayList<>();
-        stateCounts.forEach((state, count) ->
-                data.add(Map.of("name", state, "value", count)));
+        stateKeys.forEach((state, keys) -> {
+            Map<String, Object> point = new LinkedHashMap<>();
+            point.put("name", state);
+            point.put("value", (long) keys.size());
+            point.put("itemKeys", keys);
+            data.add(point);
+        });
 
         // Sort by count descending, limit to top 10
         data.sort((a, b) -> Long.compare(
@@ -74,6 +80,34 @@ public class SpecificationItemsByStateWidgetProvider extends AbstractSpecificati
                 .angleField("value")
                 .colorField("name")
                 .build();
+    }
+
+    @Override
+    public boolean supportsDetail() {
+        return true;
+    }
+
+    @Override
+    public TableWidgetData getDetailData(SpecificationWidgetRequest request) {
+        validateRequest(request);
+        List<SpecificationItem> items = fetchItemsWithFilters(request);
+
+        return buildDetailTable(items, request, List.of(
+                col("key", "Key"), col("title", "Title"), col("state", "State"),
+                col("type", "Type"), col("phase", "Phase"),
+                col("cycleTimeDays", "Cycle Time (days)"), col("assignee", "Assignee")
+        ), item -> {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("key", item.getKey());
+            row.put("title", item.getTitle());
+            row.put("state", item.getState());
+            row.put("type", item.getType());
+            row.put("phase", item.getPhase());
+            row.put("cycleTimeDays", item.getCycleTimeDays());
+            row.put("assignee", item.getAssignee());
+            row.put("webUrl", item.getWebUrl());
+            return row;
+        });
     }
 
     @Override

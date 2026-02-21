@@ -44,6 +44,7 @@ public class SpecificationMetricsController {
             @RequestParam(name = "page.size", required = false) Integer pageSize,
             @RequestParam(name = "sort.field", required = false) String sortField,
             @RequestParam(name = "sort.direction", required = false) String sortDirection,
+            @RequestParam(required = false) String subContext,
             HttpServletRequest httpRequest) {
 
         // Extract filters from query parameters (filters[key]=value)
@@ -58,7 +59,7 @@ public class SpecificationMetricsController {
 
         return ResponseEntity.ok(
                 metricsService.getWidgetData(analysisId, widgetType, startDate, endDate,
-                        pagePage, pageSize, sortField, sortDirection, filters));
+                        pagePage, pageSize, sortField, sortDirection, filters, subContext));
     }
 
     /**

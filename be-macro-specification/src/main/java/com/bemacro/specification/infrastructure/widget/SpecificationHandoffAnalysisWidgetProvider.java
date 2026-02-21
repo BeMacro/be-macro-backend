@@ -7,12 +7,12 @@ import com.bemacro.specification.presentation.request.SpecificationWidgetRequest
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.model.response.ChartWidgetData;
+import com.bemacro.widget.model.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * Chart widget provider for handoff analysis.
@@ -83,6 +83,36 @@ public class SpecificationHandoffAnalysisWidgetProvider extends AbstractSpecific
                 .xField("handoffs")
                 .yField("count")
                 .build();
+    }
+
+    @Override
+    public boolean supportsDetail() {
+        return true;
+    }
+
+    @Override
+    public TableWidgetData getDetailData(SpecificationWidgetRequest request) {
+        validateRequest(request);
+        List<SpecificationItem> items = fetchItemsWithFilters(request).stream()
+                .filter(item -> item.getRegressionCount() != null)
+                .collect(Collectors.toList());
+
+        return buildDetailTable(items, request, List.of(
+                col("key", "Key"), col("title", "Title"),
+                col("regressionCount", "Handoffs"), col("cycleTimeDays", "Cycle Time (days)"),
+                col("state", "State"), col("phase", "Phase"), col("assignee", "Assignee")
+        ), item -> {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("key", item.getKey());
+            row.put("title", item.getTitle());
+            row.put("regressionCount", item.getRegressionCount());
+            row.put("cycleTimeDays", item.getCycleTimeDays());
+            row.put("state", item.getState());
+            row.put("phase", item.getPhase());
+            row.put("assignee", item.getAssignee());
+            row.put("webUrl", item.getWebUrl());
+            return row;
+        });
     }
 
     @Override

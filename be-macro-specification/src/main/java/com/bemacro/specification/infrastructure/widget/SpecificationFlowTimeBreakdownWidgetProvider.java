@@ -7,6 +7,7 @@ import com.bemacro.specification.presentation.request.SpecificationWidgetRequest
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.model.response.ChartWidgetData;
+import com.bemacro.widget.model.response.TableWidgetData;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
@@ -101,6 +102,37 @@ public class SpecificationFlowTimeBreakdownWidgetProvider extends AbstractSpecif
                 .xField("subPhase")
                 .yField("avgDays")
                 .build();
+    }
+
+    @Override
+    public boolean supportsDetail() {
+        return true;
+    }
+
+    @Override
+    public TableWidgetData getDetailData(SpecificationWidgetRequest request) {
+        validateRequest(request);
+        List<SpecificationItem> items = fetchItemsWithFilters(request).stream()
+                .filter(item -> DONE_PHASE.equalsIgnoreCase(item.getPhase()))
+                .collect(Collectors.toList());
+
+        return buildDetailTable(items, request, List.of(
+                col("key", "Key"), col("title", "Title"),
+                col("cycleTimeDays", "Cycle Time (days)"), col("leadTimeDays", "Lead Time (days)"),
+                col("timeInBacklogDays", "Backlog (days)"), col("timeInProgressDays", "In Progress (days)"),
+                col("assignee", "Assignee")
+        ), item -> {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("key", item.getKey());
+            row.put("title", item.getTitle());
+            row.put("cycleTimeDays", item.getCycleTimeDays());
+            row.put("leadTimeDays", item.getLeadTimeDays());
+            row.put("timeInBacklogDays", item.getTimeInBacklogDays());
+            row.put("timeInProgressDays", item.getTimeInProgressDays());
+            row.put("assignee", item.getAssignee());
+            row.put("webUrl", item.getWebUrl());
+            return row;
+        });
     }
 
     @Override

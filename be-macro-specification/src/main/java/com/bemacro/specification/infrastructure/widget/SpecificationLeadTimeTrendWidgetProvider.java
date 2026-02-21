@@ -7,6 +7,7 @@ import com.bemacro.specification.presentation.request.SpecificationWidgetRequest
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.model.response.ChartWidgetData;
+import com.bemacro.widget.model.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -90,6 +91,37 @@ public class SpecificationLeadTimeTrendWidgetProvider extends AbstractSpecificat
                 .xField("date")
                 .yField("value")
                 .build();
+    }
+
+    @Override
+    public boolean supportsDetail() {
+        return true;
+    }
+
+    @Override
+    public TableWidgetData getDetailData(SpecificationWidgetRequest request) {
+        validateRequest(request);
+        List<SpecificationItem> items = fetchItemsWithFilters(request).stream()
+                .filter(item -> "DONE".equalsIgnoreCase(item.getPhase()))
+                .filter(item -> item.getLeadTimeDays() != null)
+                .collect(Collectors.toList());
+
+        return buildDetailTable(items, request, List.of(
+                col("key", "Key"), col("title", "Title"), col("type", "Type"),
+                col("leadTimeDays", "Lead Time (days)"), col("cycleTimeDays", "Cycle Time (days)"),
+                col("assignee", "Assignee"), col("resolvedAt", "Resolved")
+        ), item -> {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("key", item.getKey());
+            row.put("title", item.getTitle());
+            row.put("type", item.getType());
+            row.put("leadTimeDays", item.getLeadTimeDays());
+            row.put("cycleTimeDays", item.getCycleTimeDays());
+            row.put("assignee", item.getAssignee());
+            row.put("resolvedAt", item.getResolvedAt());
+            row.put("webUrl", item.getWebUrl());
+            return row;
+        });
     }
 
     @Override

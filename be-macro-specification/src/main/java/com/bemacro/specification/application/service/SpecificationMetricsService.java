@@ -70,10 +70,23 @@ public class SpecificationMetricsService {
                                     Integer pagePage, Integer pageSize,
                                     String sortField, String sortDirection,
                                     Map<String, Object> filters) {
+        return getWidgetData(analysisId, widgetType, startDate, endDate,
+                pagePage, pageSize, sortField, sortDirection, filters, null);
+    }
+
+    public WidgetData getWidgetData(UUID analysisId, String widgetType,
+                                    LocalDate startDate, LocalDate endDate,
+                                    Integer pagePage, Integer pageSize,
+                                    String sortField, String sortDirection,
+                                    Map<String, Object> filters, String subContext) {
         SpecificationWidgetRequest request = new SpecificationWidgetRequest();
         request.setAnalysisId(analysisId);
         request.setWidgetType(widgetType);
         request.setContextType("SPECIFICATION");
+
+        if (subContext != null && !subContext.isBlank()) {
+            request.setSubContext(subContext);
+        }
 
         if (startDate != null) {
             request.setStartDate(startDate);
@@ -102,8 +115,8 @@ public class SpecificationMetricsService {
             request.setFilters(filters);
         }
 
-        log.info("GET metrics for analysis: {}, widget: {}, range: {} to {}",
-                analysisId, widgetType, request.getStartDate(), request.getEndDate());
+        log.info("GET metrics for analysis: {}, widget: {}, subContext: {}, range: {} to {}",
+                analysisId, widgetType, subContext, request.getStartDate(), request.getEndDate());
         return widgetRegistry.getData(request);
     }
 }
