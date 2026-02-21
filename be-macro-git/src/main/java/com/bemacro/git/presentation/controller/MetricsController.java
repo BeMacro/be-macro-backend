@@ -34,6 +34,7 @@ public class MetricsController {
             @RequestParam(value = "page.size", required = false) Integer pageSize,
             @RequestParam(value = "sort.field", required = false) String sortField,
             @RequestParam(value = "sort.direction", required = false) String sortDirection,
+            @RequestParam(required = false) String subContext,
             HttpServletRequest request) {
         Map<String, Object> filters = new HashMap<>();
         for (Map.Entry<String, String[]> e : request.getParameterMap().entrySet()) {
@@ -45,6 +46,6 @@ public class MetricsController {
         }
         return ResponseEntity.ok(
                 metricsQueryService.getWidgetData(analysisId, widgetType, startDate, endDate,
-                        pagePage, pageSize, sortField, sortDirection, filters));
+                        pagePage, pageSize, sortField, sortDirection, filters, subContext));
     }
 }

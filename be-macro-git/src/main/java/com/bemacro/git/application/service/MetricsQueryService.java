@@ -35,12 +35,24 @@ public class MetricsQueryService {
                                     Integer pagePage, Integer pageSize,
                                     String sortField, String sortDirection,
                                     Map<String, Object> filters) {
+        return getWidgetData(analysisId, widgetType, startDate, endDate,
+                pagePage, pageSize, sortField, sortDirection, filters, null);
+    }
+
+    public WidgetData getWidgetData(UUID analysisId, String widgetType,
+                                    LocalDate startDate, LocalDate endDate,
+                                    Integer pagePage, Integer pageSize,
+                                    String sortField, String sortDirection,
+                                    Map<String, Object> filters, String subContext) {
         GetMetricsRequest request = new GetMetricsRequest();
         request.setAnalysisId(analysisId);
         request.setWidgetType(widgetType);
-        // Auto-set contextType for cross-module widgets (e.g., BOTTLENECK.*)
-        // This endpoint is under /development-analyses, so context is always DEVELOPMENT
         request.setContextType("DEVELOPMENT");
+
+        if (subContext != null && !subContext.isBlank()) {
+            request.setSubContext(subContext);
+        }
+
         if (startDate != null) {
             request.setStartDate(startDate);
         }
@@ -67,8 +79,8 @@ public class MetricsQueryService {
         if (filters != null && !filters.isEmpty()) {
             request.setFilters(filters);
         }
-        log.info("GET metrics for analysis: {}, widget: {}, range: {} to {}",
-                analysisId, widgetType, request.getStartDate(), request.getEndDate());
+        log.info("GET metrics for analysis: {}, widget: {}, subContext: {}, range: {} to {}",
+                analysisId, widgetType, subContext, request.getStartDate(), request.getEndDate());
         return widgetRegistry.getData(request);
     }
 }
