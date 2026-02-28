@@ -188,6 +188,18 @@ public class DevelopmentAnalysisController {
     public record MetricsRecalculationResult(UUID analysisId, int commitsProcessed, boolean forced) {}
 
     /**
+     * Hard-resets an analysis: clears all accumulated data but preserves configuration.
+     * Status is set to PENDING. User must manually trigger sync afterwards.
+     */
+    @PostMapping("/{id}/reset")
+    public ResponseEntity<DevelopmentAnalysisDto> reset(@PathVariable UUID id) {
+        log.info("Hard-resetting analysis: {}", id);
+
+        DevelopmentAnalysis analysis = developmentAnalysisService.reset(id);
+        return ResponseEntity.ok(DevelopmentAnalysisDto.from(analysis));
+    }
+
+    /**
      * Pauses scheduler for an analysis.
      */
     @PostMapping("/{id}/pause")

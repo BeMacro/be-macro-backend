@@ -244,6 +244,21 @@ public class DevelopmentAnalysis {
     }
 
     /**
+     * Hard-resets the analysis back to PENDING state.
+     * Clears all timestamps, counters, and error fields.
+     * Used after wiping accumulated data so the user can re-sync from scratch.
+     */
+    public void resetToPending() {
+        this.status = AnalysisStatus.PENDING;
+        this.lastSyncAt = null;
+        this.lastReanalysisAt = null;
+        this.nextSyncAt = null;
+        this.totalCommits = 0;
+        this.totalPullRequests = 0;
+        this.lastError = null;
+    }
+
+    /**
      * Calculates next sync time based on scheduler config.
      */
     private void calculateNextSyncTime() {

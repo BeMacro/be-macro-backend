@@ -86,6 +86,14 @@ public class DevelopmentAnalysisService {
     }
 
     @Transactional
+    public DevelopmentAnalysis reset(UUID id) {
+        DevelopmentAnalysis analysis = lifecycleService.reset(id);
+        // Auto-trigger sync after reset so the analysis moves to RUNNING
+        syncTriggerService.triggerSync(id);
+        return analysis;
+    }
+
+    @Transactional
     public void delete(UUID id) {
         lifecycleService.delete(id);
     }

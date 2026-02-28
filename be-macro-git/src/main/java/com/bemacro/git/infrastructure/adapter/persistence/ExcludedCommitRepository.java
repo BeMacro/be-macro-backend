@@ -46,4 +46,9 @@ public interface ExcludedCommitRepository extends JpaRepository<ExcludedCommit, 
      * Count excluded commits for an analysis.
      */
     long countByAnalysisId(UUID analysisId);
+
+    /**
+     * Delete all excluded commits for an analysis (used by hard reset).
+     */
+    void deleteByAnalysisId(UUID analysisId);
 }

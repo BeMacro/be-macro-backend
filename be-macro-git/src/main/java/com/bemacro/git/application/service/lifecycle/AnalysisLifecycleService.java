@@ -10,6 +10,7 @@ import com.bemacro.git.application.port.output.PrBottleneckRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.port.output.PullRequestSyncStateRepository;
 import com.bemacro.git.application.port.output.BottleneckDetectionResultRepository;
+import com.bemacro.git.infrastructure.adapter.persistence.ExcludedCommitRepository;
 import com.bemacro.git.domain.entity.DevelopmentAnalysis;
 import com.bemacro.git.domain.entity.DevelopmentAnalysisRuleConfig;
 import com.bemacro.git.domain.exception.GitErrorCode;
@@ -36,6 +37,7 @@ public class AnalysisLifecycleService {
     private final PrBottleneckRepository prBottleneckRepository;
     private final BottleneckDetectionResultRepository bottleneckDetectionResultRepository;
     private final DevelopmentAnalysisRuleConfigRepository ruleConfigRepository;
+    private final ExcludedCommitRepository excludedCommitRepository;
     private final DevelopmentSettingsUseCase developmentSettingsUseCase;
 
     @Transactional
@@ -87,6 +89,28 @@ public class AnalysisLifecycleService {
         DevelopmentAnalysis analysis = getById(id);
         analysis.resumeScheduler();
 
+        return repository.save(analysis);
+    }
+
+    @Transactional
+    public DevelopmentAnalysis reset(UUID id) {
+        log.info("Hard-resetting analysis: {}", id);
+
+        DevelopmentAnalysis analysis = getById(id);
+        UUID analysisId = analysis.getId();
+
+        // Clear accumulated data (same as delete, but preserve ruleConfig and the entity itself)
+        prBottleneckRepository.deleteByDevelopmentAnalysisId(analysisId);
+        bottleneckDetectionResultRepository.deleteByDevelopmentAnalysisId(analysisId);
+        commitRepository.deleteByDevelopmentAnalysisId(analysisId);
+        pullRequestRepository.deleteByDevelopmentAnalysisId(analysisId);
+        pullRequestSyncStateRepository.deleteByDevelopmentAnalysisId(analysisId);
+        excludedCommitRepository.deleteByAnalysisId(analysisId);
+
+        // Reset entity state to PENDING
+        analysis.resetToPending();
+
+        log.info("Hard-reset complete for analysis: {}", id);
         return repository.save(analysis);
     }
 
