@@ -9,6 +9,7 @@ import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.model.response.ComparisonValue;
 import com.bemacro.widget.model.response.ScorecardWidgetData;
+import com.bemacro.widget.model.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -103,6 +104,52 @@ public class SpecificationSprintSummaryWidgetProvider extends AbstractSpecificat
                 .value(value)
                 .description(description)
                 .build();
+    }
+
+    @Override
+    public boolean supportsDetail() {
+        return true;
+    }
+
+    @Override
+    public TableWidgetData getDetailData(SpecificationWidgetRequest request) {
+        validateRequest(request);
+        List<SpecificationItem> items = fetchItemsWithFilters(request);
+
+        // Same sprint logic as getData: find most recent sprint
+        Map<String, List<SpecificationItem>> itemsBySprint = items.stream()
+                .filter(item -> item.getSprintName() != null)
+                .collect(Collectors.groupingBy(SpecificationItem::getSprintName));
+
+        String mostRecentSprint = itemsBySprint.entrySet().stream()
+                .max(Comparator.comparing(entry -> entry.getValue().stream()
+                        .map(SpecificationItem::getUpdatedAt)
+                        .filter(Objects::nonNull)
+                        .max(Instant::compareTo)
+                        .orElse(Instant.EPOCH)))
+                .map(Map.Entry::getKey)
+                .orElse(null);
+
+        List<SpecificationItem> sprintItems = mostRecentSprint != null
+                ? itemsBySprint.get(mostRecentSprint)
+                : List.of();
+
+        return buildDetailTable(sprintItems, request, List.of(
+                col("key", "Key"), col("title", "Title"), col("phase", "Phase"),
+                col("state", "State"), col("storyPoints", "Story Points"),
+                col("sprintName", "Sprint"), col("assignee", "Assignee")
+        ), item -> {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("key", item.getKey());
+            row.put("title", item.getTitle());
+            row.put("phase", item.getPhase());
+            row.put("state", item.getState());
+            row.put("storyPoints", item.getStoryPoints());
+            row.put("sprintName", item.getSprintName());
+            row.put("assignee", item.getAssignee());
+            row.put("webUrl", item.getWebUrl());
+            return row;
+        });
     }
 
     @Override

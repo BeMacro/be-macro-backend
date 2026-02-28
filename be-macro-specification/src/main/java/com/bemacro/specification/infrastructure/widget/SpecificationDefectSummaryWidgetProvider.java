@@ -9,10 +9,13 @@ import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.model.response.ComparisonValue;
 import com.bemacro.widget.model.response.ScorecardWidgetData;
+import com.bemacro.widget.model.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Scorecard widget showing defect rate, open bugs, and average resolution time.
@@ -80,6 +83,36 @@ public class SpecificationDefectSummaryWidgetProvider extends AbstractSpecificat
                 .suffix("%")
                 .description(description)
                 .build();
+    }
+
+    @Override
+    public boolean supportsDetail() {
+        return true;
+    }
+
+    @Override
+    public TableWidgetData getDetailData(SpecificationWidgetRequest request) {
+        validateRequest(request);
+        List<SpecificationItem> items = fetchItemsWithFilters(request).stream()
+                .filter(SpecificationItem::isDefect)
+                .toList();
+
+        return buildDetailTable(items, request, List.of(
+                col("key", "Key"), col("title", "Title"), col("phase", "Phase"),
+                col("state", "State"), col("priority", "Priority"),
+                col("cycleTimeDays", "Cycle Time (days)"), col("assignee", "Assignee")
+        ), item -> {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("key", item.getKey());
+            row.put("title", item.getTitle());
+            row.put("phase", item.getPhase());
+            row.put("state", item.getState());
+            row.put("priority", item.getPriority());
+            row.put("cycleTimeDays", item.getCycleTimeDays());
+            row.put("assignee", item.getAssignee());
+            row.put("webUrl", item.getWebUrl());
+            return row;
+        });
     }
 
     @Override

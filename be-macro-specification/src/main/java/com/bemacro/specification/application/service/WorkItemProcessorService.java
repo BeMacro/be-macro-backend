@@ -28,7 +28,8 @@ import java.util.stream.Collectors;
 
 /**
  * Service for processing work items from raw JSON sources.
- * Uses Strategy Pattern with WorkItemExtractor implementations for different providers.
+ * Uses Strategy Pattern with WorkItemExtractor implementations for different
+ * providers.
  */
 @Service
 @RequiredArgsConstructor
@@ -91,7 +92,8 @@ public class WorkItemProcessorService {
     private SpecificationItem processItem(WorkItemSource source, SpecificationAnalysis analysis) {
         try {
             Map<String, Object> data = objectMapper.readValue(source.getJsonPayload(),
-                    new TypeReference<Map<String, Object>>() {});
+                    new TypeReference<Map<String, Object>>() {
+                    });
 
             // Detect provider and select appropriate extractor
             WorkItemExtractor extractor = detectExtractor(data);
@@ -140,15 +142,15 @@ public class WorkItemProcessorService {
             mapPhase(item, analysis);
 
             List<WorkItemExtractor.StateTransition> extractorStateHistory = extractor.extractStateHistory(data);
-            
+
             // Convert to metrics calculator format
-            List<SpecificationItemMetricsCalculator.StateTransition> stateHistory = 
-                    extractorStateHistory.stream()
-                    .map(st -> new SpecificationItemMetricsCalculator.StateTransition(st.timestamp(), st.fromState(), st.toState()))
+            List<SpecificationItemMetricsCalculator.StateTransition> stateHistory = extractorStateHistory.stream()
+                    .map(st -> new SpecificationItemMetricsCalculator.StateTransition(st.timestamp(), st.fromState(),
+                            st.toState()))
                     .collect(Collectors.toList());
 
-            SpecificationItemMetricsCalculator.SpecificationItemMetrics metrics =
-                    metricsCalculator.calculate(stateHistory, analysis, type, createdAt, resolvedAt);
+            SpecificationItemMetricsCalculator.SpecificationItemMetrics metrics = metricsCalculator
+                    .calculate(stateHistory, analysis, type, createdAt, resolvedAt);
 
             item.setCycleTimeDays(metrics.cycleTimeDays());
             item.setLeadTimeDays(metrics.leadTimeDays());
@@ -207,18 +209,26 @@ public class WorkItemProcessorService {
             return;
         }
 
+        if (isInPhase(analysis.getTodoPhases(), state)) {
+            item.setPhase("TODO");
+            return;
+        }
+
         item.setPhase("UNKNOWN");
     }
 
     private boolean containsState(List<String> statuses, String state) {
-        if (statuses == null) return false;
+        if (statuses == null)
+            return false;
         return statuses.stream().anyMatch(s -> s.equalsIgnoreCase(state));
     }
 
     private boolean isInPhase(List<PhaseConfig> phases, String state) {
-        if (phases == null) return false;
+        if (phases == null)
+            return false;
         return phases.stream()
-                .anyMatch(p -> containsState(p.getActiveStatuses(), state) || containsState(p.getWaitStatuses(), state));
+                .anyMatch(
+                        p -> containsState(p.getActiveStatuses(), state) || containsState(p.getWaitStatuses(), state));
     }
 
     private String toJson(Object value) {

@@ -9,12 +9,15 @@ import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.model.response.ComparisonValue;
 import com.bemacro.widget.model.response.ScorecardWidgetData;
+import com.bemacro.widget.model.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Scorecard widget provider for backlog health metrics.
@@ -111,6 +114,40 @@ public class SpecificationBacklogHealthWidgetProvider extends AbstractSpecificat
                 .value(value)
                 .description(description)
                 .build();
+    }
+
+    @Override
+    public boolean supportsDetail() {
+        return true;
+    }
+
+    @Override
+    public TableWidgetData getDetailData(SpecificationWidgetRequest request) {
+        validateRequest(request);
+        Instant now = Instant.now();
+        List<SpecificationItem> items = fetchItemsWithFilters(request).stream()
+                .filter(item -> "BACKLOG".equalsIgnoreCase(item.getPhase()))
+                .toList();
+
+        return buildDetailTable(items, request, List.of(
+                col("key", "Key"), col("title", "Title"), col("type", "Type"),
+                col("storyPoints", "Story Points"), col("assignee", "Assignee"),
+                col("ageDays", "Age (days)")
+        ), item -> {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("key", item.getKey());
+            row.put("title", item.getTitle());
+            row.put("type", item.getType());
+            row.put("storyPoints", item.getStoryPoints());
+            row.put("assignee", item.getAssignee());
+            Double age = item.getTimeInBacklogDays();
+            if (age == null && item.getCreatedAt() != null) {
+                age = (double) Duration.between(item.getCreatedAt(), now).toDays();
+            }
+            row.put("ageDays", age != null ? Math.round(age) : null);
+            row.put("webUrl", item.getWebUrl());
+            return row;
+        });
     }
 
     @Override

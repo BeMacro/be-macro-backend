@@ -9,10 +9,13 @@ import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.model.response.ComparisonValue;
 import com.bemacro.widget.model.response.ScorecardWidgetData;
+import com.bemacro.widget.model.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
@@ -114,6 +117,36 @@ public class SpecificationFlowTimeSummaryWidgetProvider extends AbstractSpecific
                 .suffix("h")
                 .description("Lead Time: 0.0h, Cycle Time: 0.0h, Reaction Time: 0.0h")
                 .build();
+    }
+
+    @Override
+    public boolean supportsDetail() {
+        return true;
+    }
+
+    @Override
+    public TableWidgetData getDetailData(SpecificationWidgetRequest request) {
+        validateRequest(request);
+        List<SpecificationItem> items = fetchItemsWithFilters(request).stream()
+                .filter(item -> DONE_PHASE.equalsIgnoreCase(item.getPhase()))
+                .toList();
+
+        return buildDetailTable(items, request, List.of(
+                col("key", "Key"), col("title", "Title"), col("state", "State"),
+                col("leadTimeDays", "Lead Time (days)"), col("cycleTimeDays", "Cycle Time (days)"),
+                col("reactionTimeDays", "Reaction Time (days)"), col("assignee", "Assignee")
+        ), item -> {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("key", item.getKey());
+            row.put("title", item.getTitle());
+            row.put("state", item.getState());
+            row.put("leadTimeDays", item.getLeadTimeDays());
+            row.put("cycleTimeDays", item.getCycleTimeDays());
+            row.put("reactionTimeDays", item.getReactionTimeDays());
+            row.put("assignee", item.getAssignee());
+            row.put("webUrl", item.getWebUrl());
+            return row;
+        });
     }
 
     @Override

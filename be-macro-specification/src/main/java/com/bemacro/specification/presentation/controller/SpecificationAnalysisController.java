@@ -90,6 +90,12 @@ public class SpecificationAnalysisController {
     // ACTION ENDPOINTS
     // ═══════════════════════════════════════════════════════════════
 
+    @PostMapping("/{id}/reset")
+    public ResponseEntity<SpecificationAnalysisResponse> resetAnalysis(@PathVariable UUID id) {
+        SpecificationAnalysisResponse response = service.resetAnalysis(id);
+        return ResponseEntity.ok(response);
+    }
+
     @PostMapping("/{id}/sync")
     public ResponseEntity<SpecificationAnalysisService.TriggerResult> triggerSync(@PathVariable UUID id) {
         SpecificationAnalysisService.TriggerResult response = service.triggerSync(id);

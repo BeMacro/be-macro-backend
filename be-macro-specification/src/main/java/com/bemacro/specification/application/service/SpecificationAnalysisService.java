@@ -5,6 +5,8 @@ import com.bemacro.exception.ErrorCode;
 import com.bemacro.specification.domain.entity.SpecificationAnalysis;
 import com.bemacro.specification.infrastructure.mapper.SpecificationAnalysisMapper;
 import com.bemacro.specification.infrastructure.repository.SpecificationAnalysisRepository;
+import com.bemacro.specification.infrastructure.repository.SpecificationItemRepository;
+import com.bemacro.specification.application.port.output.SpecificationBottleneckDetectionResultRepository;
 import com.bemacro.specification.model.dto.SpecificationAnalysisRequest;
 import com.bemacro.specification.model.dto.SpecificationAnalysisResponse;
 import com.bemacro.specification.model.enums.AnalysisPlatform;
@@ -31,6 +33,8 @@ import java.util.UUID;
 public class SpecificationAnalysisService {
 
     private final SpecificationAnalysisRepository repository;
+    private final SpecificationItemRepository specificationItemRepository;
+    private final SpecificationBottleneckDetectionResultRepository bottleneckResultRepository;
     private final SpecificationAnalysisMapper mapper;
     private final WorkItemCollectorService collectorService;
     private final WorkItemProcessorService processorService;
@@ -103,6 +107,37 @@ public class SpecificationAnalysisService {
         repository.deleteById(id);
 
         log.info("Deleted specification analysis: {}", id);
+    }
+
+    /**
+     * Hard-resets a specification analysis: clears accumulated data but preserves configuration.
+     * Automatically triggers a fresh sync after reset.
+     */
+    public SpecificationAnalysisResponse resetAnalysis(UUID id) {
+        log.info("Hard-resetting specification analysis: {}", id);
+
+        SpecificationAnalysis entity = findEntityById(id);
+
+        // Clear accumulated data
+        specificationItemRepository.deleteByAnalysisId(id);
+        bottleneckResultRepository.deleteByAnalysisId(id);
+
+        // Reset entity state and set to RUNNING for auto-sync
+        entity.setStatus(AnalysisStatus.RUNNING);
+        entity.setLastSyncAt(null);
+        entity.setLastReanalysisAt(null);
+        entity.setNextSyncAt(null);
+        entity.setTotalIssues(0);
+        entity.setActiveIssues(0);
+        entity.setLastError(null);
+
+        SpecificationAnalysis saved = repository.save(entity);
+        log.info("Hard-reset complete for specification analysis: {}, triggering sync", id);
+
+        // Auto-trigger sync after commit
+        scheduleSyncAfterCommit(saved.getId(), false);
+
+        return mapper.toResponse(saved);
     }
 
     // ═══════════════════════════════════════════════════════════════

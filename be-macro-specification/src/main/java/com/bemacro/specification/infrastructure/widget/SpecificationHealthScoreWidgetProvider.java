@@ -11,6 +11,7 @@ import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.model.response.ComparisonValue;
 import com.bemacro.widget.model.response.ScorecardWidgetData;
+import com.bemacro.widget.model.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -200,6 +201,27 @@ public class SpecificationHealthScoreWidgetProvider extends AbstractSpecificatio
                 .value(value)
                 .description("Health Score: 0/100")
                 .build();
+    }
+
+    @Override
+    public boolean supportsDetail() {
+        return true;
+    }
+
+    @Override
+    public TableWidgetData getDetailData(SpecificationWidgetRequest request) {
+        validateRequest(request);
+        List<SpecificationItem> items = fetchItemsWithFilters(request);
+
+        return buildDetailTable(items, request, List.of(
+                col("key", "Key"), col("title", "Title"), col("phase", "Phase"),
+                col("state", "State"), col("cycleTimeDays", "Cycle Time (days)"),
+                col("leadTimeDays", "Lead Time (days)"), col("regressionCount", "Regressions"),
+                col("isDefect", "Defect")
+        ), item -> {
+            Map<String, Object> row = itemToRow(item);
+            return row;
+        });
     }
 
     @Override

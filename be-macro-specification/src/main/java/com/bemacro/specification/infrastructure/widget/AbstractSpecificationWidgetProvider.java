@@ -183,6 +183,9 @@ public abstract class AbstractSpecificationWidgetProvider<T extends WidgetData>
 
     private boolean matchesSearchQuery(SpecificationItem item, Map<String, Object> filters) {
         Object query = filters.get("searchQuery");
+        if (query == null || query.toString().isBlank()) {
+            query = filters.get("detailSearch");
+        }
         if (query == null || query.toString().isBlank()) return true;
         String search = query.toString().toLowerCase();
         return (item.getKey() != null && item.getKey().toLowerCase().contains(search)) ||

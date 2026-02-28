@@ -13,7 +13,8 @@ import java.util.*;
 
 /**
  * Calculates flow metrics for specification items based on state history.
- * Computes cycle time, lead time, time in phases, reaction time, sub-phase timing, and regression count.
+ * Computes cycle time, lead time, time in phases, reaction time, sub-phase
+ * timing, and regression count.
  *
  * @author Ömer Karabaş
  */
@@ -134,10 +135,12 @@ public class SpecificationItemMetricsCalculator {
     }
 
     /**
-     * Finds the sub-phase (PhaseConfig) name for a given state within IN_PROGRESS phases.
+     * Finds the sub-phase (PhaseConfig) name for a given state within IN_PROGRESS
+     * phases.
      */
     private String findSubPhaseName(String state, SpecificationAnalysis analysis) {
-        if (state == null) return null;
+        if (state == null)
+            return null;
         for (PhaseConfig phase : analysis.getInProgressPhases()) {
             if (containsIgnoreCase(phase.getActiveStatuses(), state) ||
                     containsIgnoreCase(phase.getWaitStatuses(), state)) {
@@ -151,7 +154,8 @@ public class SpecificationItemMetricsCalculator {
      * Maps a raw state to a normalized phase (BACKLOG, IN_PROGRESS, DONE).
      */
     private String mapToPhase(String state, SpecificationAnalysis analysis) {
-        if (state == null) return "UNKNOWN";
+        if (state == null)
+            return "UNKNOWN";
 
         // Check done statuses
         if (containsIgnoreCase(analysis.getDoneStatuses(), state)) {
@@ -168,19 +172,25 @@ public class SpecificationItemMetricsCalculator {
             return "BACKLOG";
         }
 
+        // Check todo phases
+        if (isInPhases(analysis.getTodoPhases(), state)) {
+            return "TODO";
+        }
+
         return "UNKNOWN";
     }
 
     private boolean containsIgnoreCase(List<String> list, String value) {
-        if (list == null || value == null) return false;
+        if (list == null || value == null)
+            return false;
         return list.stream().anyMatch(s -> s.equalsIgnoreCase(value));
     }
 
     private boolean isInPhases(List<PhaseConfig> phases, String state) {
-        if (phases == null) return false;
-        return phases.stream().anyMatch(phase ->
-                containsIgnoreCase(phase.getActiveStatuses(), state) ||
-                        containsIgnoreCase(phase.getWaitStatuses(), state));
+        if (phases == null)
+            return false;
+        return phases.stream().anyMatch(phase -> containsIgnoreCase(phase.getActiveStatuses(), state) ||
+                containsIgnoreCase(phase.getWaitStatuses(), state));
     }
 
     /**
@@ -188,9 +198,18 @@ public class SpecificationItemMetricsCalculator {
      * DONE -> IN_PROGRESS or IN_PROGRESS -> BACKLOG is a regression.
      */
     private boolean isRegression(String fromPhase, String toPhase) {
-        if ("DONE".equals(fromPhase) && "IN_PROGRESS".equals(toPhase)) return true;
-        if ("DONE".equals(fromPhase) && "BACKLOG".equals(toPhase)) return true;
-        if ("IN_PROGRESS".equals(fromPhase) && "BACKLOG".equals(toPhase)) return true;
+        if ("DONE".equals(fromPhase) && "IN_PROGRESS".equals(toPhase))
+            return true;
+        if ("DONE".equals(fromPhase) && "TODO".equals(toPhase))
+            return true;
+        if ("DONE".equals(fromPhase) && "BACKLOG".equals(toPhase))
+            return true;
+        if ("IN_PROGRESS".equals(fromPhase) && "TODO".equals(toPhase))
+            return true;
+        if ("IN_PROGRESS".equals(fromPhase) && "BACKLOG".equals(toPhase))
+            return true;
+        if ("TODO".equals(fromPhase) && "BACKLOG".equals(toPhase))
+            return true;
         return false;
     }
 
@@ -198,14 +217,16 @@ public class SpecificationItemMetricsCalculator {
      * Determines if an item type is a defect based on configuration.
      */
     private boolean isDefect(String itemType, DefectConfig defectConfig) {
-        if (itemType == null || defectConfig == null) return false;
+        if (itemType == null || defectConfig == null)
+            return false;
         List<String> bugTypes = defectConfig.getBugTypes();
         return bugTypes != null && bugTypes.stream()
                 .anyMatch(bugType -> bugType.equalsIgnoreCase(itemType));
     }
 
     private double calculateDaysBetween(Instant from, Instant to) {
-        if (from == null || to == null) return 0.0;
+        if (from == null || to == null)
+            return 0.0;
         long hours = Duration.between(from, to).toHours();
         return hours / 24.0;
     }
@@ -216,8 +237,8 @@ public class SpecificationItemMetricsCalculator {
     public record StateTransition(
             Instant timestamp,
             String fromState,
-            String toState
-    ) {}
+            String toState) {
+    }
 
     /**
      * Calculated metrics for a specification item.
@@ -232,8 +253,7 @@ public class SpecificationItemMetricsCalculator {
             int regressionCount,
             boolean isDefect,
             Double reactionTimeDays,
-            Map<String, Double> subPhaseTimes
-    ) {
+            Map<String, Double> subPhaseTimes) {
         /**
          * Returns true if the item has excessive regressions (ping-pong).
          */
