@@ -28,7 +28,7 @@ public class DoraMetricSnapshotRepositoryAdapter implements DoraMetricSnapshotRe
 
     @Override
     public Optional<DoraMetricSnapshot> findLatestByAnalysisId(UUID analysisId) {
-        return jpaRepository.findLatestByDoraAnalysisId(analysisId).map(mapper::toSnapshotDomain);
+        return jpaRepository.findFirstByDoraAnalysisIdOrderByCalculatedAtDesc(analysisId).map(mapper::toSnapshotDomain);
     }
 
     @Override

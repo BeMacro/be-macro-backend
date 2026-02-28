@@ -14,9 +14,7 @@ import java.util.UUID;
 @Repository
 public interface DoraMetricSnapshotJpaRepository extends JpaRepository<DoraMetricSnapshotJpaEntity, UUID> {
 
-    @Query("SELECT s FROM DoraMetricSnapshotJpaEntity s WHERE s.doraAnalysisId = :analysisId " +
-           "ORDER BY s.calculatedAt DESC LIMIT 1")
-    Optional<DoraMetricSnapshotJpaEntity> findLatestByDoraAnalysisId(@Param("analysisId") UUID analysisId);
+    Optional<DoraMetricSnapshotJpaEntity> findFirstByDoraAnalysisIdOrderByCalculatedAtDesc(UUID doraAnalysisId);
 
     @Query("SELECT s FROM DoraMetricSnapshotJpaEntity s WHERE s.doraAnalysisId = :analysisId " +
            "AND s.periodStart >= :start AND s.periodEnd <= :end ORDER BY s.periodStart")

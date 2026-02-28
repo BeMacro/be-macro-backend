@@ -3,8 +3,6 @@ package com.bemacro.dora.infrastructure.adapter.persistence.repository;
 import com.bemacro.dora.infrastructure.adapter.persistence.entity.DeploymentJpaEntity;
 import com.bemacro.dora.model.enums.DeploymentStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
@@ -30,11 +28,11 @@ public interface DeploymentJpaRepository extends JpaRepository<DeploymentJpaEnti
 
     long countByDoraAnalysisId(UUID doraAnalysisId);
 
-    @Query("SELECT d FROM DeploymentJpaEntity d WHERE d.doraAnalysisId = :analysisId " +
-           "AND d.environment = :environment AND d.status = 'SUCCESS' " +
-           "AND d.completedAt > :after ORDER BY d.completedAt ASC LIMIT 1")
-    Optional<DeploymentJpaEntity> findNextSuccessfulDeployment(
-            @Param("analysisId") UUID analysisId,
-            @Param("environment") String environment,
-            @Param("after") Instant after);
+    Optional<DeploymentJpaEntity> findFirstByDoraAnalysisIdAndEnvironmentAndStatusAndCompletedAtAfterOrderByCompletedAtAsc(
+            UUID doraAnalysisId,
+            String environment,
+            DeploymentStatus status,
+            Instant after);
+
+    void deleteByDoraAnalysisId(UUID doraAnalysisId);
 }

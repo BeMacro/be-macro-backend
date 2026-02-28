@@ -52,6 +52,12 @@ public class DoraAnalysisController {
         return ResponseEntity.noContent().build();
     }
 
+    @PostMapping("/{id}/reset")
+    public ResponseEntity<DoraAnalysisResponse> reset(@PathVariable UUID id) {
+        DoraAnalysis analysis = doraAnalysisService.resetAnalysis(id);
+        return ResponseEntity.ok(toResponse(analysis));
+    }
+
     @PostMapping("/{id}/sync")
     public ResponseEntity<Void> triggerSync(@PathVariable UUID id) {
         doraAnalysisService.triggerSync(id);

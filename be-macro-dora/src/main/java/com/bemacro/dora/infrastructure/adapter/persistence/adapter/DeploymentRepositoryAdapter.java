@@ -78,6 +78,7 @@ public class DeploymentRepositoryAdapter implements DeploymentRepository {
 
     @Override
     public Optional<Deployment> findNextSuccessfulDeployment(UUID analysisId, String environment, Instant after) {
-        return jpaRepository.findNextSuccessfulDeployment(analysisId, environment, after).map(mapper::toDomain);
+        return jpaRepository.findFirstByDoraAnalysisIdAndEnvironmentAndStatusAndCompletedAtAfterOrderByCompletedAtAsc(
+                analysisId, environment, DeploymentStatus.SUCCESS, after).map(mapper::toDomain);
     }
 }

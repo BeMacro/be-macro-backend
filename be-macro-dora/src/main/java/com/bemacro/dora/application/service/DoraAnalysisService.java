@@ -8,6 +8,7 @@ import com.bemacro.dora.domain.port.output.DoraMetricSnapshotRepository;
 import com.bemacro.dora.infrastructure.adapter.persistence.entity.DoraAnalysisDevelopmentLinkJpaEntity;
 import com.bemacro.dora.infrastructure.adapter.persistence.entity.DoraEnvironmentConfigJpaEntity;
 import com.bemacro.dora.infrastructure.adapter.persistence.mapper.DoraAnalysisDataAccessMapper;
+import com.bemacro.dora.infrastructure.adapter.persistence.repository.DeploymentJpaRepository;
 import com.bemacro.dora.infrastructure.adapter.persistence.repository.DoraAnalysisDevelopmentLinkJpaRepository;
 import com.bemacro.dora.infrastructure.adapter.persistence.repository.DoraEnvironmentConfigJpaRepository;
 import com.bemacro.dora.infrastructure.adapter.web.dto.CreateDoraAnalysisRequest;
@@ -34,6 +35,7 @@ public class DoraAnalysisService {
 
     private final DoraAnalysisRepository analysisRepository;
     private final DoraMetricSnapshotRepository snapshotRepository;
+    private final DeploymentJpaRepository deploymentRepository;
     private final DoraAnalysisDevelopmentLinkJpaRepository linkRepository;
     private final DoraEnvironmentConfigJpaRepository envConfigRepository;
     private final DoraAnalysisDataAccessMapper mapper;
@@ -116,6 +118,39 @@ public class DoraAnalysisService {
             }
         }
 
+        return analysisRepository.save(analysis);
+    }
+
+    @Transactional
+    public DoraAnalysis resetAnalysis(UUID id) {
+        log.info("Hard-resetting DORA analysis: {}", id);
+
+        DoraAnalysis analysis = getById(id);
+
+        // Clear accumulated data (preserve env configs and dev analysis links)
+        snapshotRepository.deleteByAnalysisId(id);
+        deploymentRepository.deleteByDoraAnalysisId(id);
+
+        // Reset entity state and set to RUNNING for auto-sync
+        analysis.setStatus(DoraAnalysisStatus.RUNNING);
+        analysis.setLastSyncAt(null);
+        analysis.setLastError(null);
+        analysis.setTotalDeployments(0L);
+        analysis.setNextSyncAt(null);
+        analysis.setUpdatedAt(Instant.now());
+
+        analysisRepository.save(analysis);
+        log.info("Hard-reset complete for DORA analysis: {}, triggering sync", id);
+
+        // Auto-trigger sync after reset
+        try {
+            deploymentCollectionService.collectDeployments(id);
+            metricsCalculationService.calculateMetrics(analysis);
+            analysis.markFinished();
+        } catch (Exception e) {
+            analysis.markFailed(e.getMessage());
+            log.error("Sync after reset failed for DORA analysis {}", id, e);
+        }
         return analysisRepository.save(analysis);
     }
 
