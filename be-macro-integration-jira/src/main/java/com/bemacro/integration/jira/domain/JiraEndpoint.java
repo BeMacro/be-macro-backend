@@ -17,7 +17,8 @@ public enum JiraEndpoint {
     PROJECTS("/rest/api/3/project"),
     PROJECT_SEARCH("/rest/api/3/project/search"),
     SEARCH("/rest/api/3/search/jql"), // JQL search (migrated from /search)
-    
+    STATUSES("/rest/api/3/status"),
+
     // Agile API
     BOARDS("/rest/agile/1.0/board"),
     BOARD("/rest/agile/1.0/board/{boardId}"),
@@ -31,7 +32,8 @@ public enum JiraEndpoint {
 
     /**
      * Builds full API URL for Jira Cloud or Server.
-     * Normalizes base: trims, strips trailing slash, ensures scheme (defaults to https for Jira Cloud).
+     * Normalizes base: trims, strips trailing slash, ensures scheme (defaults to
+     * https for Jira Cloud).
      */
     public String toUrl(String baseUrl) {
         Assert.notBlank(baseUrl, ErrorCode.VALIDATION_ERROR, "error.jiraBaseUrlRequired");

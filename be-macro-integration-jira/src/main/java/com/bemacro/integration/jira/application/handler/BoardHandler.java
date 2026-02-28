@@ -14,7 +14,9 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
 
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Handler for Jira Board HTTP operations.
@@ -66,15 +68,46 @@ public class BoardHandler {
         String endpoint = JiraEndpoint.BOARD_CONFIGURATION.toUrl(url).replace("{boardId}", String.valueOf(boardId));
 
         try {
+            // First fetch the status map to resolve IDs to names
+            Map<String, String> statusMap = getStatusesMap(url, headers);
+
             String response = httpClient.get(endpoint, headers);
             JsonNode root = jsonParser.parse(response);
-            return boardMapper.mapBoardConfiguration(root, boardId);
+            return boardMapper.mapBoardConfiguration(root, boardId, statusMap);
         } catch (Exception e) {
             log.error("Failed to get board configuration for boardId: {}", boardId, e);
-            throw new IntegrationException(IntegrationErrorCode.API_REQUEST_FAILED, "Failed to get board configuration", e);
+            throw new IntegrationException(IntegrationErrorCode.API_REQUEST_FAILED, "Failed to get board configuration",
+                    e);
         }
     }
 
-    public record JiraBoard(Long id, String name, String type) {}
-    public record JiraBoardConfig(Long boardId, List<String> statuses) {}
+    /**
+     * Fetches all statuses to map from status ID to name.
+     */
+    private Map<String, String> getStatusesMap(String url, HttpHeaders headers) {
+        String statusesEndpoint = JiraEndpoint.STATUSES.toUrl(url);
+        Map<String, String> statusMap = new HashMap<>();
+        try {
+            String response = httpClient.get(statusesEndpoint, headers);
+            JsonNode root = jsonParser.parse(response);
+            if (root.isArray()) {
+                for (JsonNode statusNode : root) {
+                    String id = jsonParser.getString(statusNode, "id");
+                    String name = jsonParser.getString(statusNode, "name");
+                    if (id != null && name != null) {
+                        statusMap.put(id, name);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.warn("Failed to get statuses map, falling back to raw IDs: {}", e.getMessage());
+        }
+        return statusMap;
+    }
+
+    public record JiraBoard(Long id, String name, String type) {
+    }
+
+    public record JiraBoardConfig(Long boardId, List<String> statuses) {
+    }
 }

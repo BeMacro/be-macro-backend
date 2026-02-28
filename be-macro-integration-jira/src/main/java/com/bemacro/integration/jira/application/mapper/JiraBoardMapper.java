@@ -46,22 +46,21 @@ public class JiraBoardMapper {
         return new JiraBoard(
                 node.get("id").asLong(),
                 jsonParser.getString(node, "name"),
-                jsonParser.getString(node, "type")
-        );
+                jsonParser.getString(node, "type"));
     }
 
     /**
      * Maps board configuration response to JiraBoardConfig.
      */
-    public JiraBoardConfig mapBoardConfiguration(JsonNode root, Long boardId) {
-        List<String> statuses = extractStatuses(root.get("columnConfig"));
+    public JiraBoardConfig mapBoardConfiguration(JsonNode root, Long boardId, java.util.Map<String, String> statusMap) {
+        List<String> statuses = extractStatuses(root.get("columnConfig"), statusMap);
         return new JiraBoardConfig(boardId, statuses);
     }
 
     /**
-     * Extracts status IDs from column configuration.
+     * Extracts status IDs from column configuration and maps to names.
      */
-    private List<String> extractStatuses(JsonNode columnConfig) {
+    private List<String> extractStatuses(JsonNode columnConfig, java.util.Map<String, String> statusMap) {
         List<String> statuses = new ArrayList<>();
 
         if (columnConfig == null || !columnConfig.has("columns")) {
@@ -73,7 +72,8 @@ public class JiraBoardMapper {
                 for (JsonNode status : column.get("statuses")) {
                     String statusId = jsonParser.getString(status, "id");
                     if (statusId != null && !statusId.isBlank()) {
-                        statuses.add(statusId);
+                        String statusName = statusMap.getOrDefault(statusId, statusId);
+                        statuses.add(statusName);
                     }
                 }
             }
