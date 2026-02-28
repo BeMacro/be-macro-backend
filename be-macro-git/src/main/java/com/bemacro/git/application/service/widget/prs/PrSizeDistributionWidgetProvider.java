@@ -14,6 +14,7 @@ import com.bemacro.widget.domain.TrendDirection;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.model.request.WidgetRequest;
+import com.bemacro.widget.model.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -137,6 +138,28 @@ public class PrSizeDistributionWidgetProvider extends AbstractGitWidgetProvider<
         }
         // Critical: > 50% oversized PRs
         return "CRITICAL";
+    }
+
+    @Override
+    public boolean supportsDetail() {
+        return true;
+    }
+
+    @Override
+    public TableWidgetData getDetailData(WidgetRequest request) {
+        List<PullRequest> prs = fetchPullRequests(request);
+
+        return buildPrDetailTable(prs, request, List.of(
+                col("number", "#"), col("title", "Title"), col("author", "Author"),
+                col("state", "State"), col("sizeCategory", "Size"),
+                col("linesChanged", "Lines Changed"), col("filesChanged", "Files")
+        ), pr -> {
+            Map<String, Object> row = prToRow(pr);
+            row.put("sizeCategory", getSizeCategory(pr).name());
+            row.put("linesChanged", pr.hasComputedMetrics() ? pr.getComputedMetrics().totalLinesChanged() : 0);
+            row.put("filesChanged", pr.hasComputedMetrics() ? pr.getComputedMetrics().filesChanged() : 0);
+            return row;
+        });
     }
 
     @Override

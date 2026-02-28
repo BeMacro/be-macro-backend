@@ -144,6 +144,22 @@ public class FolderImpactWidgetProvider extends AbstractGitWidgetProvider<TableW
     }
 
     @Override
+    public boolean supportsDetail() {
+        return true;
+    }
+
+    @Override
+    public TableWidgetData getDetailData(WidgetRequest request) {
+        List<Commit> commits = fetchCommits(request);
+
+        return buildCommitDetailTable(commits, request, List.of(
+                col("shortSha", "SHA"), col("message", "Message"), col("author", "Author"),
+                col("authorDate", "Date"), col("additions", "Additions"),
+                col("deletions", "Deletions"), col("filesChanged", "Files Changed")
+        ), this::commitToRow);
+    }
+
+    @Override
     public WidgetMetadata getMetadata() {
         return WidgetMetadata.builder()
                 .type(getType().getFullType())

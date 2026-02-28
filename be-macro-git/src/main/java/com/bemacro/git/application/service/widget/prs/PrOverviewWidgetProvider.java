@@ -17,10 +17,12 @@ import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.model.request.WidgetRequest;
 import com.bemacro.widget.model.response.ComparisonValue;
 import com.bemacro.widget.model.response.ScorecardWidgetData;
+import com.bemacro.widget.model.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Map;
 
 @Slf4j
 @Component
@@ -85,6 +87,29 @@ public class PrOverviewWidgetProvider extends AbstractGitWidgetProvider<Scorecar
                 + (breakdown.refactorLines() * settings.refactorMultiplier())
                 + (breakdown.churnLines() * settings.churnMultiplier())
                 + (breakdown.helpOthersLines() * settings.helpOthersMultiplier());
+    }
+
+    @Override
+    public boolean supportsDetail() {
+        return true;
+    }
+
+    @Override
+    public TableWidgetData getDetailData(WidgetRequest request) {
+        List<PullRequest> prs = fetchPullRequests(request).stream()
+                .filter(pr -> pr.getState() == PullRequestState.MERGED)
+                .toList();
+
+        return buildPrDetailTable(prs, request, List.of(
+                col("number", "#"), col("title", "Title"), col("author", "Author"),
+                col("state", "State"), col("createdAt", "Created"),
+                col("mergedAt", "Merged"), col("cycleTimeHours", "Cycle Time (h)")
+        ), pr -> {
+            Map<String, Object> row = prToRow(pr);
+            row.put("cycleTimeHours", pr.hasComputedMetrics()
+                    ? pr.getComputedMetrics().timeToMergeHours() : null);
+            return row;
+        });
     }
 
     @Override

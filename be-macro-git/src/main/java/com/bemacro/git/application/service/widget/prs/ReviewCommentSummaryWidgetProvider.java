@@ -13,6 +13,7 @@ import com.bemacro.widget.domain.TrendDirection;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.model.request.WidgetRequest;
+import com.bemacro.widget.model.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -170,6 +171,27 @@ public class ReviewCommentSummaryWidgetProvider extends AbstractGitWidgetProvide
 
     private double roundToOneDecimal(double value) {
         return Math.round(value * 10) / 10.0;
+    }
+
+    @Override
+    public boolean supportsDetail() {
+        return true;
+    }
+
+    @Override
+    public TableWidgetData getDetailData(WidgetRequest request) {
+        List<PullRequest> prs = fetchPullRequests(request);
+
+        return buildPrDetailTable(new ArrayList<>(prs), request, List.of(
+                col("number", "#"), col("title", "Title"), col("author", "Author"),
+                col("state", "State"), col("totalComments", "Comments"),
+                col("reviewRounds", "Review Rounds")
+        ), pr -> {
+            Map<String, Object> row = prToRow(pr);
+            row.put("totalComments", pr.totalComments());
+            row.put("reviewRounds", pr.countReviewRounds());
+            return row;
+        });
     }
 
     @Override

@@ -15,6 +15,7 @@ import com.bemacro.widget.design.WidgetStyleFactory;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.model.request.WidgetRequest;
+import com.bemacro.widget.model.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -194,6 +195,26 @@ public class ReviewWorkloadWidgetProvider extends AbstractGitWidgetProvider<Revi
 
     private double roundToTwoDecimals(double value) {
         return Math.round(value * 100) / 100.0;
+    }
+
+    @Override
+    public boolean supportsDetail() {
+        return true;
+    }
+
+    @Override
+    public TableWidgetData getDetailData(WidgetRequest request) {
+        List<PullRequest> prs = fetchPullRequests(request);
+
+        return buildPrDetailTable(new ArrayList<>(prs), request, List.of(
+                col("number", "#"), col("title", "Title"), col("author", "Author"),
+                col("state", "State"), col("reviewerCount", "Reviewers"),
+                col("createdAt", "Created")
+        ), pr -> {
+            Map<String, Object> row = prToRow(pr);
+            row.put("reviewerCount", pr.reviewerCount());
+            return row;
+        });
     }
 
     @Override

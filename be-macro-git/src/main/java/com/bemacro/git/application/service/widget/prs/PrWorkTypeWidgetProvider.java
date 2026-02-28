@@ -15,13 +15,11 @@ import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.model.request.WidgetRequest;
 import com.bemacro.widget.model.response.ChartWidgetData;
+import com.bemacro.widget.model.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * Widget provider for Pull Request Work Type Breakdown.
@@ -130,6 +128,30 @@ public class PrWorkTypeWidgetProvider extends AbstractGitWidgetProvider<ChartWid
         } catch (IllegalArgumentException e) {
             return WorkType.NEW_WORK;
         }
+    }
+
+    @Override
+    public boolean supportsDetail() {
+        return true;
+    }
+
+    @Override
+    public TableWidgetData getDetailData(WidgetRequest request) {
+        List<PullRequest> prs = fetchPullRequests(request);
+        DevelopmentAnalysisSettingsSnapshot settings = getSettings(request);
+
+        return buildPrDetailTable(prs, request, List.of(
+                col("number", "#"), col("title", "Title"), col("author", "Author"),
+                col("state", "State"), col("workType", "Work Type"),
+                col("additions", "Additions"), col("deletions", "Deletions")
+        ), pr -> {
+            Map<String, Object> row = prToRow(pr);
+            PrMetricsCalculator.PrWorkTypeMetrics metrics = prMetricsCalculator.calculate(pr, settings);
+            row.put("workType", metrics.dominantWorkType());
+            row.put("additions", pr.hasComputedMetrics() ? pr.getComputedMetrics().totalAdditions() : 0);
+            row.put("deletions", pr.hasComputedMetrics() ? pr.getComputedMetrics().totalDeletions() : 0);
+            return row;
+        });
     }
 
     @Override

@@ -15,13 +15,11 @@ import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.model.request.WidgetRequest;
 import com.bemacro.widget.model.response.ChartWidgetData;
+import com.bemacro.widget.model.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @Slf4j
 @Component
@@ -84,6 +82,28 @@ public class CodeVolumeWidgetProvider extends AbstractGitWidgetProvider<ChartWid
                 .seriesField(ChartDataField.TYPE.getKey())
                 .meta(Map.of(ChartDataField.VALUE.getKey(), Map.of("alias", ALIAS_LINES)))
                 .build();
+    }
+
+    @Override
+    public boolean supportsDetail() {
+        return true;
+    }
+
+    @Override
+    public TableWidgetData getDetailData(WidgetRequest request) {
+        List<Commit> commits = fetchCommits(request);
+
+        return buildCommitDetailTable(commits, request, List.of(
+                col("shortSha", "SHA"), col("message", "Message"), col("author", "Author"),
+                col("authorDate", "Date"), col("additions", "Additions"),
+                col("deletions", "Deletions"), col("netLines", "Net Lines")
+        ), commit -> {
+            Map<String, Object> row = commitToRow(commit);
+            int adds = commit.getComputedTotalAdditions() != null ? commit.getComputedTotalAdditions() : 0;
+            int dels = commit.getComputedTotalDeletions() != null ? commit.getComputedTotalDeletions() : 0;
+            row.put("netLines", adds - dels);
+            return row;
+        });
     }
 
     @Override

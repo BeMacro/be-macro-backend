@@ -14,13 +14,14 @@ import com.bemacro.widget.domain.TrendDirection;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.model.request.WidgetRequest;
+import com.bemacro.widget.model.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Comparator;
-import java.util.List;
+import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * Provider for Open PRs Summary widget.
@@ -137,6 +138,31 @@ public class OpenPrsSummaryWidgetProvider extends AbstractGitWidgetProvider<Open
         if (text == null) return null;
         if (text.length() <= maxLength) return text;
         return text.substring(0, maxLength - 3) + "...";
+    }
+
+    @Override
+    public boolean supportsDetail() {
+        return true;
+    }
+
+    @Override
+    public TableWidgetData getDetailData(WidgetRequest request) {
+        Instant now = Instant.now();
+        List<PullRequest> openPrs = fetchPullRequests(request).stream()
+                .filter(pr -> pr.getState() == PullRequestState.OPEN)
+                .collect(Collectors.toList());
+
+        return buildPrDetailTable(openPrs, request, List.of(
+                col("number", "#"), col("title", "Title"), col("author", "Author"),
+                col("createdAt", "Created"), col("ageDays", "Age (days)"),
+                col("draft", "Draft")
+        ), pr -> {
+            Map<String, Object> row = prToRow(pr);
+            row.put("ageDays", pr.getCreatedAt() != null
+                    ? Duration.between(pr.getCreatedAt(), now).toDays() : null);
+            row.put("draft", pr.isDraft());
+            return row;
+        });
     }
 
     @Override

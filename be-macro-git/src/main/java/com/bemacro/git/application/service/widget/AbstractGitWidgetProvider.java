@@ -10,7 +10,10 @@ import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.query.CommitFilterCriteria;
 import com.bemacro.git.domain.query.PullRequestFilterCriteria;
 import com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot;
+import com.bemacro.widget.domain.SortDirection;
 import com.bemacro.widget.model.request.WidgetRequest;
+import com.bemacro.widget.model.response.TableWidgetData;
+import com.bemacro.widget.model.response.TableWidgetData.ColumnDef;
 import com.bemacro.widget.model.response.WidgetData;
 import com.bemacro.widget.service.BaseWidgetProvider;
 import lombok.extern.slf4j.Slf4j;
@@ -18,8 +21,8 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.time.Instant;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -166,5 +169,183 @@ public abstract class AbstractGitWidgetProvider<T extends WidgetData> extends Ba
 
         PullRequestFilterCriteria criteria = builder.build();
         return pullRequestRepository.find(criteria, org.springframework.data.domain.Pageable.unpaged()).getContent();
+    }
+
+    // ==================== Detail Table Helpers ====================
+
+    /**
+     * Helper to create a sortable column definition.
+     */
+    protected ColumnDef col(String key, String title) {
+        return ColumnDef.builder()
+                .key(key)
+                .dataIndex(key)
+                .title(title)
+                .sorter(true)
+                .build();
+    }
+
+    /**
+     * Converts a commit to a standard row map for detail tables.
+     */
+    protected Map<String, Object> commitToRow(Commit commit) {
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("sha", commit.getId().value());
+        row.put("shortSha", commit.shortSha());
+        row.put("message", commit.getMessage());
+        row.put("author", commit.getAuthor().name());
+        row.put("authorDate", commit.getAuthorDate());
+        row.put("additions", commit.getComputedTotalAdditions());
+        row.put("deletions", commit.getComputedTotalDeletions());
+        row.put("filesChanged", commit.getComputedFilesChanged());
+        row.put("webUrl", commit.getWebUrl());
+        return row;
+    }
+
+    /**
+     * Converts a pull request to a standard row map for detail tables.
+     */
+    protected Map<String, Object> prToRow(PullRequest pr) {
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("id", pr.getId());
+        row.put("number", pr.getNumber());
+        row.put("title", pr.getTitle());
+        row.put("author", pr.getAuthor() != null ? pr.getAuthor().name() : null);
+        row.put("state", pr.getState() != null ? pr.getState().name() : null);
+        row.put("createdAt", pr.getCreatedAt());
+        row.put("mergedAt", pr.getMergedAt());
+        row.put("webUrl", pr.getWebUrl());
+        return row;
+    }
+
+    /**
+     * Builds a detail table from commits with filtering, sorting and pagination applied.
+     */
+    protected TableWidgetData buildCommitDetailTable(
+            List<Commit> commits,
+            WidgetRequest request,
+            List<ColumnDef> columns,
+            Function<Commit, Map<String, Object>> rowMapper) {
+
+        commits = applyCommitSearch(commits, request);
+        commits = applySortingToCommits(commits, request);
+        int total = commits.size();
+        commits = applyPagination(commits, request.getPage());
+
+        List<Map<String, Object>> rows = commits.stream()
+                .map(rowMapper)
+                .collect(Collectors.toList());
+
+        return TableWidgetData.builder()
+                .rows(rows)
+                .total(total)
+                .columns(columns)
+                .build();
+    }
+
+    /**
+     * Builds a detail table from pull requests with filtering, sorting and pagination applied.
+     */
+    protected TableWidgetData buildPrDetailTable(
+            List<PullRequest> prs,
+            WidgetRequest request,
+            List<ColumnDef> columns,
+            Function<PullRequest, Map<String, Object>> rowMapper) {
+
+        prs = applyPrSearch(prs, request);
+        prs = applySortingToPrs(prs, request);
+        int total = prs.size();
+        prs = applyPagination(prs, request.getPage());
+
+        List<Map<String, Object>> rows = prs.stream()
+                .map(rowMapper)
+                .collect(Collectors.toList());
+
+        return TableWidgetData.builder()
+                .rows(rows)
+                .total(total)
+                .columns(columns)
+                .build();
+    }
+
+    // ==================== Detail Search Helpers ====================
+
+    private List<Commit> applyCommitSearch(List<Commit> commits, WidgetRequest request) {
+        String query = getFilterAsString(request, "detailSearch");
+        if (query == null) return commits;
+        String q = query.toLowerCase();
+        return commits.stream()
+                .filter(c ->
+                        (c.getMessage() != null && c.getMessage().toLowerCase().contains(q)) ||
+                        (c.getAuthor() != null && c.getAuthor().name() != null && c.getAuthor().name().toLowerCase().contains(q)) ||
+                        (c.getId() != null && c.getId().value().toLowerCase().startsWith(q))
+                )
+                .collect(Collectors.toList());
+    }
+
+    private List<PullRequest> applyPrSearch(List<PullRequest> prs, WidgetRequest request) {
+        String query = getFilterAsString(request, "detailSearch");
+        if (query == null) return prs;
+        String q = query.toLowerCase();
+        return prs.stream()
+                .filter(pr ->
+                        (pr.getTitle() != null && pr.getTitle().toLowerCase().contains(q)) ||
+                        (pr.getAuthor() != null && pr.getAuthor().name() != null && pr.getAuthor().name().toLowerCase().contains(q)) ||
+                        String.valueOf(pr.getNumber()).contains(q)
+                )
+                .collect(Collectors.toList());
+    }
+
+    // ==================== Sorting Helpers ====================
+
+    private List<Commit> applySortingToCommits(List<Commit> commits, WidgetRequest request) {
+        if (commits == null || commits.isEmpty()) return commits;
+        if (request.getSort() == null || StringUtils.isBlank(request.getSort().getField())) {
+            return commits.stream()
+                    .sorted(Comparator.comparing(Commit::getAuthorDate, Comparator.nullsLast(Comparator.reverseOrder())))
+                    .collect(Collectors.toList());
+        }
+        String field = request.getSort().getField();
+        boolean asc = SortDirection.ASC == request.getSort().getDirection();
+        Comparator<Commit> comparator = getCommitComparator(field);
+        if (!asc) comparator = comparator.reversed();
+        return commits.stream().sorted(comparator).collect(Collectors.toList());
+    }
+
+    private Comparator<Commit> getCommitComparator(String field) {
+        return switch (field.toLowerCase()) {
+            case "sha", "shortsha" -> Comparator.comparing(c -> c.getId().value(), Comparator.nullsLast(String::compareToIgnoreCase));
+            case "message" -> Comparator.comparing(Commit::getMessage, Comparator.nullsLast(String::compareToIgnoreCase));
+            case "author" -> Comparator.comparing(c -> c.getAuthor().name(), Comparator.nullsLast(String::compareToIgnoreCase));
+            case "additions" -> Comparator.comparing(Commit::getComputedTotalAdditions, Comparator.nullsLast(Integer::compareTo));
+            case "deletions" -> Comparator.comparing(Commit::getComputedTotalDeletions, Comparator.nullsLast(Integer::compareTo));
+            case "fileschanged" -> Comparator.comparing(Commit::getComputedFilesChanged, Comparator.nullsLast(Integer::compareTo));
+            default -> Comparator.comparing(Commit::getAuthorDate, Comparator.nullsLast(Comparator.reverseOrder()));
+        };
+    }
+
+    private List<PullRequest> applySortingToPrs(List<PullRequest> prs, WidgetRequest request) {
+        if (prs == null || prs.isEmpty()) return prs;
+        if (request.getSort() == null || StringUtils.isBlank(request.getSort().getField())) {
+            return prs.stream()
+                    .sorted(Comparator.comparing(PullRequest::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
+                    .collect(Collectors.toList());
+        }
+        String field = request.getSort().getField();
+        boolean asc = SortDirection.ASC == request.getSort().getDirection();
+        Comparator<PullRequest> comparator = getPrComparator(field);
+        if (!asc) comparator = comparator.reversed();
+        return prs.stream().sorted(comparator).collect(Collectors.toList());
+    }
+
+    private Comparator<PullRequest> getPrComparator(String field) {
+        return switch (field.toLowerCase()) {
+            case "number" -> Comparator.comparing(PullRequest::getNumber, Comparator.nullsLast(Integer::compareTo));
+            case "title" -> Comparator.comparing(PullRequest::getTitle, Comparator.nullsLast(String::compareToIgnoreCase));
+            case "author" -> Comparator.comparing(pr -> pr.getAuthor() != null ? pr.getAuthor().name() : null, Comparator.nullsLast(String::compareToIgnoreCase));
+            case "state" -> Comparator.comparing(pr -> pr.getState() != null ? pr.getState().name() : null, Comparator.nullsLast(String::compareToIgnoreCase));
+            case "mergedat" -> Comparator.comparing(PullRequest::getMergedAt, Comparator.nullsLast(Instant::compareTo));
+            default -> Comparator.comparing(PullRequest::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder()));
+        };
     }
 }

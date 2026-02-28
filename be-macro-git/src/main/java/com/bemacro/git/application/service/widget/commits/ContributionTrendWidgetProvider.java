@@ -16,14 +16,11 @@ import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.model.request.WidgetRequest;
 import com.bemacro.widget.model.response.ChartWidgetData;
+import com.bemacro.widget.model.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @Slf4j
 @Component
@@ -89,6 +86,29 @@ public class ContributionTrendWidgetProvider extends AbstractGitWidgetProvider<C
                 + (breakdown.refactorLines() * settings.refactorMultiplier())
                 + (breakdown.churnLines() * settings.churnMultiplier())
                 + (breakdown.helpOthersLines() * settings.helpOthersMultiplier());
+    }
+
+    @Override
+    public boolean supportsDetail() {
+        return true;
+    }
+
+    @Override
+    public TableWidgetData getDetailData(WidgetRequest request) {
+        List<Commit> commits = fetchCommits(request);
+        DevelopmentAnalysisSettingsSnapshot settings = getSettings(request);
+
+        return buildCommitDetailTable(commits, request, List.of(
+                col("shortSha", "SHA"), col("message", "Message"), col("author", "Author"),
+                col("authorDate", "Date"), col("impactScore", "Impact Score"),
+                col("additions", "Additions"), col("deletions", "Deletions")
+        ), commit -> {
+            Map<String, Object> row = commitToRow(commit);
+            GitWorkTypeMetrics metrics = commitMetricsCalculator.calculate(commit, settings);
+            WorkTypeBreakdown breakdown = metrics.toWorkTypeBreakdown();
+            row.put("impactScore", Math.round(calculateContributionScore(breakdown, settings)));
+            return row;
+        });
     }
 
     @Override

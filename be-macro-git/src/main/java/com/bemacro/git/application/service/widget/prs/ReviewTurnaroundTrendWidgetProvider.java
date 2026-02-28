@@ -16,6 +16,7 @@ import com.bemacro.widget.domain.TrendDirection;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.model.request.WidgetRequest;
+import com.bemacro.widget.model.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -262,6 +263,31 @@ public class ReviewTurnaroundTrendWidgetProvider extends AbstractGitWidgetProvid
     private Double roundToOneDecimal(Double value) {
         if (value == null) return null;
         return Math.round(value * 10) / 10.0;
+    }
+
+    @Override
+    public boolean supportsDetail() {
+        return true;
+    }
+
+    @Override
+    public TableWidgetData getDetailData(WidgetRequest request) {
+        List<PullRequest> prs = fetchPullRequests(request).stream()
+                .filter(PullRequest::hasComputedMetrics)
+                .filter(pr -> pr.getComputedMetrics().cycleTimeBreakdown() != null)
+                .toList();
+
+        return buildPrDetailTable(new ArrayList<>(prs), request, List.of(
+                col("number", "#"), col("title", "Title"), col("author", "Author"),
+                col("createdAt", "Created"), col("pickupHours", "Pickup (h)"),
+                col("reviewHours", "Review (h)")
+        ), pr -> {
+            Map<String, Object> row = prToRow(pr);
+            CycleTimeBreakdown ct = pr.getComputedMetrics().cycleTimeBreakdown();
+            row.put("pickupHours", ct.pickupHours() != null ? roundToOneDecimal(ct.pickupHours()) : null);
+            row.put("reviewHours", ct.reviewHours() != null ? roundToOneDecimal(ct.reviewHours()) : null);
+            return row;
+        });
     }
 
     @Override

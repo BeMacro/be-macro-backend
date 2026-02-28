@@ -15,14 +15,11 @@ import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.model.request.WidgetRequest;
 import com.bemacro.widget.model.response.ChartWidgetData;
+import com.bemacro.widget.model.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * Widget provider for Pull Request Contribution Trend.
@@ -127,6 +124,30 @@ public class PrContributionTrendWidgetProvider extends AbstractGitWidgetProvider
                 + (breakdown.refactorLines() * settings.refactorMultiplier())
                 + (breakdown.churnLines() * settings.churnMultiplier())
                 + (breakdown.helpOthersLines() * settings.helpOthersMultiplier());
+    }
+
+    @Override
+    public boolean supportsDetail() {
+        return true;
+    }
+
+    @Override
+    public TableWidgetData getDetailData(WidgetRequest request) {
+        List<PullRequest> prs = fetchPullRequests(request);
+        DevelopmentAnalysisSettingsSnapshot settings = getSettings(request);
+
+        return buildPrDetailTable(prs, request, List.of(
+                col("number", "#"), col("title", "Title"), col("author", "Author"),
+                col("createdAt", "Created"), col("impactScore", "Impact Score"),
+                col("state", "State")
+        ), pr -> {
+            Map<String, Object> row = prToRow(pr);
+            PrMetricsCalculator.PrWorkTypeMetrics metrics = prMetricsCalculator.calculate(pr, settings);
+            WorkTypeBreakdown breakdown = metrics != null ? metrics.workTypeBreakdown() : null;
+            row.put("impactScore", breakdown != null
+                    ? Math.round(calculateContributionScore(breakdown, settings)) : 0);
+            return row;
+        });
     }
 
     @Override

@@ -15,6 +15,7 @@ import com.bemacro.widget.domain.TrendDirection;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.model.request.WidgetRequest;
+import com.bemacro.widget.model.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -229,6 +230,22 @@ public class PrActivityTrendWidgetProvider extends AbstractGitWidgetProvider<PrA
 
     private double roundToOneDecimal(double value) {
         return Math.round(value * 10) / 10.0;
+    }
+
+    @Override
+    public boolean supportsDetail() {
+        return true;
+    }
+
+    @Override
+    public TableWidgetData getDetailData(WidgetRequest request) {
+        List<PullRequest> prs = fetchPullRequests(request);
+
+        return buildPrDetailTable(prs, request, List.of(
+                col("number", "#"), col("title", "Title"), col("author", "Author"),
+                col("state", "State"), col("createdAt", "Created"),
+                col("mergedAt", "Merged")
+        ), this::prToRow);
     }
 
     @Override

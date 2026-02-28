@@ -15,12 +15,11 @@ import com.bemacro.widget.domain.TrendDirection;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.model.request.WidgetRequest;
+import com.bemacro.widget.model.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import java.util.Collections;
-import java.util.List;
-import java.util.Objects;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -216,6 +215,35 @@ public class CycleTimeChartWidgetProvider extends AbstractGitWidgetProvider<Cycl
         }
         // Needs work: > 72 hours
         return "CRITICAL";
+    }
+
+    @Override
+    public boolean supportsDetail() {
+        return true;
+    }
+
+    @Override
+    public TableWidgetData getDetailData(WidgetRequest request) {
+        List<PullRequest> prs = fetchPullRequests(request).stream()
+                .filter(pr -> pr.getState() == PullRequestState.MERGED)
+                .filter(PullRequest::hasComputedMetrics)
+                .toList();
+
+        return buildPrDetailTable(new ArrayList<>(prs), request, List.of(
+                col("number", "#"), col("title", "Title"), col("author", "Author"),
+                col("pickupHours", "Pickup (h)"), col("reviewHours", "Review (h)"),
+                col("mergeHours", "Merge (h)"), col("totalHours", "Total (h)")
+        ), pr -> {
+            Map<String, Object> row = prToRow(pr);
+            CycleTimeBreakdown ct = pr.getComputedMetrics().cycleTimeBreakdown();
+            if (ct != null) {
+                row.put("pickupHours", ct.pickupHours() != null ? roundToOneDecimal(ct.pickupHours()) : null);
+                row.put("reviewHours", ct.reviewHours() != null ? roundToOneDecimal(ct.reviewHours()) : null);
+                row.put("mergeHours", ct.mergeHours() != null ? roundToOneDecimal(ct.mergeHours()) : null);
+                row.put("totalHours", ct.totalHours() != null ? roundToOneDecimal(ct.totalHours()) : null);
+            }
+            return row;
+        });
     }
 
     @Override

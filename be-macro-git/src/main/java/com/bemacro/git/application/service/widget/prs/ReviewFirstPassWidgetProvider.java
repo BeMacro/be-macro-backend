@@ -13,10 +13,13 @@ import com.bemacro.widget.domain.TrendDirection;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.model.request.WidgetRequest;
+import com.bemacro.widget.model.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Provider for First Pass Approval Distribution widget.
@@ -121,6 +124,29 @@ public class ReviewFirstPassWidgetProvider extends AbstractGitWidgetProvider<Rev
 
     private double roundToOneDecimal(double value) {
         return Math.round(value * 10) / 10.0;
+    }
+
+    @Override
+    public boolean supportsDetail() {
+        return true;
+    }
+
+    @Override
+    public TableWidgetData getDetailData(WidgetRequest request) {
+        List<PullRequest> prs = fetchPullRequests(request).stream()
+                .filter(pr -> !pr.getReviews().isEmpty())
+                .toList();
+
+        return buildPrDetailTable(new ArrayList<>(prs), request, List.of(
+                col("number", "#"), col("title", "Title"), col("author", "Author"),
+                col("firstPassApproval", "First Pass"), col("reviewRounds", "Review Rounds"),
+                col("state", "State")
+        ), pr -> {
+            Map<String, Object> row = prToRow(pr);
+            row.put("firstPassApproval", pr.isFirstPassApproval());
+            row.put("reviewRounds", pr.countReviewRounds());
+            return row;
+        });
     }
 
     @Override
