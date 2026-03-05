@@ -8,7 +8,7 @@ import com.bemacro.dora.infrastructure.adapter.persistence.repository.DoraEnviro
 import com.bemacro.dora.widget.AbstractDoraWidgetProvider;
 import com.bemacro.dora.widget.DoraWidgetRequest;
 import com.bemacro.dora.widget.DoraWidgetType;
-import com.bemacro.statistics.TrendDirection;
+import com.bemacro.widget.domain.valueobject.TrendDirection;
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.application.dto.response.ComparisonValue;
 import com.bemacro.widget.application.dto.response.ScorecardWidgetData;

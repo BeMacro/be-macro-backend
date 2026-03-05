@@ -1,4 +1,4 @@
-package com.bemacro.statistics;
+package com.bemacro.widget.domain.valueobject;
 
 /**
  * Indicates the direction of a trend comparison.

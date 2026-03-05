@@ -6,7 +6,7 @@ import com.bemacro.specification.domain.entity.SpecificationItem;
 import com.bemacro.specification.infrastructure.repository.SpecificationAnalysisRepository;
 import com.bemacro.specification.infrastructure.repository.SpecificationItemRepository;
 import com.bemacro.specification.presentation.request.SpecificationWidgetRequest;
-import com.bemacro.statistics.TrendDirection;
+import com.bemacro.widget.domain.valueobject.TrendDirection;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.application.dto.response.ComparisonValue;

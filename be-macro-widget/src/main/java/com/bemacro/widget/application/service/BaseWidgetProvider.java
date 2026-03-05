@@ -4,6 +4,7 @@ import com.bemacro.exception.Assert;
 import com.bemacro.exception.ErrorCode;
 import com.bemacro.statistics.StatisticsCalculator;
 import com.bemacro.widget.application.dto.request.DateRange;
+import com.bemacro.widget.domain.valueobject.TrendDirection;
 import com.bemacro.widget.application.dto.request.PageCriteria;
 import com.bemacro.widget.application.dto.request.WidgetRequest;
 import com.bemacro.widget.application.dto.response.WidgetData;
@@ -181,5 +182,20 @@ public abstract class BaseWidgetProvider<T extends WidgetData, R extends WidgetR
     protected boolean hasDateRange(R request) {
         DateRange range = request.getDateRange();
         return range != null && range.getStartDate() != null && range.getEndDate() != null;
+    }
+
+    // ==================== Trend Utilities ====================
+
+    /**
+     * Determines the direction of the trend based on the change value.
+     *
+     * @param change The calculated change (absolute or percentage)
+     * @return INCREASED if positive, DECREASED if negative, STABLE if 0.
+     */
+    protected TrendDirection calculateTrendDirection(double change) {
+        if (Math.abs(change) < 0.0001) {
+            return TrendDirection.STABLE;
+        }
+        return change > 0 ? TrendDirection.INCREASED : TrendDirection.DECREASED;
     }
 }

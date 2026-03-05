@@ -6,10 +6,10 @@ Pure math operations with no domain-specific logic.
 
 ## What This Module Does
 - Provides `StatisticsCalculator` component with common statistical methods
-- Defines `TrendDirection` enum (INCREASED, DECREASED, STABLE)
 
 ## What This Module Does NOT Do
 - Does NOT contain widget framework code (that's `be-macro-widget`)
+- Does NOT contain widget contracts like `TrendDirection` (that's a widget contract in `be-macro-widget`)
 - Does NOT contain domain-specific calculations
 - Does NOT contain visualization or presentation logic
 
@@ -23,7 +23,6 @@ Pure math operations with no domain-specific logic.
 | Class | Type | Purpose |
 |-------|------|---------|
 | `StatisticsCalculator` | Component | Mean, median, weighted average, percentile, trend calculations |
-| `TrendDirection` | Enum | INCREASED, DECREASED, STABLE |
 
 ## StatisticsCalculator Methods
 - `calculateMean(List<? extends Number>)` - arithmetic mean
@@ -31,7 +30,6 @@ Pure math operations with no domain-specific logic.
 - `calculateWeightedAverage(Map<? extends Number, Double>)` - weighted average
 - `calculatePercentile(List<? extends Number>, double)` - nth percentile
 - `calculateTrend(double current, double previous)` - percentage change
-- `calculateTrendDirection(double change)` - trend direction from change value
 
 ## Consumers
 - `be-macro-widget` (via `BaseWidgetProvider.stats`)

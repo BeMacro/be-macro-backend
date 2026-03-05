@@ -1,6 +1,6 @@
 package com.bemacro.specification.service.widget;
 
-import com.bemacro.statistics.TrendDirection;
+import com.bemacro.widget.domain.valueobject.TrendDirection;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.application.dto.response.ComparisonValue;
 import com.bemacro.widget.application.dto.response.ScorecardWidgetData;

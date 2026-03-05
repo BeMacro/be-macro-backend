@@ -1,6 +1,6 @@
 package com.bemacro.git.application.service.widget.prs.dto;
 
-import com.bemacro.statistics.TrendDirection;
+import com.bemacro.widget.domain.valueobject.TrendDirection;
 import com.bemacro.widget.application.dto.response.WidgetData;
 import lombok.AllArgsConstructor;
 import lombok.Builder;

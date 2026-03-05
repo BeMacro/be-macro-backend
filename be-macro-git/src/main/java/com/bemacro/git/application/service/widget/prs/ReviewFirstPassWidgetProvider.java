@@ -8,7 +8,7 @@ import com.bemacro.git.application.service.widget.GitWidgetType;
 import com.bemacro.git.application.service.widget.prs.dto.ReviewFirstPassData;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.port.output.CommitRepository;
-import com.bemacro.statistics.TrendDirection;
+import com.bemacro.widget.domain.valueobject.TrendDirection;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.application.dto.request.WidgetRequest;

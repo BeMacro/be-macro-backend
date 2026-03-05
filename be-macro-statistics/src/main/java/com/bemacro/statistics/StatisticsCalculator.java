@@ -16,7 +16,8 @@ import java.util.stream.Collectors;
  * Ensures consistent math across all modules.
  */
 @Component
-public class StatisticsCalculator {
+public class
+StatisticsCalculator {
 
     /**
      * Calculates the arithmetic mean of a list of numbers.
@@ -121,16 +122,4 @@ public class StatisticsCalculator {
         return ((current - previous) / previous) * 100.0;
     }
 
-    /**
-     * Determines the direction of the trend based on the change value.
-     *
-     * @param change The calculated change (absolute or percentage)
-     * @return INCREASED if positive, DECREASED if negative, STABLE if 0.
-     */
-    public TrendDirection calculateTrendDirection(double change) {
-        if (Math.abs(change) < 0.0001) { // Epsilon for double comparison
-            return TrendDirection.STABLE;
-        }
-        return change > 0 ? TrendDirection.INCREASED : TrendDirection.DECREASED;
-    }
 }

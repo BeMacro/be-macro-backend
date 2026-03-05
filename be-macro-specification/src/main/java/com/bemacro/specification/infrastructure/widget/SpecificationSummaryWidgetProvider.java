@@ -3,7 +3,7 @@ package com.bemacro.specification.infrastructure.widget;
 import com.bemacro.specification.application.service.SpecificationMetricsService;
 import com.bemacro.specification.model.dto.SpecificationMetricsDto;
 import com.bemacro.specification.presentation.request.SpecificationWidgetRequest;
-import com.bemacro.statistics.TrendDirection;
+import com.bemacro.widget.domain.valueobject.TrendDirection;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.application.dto.response.ComparisonValue;
 import com.bemacro.widget.application.dto.response.ScorecardWidgetData;

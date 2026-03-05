@@ -1,6 +1,6 @@
 package com.bemacro.bottleneck.application.dto.widget;
 
-import com.bemacro.statistics.TrendDirection;
+import com.bemacro.widget.domain.valueobject.TrendDirection;
 import com.bemacro.widget.application.dto.response.WidgetData;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
