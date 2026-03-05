@@ -11,7 +11,7 @@ import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.query.CommitFilterCriteria;
 import com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot;
 import com.bemacro.git.infrastructure.adapter.bottleneck.provider.BottleneckAffectedItemsProvider;
-import com.bemacro.widget.model.response.TableWidgetData;
+import com.bemacro.widget.application.dto.response.TableWidgetData;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;

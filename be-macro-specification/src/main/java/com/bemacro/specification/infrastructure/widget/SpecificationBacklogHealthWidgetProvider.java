@@ -4,12 +4,12 @@ import com.bemacro.specification.domain.entity.SpecificationItem;
 import com.bemacro.specification.infrastructure.repository.SpecificationAnalysisRepository;
 import com.bemacro.specification.infrastructure.repository.SpecificationItemRepository;
 import com.bemacro.specification.presentation.request.SpecificationWidgetRequest;
-import com.bemacro.widget.domain.TrendDirection;
+import com.bemacro.statistics.TrendDirection;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
-import com.bemacro.widget.model.response.ComparisonValue;
-import com.bemacro.widget.model.response.ScorecardWidgetData;
-import com.bemacro.widget.model.response.TableWidgetData;
+import com.bemacro.widget.application.dto.response.ComparisonValue;
+import com.bemacro.widget.application.dto.response.ScorecardWidgetData;
+import com.bemacro.widget.application.dto.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 

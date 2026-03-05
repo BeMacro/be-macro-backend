@@ -1,6 +1,6 @@
 package com.bemacro.widgetexport.application.port.output;
 
-import com.bemacro.widget.model.response.WidgetData;
+import com.bemacro.widget.application.dto.response.WidgetData;
 import com.bemacro.widgetexport.application.model.ExportRequest;
 
 public interface WidgetDataFetcher {

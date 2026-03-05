@@ -5,10 +5,10 @@ import com.bemacro.specification.domain.entity.SpecificationItem;
 import com.bemacro.specification.infrastructure.repository.SpecificationAnalysisRepository;
 import com.bemacro.specification.infrastructure.repository.SpecificationItemRepository;
 import com.bemacro.specification.presentation.request.SpecificationWidgetRequest;
-import com.bemacro.widget.domain.SortDirection;
-import com.bemacro.widget.model.response.TableWidgetData;
-import com.bemacro.widget.model.response.WidgetData;
-import com.bemacro.widget.service.BaseWidgetProvider;
+import com.bemacro.widget.domain.valueobject.SortDirection;
+import com.bemacro.widget.application.dto.response.TableWidgetData;
+import com.bemacro.widget.application.dto.response.WidgetData;
+import com.bemacro.widget.application.service.BaseWidgetProvider;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
@@ -16,7 +16,7 @@ import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import static com.bemacro.widget.model.response.TableWidgetData.ColumnDef;
+import static com.bemacro.widget.application.dto.response.TableWidgetData.ColumnDef;
 
 /**
  * Base class for specification widget providers.

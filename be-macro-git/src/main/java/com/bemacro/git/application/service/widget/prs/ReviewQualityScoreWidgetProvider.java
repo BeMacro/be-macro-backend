@@ -11,12 +11,11 @@ import com.bemacro.git.domain.entity.PullRequestReview;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.valueobject.metrics.CycleTimeBreakdown;
 import com.bemacro.integration.core.presentation.model.PullRequestState;
-import com.bemacro.widget.design.WidgetStyleFactory;
-import com.bemacro.widget.domain.TrendDirection;
+import com.bemacro.statistics.TrendDirection;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
-import com.bemacro.widget.model.request.WidgetRequest;
-import com.bemacro.widget.model.response.TableWidgetData;
+import com.bemacro.widget.application.dto.request.WidgetRequest;
+import com.bemacro.widget.application.dto.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -305,7 +304,6 @@ public class ReviewQualityScoreWidgetProvider extends AbstractGitWidgetProvider<
                 .title(GitWidgetType.REVIEW_QUALITY_SCORE.getTitle())
                 .description(GitWidgetType.REVIEW_QUALITY_SCORE.getDescription())
                 .visualizationType("GAUGE")
-                .styleConfig(WidgetStyleFactory.reviewQualityScoreStyle())
                 .build();
     }
 }

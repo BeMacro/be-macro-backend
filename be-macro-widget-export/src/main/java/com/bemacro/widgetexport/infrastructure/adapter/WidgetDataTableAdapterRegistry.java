@@ -1,6 +1,6 @@
 package com.bemacro.widgetexport.infrastructure.adapter;
 
-import com.bemacro.widget.model.response.WidgetData;
+import com.bemacro.widget.application.dto.response.WidgetData;
 import com.bemacro.widgetexport.domain.exception.ExportErrorCode;
 import com.bemacro.widgetexport.domain.exception.ExportException;
 import lombok.extern.slf4j.Slf4j;

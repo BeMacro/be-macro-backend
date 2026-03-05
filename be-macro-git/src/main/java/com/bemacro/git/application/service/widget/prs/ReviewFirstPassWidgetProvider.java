@@ -8,12 +8,11 @@ import com.bemacro.git.application.service.widget.GitWidgetType;
 import com.bemacro.git.application.service.widget.prs.dto.ReviewFirstPassData;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.port.output.CommitRepository;
-import com.bemacro.widget.design.WidgetStyleFactory;
-import com.bemacro.widget.domain.TrendDirection;
+import com.bemacro.statistics.TrendDirection;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
-import com.bemacro.widget.model.request.WidgetRequest;
-import com.bemacro.widget.model.response.TableWidgetData;
+import com.bemacro.widget.application.dto.request.WidgetRequest;
+import com.bemacro.widget.application.dto.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -156,7 +155,6 @@ public class ReviewFirstPassWidgetProvider extends AbstractGitWidgetProvider<Rev
                 .title(GitWidgetType.REVIEW_FIRST_PASS_DISTRIBUTION.getTitle())
                 .description(GitWidgetType.REVIEW_FIRST_PASS_DISTRIBUTION.getDescription())
                 .visualizationType("DONUT_CHART")
-                .styleConfig(WidgetStyleFactory.firstPassDistributionStyle())
                 .build();
     }
 }

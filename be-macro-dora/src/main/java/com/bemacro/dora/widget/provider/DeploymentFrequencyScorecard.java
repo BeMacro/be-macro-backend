@@ -8,10 +8,10 @@ import com.bemacro.dora.infrastructure.adapter.persistence.repository.DoraEnviro
 import com.bemacro.dora.widget.AbstractDoraWidgetProvider;
 import com.bemacro.dora.widget.DoraWidgetRequest;
 import com.bemacro.dora.widget.DoraWidgetType;
-import com.bemacro.widget.domain.TrendDirection;
+import com.bemacro.statistics.TrendDirection;
 import com.bemacro.widget.domain.WidgetType;
-import com.bemacro.widget.model.response.ComparisonValue;
-import com.bemacro.widget.model.response.ScorecardWidgetData;
+import com.bemacro.widget.application.dto.response.ComparisonValue;
+import com.bemacro.widget.application.dto.response.ScorecardWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 

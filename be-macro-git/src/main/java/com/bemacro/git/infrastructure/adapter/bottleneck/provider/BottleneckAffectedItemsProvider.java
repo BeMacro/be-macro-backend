@@ -1,7 +1,7 @@
 package com.bemacro.git.infrastructure.adapter.bottleneck.provider;
 
 import com.bemacro.bottleneck.application.dto.AffectedItemDto;
-import com.bemacro.widget.model.response.TableWidgetData;
+import com.bemacro.widget.application.dto.response.TableWidgetData;
 
 import java.time.Instant;
 import java.util.List;

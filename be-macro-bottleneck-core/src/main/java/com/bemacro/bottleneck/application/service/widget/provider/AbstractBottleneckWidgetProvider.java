@@ -6,9 +6,9 @@ import com.bemacro.bottleneck.application.port.output.BottleneckWidgetDataPort;
 import com.bemacro.bottleneck.application.service.widget.util.BottleneckMathCalculator;
 import com.bemacro.exception.Assert;
 import com.bemacro.exception.ErrorCode;
-import com.bemacro.widget.model.request.DateRange;
-import com.bemacro.widget.model.response.WidgetData;
-import com.bemacro.widget.service.BaseWidgetProvider;
+import com.bemacro.widget.application.dto.request.DateRange;
+import com.bemacro.widget.application.dto.response.WidgetData;
+import com.bemacro.widget.application.service.BaseWidgetProvider;
 import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Autowired;
 

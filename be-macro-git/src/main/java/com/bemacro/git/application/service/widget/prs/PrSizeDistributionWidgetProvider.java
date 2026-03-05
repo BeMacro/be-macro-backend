@@ -9,12 +9,11 @@ import com.bemacro.git.application.service.widget.prs.dto.PrSizeDistributionData
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.valueobject.metrics.PrSizeCategory;
-import com.bemacro.widget.design.WidgetStyleFactory;
-import com.bemacro.widget.domain.TrendDirection;
+import com.bemacro.statistics.TrendDirection;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
-import com.bemacro.widget.model.request.WidgetRequest;
-import com.bemacro.widget.model.response.TableWidgetData;
+import com.bemacro.widget.application.dto.request.WidgetRequest;
+import com.bemacro.widget.application.dto.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -169,7 +168,6 @@ public class PrSizeDistributionWidgetProvider extends AbstractGitWidgetProvider<
                 .title(GitWidgetType.PR_SIZE_DISTRIBUTION.getTitle())
                 .description(GitWidgetType.PR_SIZE_DISTRIBUTION.getDescription())
                 .visualizationType("DONUT_CHART")
-                .styleConfig(WidgetStyleFactory.prSizeDistributionStyle())
                 .build();
     }
 }

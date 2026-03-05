@@ -1,7 +1,7 @@
 package com.bemacro.specification.presentation.request;
 
-import com.bemacro.widget.model.request.DateRange;
-import com.bemacro.widget.model.request.WidgetRequest;
+import com.bemacro.widget.application.dto.request.DateRange;
+import com.bemacro.widget.application.dto.request.WidgetRequest;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;

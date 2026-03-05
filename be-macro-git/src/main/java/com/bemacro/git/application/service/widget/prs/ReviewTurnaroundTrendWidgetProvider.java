@@ -11,12 +11,11 @@ import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.valueobject.metrics.CycleTimeBreakdown;
 import com.bemacro.integration.core.presentation.model.PullRequestState;
-import com.bemacro.widget.design.WidgetStyleFactory;
-import com.bemacro.widget.domain.TrendDirection;
+import com.bemacro.statistics.TrendDirection;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
-import com.bemacro.widget.model.request.WidgetRequest;
-import com.bemacro.widget.model.response.TableWidgetData;
+import com.bemacro.widget.application.dto.request.WidgetRequest;
+import com.bemacro.widget.application.dto.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -297,7 +296,6 @@ public class ReviewTurnaroundTrendWidgetProvider extends AbstractGitWidgetProvid
                 .title(GitWidgetType.REVIEW_TURNAROUND_TREND.getTitle())
                 .description(GitWidgetType.REVIEW_TURNAROUND_TREND.getDescription())
                 .visualizationType("LINE_CHART")
-                .styleConfig(WidgetStyleFactory.reviewTurnaroundTrendStyle())
                 .build();
     }
 }

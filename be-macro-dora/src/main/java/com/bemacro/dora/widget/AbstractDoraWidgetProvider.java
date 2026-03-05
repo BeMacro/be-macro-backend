@@ -9,8 +9,8 @@ import com.bemacro.dora.domain.port.output.DoraMetricSnapshotRepository;
 import com.bemacro.dora.infrastructure.adapter.persistence.entity.DoraEnvironmentConfigJpaEntity;
 import com.bemacro.dora.infrastructure.adapter.persistence.repository.DoraEnvironmentConfigJpaRepository;
 import com.bemacro.widget.domain.WidgetMetadata;
-import com.bemacro.widget.model.response.WidgetData;
-import com.bemacro.widget.service.BaseWidgetProvider;
+import com.bemacro.widget.application.dto.response.WidgetData;
+import com.bemacro.widget.application.service.BaseWidgetProvider;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.Instant;

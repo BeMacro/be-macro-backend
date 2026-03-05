@@ -4,10 +4,10 @@ import com.bemacro.specification.application.service.SpecificationMetricsService
 import com.bemacro.specification.model.dto.SpecificationMetricsDto;
 import com.bemacro.specification.presentation.request.SpecificationWidgetRequest;
 import com.bemacro.widget.domain.WidgetMetadata;
-import com.bemacro.widget.model.request.WidgetRequest;
-import com.bemacro.widget.model.response.ChartWidgetData;
-import com.bemacro.widget.model.response.WidgetData;
-import com.bemacro.widget.service.BaseWidgetProvider;
+import com.bemacro.widget.application.dto.request.WidgetRequest;
+import com.bemacro.widget.application.dto.response.ChartWidgetData;
+import com.bemacro.widget.application.dto.response.WidgetData;
+import com.bemacro.widget.application.service.BaseWidgetProvider;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;

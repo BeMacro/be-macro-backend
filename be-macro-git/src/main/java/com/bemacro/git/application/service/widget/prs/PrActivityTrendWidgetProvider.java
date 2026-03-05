@@ -10,12 +10,11 @@ import com.bemacro.git.application.service.widget.prs.dto.PrActivityTrendData.Ac
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.integration.core.presentation.model.PullRequestState;
-import com.bemacro.widget.design.WidgetStyleFactory;
-import com.bemacro.widget.domain.TrendDirection;
+import com.bemacro.statistics.TrendDirection;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
-import com.bemacro.widget.model.request.WidgetRequest;
-import com.bemacro.widget.model.response.TableWidgetData;
+import com.bemacro.widget.application.dto.request.WidgetRequest;
+import com.bemacro.widget.application.dto.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -255,7 +254,6 @@ public class PrActivityTrendWidgetProvider extends AbstractGitWidgetProvider<PrA
                 .title(GitWidgetType.PR_ACTIVITY_TREND.getTitle())
                 .description(GitWidgetType.PR_ACTIVITY_TREND.getDescription())
                 .visualizationType("LINE_CHART")
-                .styleConfig(WidgetStyleFactory.prActivityTrendStyle())
                 .build();
     }
 }

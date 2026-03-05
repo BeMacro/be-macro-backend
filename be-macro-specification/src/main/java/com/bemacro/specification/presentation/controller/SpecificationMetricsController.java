@@ -4,7 +4,7 @@ import com.bemacro.specification.application.service.SpecificationMetricsService
 import com.bemacro.specification.application.service.bottleneck.SpecificationBottleneckDetectionService;
 import com.bemacro.specification.application.service.bottleneck.SpecificationBottleneckDetectionService.SpecificationBottleneckResponse;
 import com.bemacro.specification.model.dto.SpecificationMetricsDto;
-import com.bemacro.widget.model.response.WidgetData;
+import com.bemacro.widget.application.dto.response.WidgetData;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;

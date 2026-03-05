@@ -20,6 +20,10 @@
             <groupId>com.bemacro</groupId>
             <artifactId>be-macro-common</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.bemacro</groupId>
+            <artifactId>be-macro-statistics</artifactId>
+        </dependency>
         <!-- Generic widget infrastructure - no bottleneck dependency -->
         <dependency>
             <groupId>org.projectlombok</groupId>

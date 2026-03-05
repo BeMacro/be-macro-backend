@@ -1,6 +1,6 @@
 package com.bemacro.specification.service.widget.model.request;
 
-import com.bemacro.widget.model.request.WidgetRequest;
+import com.bemacro.widget.application.dto.request.WidgetRequest;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 

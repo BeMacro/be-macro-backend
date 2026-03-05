@@ -1,6 +1,6 @@
 package com.bemacro.widgetexport.infrastructure.adapter;
 
-import com.bemacro.widget.model.response.WidgetData;
+import com.bemacro.widget.application.dto.response.WidgetData;
 
 public interface WidgetDataTableAdapter {
 

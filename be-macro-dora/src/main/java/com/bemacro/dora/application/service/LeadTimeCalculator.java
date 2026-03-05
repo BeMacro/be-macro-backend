@@ -4,7 +4,7 @@ import com.bemacro.dora.application.port.output.DevelopmentAnalysisQueryPort;
 import com.bemacro.dora.domain.entity.Deployment;
 import com.bemacro.dora.domain.valueobject.LeadTimeMetric;
 import com.bemacro.dora.model.enums.DoraMetricLevel;
-import com.bemacro.widget.math.StatisticsCalculator;
+import com.bemacro.statistics.StatisticsCalculator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;

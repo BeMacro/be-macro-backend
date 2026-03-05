@@ -1,6 +1,6 @@
 package com.bemacro.dora.widget;
 
-import com.bemacro.widget.model.request.WidgetRequest;
+import com.bemacro.widget.application.dto.request.WidgetRequest;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;

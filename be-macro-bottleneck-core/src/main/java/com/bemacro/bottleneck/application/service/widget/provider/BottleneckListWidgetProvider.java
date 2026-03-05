@@ -9,7 +9,7 @@ import com.bemacro.bottleneck.domain.valueobject.BottleneckWidgetType;
 import com.bemacro.bottleneck.application.service.widget.util.BottleneckAggregator.AggregatedBottleneck;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
-import com.bemacro.widget.model.response.TableWidgetData;
+import com.bemacro.widget.application.dto.response.TableWidgetData;
 import org.springframework.stereotype.Component;
 
 import java.util.*;

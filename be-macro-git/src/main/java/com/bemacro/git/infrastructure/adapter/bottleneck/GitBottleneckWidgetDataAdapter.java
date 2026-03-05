@@ -9,7 +9,7 @@ import com.bemacro.git.application.port.output.BottleneckDetectionResultReposito
 import com.bemacro.git.application.service.bottleneck.dto.BottleneckType;
 import com.bemacro.git.domain.entity.BottleneckDetectionResult;
 import com.bemacro.git.infrastructure.adapter.bottleneck.provider.BottleneckAffectedItemsProvider;
-import com.bemacro.widget.model.response.TableWidgetData;
+import com.bemacro.widget.application.dto.response.TableWidgetData;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

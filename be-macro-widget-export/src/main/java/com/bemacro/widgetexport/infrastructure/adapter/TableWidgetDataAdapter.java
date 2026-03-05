@@ -1,7 +1,7 @@
 package com.bemacro.widgetexport.infrastructure.adapter;
 
-import com.bemacro.widget.model.response.TableWidgetData;
-import com.bemacro.widget.model.response.WidgetData;
+import com.bemacro.widget.application.dto.response.TableWidgetData;
+import com.bemacro.widget.application.dto.response.WidgetData;
 import org.springframework.stereotype.Component;
 
 import java.util.List;

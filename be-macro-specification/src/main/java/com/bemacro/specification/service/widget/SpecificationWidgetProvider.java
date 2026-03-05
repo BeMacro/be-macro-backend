@@ -1,11 +1,11 @@
 package com.bemacro.specification.service.widget;
 
-import com.bemacro.widget.domain.TrendDirection;
+import com.bemacro.statistics.TrendDirection;
 import com.bemacro.widget.domain.WidgetMetadata;
-import com.bemacro.widget.model.response.ComparisonValue;
-import com.bemacro.widget.model.response.ScorecardWidgetData;
+import com.bemacro.widget.application.dto.response.ComparisonValue;
+import com.bemacro.widget.application.dto.response.ScorecardWidgetData;
 import com.bemacro.specification.service.widget.model.request.SpecificationWidgetRequest;
-import com.bemacro.widget.service.WidgetProvider;
+import com.bemacro.widget.application.service.WidgetProvider;
 import org.springframework.stereotype.Component;
 
 import java.util.Collections;

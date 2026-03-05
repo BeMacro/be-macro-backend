@@ -1,11 +1,11 @@
 package com.bemacro.git.application.service;
 
 import com.bemacro.git.presentation.request.GetMetricsRequest;
-import com.bemacro.widget.domain.SortDirection;
-import com.bemacro.widget.model.request.PageCriteria;
-import com.bemacro.widget.model.request.SortCriteria;
-import com.bemacro.widget.model.response.WidgetData;
-import com.bemacro.widget.service.WidgetRegistry;
+import com.bemacro.widget.domain.valueobject.SortDirection;
+import com.bemacro.widget.application.dto.request.PageCriteria;
+import com.bemacro.widget.application.dto.request.SortCriteria;
+import com.bemacro.widget.application.dto.response.WidgetData;
+import com.bemacro.widget.application.service.WidgetRegistry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;

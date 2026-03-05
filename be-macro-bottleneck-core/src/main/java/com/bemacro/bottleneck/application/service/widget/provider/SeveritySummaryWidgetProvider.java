@@ -14,7 +14,7 @@ import com.bemacro.bottleneck.application.dto.widget.SeveritySummaryWidgetData.T
 import com.bemacro.bottleneck.application.port.output.BottleneckWidgetDataPort;
 import com.bemacro.bottleneck.application.service.widget.util.BottleneckAggregator;
 import com.bemacro.bottleneck.domain.valueobject.BottleneckWidgetType;
-import com.bemacro.widget.domain.TrendDirection;
+import com.bemacro.statistics.TrendDirection;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
 import org.springframework.stereotype.Component;

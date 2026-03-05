@@ -1,10 +1,10 @@
 package com.bemacro.widgetexport.infrastructure.datafetcher;
 
-import com.bemacro.widget.model.request.PageCriteria;
-import com.bemacro.widget.model.request.WidgetRequest;
-import com.bemacro.widget.model.response.TableWidgetData;
-import com.bemacro.widget.model.response.WidgetData;
-import com.bemacro.widget.service.WidgetRegistry;
+import com.bemacro.widget.application.dto.request.PageCriteria;
+import com.bemacro.widget.application.dto.request.WidgetRequest;
+import com.bemacro.widget.application.dto.response.TableWidgetData;
+import com.bemacro.widget.application.dto.response.WidgetData;
+import com.bemacro.widget.application.service.WidgetRegistry;
 import com.bemacro.widgetexport.application.model.ExportRequest;
 import com.bemacro.widgetexport.application.port.output.WidgetDataFetcher;
 import com.fasterxml.jackson.databind.ObjectMapper;
