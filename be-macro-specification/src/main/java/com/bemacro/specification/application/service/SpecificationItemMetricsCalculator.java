@@ -193,24 +193,18 @@ public class SpecificationItemMetricsCalculator {
                 containsIgnoreCase(phase.getWaitStatuses(), state));
     }
 
+    private static final Map<String, Integer> PHASE_ORDER = Map.of(
+            "BACKLOG", 0, "TODO", 1, "IN_PROGRESS", 2, "DONE", 3
+    );
+
     /**
      * Detects if a transition is a regression (moving backwards).
      * DONE -> IN_PROGRESS or IN_PROGRESS -> BACKLOG is a regression.
      */
     private boolean isRegression(String fromPhase, String toPhase) {
-        if ("DONE".equals(fromPhase) && "IN_PROGRESS".equals(toPhase))
-            return true;
-        if ("DONE".equals(fromPhase) && "TODO".equals(toPhase))
-            return true;
-        if ("DONE".equals(fromPhase) && "BACKLOG".equals(toPhase))
-            return true;
-        if ("IN_PROGRESS".equals(fromPhase) && "TODO".equals(toPhase))
-            return true;
-        if ("IN_PROGRESS".equals(fromPhase) && "BACKLOG".equals(toPhase))
-            return true;
-        if ("TODO".equals(fromPhase) && "BACKLOG".equals(toPhase))
-            return true;
-        return false;
+        int fromOrd = PHASE_ORDER.getOrDefault(fromPhase, -1);
+        int toOrd = PHASE_ORDER.getOrDefault(toPhase, -1);
+        return fromOrd > toOrd && toOrd >= 0;
     }
 
     /**

@@ -218,10 +218,7 @@ public class SpecificationHealthScoreWidgetProvider extends AbstractSpecificatio
                 col("state", "State"), col("cycleTimeDays", "Cycle Time (days)"),
                 col("leadTimeDays", "Lead Time (days)"), col("regressionCount", "Regressions"),
                 col("isDefect", "Defect")
-        ), item -> {
-            Map<String, Object> row = itemToRow(item);
-            return row;
-        });
+        ), this::itemToRow);
     }
 
     @Override
