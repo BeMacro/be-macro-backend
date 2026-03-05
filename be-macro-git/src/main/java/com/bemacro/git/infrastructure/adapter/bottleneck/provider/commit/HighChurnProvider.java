@@ -1,6 +1,7 @@
 package com.bemacro.git.infrastructure.adapter.bottleneck.provider.commit;
 
 import com.bemacro.bottleneck.application.dto.AffectedItemDto;
+import com.bemacro.bottleneck.application.dto.AtomicRuleWithSelection;
 import com.bemacro.bottleneck.application.service.RuleEvaluationService;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.service.CommitMetricsCalculator;
@@ -188,10 +189,10 @@ public class HighChurnProvider implements BottleneckAffectedItemsProvider {
                 .findFirst();
 
         double warning = ruleOpt
-                .map(RuleEvaluationService.AtomicRuleWithSelection::getEffectiveWarningThreshold)
+                .map(AtomicRuleWithSelection::getEffectiveWarningThreshold)
                 .orElse(DEFAULT_THRESHOLD * 100); // 50%
         double critical = ruleOpt
-                .map(RuleEvaluationService.AtomicRuleWithSelection::getEffectiveCriticalThreshold)
+                .map(AtomicRuleWithSelection::getEffectiveCriticalThreshold)
                 .orElse(70.0); // 70% default critical
 
         return new Thresholds(warning, critical);

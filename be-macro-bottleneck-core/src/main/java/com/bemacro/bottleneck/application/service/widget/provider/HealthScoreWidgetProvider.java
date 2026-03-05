@@ -10,6 +10,7 @@ import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.application.dto.response.ComparisonValue;
 import com.bemacro.widget.application.dto.response.ScorecardWidgetData;
+import com.bemacro.widget.domain.valueobject.VisualizationType;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -87,7 +88,7 @@ public class HealthScoreWidgetProvider extends AbstractBottleneckWidgetProvider<
             .type(BottleneckWidgetType.BOTTLENECK_HEALTH_SCORE.getFullType())
             .title(BottleneckWidgetType.BOTTLENECK_HEALTH_SCORE.getTitle())
             .description(BottleneckWidgetType.BOTTLENECK_HEALTH_SCORE.getDescription())
-            .visualizationType("SCORECARD")
+            .visualizationType(VisualizationType.SCORECARD.getCode())
             .build();
     }
 }

@@ -1,6 +1,7 @@
 package com.bemacro.git.infrastructure.adapter.bottleneck.provider.reviewer;
 
 import com.bemacro.bottleneck.application.dto.AffectedItemDto;
+import com.bemacro.bottleneck.application.dto.AtomicRuleWithSelection;
 import com.bemacro.bottleneck.application.service.RuleEvaluationService;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
@@ -132,10 +133,10 @@ public class ReviewerOverloadProvider implements BottleneckAffectedItemsProvider
                 .findFirst();
 
         double warning = ruleOpt
-                .map(RuleEvaluationService.AtomicRuleWithSelection::getEffectiveWarningThreshold)
+                .map(AtomicRuleWithSelection::getEffectiveWarningThreshold)
                 .orElse(DEFAULT_WARNING_THRESHOLD);
         double critical = ruleOpt
-                .map(RuleEvaluationService.AtomicRuleWithSelection::getEffectiveCriticalThreshold)
+                .map(AtomicRuleWithSelection::getEffectiveCriticalThreshold)
                 .orElse(DEFAULT_CRITICAL_THRESHOLD);
 
         return new Thresholds(warning, critical);

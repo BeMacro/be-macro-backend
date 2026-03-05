@@ -1,6 +1,7 @@
 package com.bemacro.git.infrastructure.adapter.bottleneck.provider.commit;
 
 import com.bemacro.bottleneck.application.dto.AffectedItemDto;
+import com.bemacro.bottleneck.application.dto.AtomicRuleWithSelection;
 import com.bemacro.bottleneck.application.service.RuleEvaluationService;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.service.CommitMetricsCalculator;
@@ -207,10 +208,10 @@ public class LargeCommitsProvider implements BottleneckAffectedItemsProvider {
                 .findFirst();
 
         double warning = ruleOpt
-                .map(RuleEvaluationService.AtomicRuleWithSelection::getEffectiveWarningThreshold)
+                .map(AtomicRuleWithSelection::getEffectiveWarningThreshold)
                 .orElse(300.0); // default warning threshold
         double critical = ruleOpt
-                .map(RuleEvaluationService.AtomicRuleWithSelection::getEffectiveCriticalThreshold)
+                .map(AtomicRuleWithSelection::getEffectiveCriticalThreshold)
                 .orElse(500.0); // default critical threshold
 
         return new Thresholds(warning, critical);

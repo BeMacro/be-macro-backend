@@ -7,6 +7,7 @@ import com.bemacro.bottleneck.domain.valueobject.BottleneckWidgetType;
 import com.bemacro.widget.domain.valueobject.SortDirection;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
+import com.bemacro.widget.domain.valueobject.VisualizationType;
 import com.bemacro.widget.application.dto.request.DateRange;
 import com.bemacro.widget.application.dto.request.PageCriteria;
 import com.bemacro.widget.application.dto.request.SearchAttribute;
@@ -157,7 +158,7 @@ public class AffectedItemsWidgetProvider extends AbstractBottleneckWidgetProvide
             .type(BottleneckWidgetType.BOTTLENECK_AFFECTED_ITEMS.getFullType())
             .title(BottleneckWidgetType.BOTTLENECK_AFFECTED_ITEMS.getTitle())
             .description(BottleneckWidgetType.BOTTLENECK_AFFECTED_ITEMS.getDescription())
-            .visualizationType("TABLE")
+            .visualizationType(VisualizationType.TABLE.getCode())
             .supportedFilters(List.of("typeCode"))
             .supportsPagination(true)
             .build();

@@ -1,9 +1,9 @@
 package com.bemacro.bottleneck.application.service;
 
 import com.bemacro.bottleneck.application.dto.BottleneckResultDto;
+import com.bemacro.bottleneck.application.dto.AtomicRuleWithSelection;
 import com.bemacro.bottleneck.application.dto.RuleEvaluationResult;
 import com.bemacro.bottleneck.application.port.input.BottleneckMetricPort;
-import com.bemacro.bottleneck.application.service.RuleEvaluationService.AtomicRuleWithSelection;
 import com.bemacro.bottleneck.domain.entity.AtomicRule;
 import com.bemacro.bottleneck.domain.valueobject.Severity;
 import lombok.extern.slf4j.Slf4j;

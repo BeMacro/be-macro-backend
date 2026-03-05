@@ -3,6 +3,7 @@ package com.bemacro.git.infrastructure.adapter.bottleneck;
 import com.bemacro.bottleneck.application.dto.AffectedItemDto;
 import com.bemacro.bottleneck.application.dto.RuleEvaluationResult;
 import com.bemacro.bottleneck.application.port.input.BottleneckMetricPort;
+import com.bemacro.bottleneck.application.dto.AtomicRuleWithSelection;
 import com.bemacro.bottleneck.application.service.RuleEvaluationService;
 import com.bemacro.bottleneck.domain.entity.AtomicRule;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
@@ -90,7 +91,7 @@ public class GitBottleneckMetricAdapter implements BottleneckMetricPort {
         DevelopmentAnalysisSettingsSnapshot settings = settingsService.getSettings(contextId);
 
         // Get effective thresholds
-        RuleEvaluationService.AtomicRuleWithSelection ruleWithSelection =
+        AtomicRuleWithSelection ruleWithSelection =
                 ruleEvaluationService.getAtomicRulesWithSelections("ANALYSIS", contextId).stream()
                         .filter(r -> r.getRule().getCode().equals(ruleCode))
                         .findFirst()
@@ -142,7 +143,7 @@ public class GitBottleneckMetricAdapter implements BottleneckMetricPort {
         }
 
         DevelopmentAnalysisSettingsSnapshot settings = settingsService.getSettings(contextId);
-        RuleEvaluationService.AtomicRuleWithSelection ruleWithSelection =
+        AtomicRuleWithSelection ruleWithSelection =
                 ruleEvaluationService.getAtomicRulesWithSelections("ANALYSIS", contextId).stream()
                         .filter(r -> r.getRule().getCode().equals(ruleCode))
                         .findFirst()

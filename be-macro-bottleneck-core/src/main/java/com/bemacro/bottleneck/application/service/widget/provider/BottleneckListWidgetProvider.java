@@ -9,6 +9,7 @@ import com.bemacro.bottleneck.domain.valueobject.BottleneckWidgetType;
 import com.bemacro.bottleneck.application.service.widget.util.BottleneckAggregator.AggregatedBottleneck;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
+import com.bemacro.widget.domain.valueobject.VisualizationType;
 import com.bemacro.widget.application.dto.response.TableWidgetData;
 import org.springframework.stereotype.Component;
 
@@ -121,7 +122,7 @@ public class BottleneckListWidgetProvider extends AbstractBottleneckWidgetProvid
             .type(BottleneckWidgetType.BOTTLENECK_LIST.getFullType())
             .title(BottleneckWidgetType.BOTTLENECK_LIST.getTitle())
             .description(BottleneckWidgetType.BOTTLENECK_LIST.getDescription())
-            .visualizationType("TABLE")
+            .visualizationType(VisualizationType.TABLE.getCode())
             .supportsSorting(true)
             .build();
     }

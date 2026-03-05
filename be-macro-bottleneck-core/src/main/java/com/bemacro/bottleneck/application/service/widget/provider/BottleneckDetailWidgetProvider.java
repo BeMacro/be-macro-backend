@@ -10,6 +10,7 @@ import com.bemacro.bottleneck.domain.definition.AtomicRuleDefinition;
 import com.bemacro.bottleneck.domain.valueobject.BottleneckWidgetType;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
+import com.bemacro.widget.domain.valueobject.VisualizationType;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -92,7 +93,7 @@ public class BottleneckDetailWidgetProvider extends AbstractBottleneckWidgetProv
             .type(BottleneckWidgetType.BOTTLENECK_DETAIL.getFullType())
             .title(BottleneckWidgetType.BOTTLENECK_DETAIL.getTitle())
             .description(BottleneckWidgetType.BOTTLENECK_DETAIL.getDescription())
-            .visualizationType("BOTTLENECK_DETAIL")
+            .visualizationType(VisualizationType.CARD_LIST.getCode())
             .supportedFilters(List.of("typeCode"))
             .build();
     }

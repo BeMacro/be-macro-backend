@@ -17,6 +17,7 @@ import com.bemacro.bottleneck.domain.valueobject.BottleneckWidgetType;
 import com.bemacro.widget.domain.valueobject.TrendDirection;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
+import com.bemacro.widget.domain.valueobject.VisualizationType;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
@@ -210,7 +211,7 @@ public class SeveritySummaryWidgetProvider extends AbstractBottleneckWidgetProvi
             .type(BottleneckWidgetType.BOTTLENECK_SEVERITY_SUMMARY.getFullType())
             .title(BottleneckWidgetType.BOTTLENECK_SEVERITY_SUMMARY.getTitle())
             .description(BottleneckWidgetType.BOTTLENECK_SEVERITY_SUMMARY.getDescription())
-            .visualizationType("SEVERITY_SUMMARY")
+            .visualizationType(VisualizationType.SCORECARD_GROUP.getCode())
             .supportedFilters(List.of("severity"))
             .build();
     }
