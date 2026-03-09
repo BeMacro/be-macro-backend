@@ -93,8 +93,6 @@ public class SpecificationRegressionAnalysisWidgetProvider extends AbstractSpeci
                 .build();
     }
 
-    @Override
-
     private List<ColumnDef> getColumns() {
         return List.of(
                 ColumnDef.builder().key("range").dataIndex("range").title("Regression Range").sorter(true).build(),

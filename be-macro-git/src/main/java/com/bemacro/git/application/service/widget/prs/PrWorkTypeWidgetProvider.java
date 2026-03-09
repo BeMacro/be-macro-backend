@@ -20,6 +20,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
+import com.bemacro.git.domain.valueobject.constants.CommitColumnKey;
+import com.bemacro.git.domain.valueobject.constants.PrColumnKey;
 
 /**
  * Widget provider for Pull Request Work Type Breakdown.
@@ -141,9 +143,9 @@ public class PrWorkTypeWidgetProvider extends AbstractGitWidgetProvider<ChartWid
         DevelopmentAnalysisSettingsSnapshot settings = getSettings(request);
 
         return buildPrDetailTable(prs, request, List.of(
-                col("number", "#"), col("title", "Title"), col("author", "Author"),
-                col("state", "State"), col("workType", "Work Type"),
-                col("additions", "Additions"), col("deletions", "Deletions")
+                PrColumnKey.NUMBER.toColumnDef(), PrColumnKey.TITLE.toColumnDef(), CommitColumnKey.AUTHOR.toColumnDef(),
+                PrColumnKey.STATE.toColumnDef(), PrColumnKey.WORK_TYPE.toColumnDef(),
+                CommitColumnKey.ADDITIONS.toColumnDef(), CommitColumnKey.DELETIONS.toColumnDef()
         ), pr -> {
             Map<String, Object> row = prToRow(pr);
             PrMetricsCalculator.PrWorkTypeMetrics metrics = prMetricsCalculator.calculate(pr, settings);

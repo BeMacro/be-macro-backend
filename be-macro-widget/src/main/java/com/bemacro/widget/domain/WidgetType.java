@@ -1,5 +1,7 @@
 package com.bemacro.widget.domain;
 
+import com.bemacro.widget.domain.valueobject.VisualizationType;
+
 /**
  * Interface for widget types.
  * Each module should define its own enum implementing this interface.
@@ -31,9 +33,10 @@ public interface WidgetType {
     String getFullType();
 
     /**
-     * @return The default visualization type for this widget (e.g. CHART, TABLE, SCORECARD).
+     * @return The default visualization type for this widget (e.g. CHART, TABLE,
+     *         SCORECARD).
      */
-    default String getVisualizationType() {
+    default VisualizationType getVisualizationType() {
         return null;
     }
 }

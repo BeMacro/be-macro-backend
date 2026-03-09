@@ -10,13 +10,15 @@ import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.query.CommitFilterCriteria;
 import com.bemacro.git.domain.query.PullRequestFilterCriteria;
 import com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot;
+import com.bemacro.git.domain.valueobject.constants.CommitColumnKey;
+import com.bemacro.git.domain.valueobject.constants.PullRequestColumnKey;
 import com.bemacro.git.domain.valueobject.metrics.WorkTypeBreakdown;
-import com.bemacro.widget.domain.valueobject.SortDirection;
 import com.bemacro.widget.application.dto.request.WidgetRequest;
 import com.bemacro.widget.application.dto.response.TableWidgetData;
 import com.bemacro.widget.application.dto.response.TableWidgetData.ColumnDef;
 import com.bemacro.widget.application.dto.response.WidgetData;
 import com.bemacro.widget.application.service.BaseWidgetProvider;
+import com.bemacro.widget.domain.ColumnKey;
 import com.bemacro.exception.ResourceNotFoundException;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
@@ -28,36 +30,29 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Abstract base class for Git-related widget providers.
- * Extends BaseWidgetProvider for common utilities and adds Git-specific functionality
- * like commit/PR fetching and criteria building.
+ * Base class for Git-based widgets.
  */
 @Slf4j
-public abstract class AbstractGitWidgetProvider<T extends WidgetData> extends BaseWidgetProvider<T, WidgetRequest> {
+public abstract class AbstractGitWidgetProvider<T extends WidgetData>
+        extends BaseWidgetProvider<T, WidgetRequest> {
 
     protected final CommitRepository commitRepository;
     protected final PullRequestRepository pullRequestRepository;
     protected final DevelopmentAnalysisRepository analysisRepository;
-    protected final DevelopmentAnalysisSettingsService developmentAnalysisSettingsService;
+    protected final DevelopmentAnalysisSettingsService settingsService;
 
     protected AbstractGitWidgetProvider(
             CommitRepository commitRepository,
             PullRequestRepository pullRequestRepository,
             DevelopmentAnalysisRepository analysisRepository,
-            DevelopmentAnalysisSettingsService developmentAnalysisSettingsService) {
+            DevelopmentAnalysisSettingsService settingsService) {
         this.commitRepository = commitRepository;
         this.pullRequestRepository = pullRequestRepository;
         this.analysisRepository = analysisRepository;
-        this.developmentAnalysisSettingsService = developmentAnalysisSettingsService;
+        this.settingsService = settingsService;
     }
 
-    /**
-     * Gets effective settings for the analysis in the request.
-     * Used by subclasses for metric calculations.
-     */
-    protected DevelopmentAnalysisSettingsSnapshot getSettings(WidgetRequest request) {
-        return developmentAnalysisSettingsService.getSettings(request.getAnalysisId());
-    }
+    // ==================== Common Data Fetching ====================
 
     @Override
     public Class<WidgetRequest> getRequestClass() {
@@ -65,116 +60,44 @@ public abstract class AbstractGitWidgetProvider<T extends WidgetData> extends Ba
     }
 
     protected List<Commit> fetchCommits(WidgetRequest request) {
-        CommitFilterCriteria criteria = buildCommitCriteria(request);
-        List<Commit> content = commitRepository.find(criteria, org.springframework.data.domain.Pageable.unpaged())
-                .getContent();
-
-        boolean hasIdsFilter = getFilter(request, "ids") != null;
-        if (CollectionUtils.isEmpty(content) && !hasIdsFilter && hasDateRange(request)) {
-            log.info("fetchCommits: no commits in range {}..{}, falling back to all commits for analysis {}",
-                    request.getDateRange().getStartDate(), request.getDateRange().getEndDate(),
-                    request.getAnalysisId());
-            criteria = buildCommitCriteriaWithoutDate(request);
-            content = commitRepository.find(criteria, org.springframework.data.domain.Pageable.unpaged()).getContent();
-        }
-
-        log.info("fetchCommits analysis={} -> {} commits", request.getAnalysisId(), content.size());
-        return content;
-    }
-
-    protected CommitFilterCriteria buildCommitCriteria(WidgetRequest request) {
-        CommitFilterCriteria.CommitFilterCriteriaBuilder criteriaBuilder = CommitFilterCriteria.builder()
-                .developmentAnalysisId(request.getAnalysisId());
-
-        if (hasDateRange(request)) {
-            Instant start = toStartOfDayLocal(request.getDateRange().getStartDate());
-            Instant end = toEndOfDayLocal(request.getDateRange().getEndDate());
-            criteriaBuilder.authorDateFrom(start).authorDateTo(end);
-        }
-
-        // Apply filters using base class utilities
-        String sha = getFilterAsString(request, "sha");
-        if (sha != null) {
-            criteriaBuilder.commitShaStartsWith(sha);
-        }
-
-        String message = getFilterAsString(request, "message");
-        if (message != null) {
-            criteriaBuilder.messageContains(message);
-        } else {
-            String searchQuery = getFilterAsString(request, "searchQuery");
-            if (searchQuery != null) {
-                criteriaBuilder.messageContains(searchQuery);
-            }
-        }
-
-        Set<String> commitShas = extractSetFromFilter(request, "ids");
-        if (CollectionUtils.isNotEmpty(commitShas)) {
-            criteriaBuilder.commitShas(commitShas);
-        }
-
-        Set<String> authorEmails = extractAuthorEmails(request);
-        if (CollectionUtils.isNotEmpty(authorEmails)) {
-            criteriaBuilder.authorEmails(authorEmails);
-        }
-        return criteriaBuilder.build();
-    }
-
-    protected CommitFilterCriteria buildCommitCriteriaWithoutDate(WidgetRequest request) {
-        CommitFilterCriteria.CommitFilterCriteriaBuilder criteriaBuilder = CommitFilterCriteria.builder()
-                .developmentAnalysisId(request.getAnalysisId());
-        Set<String> authorEmails = extractAuthorEmails(request);
-        if (CollectionUtils.isNotEmpty(authorEmails)) {
-            criteriaBuilder.authorEmails(authorEmails);
-        }
-        return criteriaBuilder.build();
-    }
-
-    /**
-     * Extracts author emails from filters (supports both 'authorEmails' and 'author_emails' keys).
-     */
-    private Set<String> extractAuthorEmails(WidgetRequest request) {
-        Set<String> emails = extractSetFromFilter(request, "authorEmails");
-        if (emails.isEmpty()) {
-            emails = extractSetFromFilter(request, "author_emails");
-        }
-        return emails.stream()
-                .map(String::toLowerCase)
-                .collect(Collectors.toSet());
+        return fetchCommits(
+                request.getAnalysisId(),
+                request.getDateRange().getStartDate().atStartOfDay().toInstant(java.time.ZoneOffset.UTC),
+                request.getDateRange().getEndDate().atTime(23, 59, 59).toInstant(java.time.ZoneOffset.UTC));
     }
 
     protected List<PullRequest> fetchPullRequests(WidgetRequest request) {
-        DevelopmentAnalysis analysis = analysisRepository.findById(request.getAnalysisId())
-                .orElseThrow(() -> new ResourceNotFoundException("DevelopmentAnalysis", request.getAnalysisId()));
+        return fetchPullRequests(
+                request.getAnalysisId(),
+                request.getDateRange().getStartDate().atStartOfDay().toInstant(java.time.ZoneOffset.UTC),
+                request.getDateRange().getEndDate().atTime(23, 59, 59).toInstant(java.time.ZoneOffset.UTC));
+    }
 
-        if (!hasDateRange(request)) {
-            log.warn("Date range is missing in fetchPullRequests for analysis: {}", request.getAnalysisId());
-            return List.of();
-        }
-        Instant start = toStartOfDayUtc(request.getDateRange().getStartDate());
-        Instant end = toEndOfDayUtc(request.getDateRange().getEndDate());
+    protected DevelopmentAnalysisSettingsSnapshot getSettings(WidgetRequest request) {
+        return settingsService.getSettings(request.getAnalysisId());
+    }
 
-        PullRequestFilterCriteria.PullRequestFilterCriteriaBuilder builder = PullRequestFilterCriteria.builder()
-                .developmentAnalysisId(analysis.getId())
-                .createdAtFrom(start)
-                .createdAtTo(end);
+    protected List<Commit> fetchCommits(UUID analysisId, Instant from, Instant to) {
+        CommitFilterCriteria criteria = CommitFilterCriteria.builder()
+                .developmentAnalysisId(analysisId)
+                .authorDateFrom(from)
+                .authorDateTo(to)
+                .build();
+        return commitRepository.find(criteria, org.springframework.data.domain.Pageable.unpaged()).getContent();
+    }
 
-        String repoFullName = analysis.getRepositoryFullName();
-        String selectionMode = analysis.getSelectionMode();
-
-        if ("SINGLE_REPO".equals(selectionMode) && StringUtils.isNotEmpty(repoFullName)) {
-            builder.targetRepoFullName(repoFullName);
-        } else if ("FILTER_BY_ORG".equals(selectionMode) && repoFullName != null && repoFullName.endsWith("/*")) {
-            String prefix = repoFullName.substring(0, repoFullName.length() - 2);
-            builder.targetRepoFullNamePrefix(prefix);
-        }
-
-        PullRequestFilterCriteria criteria = builder.build();
+    protected List<PullRequest> fetchPullRequests(UUID analysisId, Instant from, Instant to) {
+        PullRequestFilterCriteria criteria = PullRequestFilterCriteria.builder()
+                .developmentAnalysisId(analysisId)
+                .createdAtFrom(from)
+                .createdAtTo(to)
+                .build();
         return pullRequestRepository.find(criteria, org.springframework.data.domain.Pageable.unpaged()).getContent();
     }
 
     /**
-     * Calculates the contribution score based on work type breakdown and settings multipliers.
+     * Calculates the contribution score based on work type breakdown and settings
+     * multipliers.
      */
     protected double calculateContributionScore(WorkTypeBreakdown breakdown,
             DevelopmentAnalysisSettingsSnapshot settings) {
@@ -187,50 +110,60 @@ public abstract class AbstractGitWidgetProvider<T extends WidgetData> extends Ba
                 + (breakdown.helpOthersLines() * settings.helpOthersMultiplier());
     }
 
+    // ==================== Mapping Helpers = [] ====================
+
+    protected Map<String, Object> commitToRow(Commit commit) {
+        Map<String, Object> row = new HashMap<>();
+        row.put(CommitColumnKey.ID.getKey(), commit.getId().value());
+        row.put(CommitColumnKey.SHORT_SHA.getKey(), commit.getId().shortSha());
+        row.put(CommitColumnKey.MESSAGE.getKey(), commit.getMessage());
+        row.put(CommitColumnKey.AUTHOR.getKey(), commit.getAuthor() != null ? commit.getAuthor().name() : null);
+        row.put(CommitColumnKey.DATE.getKey(), commit.getAuthorDate());
+        row.put(CommitColumnKey.FILES.getKey(), commit.fileCount());
+        return row;
+    }
+
+    protected Map<String, Object> prToRow(PullRequest pr) {
+        Map<String, Object> row = new HashMap<>();
+        row.put(PullRequestColumnKey.NUMBER.getKey(), pr.getNumber());
+        row.put(PullRequestColumnKey.TITLE.getKey(), pr.getTitle());
+        row.put(PullRequestColumnKey.AUTHOR.getKey(), pr.getAuthor() != null ? pr.getAuthor().name() : null);
+        row.put(PullRequestColumnKey.STATE.getKey(), pr.getState());
+        row.put(PullRequestColumnKey.CREATED_AT.getKey(), pr.getCreatedAt());
+        row.put(PullRequestColumnKey.MERGED_AT.getKey(), pr.getMergedAt());
+        row.put(PullRequestColumnKey.WEB_URL.getKey(), pr.getWebUrl());
+        return row;
+    }
+
     // ==================== Detail Table Helpers ====================
 
     /**
-     * Helper to create a sortable column definition.
+     * Builds a detail table from commits using a list of column keys.
      */
-    protected ColumnDef col(String key, String title) {
-        return buildColumnDef(key, title);
+    protected TableWidgetData buildCommitDetailTableByKeys(
+            List<Commit> commits,
+            WidgetRequest request,
+            List<? extends ColumnKey> columnKeys,
+            Function<Commit, Map<String, Object>> rowMapper) {
+        List<ColumnDef> columns = columnKeys.stream().map(ColumnKey::toColumnDef).toList();
+        return buildCommitDetailTable(commits, request, columns, rowMapper);
     }
 
     /**
-     * Converts a commit to a standard row map for detail tables.
+     * Builds a detail table from pull requests using a list of column keys.
      */
-    protected Map<String, Object> commitToRow(Commit commit) {
-        Map<String, Object> row = new LinkedHashMap<>();
-        row.put("sha", commit.getId().value());
-        row.put("shortSha", commit.shortSha());
-        row.put("message", commit.getMessage());
-        row.put("author", commit.getAuthor().name());
-        row.put("authorDate", commit.getAuthorDate());
-        row.put("additions", commit.getComputedTotalAdditions());
-        row.put("deletions", commit.getComputedTotalDeletions());
-        row.put("filesChanged", commit.getComputedFilesChanged());
-        row.put("webUrl", commit.getWebUrl());
-        return row;
+    protected TableWidgetData buildPrDetailTableByKeys(
+            List<PullRequest> prs,
+            WidgetRequest request,
+            List<? extends ColumnKey> columnKeys,
+            Function<PullRequest, Map<String, Object>> rowMapper) {
+        List<ColumnDef> columns = columnKeys.stream().map(ColumnKey::toColumnDef).toList();
+        return buildPrDetailTable(prs, request, columns, rowMapper);
     }
 
     /**
-     * Converts a pull request to a standard row map for detail tables.
-     */
-    protected Map<String, Object> prToRow(PullRequest pr) {
-        Map<String, Object> row = new LinkedHashMap<>();
-        row.put("id", pr.getId());
-        row.put("number", pr.getNumber());
-        row.put("title", pr.getTitle());
-        row.put("author", pr.getAuthor() != null ? pr.getAuthor().name() : null);
-        row.put("state", pr.getState() != null ? pr.getState().name() : null);
-        row.put("createdAt", pr.getCreatedAt());
-        row.put("mergedAt", pr.getMergedAt());
-        row.put("webUrl", pr.getWebUrl());
-        return row;
-    }
-
-    /**
-     * Builds a detail table from commits with filtering, sorting and pagination applied.
+     * Builds a detail table from commits with filtering, sorting and pagination
+     * applied.
      */
     protected TableWidgetData buildCommitDetailTable(
             List<Commit> commits,
@@ -246,7 +179,8 @@ public abstract class AbstractGitWidgetProvider<T extends WidgetData> extends Ba
     }
 
     /**
-     * Builds a detail table from pull requests with filtering, sorting and pagination applied.
+     * Builds a detail table from pull requests with filtering, sorting and
+     * pagination applied.
      */
     protected TableWidgetData buildPrDetailTable(
             List<PullRequest> prs,
@@ -264,63 +198,58 @@ public abstract class AbstractGitWidgetProvider<T extends WidgetData> extends Ba
     // ==================== Detail Search Helpers ====================
 
     private List<Commit> applyCommitSearch(List<Commit> commits, WidgetRequest request) {
-        String query = getFilterAsString(request, "detailSearch");
-        if (query == null) return commits;
-        String q = query.toLowerCase();
+        String query = getFilterAsString(request, "query");
+        if (StringUtils.isBlank(query))
+            return commits;
+        String lowerQuery = query.toLowerCase();
         return commits.stream()
-                .filter(c ->
-                        (c.getMessage() != null && c.getMessage().toLowerCase().contains(q)) ||
-                        (c.getAuthor() != null && c.getAuthor().name() != null && c.getAuthor().name().toLowerCase().contains(q)) ||
-                        (c.getId() != null && c.getId().value().toLowerCase().startsWith(q))
-                )
+                .filter(c -> c.getMessage().toLowerCase().contains(lowerQuery) ||
+                        (c.getAuthor() != null && c.getAuthor().name() != null
+                                && c.getAuthor().name().toLowerCase().contains(lowerQuery))
+                        ||
+                        c.getId().value().toLowerCase().contains(lowerQuery))
                 .toList();
     }
 
     private List<PullRequest> applyPrSearch(List<PullRequest> prs, WidgetRequest request) {
-        String query = getFilterAsString(request, "detailSearch");
-        if (query == null) return prs;
-        String q = query.toLowerCase();
+        String query = getFilterAsString(request, "query");
+        if (StringUtils.isBlank(query))
+            return prs;
+        String lowerQuery = query.toLowerCase();
         return prs.stream()
-                .filter(pr ->
-                        (pr.getTitle() != null && pr.getTitle().toLowerCase().contains(q)) ||
-                        (pr.getAuthor() != null && pr.getAuthor().name() != null && pr.getAuthor().name().toLowerCase().contains(q)) ||
-                        String.valueOf(pr.getNumber()).contains(q)
-                )
+                .filter(p -> p.getTitle().toLowerCase().contains(lowerQuery) ||
+                        (p.getAuthor() != null && p.getAuthor().name() != null
+                                && p.getAuthor().name().toLowerCase().contains(lowerQuery))
+                        ||
+                        String.valueOf(p.getNumber()).contains(lowerQuery))
                 .toList();
     }
 
     // ==================== Sorting Helpers ====================
 
-    private List<Commit> applySortingToCommits(List<Commit> commits, WidgetRequest request) {
-        return applySorting(commits, request,
-                Comparator.comparing(Commit::getAuthorDate, Comparator.nullsLast(Comparator.reverseOrder())),
-                this::getCommitComparator);
-    }
-
     private Comparator<Commit> getCommitComparator(String field) {
         return switch (field.toLowerCase()) {
-            case "sha", "shortsha" -> Comparator.comparing(c -> c.getId().value(), Comparator.nullsLast(String::compareToIgnoreCase));
-            case "message" -> Comparator.comparing(Commit::getMessage, Comparator.nullsLast(String::compareToIgnoreCase));
-            case "author" -> Comparator.comparing(c -> c.getAuthor().name(), Comparator.nullsLast(String::compareToIgnoreCase));
-            case "additions" -> Comparator.comparing(Commit::getComputedTotalAdditions, Comparator.nullsLast(Integer::compareTo));
-            case "deletions" -> Comparator.comparing(Commit::getComputedTotalDeletions, Comparator.nullsLast(Integer::compareTo));
-            case "fileschanged" -> Comparator.comparing(Commit::getComputedFilesChanged, Comparator.nullsLast(Integer::compareTo));
+            case "sha", "shortsha" ->
+                Comparator.comparing(c -> c.getId().value(), Comparator.nullsLast(String::compareToIgnoreCase));
+            case "author" ->
+                Comparator.comparing(c -> c.getAuthor() != null ? c.getAuthor().name() : "",
+                        Comparator.nullsLast(String::compareToIgnoreCase));
+            case "message" ->
+                Comparator.comparing(Commit::getMessage, Comparator.nullsLast(String::compareToIgnoreCase));
             default -> Comparator.comparing(Commit::getAuthorDate, Comparator.nullsLast(Comparator.reverseOrder()));
         };
-    }
-
-    private List<PullRequest> applySortingToPrs(List<PullRequest> prs, WidgetRequest request) {
-        return applySorting(prs, request,
-                Comparator.comparing(PullRequest::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())),
-                this::getPrComparator);
     }
 
     private Comparator<PullRequest> getPrComparator(String field) {
         return switch (field.toLowerCase()) {
             case "number" -> Comparator.comparing(PullRequest::getNumber, Comparator.nullsLast(Integer::compareTo));
-            case "title" -> Comparator.comparing(PullRequest::getTitle, Comparator.nullsLast(String::compareToIgnoreCase));
-            case "author" -> Comparator.comparing(pr -> pr.getAuthor() != null ? pr.getAuthor().name() : null, Comparator.nullsLast(String::compareToIgnoreCase));
-            case "state" -> Comparator.comparing(pr -> pr.getState() != null ? pr.getState().name() : null, Comparator.nullsLast(String::compareToIgnoreCase));
+            case "title" ->
+                Comparator.comparing(PullRequest::getTitle, Comparator.nullsLast(String::compareToIgnoreCase));
+            case "author" ->
+                Comparator.comparing(p -> p.getAuthor() != null ? p.getAuthor().name() : "",
+                        Comparator.nullsLast(String::compareToIgnoreCase));
+            case "state" -> Comparator.comparing(pr -> pr.getState() != null ? pr.getState().name() : "",
+                    Comparator.nullsLast(String::compareToIgnoreCase));
             case "mergedat" -> Comparator.comparing(PullRequest::getMergedAt, Comparator.nullsLast(Instant::compareTo));
             default -> Comparator.comparing(PullRequest::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder()));
         };

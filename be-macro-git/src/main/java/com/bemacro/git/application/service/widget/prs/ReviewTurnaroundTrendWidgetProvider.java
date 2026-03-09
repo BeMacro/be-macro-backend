@@ -1,5 +1,6 @@
 package com.bemacro.git.application.service.widget.prs;
 
+import com.bemacro.git.domain.valueobject.constants.CommitColumnKey;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
@@ -26,6 +27,7 @@ import java.time.temporal.ChronoUnit;
 import java.time.temporal.WeekFields;
 import java.util.*;
 import java.util.stream.Collectors;
+import com.bemacro.git.domain.valueobject.constants.PrColumnKey;
 
 /**
  * Provider for Review Turnaround Trend widget.
@@ -277,9 +279,9 @@ public class ReviewTurnaroundTrendWidgetProvider extends AbstractGitWidgetProvid
                 .toList();
 
         return buildPrDetailTable(new ArrayList<>(prs), request, List.of(
-                col("number", "#"), col("title", "Title"), col("author", "Author"),
-                col("createdAt", "Created"), col("pickupHours", "Pickup (h)"),
-                col("reviewHours", "Review (h)")
+                PrColumnKey.NUMBER.toColumnDef(), PrColumnKey.TITLE.toColumnDef(), CommitColumnKey.AUTHOR.toColumnDef(),
+                PrColumnKey.CREATED_AT.toColumnDef(), PrColumnKey.PICKUP_HOURS.toColumnDef(),
+                PrColumnKey.REVIEW_HOURS.toColumnDef()
         ), pr -> {
             Map<String, Object> row = prToRow(pr);
             CycleTimeBreakdown ct = pr.getComputedMetrics().cycleTimeBreakdown();
@@ -289,5 +291,4 @@ public class ReviewTurnaroundTrendWidgetProvider extends AbstractGitWidgetProvid
         });
     }
 
-    @Override
 }

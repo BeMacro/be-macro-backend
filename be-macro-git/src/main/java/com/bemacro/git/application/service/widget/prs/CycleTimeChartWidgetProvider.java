@@ -1,5 +1,6 @@
 package com.bemacro.git.application.service.widget.prs;
 
+import com.bemacro.git.domain.valueobject.constants.CommitColumnKey;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
@@ -19,6 +20,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
+import com.bemacro.git.domain.valueobject.constants.PrColumnKey;
 
 /**
  * Provider for Cycle Time Chart widget.
@@ -228,9 +230,9 @@ public class CycleTimeChartWidgetProvider extends AbstractGitWidgetProvider<Cycl
                 .toList();
 
         return buildPrDetailTable(new ArrayList<>(prs), request, List.of(
-                col("number", "#"), col("title", "Title"), col("author", "Author"),
-                col("pickupHours", "Pickup (h)"), col("reviewHours", "Review (h)"),
-                col("mergeHours", "Merge (h)"), col("totalHours", "Total (h)")
+                PrColumnKey.NUMBER.toColumnDef(), PrColumnKey.TITLE.toColumnDef(), CommitColumnKey.AUTHOR.toColumnDef(),
+                PrColumnKey.PICKUP_HOURS.toColumnDef(), PrColumnKey.REVIEW_HOURS.toColumnDef(),
+                PrColumnKey.MERGE_HOURS.toColumnDef(), PrColumnKey.TOTAL_HOURS.toColumnDef()
         ), pr -> {
             Map<String, Object> row = prToRow(pr);
             CycleTimeBreakdown ct = pr.getComputedMetrics().cycleTimeBreakdown();
@@ -244,5 +246,4 @@ public class CycleTimeChartWidgetProvider extends AbstractGitWidgetProvider<Cycl
         });
     }
 
-    @Override
 }

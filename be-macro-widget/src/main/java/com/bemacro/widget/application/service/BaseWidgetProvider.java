@@ -14,7 +14,6 @@ import com.bemacro.widget.application.dto.response.WidgetData;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.domain.valueobject.SortDirection;
-import com.bemacro.widget.domain.valueobject.TrendDirection;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,8 +35,7 @@ import java.util.stream.Stream;
  * Abstract base class that provides common utilities to all widgets.
  * Provides Statistics Engine, date/time utilities, pagination, and filter extraction.
  */
-public abstract class BaseWidgetProvider<T extends WidgetData, R extends WidgetRequest>
-        implements WidgetProvider<T, R> {
+public abstract class BaseWidgetProvider<T extends WidgetData, R extends WidgetRequest> implements WidgetProvider<T, R> {
 
     @Autowired
     protected StatisticsCalculator stats;

@@ -1,12 +1,28 @@
 package com.bemacro.specification.infrastructure.widget;
+
+import com.bemacro.specification.infrastructure.repository.SpecificationAnalysisRepository;
+import com.bemacro.specification.infrastructure.repository.SpecificationItemRepository;
 import com.bemacro.specification.presentation.request.SpecificationWidgetRequest;
 import com.bemacro.widget.application.dto.response.ChartWidgetData;
 import com.bemacro.widget.domain.WidgetType;
-import org.springframework.stereotype.Service;
-import lombok.RequiredArgsConstructor;
-@Service @RequiredArgsConstructor
+import org.springframework.stereotype.Component;
+
+@Component
 public class SpecificationItemsByTypeWidgetProvider extends AbstractSpecificationWidgetProvider<ChartWidgetData> {
-    @Override public WidgetType getType() { return SpecificationWidgetType.SPEC_ITEMS_BY_TYPE; }
-    @Override public Class<SpecificationWidgetRequest> getRequestClass() { return SpecificationWidgetRequest.class; }
-    @Override public ChartWidgetData getData(SpecificationWidgetRequest request) { return ChartWidgetData.builder().build(); }
+
+    public SpecificationItemsByTypeWidgetProvider(
+            SpecificationItemRepository itemRepository,
+            SpecificationAnalysisRepository analysisRepository) {
+        super(itemRepository, analysisRepository);
+    }
+
+    @Override
+    public WidgetType getType() {
+        return SpecificationWidgetType.SPEC_ITEMS_BY_TYPE;
+    }
+
+    @Override
+    public ChartWidgetData getData(SpecificationWidgetRequest request) {
+        return ChartWidgetData.builder().build();
+    }
 }

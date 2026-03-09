@@ -32,7 +32,6 @@ public abstract class AbstractSpecificationWidgetProvider<T extends WidgetData>
     protected final SpecificationItemRepository itemRepository;
     protected final SpecificationAnalysisRepository analysisRepository;
 
-    @lombok.RequiredArgsConstructor
     protected AbstractSpecificationWidgetProvider(
             SpecificationItemRepository itemRepository,
             SpecificationAnalysisRepository analysisRepository) {
@@ -234,12 +233,5 @@ public abstract class AbstractSpecificationWidgetProvider<T extends WidgetData>
                 Comparator.comparing(SpecificationItem::getUpdatedAt, Comparator.nullsLast(Comparator.reverseOrder())),
                 this::getComparator,
                 rowMapper);
-    }
-
-    /**
-     * Helper to create a sortable column definition.
-     */
-    protected ColumnDef col(String key, String title) {
-        return buildColumnDef(key, title);
     }
 }

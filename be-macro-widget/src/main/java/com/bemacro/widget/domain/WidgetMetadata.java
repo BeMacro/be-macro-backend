@@ -7,15 +7,16 @@ import java.util.List;
 
 /**
  * Metadata describing a widget's capabilities.
- * Used by the Frontend to dynamically render filters and know what is available.
+ * Used by the Frontend to dynamically render filters and know what is
+ * available.
  */
 @Data
 @Builder
 public class WidgetMetadata {
 
-    private String type;            // e.g., "GIT.COMMIT_TRENDS"
-    private String title;           // e.g., "Commit Activity"
-    private String description;     // e.g., "Shows commit volume over time"
+    private String type; // e.g., "GIT.COMMIT_TRENDS"
+    private String title; // e.g., "Commit Activity"
+    private String description; // e.g., "Shows commit volume over time"
 
     // UI Capabilities
     private List<String> supportedFilters; // e.g., ["author", "branch"]
@@ -24,5 +25,6 @@ public class WidgetMetadata {
     private boolean supportsSorting;
 
     // Visualization Hint
-    private String visualizationType; // e.g., "CHART", "TABLE", "METRIC"
+    private com.bemacro.widget.domain.valueobject.VisualizationType visualizationType; // e.g., "CHART", "TABLE",
+                                                                                       // "METRIC"
 }

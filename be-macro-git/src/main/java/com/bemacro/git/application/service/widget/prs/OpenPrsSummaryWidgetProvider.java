@@ -1,5 +1,6 @@
 package com.bemacro.git.application.service.widget.prs;
 
+import com.bemacro.git.domain.valueobject.constants.CommitColumnKey;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
@@ -20,6 +21,7 @@ import org.springframework.stereotype.Component;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
+import com.bemacro.git.domain.valueobject.constants.PrColumnKey;
 
 /**
  * Provider for Open PRs Summary widget.
@@ -151,9 +153,9 @@ public class OpenPrsSummaryWidgetProvider extends AbstractGitWidgetProvider<Open
                 .toList();
 
         return buildPrDetailTable(openPrs, request, List.of(
-                col("number", "#"), col("title", "Title"), col("author", "Author"),
-                col("createdAt", "Created"), col("ageDays", "Age (days)"),
-                col("draft", "Draft")
+                PrColumnKey.NUMBER.toColumnDef(), PrColumnKey.TITLE.toColumnDef(), CommitColumnKey.AUTHOR.toColumnDef(),
+                PrColumnKey.CREATED_AT.toColumnDef(), PrColumnKey.AGE_DAYS.toColumnDef(),
+                PrColumnKey.DRAFT.toColumnDef()
         ), pr -> {
             Map<String, Object> row = prToRow(pr);
             row.put("ageDays", pr.getCreatedAt() != null
@@ -163,5 +165,4 @@ public class OpenPrsSummaryWidgetProvider extends AbstractGitWidgetProvider<Open
         });
     }
 
-    @Override
 }

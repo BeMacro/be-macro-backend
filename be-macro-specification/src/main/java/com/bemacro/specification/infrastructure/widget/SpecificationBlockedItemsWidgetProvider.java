@@ -101,8 +101,6 @@ public class SpecificationBlockedItemsWidgetProvider extends AbstractSpecificati
                 .build();
     }
 
-    @Override
-
     private List<ColumnDef> getColumns() {
         return List.of(
                 column("key", "Key", true),

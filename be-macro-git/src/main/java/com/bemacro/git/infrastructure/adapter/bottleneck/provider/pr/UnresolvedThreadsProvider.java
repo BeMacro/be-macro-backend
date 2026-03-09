@@ -1,5 +1,6 @@
 package com.bemacro.git.infrastructure.adapter.bottleneck.provider.pr;
 
+import com.bemacro.git.infrastructure.adapter.bottleneck.provider.BottleneckProviderSupport.Thresholds;
 import com.bemacro.bottleneck.application.dto.AffectedItemDto;
 import com.bemacro.bottleneck.application.service.RuleEvaluationService;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
@@ -69,8 +70,8 @@ public class UnresolvedThreadsProvider extends AbstractPrRuleProvider {
     @Override
     protected List<TableWidgetData.ColumnDef> getRuleSpecificColumns() {
         return List.of(
-                col("totalThreads", "Total Threads"),
-                col("unresolvedThreads", "Unresolved")
+                buildColumnDef("totalThreads", "Total Threads"),
+                buildColumnDef("unresolvedThreads", "Unresolved")
         );
     }
 

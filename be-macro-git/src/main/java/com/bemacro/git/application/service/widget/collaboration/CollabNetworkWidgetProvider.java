@@ -199,8 +199,6 @@ public class CollabNetworkWidgetProvider extends AbstractGitWidgetProvider<Colla
         return Math.round(value * 100) / 100.0;
     }
 
-    @Override
-
     /**
      * Helper class to track contributor statistics during processing.
      */

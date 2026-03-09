@@ -1,5 +1,6 @@
 package com.bemacro.git.infrastructure.adapter.bottleneck.provider.commit;
 
+import com.bemacro.git.infrastructure.adapter.bottleneck.provider.BottleneckProviderSupport.Thresholds;
 import com.bemacro.bottleneck.application.dto.AffectedItemDto;
 import com.bemacro.bottleneck.application.service.RuleEvaluationService;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
@@ -50,11 +51,11 @@ public class ContinuousWorkProvider extends AbstractCommitRuleProvider {
     @Override
     public List<TableWidgetData.ColumnDef> getColumns() {
         return List.of(
-                col("date", "Date"),
-                col("author", "Author"),
-                col("consecutiveDays", "Consecutive Days"),
-                col("commitsCount", "Commits in Period"),
-                col("organization", "Organization")
+                buildColumnDef("date", "Date"),
+                buildColumnDef("author", "Author"),
+                buildColumnDef("consecutiveDays", "Consecutive Days"),
+                buildColumnDef("commitsCount", "Commits in Period"),
+                buildColumnDef("organization", "Organization")
         );
     }
 
@@ -143,8 +144,11 @@ public class ContinuousWorkProvider extends AbstractCommitRuleProvider {
     }
 
     private String extractOrganization(Commit commit) {
-        String[] orgRepo = parseOrgAndRepo(commit.getRepositoryFullName());
-        return orgRepo[0];
+        String repoFullName = commit.getRepositoryFullName();
+        if (repoFullName == null || !repoFullName.contains("/")) {
+            return repoFullName != null ? repoFullName : "";
+        }
+        return repoFullName.substring(0, repoFullName.indexOf('/'));
     }
 
     private AffectedItemDto toAffectedItem(AuthorWorkPattern pattern, Thresholds thresholds) {

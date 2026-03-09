@@ -13,6 +13,7 @@ public enum CommitColumnKey implements ColumnKey {
     AUTHOR("author", "Author"),
     DATE("authorDate", "Date"),
     FILES("files", "Files"),
+    FILES_CHANGED("filesChanged", "Files"),
     ADDITIONS("additions", "Additions"),
     DELETIONS("deletions", "Deletions"),
     IMPACT_SCORE("impactScore", "Impact Score"),
@@ -22,9 +23,7 @@ public enum CommitColumnKey implements ColumnKey {
     CHURN("churn", "Churn"),
     OTHER("other", "Other"),
     NET("net", "Net"),
-    SHA("sha", "SHA"),
-    FILES_CHANGED("filesChanged", "Files"),
-    WEB_URL("webUrl", "URL");
+    EFFICIENCY("efficiency", "Efficiency (%)");
 
     private final String key;
     private final String label;

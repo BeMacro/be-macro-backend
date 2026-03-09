@@ -73,8 +73,6 @@ public class SpecificationItemListWidgetProvider extends AbstractSpecificationWi
                 .build();
     }
 
-    @Override
-
     // === View Context ===
 
     private String resolveViewContext(SpecificationWidgetRequest request) {
@@ -167,63 +165,63 @@ public class SpecificationItemListWidgetProvider extends AbstractSpecificationWi
     private List<ColumnDef> getColumns(String viewContext) {
         return switch (viewContext) {
             case "flow" -> List.of(
-                    col("key", "Key"),
-                    col("title", "Title"),
-                    col("phase", "Phase"),
-                    col("state", "State"),
-                    col("cycleTimeDays", "Cycle Time (days)"),
-                    col("leadTimeDays", "Lead Time (days)"),
-                    col("assignee", "Assignee"),
-                    col("createdAt", "Created"),
-                    col("resolvedAt", "Resolved"),
-                    col("updatedAt", "Updated")
+                    buildColumnDef("key", "Key"),
+                    buildColumnDef("title", "Title"),
+                    buildColumnDef("phase", "Phase"),
+                    buildColumnDef("state", "State"),
+                    buildColumnDef("cycleTimeDays", "Cycle Time (days)"),
+                    buildColumnDef("leadTimeDays", "Lead Time (days)"),
+                    buildColumnDef("assignee", "Assignee"),
+                    buildColumnDef("createdAt", "Created"),
+                    buildColumnDef("resolvedAt", "Resolved"),
+                    buildColumnDef("updatedAt", "Updated")
             );
             case "velocity" -> List.of(
-                    col("key", "Key"),
-                    col("title", "Title"),
-                    col("type", "Type"),
-                    col("storyPoints", "Story Points"),
-                    col("state", "State"),
-                    col("phase", "Phase"),
-                    col("assignee", "Assignee"),
-                    col("cycleTimeDays", "Cycle Time (days)")
+                    buildColumnDef("key", "Key"),
+                    buildColumnDef("title", "Title"),
+                    buildColumnDef("type", "Type"),
+                    buildColumnDef("storyPoints", "Story Points"),
+                    buildColumnDef("state", "State"),
+                    buildColumnDef("phase", "Phase"),
+                    buildColumnDef("assignee", "Assignee"),
+                    buildColumnDef("cycleTimeDays", "Cycle Time (days)")
             );
             case "quality" -> List.of(
-                    col("key", "Key"),
-                    col("title", "Title"),
-                    col("type", "Type"),
-                    col("isDefect", "Defect"),
-                    col("regressionCount", "Regressions"),
-                    col("state", "State"),
-                    col("phase", "Phase"),
-                    col("priority", "Priority"),
-                    col("assignee", "Assignee")
+                    buildColumnDef("key", "Key"),
+                    buildColumnDef("title", "Title"),
+                    buildColumnDef("type", "Type"),
+                    buildColumnDef("isDefect", "Defect"),
+                    buildColumnDef("regressionCount", "Regressions"),
+                    buildColumnDef("state", "State"),
+                    buildColumnDef("phase", "Phase"),
+                    buildColumnDef("priority", "Priority"),
+                    buildColumnDef("assignee", "Assignee")
             );
             case "issues" -> List.of(
-                    col("key", "Key"),
-                    col("title", "Title"),
-                    col("state", "State"),
-                    col("phase", "Phase"),
-                    col("totalDaysOpen", "Days Open"),
-                    col("daysSinceActivity", "Days Inactive"),
-                    col("assignee", "Assignee"),
-                    col("priority", "Priority")
+                    buildColumnDef("key", "Key"),
+                    buildColumnDef("title", "Title"),
+                    buildColumnDef("state", "State"),
+                    buildColumnDef("phase", "Phase"),
+                    buildColumnDef("totalDaysOpen", "Days Open"),
+                    buildColumnDef("daysSinceActivity", "Days Inactive"),
+                    buildColumnDef("assignee", "Assignee"),
+                    buildColumnDef("priority", "Priority")
             );
             default -> List.of(
-                    col("key", "Key"),
-                    col("title", "Title"),
-                    col("type", "Type"),
-                    col("state", "State"),
-                    col("phase", "Phase"),
-                    col("assignee", "Assignee"),
-                    col("storyPoints", "Story Points"),
-                    col("cycleTimeDays", "Cycle Time (days)"),
-                    col("leadTimeDays", "Lead Time (days)"),
-                    col("isDefect", "Defect"),
-                    col("priority", "Priority"),
-                    col("regressionCount", "Regressions"),
-                    col("createdAt", "Created"),
-                    col("updatedAt", "Updated")
+                    buildColumnDef("key", "Key"),
+                    buildColumnDef("title", "Title"),
+                    buildColumnDef("type", "Type"),
+                    buildColumnDef("state", "State"),
+                    buildColumnDef("phase", "Phase"),
+                    buildColumnDef("assignee", "Assignee"),
+                    buildColumnDef("storyPoints", "Story Points"),
+                    buildColumnDef("cycleTimeDays", "Cycle Time (days)"),
+                    buildColumnDef("leadTimeDays", "Lead Time (days)"),
+                    buildColumnDef("isDefect", "Defect"),
+                    buildColumnDef("priority", "Priority"),
+                    buildColumnDef("regressionCount", "Regressions"),
+                    buildColumnDef("createdAt", "Created"),
+                    buildColumnDef("updatedAt", "Updated")
             );
         };
     }

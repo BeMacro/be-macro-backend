@@ -1,7 +1,7 @@
 package com.bemacro.git.infrastructure.adapter.bottleneck.provider;
 
-import com.bemacro.bottleneck.application.port.output.RuleEvaluationService;
-import com.bemacro.bottleneck.domain.entity.AtomicRuleWithSelection;
+import com.bemacro.bottleneck.application.dto.AtomicRuleWithSelection;
+import com.bemacro.bottleneck.application.service.RuleEvaluationService;
 import com.bemacro.git.domain.entity.Commit;
 import com.bemacro.git.domain.entity.DevelopmentAnalysis;
 import com.bemacro.git.domain.port.output.CommitRepository;
@@ -69,10 +69,10 @@ public final class BottleneckProviderSupport {
         String selectionMode = analysis.getSelectionMode();
 
         if ("SINGLE_REPO".equals(selectionMode) && StringUtils.isNotEmpty(repoFullName)) {
-            builder.repoFullName(repoFullName);
+            builder.repositoryFullName(repoFullName);
         } else if ("FILTER_BY_ORG".equals(selectionMode) && repoFullName != null && repoFullName.endsWith("/*")) {
             String prefix = repoFullName.substring(0, repoFullName.length() - 2);
-            builder.repoFullNamePrefix(prefix);
+            builder.repositoryFullNamePrefix(prefix);
         }
 
         return commitRepository.find(builder.build(), org.springframework.data.domain.Pageable.unpaged()).getContent();

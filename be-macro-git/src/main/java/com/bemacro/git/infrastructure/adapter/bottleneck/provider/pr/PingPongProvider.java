@@ -1,5 +1,6 @@
 package com.bemacro.git.infrastructure.adapter.bottleneck.provider.pr;
 
+import com.bemacro.git.infrastructure.adapter.bottleneck.provider.BottleneckProviderSupport.Thresholds;
 import com.bemacro.bottleneck.application.dto.AffectedItemDto;
 import com.bemacro.bottleneck.application.service.RuleEvaluationService;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
@@ -59,8 +60,8 @@ public class PingPongProvider extends AbstractPrRuleProvider {
     @Override
     protected List<TableWidgetData.ColumnDef> getRuleSpecificColumns() {
         return List.of(
-                col("reviewCycles", "Review Cycles"),
-                col("commentsCount", "Comments")
+                buildColumnDef("reviewCycles", "Review Cycles"),
+                buildColumnDef("commentsCount", "Comments")
         );
     }
 

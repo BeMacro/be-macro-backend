@@ -1,5 +1,6 @@
 package com.bemacro.git.application.service.widget.prs;
 
+import com.bemacro.git.domain.valueobject.constants.CommitColumnKey;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
@@ -22,6 +23,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
+import com.bemacro.git.domain.valueobject.constants.PrColumnKey;
 
 /**
  * Widget provider for Pull Request Summary Scorecard.
@@ -91,9 +93,9 @@ public class PrSummaryScorecardWidgetProvider extends AbstractGitWidgetProvider<
         DevelopmentAnalysisSettingsSnapshot settings = getSettings(request);
 
         return buildPrDetailTable(prs, request, List.of(
-                col("number", "#"), col("title", "Title"), col("author", "Author"),
-                col("state", "State"), col("createdAt", "Created"),
-                col("cycleTimeHours", "Cycle Time (h)"), col("impactScore", "Impact Score")
+                PrColumnKey.NUMBER.toColumnDef(), PrColumnKey.TITLE.toColumnDef(), CommitColumnKey.AUTHOR.toColumnDef(),
+                PrColumnKey.STATE.toColumnDef(), PrColumnKey.CREATED_AT.toColumnDef(),
+                PrColumnKey.CYCLE_TIME_HOURS.toColumnDef(), PrColumnKey.IMPACT_SCORE.toColumnDef()
         ), pr -> {
             Map<String, Object> row = prToRow(pr);
             PrMetricsCalculator.PrWorkTypeMetrics metrics = prMetricsCalculator.calculate(pr, settings);

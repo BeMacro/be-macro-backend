@@ -1,5 +1,6 @@
 package com.bemacro.git.application.service.widget.prs;
 
+import com.bemacro.git.domain.valueobject.constants.CommitColumnKey;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
@@ -23,6 +24,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
+import com.bemacro.git.domain.valueobject.constants.PrColumnKey;
 
 @Slf4j
 @Component
@@ -94,9 +96,9 @@ public class PrOverviewWidgetProvider extends AbstractGitWidgetProvider<Scorecar
                 .toList();
 
         return buildPrDetailTable(prs, request, List.of(
-                col("number", "#"), col("title", "Title"), col("author", "Author"),
-                col("state", "State"), col("createdAt", "Created"),
-                col("mergedAt", "Merged"), col("cycleTimeHours", "Cycle Time (h)")
+                PrColumnKey.NUMBER.toColumnDef(), PrColumnKey.TITLE.toColumnDef(), CommitColumnKey.AUTHOR.toColumnDef(),
+                PrColumnKey.STATE.toColumnDef(), PrColumnKey.CREATED_AT.toColumnDef(),
+                PrColumnKey.MERGED_AT.toColumnDef(), PrColumnKey.CYCLE_TIME_HOURS.toColumnDef()
         ), pr -> {
             Map<String, Object> row = prToRow(pr);
             row.put("cycleTimeHours", pr.hasComputedMetrics()

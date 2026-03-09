@@ -1,5 +1,6 @@
 package com.bemacro.git.infrastructure.adapter.bottleneck.provider.file;
 
+import com.bemacro.git.infrastructure.adapter.bottleneck.provider.BottleneckProviderSupport.Thresholds;
 import com.bemacro.bottleneck.application.dto.AffectedItemDto;
 import com.bemacro.bottleneck.application.service.RuleEvaluationService;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
@@ -51,10 +52,10 @@ public class HotFilesProvider extends AbstractFileRuleProvider {
     @Override
     public List<TableWidgetData.ColumnDef> getColumns() {
         return List.of(
-                col("filePath", "File Path"),
-                col("changeCount", "Change Count"),
-                col("lastChangedDate", "Last Changed"),
-                col("contributorsCount", "Contributors")
+                buildColumnDef("filePath", "File Path"),
+                buildColumnDef("changeCount", "Change Count"),
+                buildColumnDef("lastChangedDate", "Last Changed"),
+                buildColumnDef("contributorsCount", "Contributors")
         );
     }
 

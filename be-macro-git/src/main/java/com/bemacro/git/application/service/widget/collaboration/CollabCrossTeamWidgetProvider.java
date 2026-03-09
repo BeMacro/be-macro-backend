@@ -169,5 +169,4 @@ public class CollabCrossTeamWidgetProvider extends AbstractGitWidgetProvider<Col
         return Math.round(value * 10) / 10.0;
     }
 
-    @Override
 }

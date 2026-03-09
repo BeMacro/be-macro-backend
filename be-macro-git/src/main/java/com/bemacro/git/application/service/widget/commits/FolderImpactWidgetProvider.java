@@ -21,6 +21,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import com.bemacro.git.domain.valueobject.constants.CommitColumnKey;
+import com.bemacro.git.domain.valueobject.constants.PrColumnKey;
 
 /**
  * Widget: folder impact (most affected areas).
@@ -151,9 +153,9 @@ public class FolderImpactWidgetProvider extends AbstractGitWidgetProvider<TableW
         List<Commit> commits = fetchCommits(request);
 
         return buildCommitDetailTable(commits, request, List.of(
-                col("shortSha", "SHA"), col("message", "Message"), col("author", "Author"),
-                col("authorDate", "Date"), col("additions", "Additions"),
-                col("deletions", "Deletions"), col("filesChanged", "Files Changed")
+                CommitColumnKey.SHORT_SHA.toColumnDef(), CommitColumnKey.MESSAGE.toColumnDef(), CommitColumnKey.AUTHOR.toColumnDef(),
+                CommitColumnKey.DATE.toColumnDef(), CommitColumnKey.ADDITIONS.toColumnDef(),
+                CommitColumnKey.DELETIONS.toColumnDef(), PrColumnKey.FILES_CHANGED.toColumnDef()
         ), this::commitToRow);
     }
 

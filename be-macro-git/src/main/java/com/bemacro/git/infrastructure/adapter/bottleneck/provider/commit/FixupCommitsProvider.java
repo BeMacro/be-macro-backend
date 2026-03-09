@@ -1,5 +1,6 @@
 package com.bemacro.git.infrastructure.adapter.bottleneck.provider.commit;
 
+import com.bemacro.git.infrastructure.adapter.bottleneck.provider.BottleneckProviderSupport.Thresholds;
 import com.bemacro.bottleneck.application.dto.AffectedItemDto;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.domain.entity.Commit;

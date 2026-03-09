@@ -1,5 +1,6 @@
 package com.bemacro.git.infrastructure.adapter.bottleneck.provider.commit;
 
+import com.bemacro.git.infrastructure.adapter.bottleneck.provider.BottleneckProviderSupport.Thresholds;
 import com.bemacro.bottleneck.application.dto.AffectedItemDto;
 import com.bemacro.bottleneck.application.service.RuleEvaluationService;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
@@ -81,7 +82,7 @@ public class HighChurnProvider extends AbstractCommitRuleProvider {
 
     @Override
     protected List<TableWidgetData.ColumnDef> getRuleSpecificColumns() {
-        return List.of(col("churnRate", "Churn %"));
+        return List.of(buildColumnDef("churnRate", "Churn %"));
     }
 
     private AffectedItemDto toAffectedItem(Commit commit, DevelopmentAnalysisSettingsSnapshot settings, Thresholds thresholds) {

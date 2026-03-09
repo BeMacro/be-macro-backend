@@ -1,5 +1,6 @@
 package com.bemacro.git.infrastructure.adapter.bottleneck.provider.commit;
 
+import com.bemacro.git.infrastructure.adapter.bottleneck.provider.BottleneckProviderSupport.Thresholds;
 import com.bemacro.bottleneck.application.dto.AffectedItemDto;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.domain.entity.Commit;
@@ -68,7 +69,7 @@ public class WeekendWorkProvider extends AbstractCommitRuleProvider {
 
     @Override
     protected List<TableWidgetData.ColumnDef> getRuleSpecificColumns() {
-        return List.of(col("dayOfWeek", "Day of Week"));
+        return List.of(buildColumnDef("dayOfWeek", "Day of Week"));
     }
 
     private boolean isWeekendCommit(Commit commit) {

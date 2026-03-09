@@ -23,6 +23,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import com.bemacro.git.domain.valueobject.constants.CommitColumnKey;
+import com.bemacro.git.domain.valueobject.constants.PrColumnKey;
 
 @Slf4j
 @Component
@@ -99,23 +101,12 @@ public class TopContributorsWidgetProvider extends AbstractGitWidgetProvider<Tab
                 .toList();
 
         // Pagination
-        PageCriteria pageCriteria = request.getPage();
-        int page = pageCriteria.getPage();
-        int size = pageCriteria.getSize();
-
-        int from = page * size;
-        int to = Math.min(from + size, rows.size());
-
-        List<Map<String, Object>> pagedRows;
-        if (from >= rows.size()) {
-            pagedRows = List.of();
-        } else {
-            pagedRows = rows.subList(from, to);
-        }
+        com.bemacro.widget.application.util.InMemoryPageUtil.PageResult<Map<String, Object>> pageResult = com.bemacro.widget.application.util.InMemoryPageUtil
+                .paginate(rows, request.getPage());
 
         return TableWidgetData.builder()
-                .rows(pagedRows)
-                .total(rows.size())
+                .rows(pageResult.content())
+                .total((int) pageResult.total())
                 .columns(getColumns())
                 .build();
     }
@@ -148,10 +139,10 @@ public class TopContributorsWidgetProvider extends AbstractGitWidgetProvider<Tab
         List<Commit> commits = fetchCommits(request);
 
         return buildCommitDetailTable(commits, request, List.of(
-                col("shortSha", "SHA"), col("message", "Message"), col("author", "Author"),
-                col("authorDate", "Date"), col("additions", "Additions"),
-                col("deletions", "Deletions"), col("filesChanged", "Files Changed")
-        ), this::commitToRow);
+                CommitColumnKey.SHORT_SHA.toColumnDef(), CommitColumnKey.MESSAGE.toColumnDef(),
+                CommitColumnKey.AUTHOR.toColumnDef(),
+                CommitColumnKey.DATE.toColumnDef(), CommitColumnKey.ADDITIONS.toColumnDef(),
+                CommitColumnKey.DELETIONS.toColumnDef(), PrColumnKey.FILES_CHANGED.toColumnDef()), this::commitToRow);
     }
 
 }

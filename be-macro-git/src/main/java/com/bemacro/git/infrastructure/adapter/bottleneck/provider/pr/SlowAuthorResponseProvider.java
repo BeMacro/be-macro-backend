@@ -1,5 +1,6 @@
 package com.bemacro.git.infrastructure.adapter.bottleneck.provider.pr;
 
+import com.bemacro.git.infrastructure.adapter.bottleneck.provider.BottleneckProviderSupport.Thresholds;
 import com.bemacro.bottleneck.application.dto.AffectedItemDto;
 import com.bemacro.bottleneck.application.service.RuleEvaluationService;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
@@ -71,8 +72,8 @@ public class SlowAuthorResponseProvider extends AbstractPrRuleProvider {
     @Override
     protected List<TableWidgetData.ColumnDef> getRuleSpecificColumns() {
         return List.of(
-                col("avgResponseTime", "Avg Response (hours)"),
-                col("pendingComments", "Pending Comments")
+                buildColumnDef("avgResponseTime", "Avg Response (hours)"),
+                buildColumnDef("pendingComments", "Pending Comments")
         );
     }
 

@@ -1,5 +1,6 @@
 package com.bemacro.git.infrastructure.adapter.bottleneck.provider.pr;
 
+import com.bemacro.git.infrastructure.adapter.bottleneck.provider.BottleneckProviderSupport.Thresholds;
 import com.bemacro.bottleneck.application.dto.AffectedItemDto;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
@@ -59,8 +60,8 @@ public class NoCrossTeamReviewProvider extends AbstractPrRuleProvider {
     @Override
     protected List<TableWidgetData.ColumnDef> getRuleSpecificColumns() {
         return List.of(
-                col("authorTeam", "Author Team"),
-                col("reviewers", "Reviewers")
+                buildColumnDef("authorTeam", "Author Team"),
+                buildColumnDef("reviewers", "Reviewers")
         );
     }
 

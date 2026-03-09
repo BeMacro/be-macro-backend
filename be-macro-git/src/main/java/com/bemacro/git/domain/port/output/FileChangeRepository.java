@@ -3,8 +3,6 @@ package com.bemacro.git.domain.port.output;
 import com.bemacro.git.domain.entity.FileChange;
 
 import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
 
 /**
  * Port for file change persistence operations.
@@ -22,12 +20,7 @@ public interface FileChangeRepository {
      * Saves multiple file changes.
      */
     List<FileChange> saveAll(List<FileChange> fileChanges);
-    
-    /**
-     * Finds a file change by ID.
-     */
-    Optional<FileChange> findById(UUID id);
-    
+
     /**
      * Finds all file changes for a commit.
      */

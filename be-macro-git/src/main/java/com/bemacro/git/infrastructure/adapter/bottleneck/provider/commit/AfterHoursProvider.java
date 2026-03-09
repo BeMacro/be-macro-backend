@@ -1,5 +1,6 @@
 package com.bemacro.git.infrastructure.adapter.bottleneck.provider.commit;
 
+import com.bemacro.git.infrastructure.adapter.bottleneck.provider.BottleneckProviderSupport.Thresholds;
 import com.bemacro.bottleneck.application.dto.AffectedItemDto;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.domain.entity.Commit;
@@ -72,7 +73,7 @@ public class AfterHoursProvider extends AbstractCommitRuleProvider {
 
     @Override
     protected List<TableWidgetData.ColumnDef> getRuleSpecificColumns() {
-        return List.of(col("commitTime", "Commit Time"));
+        return List.of(buildColumnDef("commitTime", "Commit Time"));
     }
 
     private boolean isAfterHours(Commit commit) {

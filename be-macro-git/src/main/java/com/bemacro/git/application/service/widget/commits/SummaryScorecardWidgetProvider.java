@@ -23,6 +23,8 @@ import org.springframework.stereotype.Component;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import com.bemacro.git.domain.valueobject.constants.CommitColumnKey;
+import com.bemacro.git.domain.valueobject.constants.PrColumnKey;
 
 @Slf4j
 @Component
@@ -83,10 +85,10 @@ public class SummaryScorecardWidgetProvider extends AbstractGitWidgetProvider<Sc
         DevelopmentAnalysisSettingsSnapshot settings = getSettings(request);
 
         return buildCommitDetailTable(commits, request, List.of(
-                col("shortSha", "SHA"), col("message", "Message"), col("author", "Author"),
-                col("authorDate", "Date"), col("additions", "Additions"),
-                col("deletions", "Deletions"), col("filesChanged", "Files"),
-                col("impactScore", "Impact Score")
+                CommitColumnKey.SHORT_SHA.toColumnDef(), CommitColumnKey.MESSAGE.toColumnDef(), CommitColumnKey.AUTHOR.toColumnDef(),
+                CommitColumnKey.DATE.toColumnDef(), CommitColumnKey.ADDITIONS.toColumnDef(),
+                CommitColumnKey.DELETIONS.toColumnDef(), PrColumnKey.FILES_CHANGED.toColumnDef(),
+                PrColumnKey.IMPACT_SCORE.toColumnDef()
         ), commit -> {
             Map<String, Object> row = commitToRow(commit);
             GitWorkTypeMetrics metrics = commitMetricsCalculator.calculate(commit, settings);

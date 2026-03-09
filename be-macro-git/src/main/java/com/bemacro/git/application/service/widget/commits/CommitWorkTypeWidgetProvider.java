@@ -8,7 +8,6 @@ import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
 import com.bemacro.git.application.service.widget.AbstractGitWidgetProvider;
 import com.bemacro.git.application.service.widget.GitWidgetType;
 import com.bemacro.git.domain.entity.Commit;
-import com.bemacro.git.domain.entity.Commit;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot;
 import com.bemacro.git.domain.valueobject.constants.ChartDataField;
@@ -24,7 +23,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 
-import java.util.*;;
+import java.util.*;
+import com.bemacro.git.domain.valueobject.constants.CommitColumnKey;
+import com.bemacro.git.domain.valueobject.constants.PrColumnKey;
 
 @Slf4j
 @Component
@@ -154,15 +155,33 @@ public class CommitWorkTypeWidgetProvider extends AbstractGitWidgetProvider<Char
         DevelopmentAnalysisSettingsSnapshot settings = getSettings(request);
 
         return buildCommitDetailTable(commits, request, List.of(
-                col("shortSha", "SHA"), col("message", "Message"), col("author", "Author"),
-                col("authorDate", "Date"), col("workType", "Work Type"),
-                col("additions", "Additions"), col("deletions", "Deletions")
-        ), commit -> {
-            Map<String, Object> row = commitToRow(commit);
-            GitWorkTypeMetrics metrics = commitMetricsCalculator.calculate(commit, settings);
-            row.put("workType", metrics.toWorkTypeBreakdown().dominantWorkType().getLabel());
-            return row;
-        });
+                CommitColumnKey.SHORT_SHA.toColumnDef(), CommitColumnKey.MESSAGE.toColumnDef(),
+                CommitColumnKey.AUTHOR.toColumnDef(),
+                CommitColumnKey.DATE.toColumnDef(), PrColumnKey.WORK_TYPE.toColumnDef(),
+                CommitColumnKey.ADDITIONS.toColumnDef(), CommitColumnKey.DELETIONS.toColumnDef()), commit -> {
+                    Map<String, Object> row = commitToRow(commit);
+                    GitWorkTypeMetrics metrics = commitMetricsCalculator.calculate(commit, settings);
+                    row.put("workType", metrics.toWorkTypeBreakdown().dominantWorkType().getLabel());
+                    return row;
+                });
+    }
+
+    private com.bemacro.git.domain.query.CommitFilterCriteria buildCommitCriteria(WidgetRequest request) {
+        return com.bemacro.git.domain.query.CommitFilterCriteria.builder()
+                .developmentAnalysisId(request.getAnalysisId())
+                .authorDateFrom(request.getDateRange() != null && request.getDateRange().getStartDate() != null
+                        ? request.getDateRange().getStartDate().atStartOfDay().toInstant(java.time.ZoneOffset.UTC)
+                        : null)
+                .authorDateTo(request.getDateRange() != null && request.getDateRange().getEndDate() != null
+                        ? request.getDateRange().getEndDate().atTime(23, 59, 59).toInstant(java.time.ZoneOffset.UTC)
+                        : null)
+                .build();
+    }
+
+    private com.bemacro.git.domain.query.CommitFilterCriteria buildCommitCriteriaWithoutDate(WidgetRequest request) {
+        return com.bemacro.git.domain.query.CommitFilterCriteria.builder()
+                .developmentAnalysisId(request.getAnalysisId())
+                .build();
     }
 
 }

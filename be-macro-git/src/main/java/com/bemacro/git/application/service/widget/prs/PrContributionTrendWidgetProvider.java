@@ -1,5 +1,6 @@
 package com.bemacro.git.application.service.widget.prs;
 
+import com.bemacro.git.domain.valueobject.constants.CommitColumnKey;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
@@ -20,6 +21,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
+import com.bemacro.git.domain.valueobject.constants.PrColumnKey;
 
 /**
  * Widget provider for Pull Request Contribution Trend.
@@ -130,9 +132,9 @@ public class PrContributionTrendWidgetProvider extends AbstractGitWidgetProvider
         DevelopmentAnalysisSettingsSnapshot settings = getSettings(request);
 
         return buildPrDetailTable(prs, request, List.of(
-                col("number", "#"), col("title", "Title"), col("author", "Author"),
-                col("createdAt", "Created"), col("impactScore", "Impact Score"),
-                col("state", "State")
+                PrColumnKey.NUMBER.toColumnDef(), PrColumnKey.TITLE.toColumnDef(), CommitColumnKey.AUTHOR.toColumnDef(),
+                PrColumnKey.CREATED_AT.toColumnDef(), PrColumnKey.IMPACT_SCORE.toColumnDef(),
+                PrColumnKey.STATE.toColumnDef()
         ), pr -> {
             Map<String, Object> row = prToRow(pr);
             PrMetricsCalculator.PrWorkTypeMetrics metrics = prMetricsCalculator.calculate(pr, settings);

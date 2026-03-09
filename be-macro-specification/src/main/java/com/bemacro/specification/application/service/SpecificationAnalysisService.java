@@ -30,7 +30,6 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @Transactional
 @Slf4j
-@lombok.extern.slf4j.Slf4j
 public class SpecificationAnalysisService {
 
     private final SpecificationAnalysisRepository repository;

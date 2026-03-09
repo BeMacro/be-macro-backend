@@ -1,5 +1,6 @@
 package com.bemacro.git.application.service.widget;
 
+import com.bemacro.git.domain.valueobject.constants.CommitColumnKey;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
@@ -108,11 +109,16 @@ public class ActivityTrendWidgetProvider extends AbstractGitWidgetProvider<Chart
     public TableWidgetData getDetailData(WidgetRequest request) {
         List<Commit> commits = fetchCommits(request);
 
-        return buildCommitDetailTable(commits, request, List.of(
-                col("shortSha", "SHA"), col("message", "Message"), col("author", "Author"),
-                col("authorDate", "Date"), col("additions", "Additions"),
-                col("deletions", "Deletions"), col("filesChanged", "Files")
-        ), this::commitToRow);
+        return buildCommitDetailTableByKeys(commits, request, List.of(
+                CommitColumnKey.SHORT_SHA, CommitColumnKey.MESSAGE, CommitColumnKey.AUTHOR,
+                CommitColumnKey.DATE, CommitColumnKey.ADDITIONS,
+                CommitColumnKey.DELETIONS, CommitColumnKey.FILES), commit -> {
+                    Map<String, Object> row = commitToRow(commit);
+                    row.put(CommitColumnKey.ADDITIONS.getKey(), commit.getComputedTotalAdditions());
+                    row.put(CommitColumnKey.DELETIONS.getKey(), commit.getComputedTotalDeletions());
+                    row.put(CommitColumnKey.FILES.getKey(), commit.fileCount());
+                    return row;
+                });
     }
 
 }

@@ -280,5 +280,4 @@ public class CollabKnowledgeDistributionWidgetProvider extends AbstractGitWidget
         return Math.round(value * 10) / 10.0;
     }
 
-    @Override
 }

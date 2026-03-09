@@ -9,7 +9,8 @@ import com.bemacro.git.domain.entity.DevelopmentAnalysis;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.entity.PullRequestReview;
 import com.bemacro.git.domain.query.PullRequestFilterCriteria;
-import com.bemacro.bottleneck.application.port.input.BottleneckAffectedItemsProvider;
+import com.bemacro.bottleneck.application.dto.widget.BottleneckWidgetRequest;
+import com.bemacro.git.infrastructure.adapter.bottleneck.provider.GitBottleneckProvider;
 import com.bemacro.integration.core.presentation.model.ReviewState;
 import com.bemacro.widget.application.dto.response.TableWidgetData;
 import lombok.RequiredArgsConstructor;
@@ -30,7 +31,7 @@ import java.util.stream.Collectors;
  */
 @Component
 @RequiredArgsConstructor
-public class ReviewerOverloadProvider implements BottleneckAffectedItemsProvider {
+public class ReviewerOverloadProvider implements GitBottleneckProvider {
 
     private static final String RULE_CODE = "REVIEWER_OVERLOAD";
     private static final double DEFAULT_WARNING_THRESHOLD = 5.0; // 5 assigned PRs
@@ -43,6 +44,11 @@ public class ReviewerOverloadProvider implements BottleneckAffectedItemsProvider
     @Override
     public String getRuleCode() {
         return RULE_CODE;
+    }
+
+    @Override
+    public List<AffectedItemDto> provide(BottleneckWidgetRequest request, Instant rangeStart, Instant rangeEnd) {
+        return getAffectedItems(request.getAnalysisId(), rangeStart, rangeEnd);
     }
 
     @Override

@@ -52,9 +52,4 @@ public class PullRequestCommitRepositoryAdapter implements PullRequestCommitRepo
     public void deleteByPrId(UUID prId) {
         jpaRepository.deleteByPrId(prId);
     }
-
-    @Override
-    public long countByPrId(UUID prId) {
-        return jpaRepository.countByPrId(prId);
-    }
 }

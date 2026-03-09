@@ -1,5 +1,6 @@
 package com.bemacro.git.infrastructure.adapter.bottleneck.provider.pr;
 
+import com.bemacro.git.infrastructure.adapter.bottleneck.provider.BottleneckProviderSupport.Thresholds;
 import com.bemacro.bottleneck.application.dto.AffectedItemDto;
 import com.bemacro.bottleneck.application.service.RuleEvaluationService;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
@@ -66,7 +67,7 @@ public class TooManyFilesProvider extends AbstractPrRuleProvider {
     @Override
     protected List<TableWidgetData.ColumnDef> getRuleSpecificColumns() {
         return List.of(
-                col("filesChanged", "Files Changed")
+                buildColumnDef("filesChanged", "Files Changed")
         );
     }
 

@@ -1,5 +1,6 @@
 package com.bemacro.git.infrastructure.adapter.bottleneck.provider.commit;
 
+import com.bemacro.git.infrastructure.adapter.bottleneck.provider.BottleneckProviderSupport.Thresholds;
 import com.bemacro.bottleneck.application.dto.AffectedItemDto;
 import com.bemacro.bottleneck.application.service.RuleEvaluationService;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
@@ -77,11 +78,11 @@ public class LargeCommitsProvider extends AbstractCommitRuleProvider {
     @Override
     protected List<TableWidgetData.ColumnDef> getRuleSpecificColumns() {
         return List.of(
-                col("linesAdded", "Added"),
-                col("linesDeleted", "Deleted"),
-                col("linesEdited", "Edited"),
-                col("netLines", "Net"),
-                col("totalChanges", "Total")
+                buildColumnDef("linesAdded", "Added"),
+                buildColumnDef("linesDeleted", "Deleted"),
+                buildColumnDef("linesEdited", "Edited"),
+                buildColumnDef("netLines", "Net"),
+                buildColumnDef("totalChanges", "Total")
         );
     }
 

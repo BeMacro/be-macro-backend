@@ -33,7 +33,6 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-@lombok.extern.slf4j.Slf4j
 public class WorkItemCollectorService {
 
     private final SpecificationAnalysisRepository analysisRepository;

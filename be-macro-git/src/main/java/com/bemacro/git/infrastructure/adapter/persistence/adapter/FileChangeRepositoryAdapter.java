@@ -10,8 +10,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
 
 /**
  * Adapter implementing FileChangeRepository port using JPA.
@@ -43,13 +41,6 @@ public class FileChangeRepositoryAdapter implements FileChangeRepository {
                 .toList();
         fileChangeJpaRepository.saveAll(entities);
         return fileChanges;
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public Optional<FileChange> findById(UUID id) {
-        return fileChangeJpaRepository.findById(id)
-                .map(mapper::toDomain);
     }
 
     @Override

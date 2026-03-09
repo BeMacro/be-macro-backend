@@ -1,5 +1,6 @@
 package com.bemacro.git.application.service.widget.prs;
 
+import com.bemacro.git.domain.valueobject.constants.CommitColumnKey;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
@@ -19,6 +20,7 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import com.bemacro.git.domain.valueobject.constants.PrColumnKey;
 
 /**
  * Provider for First Pass Approval Distribution widget.
@@ -137,9 +139,9 @@ public class ReviewFirstPassWidgetProvider extends AbstractGitWidgetProvider<Rev
                 .toList();
 
         return buildPrDetailTable(new ArrayList<>(prs), request, List.of(
-                col("number", "#"), col("title", "Title"), col("author", "Author"),
-                col("firstPassApproval", "First Pass"), col("reviewRounds", "Review Rounds"),
-                col("state", "State")
+                PrColumnKey.NUMBER.toColumnDef(), PrColumnKey.TITLE.toColumnDef(), CommitColumnKey.AUTHOR.toColumnDef(),
+                PrColumnKey.FIRST_PASS.toColumnDef(), PrColumnKey.REVIEW_ROUNDS.toColumnDef(),
+                PrColumnKey.STATE.toColumnDef()
         ), pr -> {
             Map<String, Object> row = prToRow(pr);
             row.put("firstPassApproval", pr.isFirstPassApproval());
@@ -148,5 +150,4 @@ public class ReviewFirstPassWidgetProvider extends AbstractGitWidgetProvider<Rev
         });
     }
 
-    @Override
 }

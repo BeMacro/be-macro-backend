@@ -1,5 +1,6 @@
 package com.bemacro.git.infrastructure.adapter.bottleneck.provider.file;
 
+import com.bemacro.git.infrastructure.adapter.bottleneck.provider.BottleneckProviderSupport.Thresholds;
 import com.bemacro.bottleneck.application.dto.AffectedItemDto;
 import com.bemacro.bottleneck.application.service.RuleEvaluationService;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
@@ -50,10 +51,10 @@ public class FormerContributorProvider extends AbstractFileRuleProvider {
     @Override
     public List<TableWidgetData.ColumnDef> getColumns() {
         return List.of(
-                col("filePath", "File Path"),
-                col("lastContributor", "Last Contributor"),
-                col("lastChangedDate", "Last Changed"),
-                col("contributorStatus", "Status")
+                buildColumnDef("filePath", "File Path"),
+                buildColumnDef("lastContributor", "Last Contributor"),
+                buildColumnDef("lastChangedDate", "Last Changed"),
+                buildColumnDef("contributorStatus", "Status")
         );
     }
 

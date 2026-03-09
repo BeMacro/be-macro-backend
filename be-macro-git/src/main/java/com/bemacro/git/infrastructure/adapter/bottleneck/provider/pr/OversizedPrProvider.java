@@ -1,5 +1,6 @@
 package com.bemacro.git.infrastructure.adapter.bottleneck.provider.pr;
 
+import com.bemacro.git.infrastructure.adapter.bottleneck.provider.BottleneckProviderSupport.Thresholds;
 import com.bemacro.bottleneck.application.dto.AffectedItemDto;
 import com.bemacro.bottleneck.application.service.RuleEvaluationService;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
@@ -67,11 +68,11 @@ public class OversizedPrProvider extends AbstractPrRuleProvider {
     @Override
     protected List<TableWidgetData.ColumnDef> getRuleSpecificColumns() {
         return List.of(
-                col("linesAdded", "Added"),
-                col("linesDeleted", "Deleted"),
-                col("netLines", "Net"),
-                col("filesChanged", "Files"),
-                col("totalChanges", "Total")
+                buildColumnDef("linesAdded", "Added"),
+                buildColumnDef("linesDeleted", "Deleted"),
+                buildColumnDef("netLines", "Net"),
+                buildColumnDef("filesChanged", "Files"),
+                buildColumnDef("totalChanges", "Total")
         );
     }
 

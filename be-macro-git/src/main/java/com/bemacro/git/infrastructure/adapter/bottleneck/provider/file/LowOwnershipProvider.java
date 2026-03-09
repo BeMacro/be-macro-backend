@@ -1,5 +1,6 @@
 package com.bemacro.git.infrastructure.adapter.bottleneck.provider.file;
 
+import com.bemacro.git.infrastructure.adapter.bottleneck.provider.BottleneckProviderSupport.Thresholds;
 import com.bemacro.bottleneck.application.dto.AffectedItemDto;
 import com.bemacro.bottleneck.application.service.RuleEvaluationService;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
@@ -50,10 +51,10 @@ public class LowOwnershipProvider extends AbstractFileRuleProvider {
     @Override
     public List<TableWidgetData.ColumnDef> getColumns() {
         return List.of(
-                col("filePath", "File Path"),
-                col("contributorsCount", "Contributors"),
-                col("maxOwnership", "Max Ownership %"),
-                col("lastChangedDate", "Last Changed")
+                buildColumnDef("filePath", "File Path"),
+                buildColumnDef("contributorsCount", "Contributors"),
+                buildColumnDef("maxOwnership", "Max Ownership %"),
+                buildColumnDef("lastChangedDate", "Last Changed")
         );
     }
 

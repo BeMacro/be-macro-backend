@@ -1,5 +1,6 @@
 package com.bemacro.git.application.service.widget.prs;
 
+import com.bemacro.git.domain.valueobject.constants.CommitColumnKey;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
@@ -21,6 +22,7 @@ import org.springframework.stereotype.Component;
 import java.time.Duration;
 import java.util.*;
 import java.util.stream.Collectors;
+import com.bemacro.git.domain.valueobject.constants.PrColumnKey;
 
 /**
  * Provider for Reviewer Workload Distribution widget.
@@ -206,17 +208,15 @@ public class ReviewWorkloadWidgetProvider extends AbstractGitWidgetProvider<Revi
         List<PullRequest> prs = fetchPullRequests(request);
 
         return buildPrDetailTable(new ArrayList<>(prs), request, List.of(
-                col("number", "#"), col("title", "Title"), col("author", "Author"),
-                col("state", "State"), col("reviewerCount", "Reviewers"),
-                col("createdAt", "Created")
+                PrColumnKey.NUMBER.toColumnDef(), PrColumnKey.TITLE.toColumnDef(), CommitColumnKey.AUTHOR.toColumnDef(),
+                PrColumnKey.STATE.toColumnDef(), PrColumnKey.REVEIWER_COUNT.toColumnDef(),
+                PrColumnKey.CREATED_AT.toColumnDef()
         ), pr -> {
             Map<String, Object> row = prToRow(pr);
             row.put("reviewerCount", pr.reviewerCount());
             return row;
         });
     }
-
-    @Override
 
     /**
      * Helper class to keep PR context with review.

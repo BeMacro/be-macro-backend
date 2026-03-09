@@ -99,10 +99,10 @@ public class SpecificationDefectTrendWidgetProvider extends AbstractSpecificatio
                 .toList();
 
         return buildDetailTable(items, request, List.of(
-                col("key", "Key"), col("title", "Title"), col("type", "Type"),
-                col("state", "State"), col("phase", "Phase"),
-                col("priority", "Priority"), col("assignee", "Assignee"),
-                col("createdAt", "Created")
+                buildColumnDef("key", "Key"), buildColumnDef("title", "Title"), buildColumnDef("type", "Type"),
+                buildColumnDef("state", "State"), buildColumnDef("phase", "Phase"),
+                buildColumnDef("priority", "Priority"), buildColumnDef("assignee", "Assignee"),
+                buildColumnDef("createdAt", "Created")
         ), item -> {
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("key", item.getKey());
@@ -117,8 +117,6 @@ public class SpecificationDefectTrendWidgetProvider extends AbstractSpecificatio
             return row;
         });
     }
-
-    @Override
 
     private String toWeekKey(Instant instant) {
         LocalDate date = instant.atZone(ZoneOffset.UTC).toLocalDate();

@@ -113,8 +113,6 @@ public class SpecificationZombieItemsWidgetProvider extends AbstractSpecificatio
                 .build();
     }
 
-    @Override
-
     private List<ColumnDef> getColumns() {
         return List.of(
                 ColumnDef.builder().key("key").dataIndex("key").title("Key").sorter(true).build(),
