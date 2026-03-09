@@ -6,8 +6,17 @@ import com.bemacro.statistics.StatisticsCalculator;
 import com.bemacro.widget.application.dto.request.DateRange;
 import com.bemacro.widget.domain.valueobject.TrendDirection;
 import com.bemacro.widget.application.dto.request.PageCriteria;
+import com.bemacro.widget.application.dto.request.SortCriteria;
 import com.bemacro.widget.application.dto.request.WidgetRequest;
+import com.bemacro.widget.application.dto.response.TableWidgetData;
+import com.bemacro.widget.application.dto.response.TableWidgetData.ColumnDef;
 import com.bemacro.widget.application.dto.response.WidgetData;
+import com.bemacro.widget.domain.WidgetMetadata;
+import com.bemacro.widget.domain.WidgetType;
+import com.bemacro.widget.domain.valueobject.SortDirection;
+import com.bemacro.widget.domain.valueobject.TrendDirection;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.time.Instant;
@@ -15,8 +24,11 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -31,8 +43,20 @@ public abstract class BaseWidgetProvider<T extends WidgetData, R extends WidgetR
     protected StatisticsCalculator stats;
 
     /**
-     * Helper to validate common request fields if needed.
+     * Default metadata built from the WidgetType's title and description.
+     * Includes visualizationType from WidgetType.
+     * Override only if additional metadata fields are needed (e.g. filters, pagination).
      */
+    @Override
+    public WidgetMetadata getMetadata() {
+        WidgetType type = getType();
+        return WidgetMetadata.builder()
+                .type(type.getFullType())
+                .title(type.getTitle())
+                .description(type.getDescription())
+                .visualizationType(type.getVisualizationType())
+                .build();
+    }
     protected void validateRequest(R request) {
         Assert.validateNotNull(request.getAnalysisId(), "error.analysisIdRequired");
     }
@@ -173,7 +197,7 @@ public abstract class BaseWidgetProvider<T extends WidgetData, R extends WidgetR
         return items.stream()
                 .skip(skip)
                 .limit(size)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     /**
@@ -182,6 +206,65 @@ public abstract class BaseWidgetProvider<T extends WidgetData, R extends WidgetR
     protected boolean hasDateRange(R request) {
         DateRange range = request.getDateRange();
         return range != null && range.getStartDate() != null && range.getEndDate() != null;
+    }
+
+    // ==================== Sorting & Table Utilities ====================
+
+    /**
+     * Applies generic sorting to a list of items using a comparator resolver.
+     */
+    protected <E> List<E> applySorting(List<E> items, R request,
+            Comparator<E> defaultComparator,
+            Function<String, Comparator<E>> comparatorResolver) {
+        if (CollectionUtils.isEmpty(items)) {
+            return items;
+        }
+        SortCriteria sort = request.getSort();
+        if (sort == null || StringUtils.isBlank(sort.getField())) {
+            return items.stream().sorted(defaultComparator).toList();
+        }
+
+        Comparator<E> comparator = comparatorResolver.apply(sort.getField());
+        if (SortDirection.DESC == sort.getDirection()) {
+            comparator = comparator.reversed();
+        }
+        return items.stream().sorted(comparator).toList();
+    }
+
+    /**
+     * Builds a TableWidgetData from items with sorting and pagination applied.
+     */
+    protected <E> TableWidgetData buildDetailTable(List<E> items, R request,
+            List<ColumnDef> columns,
+            Comparator<E> defaultComparator,
+            Function<String, Comparator<E>> comparatorResolver,
+            Function<E, Map<String, Object>> rowMapper) {
+
+        List<E> sortedItems = applySorting(items, request, defaultComparator, comparatorResolver);
+        int total = sortedItems.size();
+        List<E> paginatedItems = applyPagination(sortedItems, request.getPage());
+
+        List<Map<String, Object>> rows = paginatedItems.stream()
+                .map(rowMapper)
+                .toList();
+
+        return TableWidgetData.builder()
+                .rows(rows)
+                .total(total)
+                .columns(columns)
+                .build();
+    }
+
+    /**
+     * Helper to create a sortable column definition.
+     */
+    protected static ColumnDef buildColumnDef(String key, String title) {
+        return ColumnDef.builder()
+                .key(key)
+                .dataIndex(key)
+                .title(title)
+                .sorter(true)
+                .build();
     }
 
     // ==================== Trend Utilities ====================
