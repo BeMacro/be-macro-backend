@@ -96,7 +96,7 @@ public class SpecificationDefectTrendWidgetProvider extends AbstractSpecificatio
         validateRequest(request);
         List<SpecificationItem> items = fetchItemsWithFilters(request).stream()
                 .filter(SpecificationItem::isDefect)
-                .collect(Collectors.toList());
+                .toList();
 
         return buildDetailTable(items, request, List.of(
                 col("key", "Key"), col("title", "Title"), col("type", "Type"),
@@ -119,14 +119,6 @@ public class SpecificationDefectTrendWidgetProvider extends AbstractSpecificatio
     }
 
     @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-                .type(SpecificationWidgetType.DEFECT_TREND.getFullType())
-                .title(SpecificationWidgetType.DEFECT_TREND.getTitle())
-                .description(SpecificationWidgetType.DEFECT_TREND.getDescription())
-                .visualizationType("CHART")
-                .build();
-    }
 
     private String toWeekKey(Instant instant) {
         LocalDate date = instant.atZone(ZoneOffset.UTC).toLocalDate();

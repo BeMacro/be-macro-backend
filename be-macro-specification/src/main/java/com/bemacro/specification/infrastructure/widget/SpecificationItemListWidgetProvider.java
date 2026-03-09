@@ -13,7 +13,6 @@ import org.springframework.stereotype.Component;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
-import java.util.stream.Collectors;
 
 import static com.bemacro.widget.application.dto.response.TableWidgetData.ColumnDef;
 
@@ -62,7 +61,7 @@ public class SpecificationItemListWidgetProvider extends AbstractSpecificationWi
 
         List<Map<String, Object>> rows = items.stream()
                 .map(item -> buildRow(item, viewContext))
-                .collect(Collectors.toList());
+                .toList();
 
         log.debug("SpecificationItemList: analysisId={}, viewContext={}, total={}, returned={}",
                 request.getAnalysisId(), viewContext, totalCount, rows.size());
@@ -75,14 +74,6 @@ public class SpecificationItemListWidgetProvider extends AbstractSpecificationWi
     }
 
     @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-                .type(SpecificationWidgetType.SPECIFICATION_ITEM_LIST.getFullType())
-                .title(SpecificationWidgetType.SPECIFICATION_ITEM_LIST.getTitle())
-                .description(SpecificationWidgetType.SPECIFICATION_ITEM_LIST.getDescription())
-                .visualizationType("TABLE")
-                .build();
-    }
 
     // === View Context ===
 

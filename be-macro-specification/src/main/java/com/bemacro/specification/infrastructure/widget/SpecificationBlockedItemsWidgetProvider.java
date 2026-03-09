@@ -60,7 +60,7 @@ public class SpecificationBlockedItemsWidgetProvider extends AbstractSpecificati
         List<SpecificationItem> blockedItems = items.stream()
                 .filter(item -> item.getState() != null
                         && waitStatuses.contains(item.getState().toLowerCase()))
-                .collect(Collectors.toList());
+                .toList();
 
         // Sort by updatedAt ASC (oldest blocked first)
         blockedItems.sort(Comparator.comparing(
@@ -89,7 +89,7 @@ public class SpecificationBlockedItemsWidgetProvider extends AbstractSpecificati
                     row.put("webUrl", item.getWebUrl());
                     return row;
                 })
-                .collect(Collectors.toList());
+                .toList();
 
         log.debug("BlockedItems: analysisId={}, waitStatuses={}, total={}, returned={}",
                 request.getAnalysisId(), waitStatuses.size(), totalCount, rows.size());
@@ -102,14 +102,6 @@ public class SpecificationBlockedItemsWidgetProvider extends AbstractSpecificati
     }
 
     @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-                .type(SpecificationWidgetType.BLOCKED_ITEMS.getFullType())
-                .title(SpecificationWidgetType.BLOCKED_ITEMS.getTitle())
-                .description(SpecificationWidgetType.BLOCKED_ITEMS.getDescription())
-                .visualizationType("TABLE")
-                .build();
-    }
 
     private List<ColumnDef> getColumns() {
         return List.of(

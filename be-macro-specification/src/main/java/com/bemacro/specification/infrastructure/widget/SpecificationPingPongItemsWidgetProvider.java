@@ -13,7 +13,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
 import static com.bemacro.widget.application.dto.response.TableWidgetData.ColumnDef;
 
@@ -56,7 +55,7 @@ public class SpecificationPingPongItemsWidgetProvider extends AbstractSpecificat
         List<SpecificationItem> pingPongItems = items.stream()
                 .filter(item -> item.getRegressionCount() != null && item.getRegressionCount() >= threshold)
                 .sorted(Comparator.comparing(SpecificationItem::getRegressionCount, Comparator.nullsLast(Comparator.reverseOrder())))
-                .collect(Collectors.toList());
+                .toList();
 
         int totalCount = pingPongItems.size();
 
@@ -76,7 +75,7 @@ public class SpecificationPingPongItemsWidgetProvider extends AbstractSpecificat
                     row.put("webUrl", item.getWebUrl());
                     return row;
                 })
-                .collect(Collectors.toList());
+                .toList();
 
         log.debug("PingPongItems: analysisId={}, threshold={}, total={}, returned={}",
                 request.getAnalysisId(), threshold, totalCount, rows.size());
@@ -89,14 +88,6 @@ public class SpecificationPingPongItemsWidgetProvider extends AbstractSpecificat
     }
 
     @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-                .type(SpecificationWidgetType.PING_PONG_ITEMS.getFullType())
-                .title(SpecificationWidgetType.PING_PONG_ITEMS.getTitle())
-                .description(SpecificationWidgetType.PING_PONG_ITEMS.getDescription())
-                .visualizationType("TABLE")
-                .build();
-    }
 
     private List<ColumnDef> getColumns() {
         return List.of(

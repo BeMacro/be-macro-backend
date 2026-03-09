@@ -15,7 +15,6 @@ import org.springframework.stereotype.Component;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
-import java.util.stream.Collectors;
 
 import static com.bemacro.widget.application.dto.response.TableWidgetData.ColumnDef;
 
@@ -60,7 +59,7 @@ public class SpecificationStuckItemsWidgetProvider extends AbstractSpecification
                 .filter(item -> "IN_PROGRESS".equalsIgnoreCase(item.getPhase()))
                 .filter(item -> item.getTimeInProgressDays() != null && item.getTimeInProgressDays() > staleThresholdDays)
                 .sorted(Comparator.comparing(SpecificationItem::getTimeInProgressDays, Comparator.nullsLast(Comparator.reverseOrder())))
-                .collect(Collectors.toList());
+                .toList();
 
         int totalCount = stuckItems.size();
 
@@ -85,7 +84,7 @@ public class SpecificationStuckItemsWidgetProvider extends AbstractSpecification
                     row.put("webUrl", item.getWebUrl());
                     return row;
                 })
-                .collect(Collectors.toList());
+                .toList();
 
         log.debug("StuckItems: analysisId={}, threshold={}d, total={}, returned={}",
                 request.getAnalysisId(), staleThresholdDays, totalCount, rows.size());
@@ -98,14 +97,6 @@ public class SpecificationStuckItemsWidgetProvider extends AbstractSpecification
     }
 
     @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-                .type(SpecificationWidgetType.STUCK_ITEMS.getFullType())
-                .title(SpecificationWidgetType.STUCK_ITEMS.getTitle())
-                .description(SpecificationWidgetType.STUCK_ITEMS.getDescription())
-                .visualizationType("TABLE")
-                .build();
-    }
 
     private List<ColumnDef> getColumns() {
         return List.of(

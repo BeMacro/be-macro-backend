@@ -9,12 +9,12 @@ import com.bemacro.widget.domain.valueobject.SortDirection;
 import com.bemacro.widget.application.dto.response.TableWidgetData;
 import com.bemacro.widget.application.dto.response.WidgetData;
 import com.bemacro.widget.application.service.BaseWidgetProvider;
+import com.bemacro.exception.ResourceNotFoundException;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.*;
 import java.util.function.Function;
-import java.util.stream.Collectors;
 
 import static com.bemacro.widget.application.dto.response.TableWidgetData.ColumnDef;
 
@@ -32,6 +32,7 @@ public abstract class AbstractSpecificationWidgetProvider<T extends WidgetData>
     protected final SpecificationItemRepository itemRepository;
     protected final SpecificationAnalysisRepository analysisRepository;
 
+    @lombok.RequiredArgsConstructor
     protected AbstractSpecificationWidgetProvider(
             SpecificationItemRepository itemRepository,
             SpecificationAnalysisRepository analysisRepository) {
@@ -67,7 +68,7 @@ public abstract class AbstractSpecificationWidgetProvider<T extends WidgetData>
      */
     protected SpecificationAnalysis getAnalysis(UUID analysisId) {
         return analysisRepository.findById(analysisId)
-                .orElseThrow(() -> new IllegalArgumentException("Analysis not found: " + analysisId));
+                .orElseThrow(() -> new ResourceNotFoundException("SpecificationAnalysis", analysisId));
     }
 
     /**
@@ -90,34 +91,16 @@ public abstract class AbstractSpecificationWidgetProvider<T extends WidgetData>
                 .filter(item -> matchesAssigneeFilter(item, filters))
                 .filter(item -> matchesDefectFilter(item, filters))
                 .filter(item -> matchesSearchQuery(item, filters))
-                .collect(Collectors.toList());
+                .toList();
     }
 
     /**
      * Applies sorting to the items list.
      */
     protected List<SpecificationItem> applySorting(List<SpecificationItem> items, SpecificationWidgetRequest request) {
-        if (items == null || items.isEmpty()) {
-            return items;
-        }
-        if (request.getSort() == null || StringUtils.isBlank(request.getSort().getField())) {
-            // Default sort by updatedAt desc
-            return items.stream()
-                    .sorted(Comparator.comparing(
-                            SpecificationItem::getUpdatedAt,
-                            Comparator.nullsLast(Comparator.reverseOrder())))
-                    .collect(Collectors.toList());
-        }
-
-        String field = request.getSort().getField();
-        boolean asc = SortDirection.ASC == request.getSort().getDirection();
-
-        Comparator<SpecificationItem> comparator = getComparator(field);
-        if (!asc) {
-            comparator = comparator.reversed();
-        }
-
-        return items.stream().sorted(comparator).collect(Collectors.toList());
+        return applySorting(items, request,
+                Comparator.comparing(SpecificationItem::getUpdatedAt, Comparator.nullsLast(Comparator.reverseOrder())),
+                this::getComparator);
     }
 
     /**
@@ -247,30 +230,16 @@ public abstract class AbstractSpecificationWidgetProvider<T extends WidgetData>
             SpecificationWidgetRequest request,
             List<ColumnDef> columns,
             Function<SpecificationItem, Map<String, Object>> rowMapper) {
-        items = applySorting(items, request);
-        int total = items.size();
-        items = applyItemPagination(items, request);
-
-        List<Map<String, Object>> rows = items.stream()
-                .map(rowMapper)
-                .collect(Collectors.toList());
-
-        return TableWidgetData.builder()
-                .rows(rows)
-                .total(total)
-                .columns(columns)
-                .build();
+        return buildDetailTable(items, request, columns,
+                Comparator.comparing(SpecificationItem::getUpdatedAt, Comparator.nullsLast(Comparator.reverseOrder())),
+                this::getComparator,
+                rowMapper);
     }
 
     /**
      * Helper to create a sortable column definition.
      */
     protected ColumnDef col(String key, String title) {
-        return ColumnDef.builder()
-                .key(key)
-                .dataIndex(key)
-                .title(title)
-                .sorter(true)
-                .build();
+        return buildColumnDef(key, title);
     }
 }

@@ -11,7 +11,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
 import static com.bemacro.widget.application.dto.response.TableWidgetData.ColumnDef;
 
@@ -74,7 +73,7 @@ public class SpecificationRegressionAnalysisWidgetProvider extends AbstractSpeci
             List<String> itemKeys = rangeItems.stream()
                     .map(SpecificationItem::getKey)
                     .filter(Objects::nonNull)
-                    .collect(Collectors.toList());
+                    .toList();
 
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("range", range.label);
@@ -95,14 +94,6 @@ public class SpecificationRegressionAnalysisWidgetProvider extends AbstractSpeci
     }
 
     @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-                .type(SpecificationWidgetType.REGRESSION_ANALYSIS.getFullType())
-                .title(SpecificationWidgetType.REGRESSION_ANALYSIS.getTitle())
-                .description(SpecificationWidgetType.REGRESSION_ANALYSIS.getDescription())
-                .visualizationType("TABLE")
-                .build();
-    }
 
     private List<ColumnDef> getColumns() {
         return List.of(

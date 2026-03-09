@@ -15,7 +15,6 @@ import org.springframework.stereotype.Component;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
-import java.util.stream.Collectors;
 
 import static com.bemacro.widget.application.dto.response.TableWidgetData.ColumnDef;
 
@@ -80,7 +79,7 @@ public class SpecificationZombieItemsWidgetProvider extends AbstractSpecificatio
                 .sorted(Comparator.comparing(
                         (SpecificationItem item) -> Duration.between(item.getCreatedAt(), now).toDays(),
                         Comparator.reverseOrder()))
-                .collect(Collectors.toList());
+                .toList();
 
         int totalCount = zombieItems.size();
 
@@ -102,7 +101,7 @@ public class SpecificationZombieItemsWidgetProvider extends AbstractSpecificatio
                     row.put("webUrl", item.getWebUrl());
                     return row;
                 })
-                .collect(Collectors.toList());
+                .toList();
 
         log.debug("ZombieItems: analysisId={}, zombieThreshold={}d, staleThreshold={}d, total={}, returned={}",
                 request.getAnalysisId(), zombieThresholdDays, staleThresholdDays, totalCount, rows.size());
@@ -115,14 +114,6 @@ public class SpecificationZombieItemsWidgetProvider extends AbstractSpecificatio
     }
 
     @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-                .type(SpecificationWidgetType.ZOMBIE_ITEMS.getFullType())
-                .title(SpecificationWidgetType.ZOMBIE_ITEMS.getTitle())
-                .description(SpecificationWidgetType.ZOMBIE_ITEMS.getDescription())
-                .visualizationType("TABLE")
-                .build();
-    }
 
     private List<ColumnDef> getColumns() {
         return List.of(
