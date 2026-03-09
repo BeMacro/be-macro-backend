@@ -248,12 +248,4 @@ public class PrActivityTrendWidgetProvider extends AbstractGitWidgetProvider<PrA
     }
 
     @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-                .type(getType().getFullType())
-                .title(GitWidgetType.PR_ACTIVITY_TREND.getTitle())
-                .description(GitWidgetType.PR_ACTIVITY_TREND.getDescription())
-                .visualizationType("LINE_CHART")
-                .build();
-    }
 }

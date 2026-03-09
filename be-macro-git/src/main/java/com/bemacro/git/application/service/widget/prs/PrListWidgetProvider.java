@@ -14,7 +14,7 @@ import com.bemacro.git.domain.valueobject.metrics.PrSizeCategory;
 import com.bemacro.git.domain.valueobject.metrics.WorkTypeBreakdown;
 import com.bemacro.integration.core.presentation.model.PullRequestState;
 import com.bemacro.widget.domain.valueobject.SortDirection;
-import com.bemacro.widget.domain.WidgetMetadata;
+
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.application.dto.request.PageCriteria;
 import com.bemacro.widget.application.dto.request.SortCriteria;
@@ -97,7 +97,7 @@ public class PrListWidgetProvider extends AbstractGitWidgetProvider<TableWidgetD
 
         List<Map<String, Object>> rows = pageContent.stream()
                 .map(this::mapToRow)
-                .collect(Collectors.toList());
+                .toList();
 
         return TableWidgetData.builder()
                 .rows(rows)
@@ -476,12 +476,4 @@ public class PrListWidgetProvider extends AbstractGitWidgetProvider<TableWidgetD
                 .build();
     }
 
-    @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-                .type(getType().getFullType())
-                .title(GitWidgetType.GIT_PR_LIST.getTitle())
-                .description(GitWidgetType.GIT_PR_LIST.getDescription())
-                .build();
-    }
 }

@@ -162,12 +162,4 @@ public class PrSizeDistributionWidgetProvider extends AbstractGitWidgetProvider<
     }
 
     @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-                .type(getType().getFullType())
-                .title(GitWidgetType.PR_SIZE_DISTRIBUTION.getTitle())
-                .description(GitWidgetType.PR_SIZE_DISTRIBUTION.getDescription())
-                .visualizationType("DONUT_CHART")
-                .build();
-    }
 }

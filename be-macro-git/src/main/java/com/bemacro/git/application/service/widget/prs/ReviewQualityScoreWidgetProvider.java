@@ -298,12 +298,4 @@ public class ReviewQualityScoreWidgetProvider extends AbstractGitWidgetProvider<
     }
 
     @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-                .type(getType().getFullType())
-                .title(GitWidgetType.REVIEW_QUALITY_SCORE.getTitle())
-                .description(GitWidgetType.REVIEW_QUALITY_SCORE.getDescription())
-                .visualizationType("GAUGE")
-                .build();
-    }
 }

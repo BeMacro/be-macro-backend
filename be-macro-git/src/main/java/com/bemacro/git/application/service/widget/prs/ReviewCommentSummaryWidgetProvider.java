@@ -10,7 +10,7 @@ import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.entity.PullRequestReview;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.widget.domain.valueobject.TrendDirection;
-import com.bemacro.widget.domain.WidgetMetadata;
+
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.application.dto.request.WidgetRequest;
 import com.bemacro.widget.application.dto.response.TableWidgetData;
@@ -194,12 +194,4 @@ public class ReviewCommentSummaryWidgetProvider extends AbstractGitWidgetProvide
         });
     }
 
-    @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-                .type(getType().getFullType())
-                .title(GitWidgetType.REVIEW_COMMENT_SUMMARY.getTitle())
-                .description(GitWidgetType.REVIEW_COMMENT_SUMMARY.getDescription())
-                .build();
-    }
 }

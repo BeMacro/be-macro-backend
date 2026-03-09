@@ -11,7 +11,7 @@ import com.bemacro.git.domain.entity.PullRequestReview;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.integration.core.presentation.model.ReviewState;
 import com.bemacro.widget.domain.valueobject.TrendDirection;
-import com.bemacro.widget.domain.WidgetMetadata;
+
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.application.dto.request.WidgetRequest;
 import com.bemacro.widget.application.dto.response.TableWidgetData;
@@ -187,12 +187,4 @@ public class ReviewParticipationWidgetProvider extends AbstractGitWidgetProvider
         });
     }
 
-    @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-                .type(getType().getFullType())
-                .title(GitWidgetType.REVIEW_PARTICIPATION_SUMMARY.getTitle())
-                .description(GitWidgetType.REVIEW_PARTICIPATION_SUMMARY.getDescription())
-                .build();
-    }
 }

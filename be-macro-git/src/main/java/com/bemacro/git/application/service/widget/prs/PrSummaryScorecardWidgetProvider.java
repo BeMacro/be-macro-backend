@@ -11,7 +11,7 @@ import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot;
 import com.bemacro.git.domain.valueobject.metrics.WorkTypeBreakdown;
 import com.bemacro.widget.domain.valueobject.TrendDirection;
-import com.bemacro.widget.domain.WidgetMetadata;
+
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.application.dto.request.WidgetRequest;
 import com.bemacro.widget.application.dto.response.ComparisonValue;
@@ -80,13 +80,6 @@ public class PrSummaryScorecardWidgetProvider extends AbstractGitWidgetProvider<
                 .build();
     }
 
-    private double calculateContributionScore(WorkTypeBreakdown breakdown, DevelopmentAnalysisSettingsSnapshot settings) {
-        return (breakdown.newWorkLines() * settings.newWorkMultiplier())
-                + (breakdown.refactorLines() * settings.refactorMultiplier())
-                + (breakdown.churnLines() * settings.churnMultiplier())
-                + (breakdown.helpOthersLines() * settings.helpOthersMultiplier());
-    }
-
     @Override
     public boolean supportsDetail() {
         return true;
@@ -112,12 +105,4 @@ public class PrSummaryScorecardWidgetProvider extends AbstractGitWidgetProvider<
         });
     }
 
-    @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-                .type(getType().getFullType())
-                .title(GitWidgetType.PR_SUMMARY_SCORECARD.getTitle())
-                .description(GitWidgetType.PR_SUMMARY_SCORECARD.getDescription())
-                .build();
-    }
 }

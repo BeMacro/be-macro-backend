@@ -149,12 +149,4 @@ public class ReviewFirstPassWidgetProvider extends AbstractGitWidgetProvider<Rev
     }
 
     @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-                .type(getType().getFullType())
-                .title(GitWidgetType.REVIEW_FIRST_PASS_DISTRIBUTION.getTitle())
-                .description(GitWidgetType.REVIEW_FIRST_PASS_DISTRIBUTION.getDescription())
-                .visualizationType("DONUT_CHART")
-                .build();
-    }
 }

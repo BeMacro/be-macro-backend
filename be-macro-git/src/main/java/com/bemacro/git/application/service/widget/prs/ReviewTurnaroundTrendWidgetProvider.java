@@ -200,7 +200,7 @@ public class ReviewTurnaroundTrendWidgetProvider extends AbstractGitWidgetProvid
                 .filter(Objects::nonNull)
                 .map(CycleTimeBreakdown::pickupHours)
                 .filter(Objects::nonNull)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     private List<Double> extractReviewHours(List<PullRequest> prs) {
@@ -209,7 +209,7 @@ public class ReviewTurnaroundTrendWidgetProvider extends AbstractGitWidgetProvid
                 .filter(Objects::nonNull)
                 .map(CycleTimeBreakdown::reviewHours)
                 .filter(Objects::nonNull)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     private double average(List<Double> values) {
@@ -290,12 +290,4 @@ public class ReviewTurnaroundTrendWidgetProvider extends AbstractGitWidgetProvid
     }
 
     @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-                .type(getType().getFullType())
-                .title(GitWidgetType.REVIEW_TURNAROUND_TREND.getTitle())
-                .description(GitWidgetType.REVIEW_TURNAROUND_TREND.getDescription())
-                .visualizationType("LINE_CHART")
-                .build();
-    }
 }

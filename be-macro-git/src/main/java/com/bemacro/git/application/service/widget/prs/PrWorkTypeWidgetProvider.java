@@ -11,7 +11,7 @@ import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot;
 import com.bemacro.git.domain.valueobject.constants.ChartDataField;
 import com.bemacro.git.domain.valueobject.constants.WorkType;
-import com.bemacro.widget.domain.WidgetMetadata;
+
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.application.dto.request.WidgetRequest;
 import com.bemacro.widget.application.dto.response.ChartWidgetData;
@@ -154,12 +154,4 @@ public class PrWorkTypeWidgetProvider extends AbstractGitWidgetProvider<ChartWid
         });
     }
 
-    @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-                .type(getType().getFullType())
-                .title(GitWidgetType.PR_WORK_TYPE_BREAKDOWN.getTitle())
-                .description(GitWidgetType.PR_WORK_TYPE_BREAKDOWN.getDescription())
-                .build();
-    }
 }

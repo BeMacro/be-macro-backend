@@ -10,12 +10,14 @@ import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.query.CommitFilterCriteria;
 import com.bemacro.git.domain.query.PullRequestFilterCriteria;
 import com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot;
+import com.bemacro.git.domain.valueobject.metrics.WorkTypeBreakdown;
 import com.bemacro.widget.domain.valueobject.SortDirection;
 import com.bemacro.widget.application.dto.request.WidgetRequest;
 import com.bemacro.widget.application.dto.response.TableWidgetData;
 import com.bemacro.widget.application.dto.response.TableWidgetData.ColumnDef;
 import com.bemacro.widget.application.dto.response.WidgetData;
 import com.bemacro.widget.application.service.BaseWidgetProvider;
+import com.bemacro.exception.ResourceNotFoundException;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -143,7 +145,7 @@ public abstract class AbstractGitWidgetProvider<T extends WidgetData> extends Ba
 
     protected List<PullRequest> fetchPullRequests(WidgetRequest request) {
         DevelopmentAnalysis analysis = analysisRepository.findById(request.getAnalysisId())
-                .orElseThrow(() -> new IllegalArgumentException("Analysis not found: " + request.getAnalysisId()));
+                .orElseThrow(() -> new ResourceNotFoundException("DevelopmentAnalysis", request.getAnalysisId()));
 
         if (!hasDateRange(request)) {
             log.warn("Date range is missing in fetchPullRequests for analysis: {}", request.getAnalysisId());
@@ -171,18 +173,27 @@ public abstract class AbstractGitWidgetProvider<T extends WidgetData> extends Ba
         return pullRequestRepository.find(criteria, org.springframework.data.domain.Pageable.unpaged()).getContent();
     }
 
+    /**
+     * Calculates the contribution score based on work type breakdown and settings multipliers.
+     */
+    protected double calculateContributionScore(WorkTypeBreakdown breakdown,
+            DevelopmentAnalysisSettingsSnapshot settings) {
+        if (breakdown == null || settings == null) {
+            return 0;
+        }
+        return (breakdown.newWorkLines() * settings.newWorkMultiplier())
+                + (breakdown.refactorLines() * settings.refactorMultiplier())
+                + (breakdown.churnLines() * settings.churnMultiplier())
+                + (breakdown.helpOthersLines() * settings.helpOthersMultiplier());
+    }
+
     // ==================== Detail Table Helpers ====================
 
     /**
      * Helper to create a sortable column definition.
      */
     protected ColumnDef col(String key, String title) {
-        return ColumnDef.builder()
-                .key(key)
-                .dataIndex(key)
-                .title(title)
-                .sorter(true)
-                .build();
+        return buildColumnDef(key, title);
     }
 
     /**
@@ -228,19 +239,10 @@ public abstract class AbstractGitWidgetProvider<T extends WidgetData> extends Ba
             Function<Commit, Map<String, Object>> rowMapper) {
 
         commits = applyCommitSearch(commits, request);
-        commits = applySortingToCommits(commits, request);
-        int total = commits.size();
-        commits = applyPagination(commits, request.getPage());
-
-        List<Map<String, Object>> rows = commits.stream()
-                .map(rowMapper)
-                .collect(Collectors.toList());
-
-        return TableWidgetData.builder()
-                .rows(rows)
-                .total(total)
-                .columns(columns)
-                .build();
+        return buildDetailTable(commits, request, columns,
+                Comparator.comparing(Commit::getAuthorDate, Comparator.nullsLast(Comparator.reverseOrder())),
+                this::getCommitComparator,
+                rowMapper);
     }
 
     /**
@@ -253,19 +255,10 @@ public abstract class AbstractGitWidgetProvider<T extends WidgetData> extends Ba
             Function<PullRequest, Map<String, Object>> rowMapper) {
 
         prs = applyPrSearch(prs, request);
-        prs = applySortingToPrs(prs, request);
-        int total = prs.size();
-        prs = applyPagination(prs, request.getPage());
-
-        List<Map<String, Object>> rows = prs.stream()
-                .map(rowMapper)
-                .collect(Collectors.toList());
-
-        return TableWidgetData.builder()
-                .rows(rows)
-                .total(total)
-                .columns(columns)
-                .build();
+        return buildDetailTable(prs, request, columns,
+                Comparator.comparing(PullRequest::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())),
+                this::getPrComparator,
+                rowMapper);
     }
 
     // ==================== Detail Search Helpers ====================
@@ -280,7 +273,7 @@ public abstract class AbstractGitWidgetProvider<T extends WidgetData> extends Ba
                         (c.getAuthor() != null && c.getAuthor().name() != null && c.getAuthor().name().toLowerCase().contains(q)) ||
                         (c.getId() != null && c.getId().value().toLowerCase().startsWith(q))
                 )
-                .collect(Collectors.toList());
+                .toList();
     }
 
     private List<PullRequest> applyPrSearch(List<PullRequest> prs, WidgetRequest request) {
@@ -293,23 +286,15 @@ public abstract class AbstractGitWidgetProvider<T extends WidgetData> extends Ba
                         (pr.getAuthor() != null && pr.getAuthor().name() != null && pr.getAuthor().name().toLowerCase().contains(q)) ||
                         String.valueOf(pr.getNumber()).contains(q)
                 )
-                .collect(Collectors.toList());
+                .toList();
     }
 
     // ==================== Sorting Helpers ====================
 
     private List<Commit> applySortingToCommits(List<Commit> commits, WidgetRequest request) {
-        if (commits == null || commits.isEmpty()) return commits;
-        if (request.getSort() == null || StringUtils.isBlank(request.getSort().getField())) {
-            return commits.stream()
-                    .sorted(Comparator.comparing(Commit::getAuthorDate, Comparator.nullsLast(Comparator.reverseOrder())))
-                    .collect(Collectors.toList());
-        }
-        String field = request.getSort().getField();
-        boolean asc = SortDirection.ASC == request.getSort().getDirection();
-        Comparator<Commit> comparator = getCommitComparator(field);
-        if (!asc) comparator = comparator.reversed();
-        return commits.stream().sorted(comparator).collect(Collectors.toList());
+        return applySorting(commits, request,
+                Comparator.comparing(Commit::getAuthorDate, Comparator.nullsLast(Comparator.reverseOrder())),
+                this::getCommitComparator);
     }
 
     private Comparator<Commit> getCommitComparator(String field) {
@@ -325,17 +310,9 @@ public abstract class AbstractGitWidgetProvider<T extends WidgetData> extends Ba
     }
 
     private List<PullRequest> applySortingToPrs(List<PullRequest> prs, WidgetRequest request) {
-        if (prs == null || prs.isEmpty()) return prs;
-        if (request.getSort() == null || StringUtils.isBlank(request.getSort().getField())) {
-            return prs.stream()
-                    .sorted(Comparator.comparing(PullRequest::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
-                    .collect(Collectors.toList());
-        }
-        String field = request.getSort().getField();
-        boolean asc = SortDirection.ASC == request.getSort().getDirection();
-        Comparator<PullRequest> comparator = getPrComparator(field);
-        if (!asc) comparator = comparator.reversed();
-        return prs.stream().sorted(comparator).collect(Collectors.toList());
+        return applySorting(prs, request,
+                Comparator.comparing(PullRequest::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())),
+                this::getPrComparator);
     }
 
     private Comparator<PullRequest> getPrComparator(String field) {

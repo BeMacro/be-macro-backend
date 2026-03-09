@@ -11,7 +11,6 @@ import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot;
 import com.bemacro.git.domain.valueobject.constants.TableColumnKey;
 import com.bemacro.git.domain.valueobject.metrics.WorkTypeBreakdown;
-import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.application.dto.request.PageCriteria;
 import com.bemacro.widget.application.dto.request.WidgetRequest;
@@ -97,7 +96,7 @@ public class TopContributorsWidgetProvider extends AbstractGitWidgetProvider<Tab
                 .sorted(Comparator
                         .comparingDouble((Map<String, Object> r) -> (Double) r.get(TableColumnKey.IMPACT.getKey()))
                         .reversed())
-                .collect(Collectors.toList());
+                .toList();
 
         // Pagination
         PageCriteria pageCriteria = request.getPage();
@@ -119,14 +118,6 @@ public class TopContributorsWidgetProvider extends AbstractGitWidgetProvider<Tab
                 .total(rows.size())
                 .columns(getColumns())
                 .build();
-    }
-
-    // Logic from WorkTypeCalculator.calculateContributionScore
-    private double calculateContributionScore(WorkTypeBreakdown breakdown, DevelopmentAnalysisSettingsSnapshot settings) {
-        return (breakdown.newWorkLines() * settings.newWorkMultiplier())
-                + (breakdown.refactorLines() * settings.refactorMultiplier())
-                + (breakdown.churnLines() * settings.churnMultiplier())
-                + (breakdown.helpOthersLines() * settings.helpOthersMultiplier());
     }
 
     private List<TableWidgetData.ColumnDef> getColumns() {
@@ -163,12 +154,4 @@ public class TopContributorsWidgetProvider extends AbstractGitWidgetProvider<Tab
         ), this::commitToRow);
     }
 
-    @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-                .type(getType().getFullType())
-                .title(GitWidgetType.GIT_TOP_CONTRIBUTORS.getTitle())
-                .description(GitWidgetType.GIT_TOP_CONTRIBUTORS.getDescription())
-                .build();
-    }
 }

@@ -217,14 +217,6 @@ public class ReviewWorkloadWidgetProvider extends AbstractGitWidgetProvider<Revi
     }
 
     @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-                .type(getType().getFullType())
-                .title(GitWidgetType.REVIEW_WORKLOAD_DISTRIBUTION.getTitle())
-                .description(GitWidgetType.REVIEW_WORKLOAD_DISTRIBUTION.getDescription())
-                .visualizationType("BAR_CHART_HORIZONTAL")
-                .build();
-    }
 
     /**
      * Helper class to keep PR context with review.

@@ -8,7 +8,6 @@ import com.bemacro.git.application.service.widget.GitWidgetType;
 import com.bemacro.git.domain.entity.Commit;
 import com.bemacro.git.domain.entity.FileChange;
 import com.bemacro.git.domain.port.output.CommitRepository;
-import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.application.dto.request.WidgetRequest;
 import com.bemacro.widget.application.dto.response.TableWidgetData;
@@ -22,7 +21,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * Widget: folder impact (most affected areas).
@@ -98,7 +96,7 @@ public class FolderImpactWidgetProvider extends AbstractGitWidgetProvider<TableW
                 .sorted((a, b) -> Integer.compare(b.getValue().size(), a.getValue().size()))
                 .map(Map.Entry::getKey)
                 .limit(30)
-                .collect(Collectors.toList());
+                .toList();
 
         for (String folder : sortedFolders) {
             int commitCount = folderToCommits.get(folder).size();
@@ -159,12 +157,4 @@ public class FolderImpactWidgetProvider extends AbstractGitWidgetProvider<TableW
         ), this::commitToRow);
     }
 
-    @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-                .type(getType().getFullType())
-                .title(GitWidgetType.GIT_FOLDER_IMPACT.getTitle())
-                .description(GitWidgetType.GIT_FOLDER_IMPACT.getDescription())
-                .build();
-    }
 }

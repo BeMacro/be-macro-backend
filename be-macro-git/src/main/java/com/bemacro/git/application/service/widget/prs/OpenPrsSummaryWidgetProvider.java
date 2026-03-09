@@ -20,7 +20,6 @@ import org.springframework.stereotype.Component;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
-import java.util.stream.Collectors;
 
 /**
  * Provider for Open PRs Summary widget.
@@ -149,7 +148,7 @@ public class OpenPrsSummaryWidgetProvider extends AbstractGitWidgetProvider<Open
         Instant now = Instant.now();
         List<PullRequest> openPrs = fetchPullRequests(request).stream()
                 .filter(pr -> pr.getState() == PullRequestState.OPEN)
-                .collect(Collectors.toList());
+                .toList();
 
         return buildPrDetailTable(openPrs, request, List.of(
                 col("number", "#"), col("title", "Title"), col("author", "Author"),
@@ -165,12 +164,4 @@ public class OpenPrsSummaryWidgetProvider extends AbstractGitWidgetProvider<Open
     }
 
     @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-                .type(getType().getFullType())
-                .title(GitWidgetType.PR_OPEN_SUMMARY.getTitle())
-                .description(GitWidgetType.PR_OPEN_SUMMARY.getDescription())
-                .visualizationType("SCORECARD_GROUP")
-                .build();
-    }
 }

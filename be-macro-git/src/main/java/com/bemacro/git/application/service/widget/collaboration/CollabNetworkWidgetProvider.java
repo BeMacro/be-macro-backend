@@ -200,14 +200,6 @@ public class CollabNetworkWidgetProvider extends AbstractGitWidgetProvider<Colla
     }
 
     @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-                .type(getType().getFullType())
-                .title(GitWidgetType.COLLAB_NETWORK_SUMMARY.getTitle())
-                .description(GitWidgetType.COLLAB_NETWORK_SUMMARY.getDescription())
-                .visualizationType("NETWORK_GRAPH")
-                .build();
-    }
 
     /**
      * Helper class to track contributor statistics during processing.

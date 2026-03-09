@@ -12,7 +12,7 @@ import com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot;
 import com.bemacro.git.domain.valueobject.metrics.WorkTypeBreakdown;
 import com.bemacro.integration.core.presentation.model.PullRequestState;
 import com.bemacro.widget.domain.valueobject.TrendDirection;
-import com.bemacro.widget.domain.WidgetMetadata;
+
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.application.dto.request.WidgetRequest;
 import com.bemacro.widget.application.dto.response.ComparisonValue;
@@ -82,13 +82,6 @@ public class PrOverviewWidgetProvider extends AbstractGitWidgetProvider<Scorecar
                 .build();
     }
 
-    private double calculateContributionScore(WorkTypeBreakdown breakdown, com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot settings) {
-        return (breakdown.newWorkLines() * settings.newWorkMultiplier())
-                + (breakdown.refactorLines() * settings.refactorMultiplier())
-                + (breakdown.churnLines() * settings.churnMultiplier())
-                + (breakdown.helpOthersLines() * settings.helpOthersMultiplier());
-    }
-
     @Override
     public boolean supportsDetail() {
         return true;
@@ -112,12 +105,4 @@ public class PrOverviewWidgetProvider extends AbstractGitWidgetProvider<Scorecar
         });
     }
 
-    @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-                .type(getType().getFullType())
-                .title(GitWidgetType.GIT_PR_OVERVIEW.getTitle())
-                .description(GitWidgetType.GIT_PR_OVERVIEW.getDescription())
-                .build();
-    }
 }

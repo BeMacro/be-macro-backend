@@ -13,7 +13,6 @@ import com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot;
 import com.bemacro.git.domain.valueobject.constants.TableColumnKey;
 import com.bemacro.git.domain.valueobject.metrics.WorkTypeBreakdown;
 import com.bemacro.widget.domain.valueobject.SortDirection;
-import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.application.dto.request.PageCriteria;
 import com.bemacro.widget.application.dto.request.SortCriteria;
@@ -175,7 +174,7 @@ public class CommitListWidgetProvider extends AbstractGitWidgetProvider<TableWid
 
         List<Map<String, Object>> rows = pageContent.stream()
                 .map(c -> mapToRow(c, settings))
-                .collect(Collectors.toList());
+                .toList();
 
         return TableWidgetData.builder()
                 .rows(rows)
@@ -219,13 +218,6 @@ public class CommitListWidgetProvider extends AbstractGitWidgetProvider<TableWid
         return row;
     }
 
-    private double calculateContributionScore(WorkTypeBreakdown breakdown, DevelopmentAnalysisSettingsSnapshot settings) {
-        return (breakdown.newWorkLines() * settings.newWorkMultiplier())
-                + (breakdown.refactorLines() * settings.refactorMultiplier())
-                + (breakdown.churnLines() * settings.churnMultiplier())
-                + (breakdown.helpOthersLines() * settings.helpOthersMultiplier());
-    }
-
     private List<TableWidgetData.ColumnDef> getColumns() {
         return List.of(
                 column(TableColumnKey.SHORT_SHA.getLabel(), TableColumnKey.SHORT_SHA, false),
@@ -256,12 +248,4 @@ public class CommitListWidgetProvider extends AbstractGitWidgetProvider<TableWid
                 .build();
     }
 
-    @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-                .type(getType().getFullType())
-                .title(GitWidgetType.GIT_COMMIT_LIST.getTitle())
-                .description(GitWidgetType.GIT_COMMIT_LIST.getDescription())
-                .build();
-    }
 }

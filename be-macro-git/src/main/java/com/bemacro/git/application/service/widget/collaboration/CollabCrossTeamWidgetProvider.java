@@ -170,12 +170,4 @@ public class CollabCrossTeamWidgetProvider extends AbstractGitWidgetProvider<Col
     }
 
     @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-                .type(getType().getFullType())
-                .title(GitWidgetType.COLLAB_CROSS_TEAM_RATE.getTitle())
-                .description(GitWidgetType.COLLAB_CROSS_TEAM_RATE.getDescription())
-                .visualizationType("DONUT_CHART")
-                .build();
-    }
 }

@@ -8,7 +8,6 @@ import com.bemacro.git.domain.valueobject.constants.TableColumnKey;
 import com.bemacro.git.domain.entity.Commit;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.port.output.CommitRepository;
-import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.application.dto.request.WidgetRequest;
 import com.bemacro.widget.application.dto.response.ChartWidgetData;
@@ -116,12 +115,4 @@ public class ActivityTrendWidgetProvider extends AbstractGitWidgetProvider<Chart
         ), this::commitToRow);
     }
 
-    @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-                .type(getType().getFullType())
-                .title(GitWidgetType.GIT_ACTIVITY_TREND.getTitle())
-                .description(GitWidgetType.GIT_ACTIVITY_TREND.getDescription())
-                .build();
-    }
 }

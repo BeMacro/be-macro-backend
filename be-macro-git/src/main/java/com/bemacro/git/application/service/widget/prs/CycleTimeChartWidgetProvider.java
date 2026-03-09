@@ -19,7 +19,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
 /**
  * Provider for Cycle Time Chart widget.
@@ -137,7 +136,7 @@ public class CycleTimeChartWidgetProvider extends AbstractGitWidgetProvider<Cycl
                 .filter(Objects::nonNull)
                 .map(CycleTimeBreakdown::pickupHours)
                 .filter(Objects::nonNull)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     private List<Double> extractReviewHours(List<PullRequest> prs) {
@@ -146,7 +145,7 @@ public class CycleTimeChartWidgetProvider extends AbstractGitWidgetProvider<Cycl
                 .filter(Objects::nonNull)
                 .map(CycleTimeBreakdown::reviewHours)
                 .filter(Objects::nonNull)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     private List<Double> extractMergeHours(List<PullRequest> prs) {
@@ -155,7 +154,7 @@ public class CycleTimeChartWidgetProvider extends AbstractGitWidgetProvider<Cycl
                 .filter(Objects::nonNull)
                 .map(CycleTimeBreakdown::mergeHours)
                 .filter(Objects::nonNull)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     private List<Double> extractTotalHours(List<PullRequest> prs) {
@@ -164,7 +163,7 @@ public class CycleTimeChartWidgetProvider extends AbstractGitWidgetProvider<Cycl
                 .filter(Objects::nonNull)
                 .map(CycleTimeBreakdown::totalHours)
                 .filter(Objects::nonNull)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     private double average(List<Double> values) {
@@ -177,7 +176,7 @@ public class CycleTimeChartWidgetProvider extends AbstractGitWidgetProvider<Cycl
 
     private Double median(List<Double> values) {
         if (values.isEmpty()) return null;
-        List<Double> sorted = values.stream().sorted().collect(Collectors.toList());
+        List<Double> sorted = values.stream().sorted().toList();
         int size = sorted.size();
         if (size % 2 == 0) {
             return (sorted.get(size / 2 - 1) + sorted.get(size / 2)) / 2.0;
@@ -188,7 +187,7 @@ public class CycleTimeChartWidgetProvider extends AbstractGitWidgetProvider<Cycl
 
     private Double percentile(List<Double> values, int percentile) {
         if (values.isEmpty()) return null;
-        List<Double> sorted = values.stream().sorted().collect(Collectors.toList());
+        List<Double> sorted = values.stream().sorted().toList();
         int index = (int) Math.ceil(percentile / 100.0 * sorted.size()) - 1;
         index = Math.max(0, Math.min(index, sorted.size() - 1));
         return sorted.get(index);
@@ -246,12 +245,4 @@ public class CycleTimeChartWidgetProvider extends AbstractGitWidgetProvider<Cycl
     }
 
     @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-                .type(getType().getFullType())
-                .title(GitWidgetType.PR_CYCLE_TIME_CHART.getTitle())
-                .description(GitWidgetType.PR_CYCLE_TIME_CHART.getDescription())
-                .visualizationType("BAR_CHART_STACKED")
-                .build();
-    }
 }
