@@ -9,7 +9,7 @@ import com.bemacro.git.domain.entity.DevelopmentAnalysis;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.entity.PullRequestReview;
 import com.bemacro.git.domain.query.PullRequestFilterCriteria;
-import com.bemacro.git.infrastructure.adapter.bottleneck.provider.BottleneckAffectedItemsProvider;
+import com.bemacro.bottleneck.application.port.input.BottleneckAffectedItemsProvider;
 import com.bemacro.integration.core.presentation.model.ReviewState;
 import com.bemacro.widget.application.dto.response.TableWidgetData;
 import lombok.RequiredArgsConstructor;

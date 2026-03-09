@@ -128,9 +128,7 @@ public abstract class AbstractBottleneckWidgetProvider<T extends WidgetData>
      */
     protected String getRequiredFilter(BottleneckWidgetRequest request, String filterName) {
         Object value = request.getFilters().get(filterName);
-        if (value == null) {
-            throw new IllegalArgumentException(filterName + " filter is required");
-        }
+        Assert.validateNotNull(value, "error." + filterName + "FilterRequired");
         return value.toString();
     }
 }

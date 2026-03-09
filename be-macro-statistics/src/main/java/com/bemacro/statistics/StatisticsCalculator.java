@@ -9,7 +9,6 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.stream.Collectors;
 
 /**
  * Utility service for common statistical calculations.
@@ -51,7 +50,7 @@ StatisticsCalculator {
                 .filter(Objects::nonNull)
                 .map(Number::doubleValue)
                 .sorted()
-                .collect(Collectors.toList());
+                .toList();
 
         int size = sorted.size();
         if (size % 2 == 0) {
@@ -102,7 +101,7 @@ StatisticsCalculator {
                 .filter(Objects::nonNull)
                 .map(Number::doubleValue)
                 .sorted()
-                .collect(Collectors.toList());
+                .toList();
 
         int index = (int) Math.ceil((percentile / 100) * sorted.size()) - 1;
         return sorted.get(Math.max(0, index));

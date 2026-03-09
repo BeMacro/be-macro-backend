@@ -105,7 +105,7 @@ public class PrBottleneckAggregationService {
                     })
                     .limit(100)
                     .map(c -> c.getId().value())
-                    .collect(Collectors.toList());
+                    .toList();
 
             savePrBottleneck(
                     pr.getId(),
@@ -134,7 +134,7 @@ public class PrBottleneckAggregationService {
 
         List<Commit> largeCommits = commits.stream()
                 .filter(c -> (c.totalNewLines() + c.totalDeletedLines()) > 1000)
-                .collect(Collectors.toList());
+                .toList();
 
         if (!largeCommits.isEmpty() || totalLines > 5000) {
             String severity = (largeCommits.size() >= 3 || totalLines > 10000)
@@ -144,7 +144,7 @@ public class PrBottleneckAggregationService {
             List<String> affectedShas = largeCommits.stream()
                     .limit(100)
                     .map(c -> c.getId().value())
-                    .collect(Collectors.toList());
+                    .toList();
 
             savePrBottleneck(
                     pr.getId(),
@@ -195,7 +195,7 @@ public class PrBottleneckAggregationService {
                         })
                         .limit(100)
                         .map(c -> c.getId().value())
-                        .collect(Collectors.toList());
+                        .toList();
 
                 savePrBottleneck(
                         pr.getId(),
@@ -279,7 +279,7 @@ public class PrBottleneckAggregationService {
 
         List<String> bottleneckTypes = bottlenecks.stream()
                 .map(PrBottleneck::getBottleneckType)
-                .collect(Collectors.toList());
+                .toList();
 
         pr.setBottlenecks(bottleneckTypes);
         pullRequestRepository.save(pr);

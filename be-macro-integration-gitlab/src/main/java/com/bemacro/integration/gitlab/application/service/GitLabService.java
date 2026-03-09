@@ -28,7 +28,6 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * GitLab integration service.
@@ -136,12 +135,12 @@ public class GitLabService extends AbstractScmIntegrationService {
             MRState targetState = parseState(state);
             mergeRequests = mergeRequests.stream()
                     .filter(mr -> mr.getState() == targetState)
-                    .collect(Collectors.toList());
+                    .toList();
         }
 
         return mergeRequests.stream()
                 .map(this::mapToPullRequestResponse)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     // ==================== PLATFORM-SPECIFIC HELPERS ====================

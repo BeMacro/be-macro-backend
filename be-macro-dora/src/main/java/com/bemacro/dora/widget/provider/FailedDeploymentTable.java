@@ -20,7 +20,6 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Component
@@ -54,7 +53,7 @@ public class FailedDeploymentTable extends AbstractDoraWidgetProvider<TableWidge
                 .filter(d -> d.getStatus() != null && d.getStatus().isFailed())
                 .sorted(Comparator.comparing(
                         Deployment::getCompletedAt, Comparator.nullsLast(Comparator.reverseOrder())))
-                .collect(Collectors.toList());
+                .toList();
 
         long total = failedDeployments.size();
 
@@ -74,7 +73,7 @@ public class FailedDeploymentTable extends AbstractDoraWidgetProvider<TableWidge
 
         List<Map<String, Object>> rows = pageContent.stream()
                 .map(this::mapToRow)
-                .collect(Collectors.toList());
+                .toList();
 
         return TableWidgetData.builder()
                 .rows(rows)

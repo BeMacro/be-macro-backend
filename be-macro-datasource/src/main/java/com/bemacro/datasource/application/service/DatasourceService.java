@@ -35,7 +35,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 /**
  * Service for datasource CRUD operations.
@@ -87,7 +86,7 @@ public class DatasourceService {
     public List<DatasourceResponse> getAll() {
         return datasourceRepository.findAll().stream()
                 .map(datasourceMapper::toResponse)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -95,7 +94,7 @@ public class DatasourceService {
         log.debug("Fetching datasources by category: {}", category);
         return datasourceRepository.findAllByScmTypeIn(SCMType.getByCategory(category)).stream()
                 .map(datasourceMapper::toResponse)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     @Transactional
@@ -180,7 +179,7 @@ public class DatasourceService {
             List<String> dependentTypes = relations.stream()
                     .map(DatasourceRelation::getRelatedEntityType)
                     .distinct()
-                    .collect(Collectors.toList());
+                    .toList();
             throw new DatasourceInUseException(dependentTypes);
         }
     }

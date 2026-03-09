@@ -5,7 +5,6 @@ import lombok.Builder;
 import lombok.Data;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Data
 @Builder
@@ -27,6 +26,6 @@ public class RuleOverrideResponse {
     }
 
     public static List<RuleOverrideResponse> fromList(List<RuleOverride> list) {
-        return list == null ? List.of() : list.stream().map(RuleOverrideResponse::from).collect(Collectors.toList());
+        return list == null ? List.of() : list.stream().map(RuleOverrideResponse::from).toList();
     }
 }

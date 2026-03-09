@@ -23,7 +23,6 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -66,7 +65,7 @@ public class SpecificationBottleneckWidgetDataAdapter implements BottleneckWidge
 
         return results.stream()
             .map(this::toDto)
-            .collect(Collectors.toList());
+            .toList();
     }
 
     @Override
@@ -148,7 +147,7 @@ public class SpecificationBottleneckWidgetDataAdapter implements BottleneckWidge
         return response.itemBottlenecks().stream()
             .filter(item -> item.bottleneckType() == targetType)
             .map(this::toAffectedItem)
-            .collect(Collectors.toList());
+            .toList();
     }
 
     private BottleneckResultDto toDto(BottleneckItem item, UUID contextId) {

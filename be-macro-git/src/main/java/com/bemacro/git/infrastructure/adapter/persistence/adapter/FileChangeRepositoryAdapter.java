@@ -12,7 +12,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 /**
  * Adapter implementing FileChangeRepository port using JPA.
@@ -41,7 +40,7 @@ public class FileChangeRepositoryAdapter implements FileChangeRepository {
     public List<FileChange> saveAll(List<FileChange> fileChanges) {
         var entities = fileChanges.stream()
                 .map(mapper::toJpaEntity)
-                .collect(Collectors.toList());
+                .toList();
         fileChangeJpaRepository.saveAll(entities);
         return fileChanges;
     }
@@ -58,7 +57,7 @@ public class FileChangeRepositoryAdapter implements FileChangeRepository {
     public List<FileChange> findByCommitSha(String commitSha) {
         return fileChangeJpaRepository.findByCommitSha(commitSha).stream()
                 .map(mapper::toDomain)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     @Override

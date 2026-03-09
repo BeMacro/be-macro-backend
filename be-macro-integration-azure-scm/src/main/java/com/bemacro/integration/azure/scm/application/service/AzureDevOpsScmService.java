@@ -26,7 +26,6 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * Azure DevOps SCM integration service.
@@ -148,12 +147,12 @@ public class AzureDevOpsScmService extends AbstractScmIntegrationService {
             String targetStatus = mapStateToAzureStatus(state);
             pullRequests = pullRequests.stream()
                     .filter(pr -> targetStatus.equalsIgnoreCase(pr.getStatus()))
-                    .collect(Collectors.toList());
+                    .toList();
         }
 
         return pullRequests.stream()
                 .map(this::mapToPullRequestResponse)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     // ==================== PLATFORM-SPECIFIC HELPERS ====================

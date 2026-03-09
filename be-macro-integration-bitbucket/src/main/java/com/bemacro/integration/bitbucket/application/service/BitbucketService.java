@@ -26,7 +26,6 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 /**
  * Bitbucket integration service.
@@ -124,12 +123,12 @@ public class BitbucketService extends AbstractScmIntegrationService {
             String targetState = mapStateToBitbucketState(state);
             pullRequests = pullRequests.stream()
                     .filter(pr -> targetState.equalsIgnoreCase(pr.getState()))
-                    .collect(Collectors.toList());
+                    .toList();
         }
 
         return pullRequests.stream()
                 .map(this::mapToPullRequestResponse)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     // ==================== PLATFORM-SPECIFIC HELPERS ====================

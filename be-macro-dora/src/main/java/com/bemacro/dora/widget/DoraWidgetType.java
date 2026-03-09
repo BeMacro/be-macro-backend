@@ -2,10 +2,10 @@ package com.bemacro.dora.widget;
 
 import com.bemacro.widget.domain.WidgetType;
 import lombok.Getter;
-import lombok.RequiredArgsConstructor;
+import lombok.AllArgsConstructor;
 
 @Getter
-@RequiredArgsConstructor
+@AllArgsConstructor
 public enum DoraWidgetType implements WidgetType {
     DEPLOYMENT_FREQUENCY_SCORECARD("DEPLOYMENT_FREQUENCY_SCORECARD", "Deployment Frequency", "Current deployment frequency with trend"),
     LEAD_TIME_SCORECARD("LEAD_TIME_SCORECARD", "Lead Time for Changes", "Median lead time with trend"),
@@ -25,6 +25,7 @@ public enum DoraWidgetType implements WidgetType {
     private final String name;
     private final String title;
     private final String description;
+    private final String visualizationType;
 
     @Override
     public String getNamespace() {

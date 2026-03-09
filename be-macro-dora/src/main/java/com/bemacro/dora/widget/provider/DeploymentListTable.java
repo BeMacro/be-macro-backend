@@ -20,7 +20,6 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Component
@@ -69,7 +68,7 @@ public class DeploymentListTable extends AbstractDoraWidgetProvider<TableWidgetD
 
         List<Map<String, Object>> rows = pageContent.stream()
                 .map(this::mapToRow)
-                .collect(Collectors.toList());
+                .toList();
 
         return TableWidgetData.builder()
                 .rows(rows)

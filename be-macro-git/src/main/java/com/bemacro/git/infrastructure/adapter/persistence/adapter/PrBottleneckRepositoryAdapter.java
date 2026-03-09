@@ -13,7 +13,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 /**
  * Repository adapter for PrBottleneck entity.
@@ -42,18 +41,18 @@ public class PrBottleneckRepositoryAdapter implements PrBottleneckRepository {
     public List<PrBottleneck> saveAll(List<PrBottleneck> bottlenecks) {
         var entities = bottlenecks.stream()
                 .map(mapper::toEntity)
-                .collect(Collectors.toList());
+                .toList();
         var savedEntities = jpaRepository.saveAll(entities);
         return savedEntities.stream()
                 .map(mapper::toDomain)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     @Override
     public List<PrBottleneck> findByPrId(UUID prId) {
         return jpaRepository.findByPrId(prId).stream()
                 .map(mapper::toDomain)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     @Override
@@ -82,6 +81,6 @@ public class PrBottleneckRepositoryAdapter implements PrBottleneckRepository {
     public List<PrBottleneck> findByAnalysisIdAndDateRange(UUID analysisId, Instant startDate, Instant endDate) {
         return jpaRepository.findByAnalysisIdAndDateRange(analysisId, startDate, endDate).stream()
                 .map(mapper::toDomain)
-                .collect(Collectors.toList());
+                .toList();
     }
 }

@@ -12,17 +12,17 @@ import com.bemacro.git.infrastructure.adapter.persistence.repository.PullRequest
 import com.bemacro.git.infrastructure.adapter.persistence.repository.PullRequestReviewJpaRepository;
 import com.bemacro.git.infrastructure.adapter.persistence.specification.PullRequestSpecificationFactory;
 import com.bemacro.query.specification.JpaSpecification;
+import com.bemacro.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
-import org.springframework.util.CollectionUtils;
+import org.apache.commons.collections4.CollectionUtils;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
@@ -38,7 +38,7 @@ public class PullRequestRepositoryAdapter implements PullRequestRepository {
         UUID analysisId = pullRequest.getDevelopmentAnalysisId();
         UUID datasourceId = analysisJpaRepository.findById(analysisId)
                 .map(analysis -> analysis.getDatasourceId())
-                .orElseThrow(() -> new IllegalStateException("DevelopmentAnalysis not found: " + analysisId));
+                .orElseThrow(() -> new ResourceNotFoundException("DevelopmentAnalysis", analysisId));
 
         PullRequestJpaEntity entity = mapper.toEntity(pullRequest, datasourceId);
         PullRequestJpaEntity savedEntity = pullRequestJpaRepository.save(entity);
@@ -52,7 +52,7 @@ public class PullRequestRepositoryAdapter implements PullRequestRepository {
                         reviewEntity.setPullRequestId(savedEntity.getId());
                         return reviewEntity;
                     })
-                    .collect(Collectors.toList());
+                    .toList();
             reviewJpaRepository.saveAll(reviewEntities);
         }
 
@@ -61,7 +61,7 @@ public class PullRequestRepositoryAdapter implements PullRequestRepository {
 
     @Override
     public List<PullRequest> saveAll(List<PullRequest> pullRequests) {
-        return pullRequests.stream().map(this::save).collect(Collectors.toList());
+        return pullRequests.stream().map(this::save).toList();
     }
 
     @Override
@@ -81,7 +81,7 @@ public class PullRequestRepositoryAdapter implements PullRequestRepository {
         Page<PullRequestJpaEntity> entitiesPage = pullRequestJpaRepository.findAll(spec, pageable);
         List<PullRequest> content = entitiesPage.getContent().stream()
                 .map(this::mapToDomainWithReviews)
-                .collect(Collectors.toList());
+                .toList();
         return new PageImpl<>(content, pageable, entitiesPage.getTotalElements());
     }
 
@@ -107,7 +107,7 @@ public class PullRequestRepositoryAdapter implements PullRequestRepository {
     public void deleteAll(List<PullRequest> pullRequests) {
         List<UUID> prIds = pullRequests.stream()
                 .map(PullRequest::getId)
-                .collect(Collectors.toList());
+                .toList();
         prIds.forEach(reviewJpaRepository::deleteByPullRequestId);
         pullRequestJpaRepository.deleteAllById(prIds);
     }
@@ -117,7 +117,7 @@ public class PullRequestRepositoryAdapter implements PullRequestRepository {
         List<PullRequestReviewJpaEntity> reviewEntities = reviewJpaRepository.findByPullRequestId(entity.getId());
         List<PullRequestReview> reviews = reviewEntities.stream()
                 .map(mapper::toDomain)
-                .collect(Collectors.toList());
+                .toList();
         domain.setReviews(reviews);
         return domain;
     }

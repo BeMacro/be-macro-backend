@@ -8,7 +8,6 @@ import org.springframework.stereotype.Repository;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 /**
  * Adapter implementing SpecificationBottleneckDetectionResultRepository.
@@ -27,7 +26,7 @@ public class SpecificationBottleneckDetectionResultRepositoryAdapter
     public List<SpecificationBottleneckDetectionResult> saveAll(List<SpecificationBottleneckDetectionResult> results) {
         List<SpecificationBottleneckDetectionResultJpaEntity> entities = results.stream()
                 .map(this::toJpaEntity)
-                .collect(Collectors.toList());
+                .toList();
         
         jpaRepository.saveAll(entities);
         return results;
@@ -47,7 +46,7 @@ public class SpecificationBottleneckDetectionResultRepositoryAdapter
                         analysisId, rangeStart, rangeEnd)
                 .stream()
                 .map(this::toDomainEntity)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     @Override

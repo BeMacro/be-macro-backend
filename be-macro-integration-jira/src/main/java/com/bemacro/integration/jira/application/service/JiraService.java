@@ -24,7 +24,6 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * Jira integration service (specification/board-centric).
@@ -56,7 +55,7 @@ public class JiraService implements IntegrationSpecificationPort {
                         .name(b.name())
                         .type(b.type())
                         .build())
-                .collect(Collectors.toList());
+                .toList();
     }
 
     @Override
@@ -68,7 +67,7 @@ public class JiraService implements IntegrationSpecificationPort {
                         .name(p.name())
                         .type(p.type())
                         .build())
-                .collect(Collectors.toList());
+                .toList();
     }
 
     @Override
@@ -76,7 +75,7 @@ public class JiraService implements IntegrationSpecificationPort {
         BoardHandler.JiraBoardConfig config = boardHandler.getBoardConfiguration(url, token, Long.valueOf(boardId));
         List<BoardStatus> statuses = config.statuses().stream()
                 .map(id -> BoardStatus.builder().id(id).name(id).build())
-                .collect(Collectors.toList());
+                .toList();
         return BoardConfig.builder()
                 .boardId(String.valueOf(config.boardId()))
                 .statuses(statuses)
@@ -95,7 +94,7 @@ public class JiraService implements IntegrationSpecificationPort {
                         .updatedAt(p.getUpdatedAt())
                         .rawJsonPayload(p.getRawJsonPayload())
                         .build())
-                .collect(Collectors.toList());
+                .toList();
     }
 
     @Override
@@ -109,7 +108,7 @@ public class JiraService implements IntegrationSpecificationPort {
                         .endDate(s.endDate() != null ? Instant.parse(s.endDate()) : null)
                         .boardId(boardId)
                         .build())
-                .collect(Collectors.toList());
+                .toList();
     }
 
     public List<SprintHandler.JiraSprint> listSprints(String url, String token, Long boardId) {

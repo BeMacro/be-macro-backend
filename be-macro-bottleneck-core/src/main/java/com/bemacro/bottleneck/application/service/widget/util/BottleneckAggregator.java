@@ -9,7 +9,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
-import java.util.stream.Collectors;
 
 /**
  * Utility class for aggregating bottleneck results by ruleCode.
@@ -120,7 +119,7 @@ public final class BottleneckAggregator {
 
         return deduplicated.values().stream()
             .sorted((a, b) -> a.getTitle().compareToIgnoreCase(b.getTitle()))
-            .collect(Collectors.toList());
+            .toList();
     }
 
     /**

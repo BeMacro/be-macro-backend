@@ -27,7 +27,6 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * Azure DevOps Specification integration: boards, work items, iterations.
@@ -100,7 +99,7 @@ public class AzureDevOpsSpecificationService implements IntegrationSpecification
                         .endDate(i.getAttributes() != null ? i.getAttributes().getFinishDate() : null)
                         .boardId(boardId)
                         .build())
-                .collect(Collectors.toList());
+                .toList();
     }
 
     public List<AzureWorkItemDTO> getIterationWorkItems(String token, String organization, String project, String iterationId) {

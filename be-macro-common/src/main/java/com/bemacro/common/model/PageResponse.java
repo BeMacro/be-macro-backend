@@ -6,7 +6,6 @@ import org.springframework.data.domain.Page;
 
 import java.util.List;
 import java.util.function.Function;
-import java.util.stream.Collectors;
 
 /**
  * Generic paginated response wrapper.
@@ -47,7 +46,7 @@ public class PageResponse<T> {
     public static <T, R> PageResponse<R> from(Page<T> page, Function<T, R> mapper) {
         List<R> mappedContent = page.getContent().stream()
                 .map(mapper)
-                .collect(Collectors.toList());
+                .toList();
 
         return PageResponse.<R>builder()
                 .content(mappedContent)

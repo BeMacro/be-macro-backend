@@ -11,7 +11,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
@@ -23,9 +22,9 @@ public class BottleneckDetectionResultRepositoryAdapter implements BottleneckDet
     @Override
     public List<BottleneckDetectionResult> saveAll(List<BottleneckDetectionResult> results) {
         if (results == null || results.isEmpty()) return List.of();
-        var entities = results.stream().map(mapper::toEntity).collect(Collectors.toList());
+        var entities = results.stream().map(mapper::toEntity).toList();
         var saved = jpaRepository.saveAll(entities);
-        return saved.stream().map(mapper::toDomain).collect(Collectors.toList());
+        return saved.stream().map(mapper::toDomain).toList();
     }
 
     @Override
@@ -41,7 +40,7 @@ public class BottleneckDetectionResultRepositoryAdapter implements BottleneckDet
         return jpaRepository.findByDevelopmentAnalysisIdAndDateRangeOverlap(
                         analysisId, rangeStart, rangeEnd).stream()
                 .map(mapper::toDomain)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     @Override

@@ -8,7 +8,7 @@ import com.bemacro.bottleneck.domain.definition.AtomicRuleDefinition;
 import com.bemacro.git.application.port.output.BottleneckDetectionResultRepository;
 import com.bemacro.git.application.service.bottleneck.dto.BottleneckType;
 import com.bemacro.git.domain.entity.BottleneckDetectionResult;
-import com.bemacro.git.infrastructure.adapter.bottleneck.provider.BottleneckAffectedItemsProvider;
+import com.bemacro.bottleneck.application.port.input.BottleneckAffectedItemsProvider;
 import com.bemacro.widget.application.dto.response.TableWidgetData;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
@@ -25,7 +25,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 /**
  * Git module's implementation of BottleneckWidgetDataPort.
@@ -66,7 +65,7 @@ public class GitBottleneckWidgetDataAdapter implements BottleneckWidgetDataPort 
         return resultRepository.findByAnalysisIdAndDateRange(contextId, start, end)
             .stream()
             .map(this::toDto)
-            .collect(Collectors.toList());
+            .toList();
     }
 
     @Override

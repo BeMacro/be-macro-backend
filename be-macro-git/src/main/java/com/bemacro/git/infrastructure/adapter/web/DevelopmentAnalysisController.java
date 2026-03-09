@@ -27,7 +27,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 /**
  * REST controller for DevelopmentAnalysis management.
@@ -56,7 +55,7 @@ public class DevelopmentAnalysisController {
         List<DevelopmentAnalysisDto> analyses = developmentAnalysisService.listAll()
                 .stream()
                 .map(DevelopmentAnalysisDto::from)
-                .collect(Collectors.toList());
+                .toList();
 
         return ResponseEntity.ok(analyses);
     }
@@ -124,7 +123,7 @@ public class DevelopmentAnalysisController {
         List<DevelopmentAnalysisDto> analyses = developmentAnalysisService.listByStatus(status)
                 .stream()
                 .map(DevelopmentAnalysisDto::from)
-                .collect(Collectors.toList());
+                .toList();
         return ResponseEntity.ok(analyses);
     }
 
@@ -138,7 +137,7 @@ public class DevelopmentAnalysisController {
         List<DevelopmentAnalysisDto> analyses = developmentAnalysisService.listByDatasource(datasourceId)
                 .stream()
                 .map(DevelopmentAnalysisDto::from)
-                .collect(Collectors.toList());
+                .toList();
 
         return ResponseEntity.ok(analyses);
     }
@@ -244,7 +243,7 @@ public class DevelopmentAnalysisController {
         List<ExcludedCommitDto> excludedCommits = excludedCommitService.getExcludedCommits(id)
                 .stream()
                 .map(ExcludedCommitDto::from)
-                .collect(Collectors.toList());
+                .toList();
 
         return ResponseEntity.ok(excludedCommits);
     }
