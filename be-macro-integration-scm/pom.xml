@@ -17,10 +17,7 @@
             <groupId>com.bemacro</groupId>
             <artifactId>be-macro-integration-core</artifactId>
         </dependency>
-        <dependency>
-            <groupId>com.bemacro</groupId>
-            <artifactId>be-macro-integration-github-model</artifactId>
-        </dependency>
+
         <dependency>
             <groupId>com.bemacro</groupId>
             <artifactId>be-macro-common</artifactId>
