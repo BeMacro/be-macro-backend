@@ -20,37 +20,17 @@
         </dependency>
         <dependency>
             <groupId>com.bemacro</groupId>
-            <artifactId>be-macro-integration-github</artifactId>
+            <artifactId>be-macro-integration-scm</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
             <groupId>com.bemacro</groupId>
-            <artifactId>be-macro-integration-gitlab</artifactId>
+            <artifactId>be-macro-integration-cicd</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
             <groupId>com.bemacro</groupId>
-            <artifactId>be-macro-integration-bitbucket</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>com.bemacro</groupId>
-            <artifactId>be-macro-integration-azure-scm</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>com.bemacro</groupId>
-            <artifactId>be-macro-integration-azure-specification</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>com.bemacro</groupId>
-            <artifactId>be-macro-integration-jira</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>com.bemacro</groupId>
-            <artifactId>be-macro-integration-jenkins</artifactId>
+            <artifactId>be-macro-integration-specification</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>

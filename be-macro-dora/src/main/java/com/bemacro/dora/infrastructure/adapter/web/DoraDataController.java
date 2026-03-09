@@ -6,7 +6,6 @@ import com.bemacro.dora.domain.entity.DoraEnvironmentConfig;
 import com.bemacro.dora.domain.entity.DoraMetricSnapshot;
 import com.bemacro.dora.domain.port.output.DeploymentRepository;
 import com.bemacro.dora.domain.port.output.DoraMetricSnapshotRepository;
-import com.bemacro.dora.infrastructure.adapter.persistence.mapper.DoraAnalysisDataAccessMapper;
 import com.bemacro.dora.model.dto.DeploymentDto;
 import com.bemacro.dora.model.dto.DoraMetricsSummaryDto;
 import lombok.RequiredArgsConstructor;
@@ -68,32 +67,32 @@ public class DoraDataController {
         return ResponseEntity.ok(history);
     }
 
-    private DeploymentDto toDeploymentDto(Deployment d) {
+    private DeploymentDto toDeploymentDto(Deployment deployment) {
         return DeploymentDto.builder()
-                .id(d.getId())
-                .externalId(d.getExternalId())
-                .environment(d.getEnvironment())
-                .status(d.getStatus())
-                .startedAt(d.getStartedAt())
-                .completedAt(d.getCompletedAt())
-                .commitSha(d.getCommitSha())
-                .pipelineName(d.getPipelineName())
-                .pipelineRunId(d.getPipelineRunId())
-                .triggeredBy(d.getTriggeredBy())
+                .id(deployment.getId())
+                .externalId(deployment.getExternalId())
+                .environment(deployment.getEnvironment())
+                .status(deployment.getStatus())
+                .startedAt(deployment.getStartedAt())
+                .completedAt(deployment.getCompletedAt())
+                .commitSha(deployment.getCommitSha())
+                .pipelineName(deployment.getPipelineName())
+                .pipelineRunId(deployment.getPipelineRunId())
+                .triggeredBy(deployment.getTriggeredBy())
                 .build();
     }
 
-    private DoraMetricsSummaryDto toSummaryDto(DoraMetricSnapshot s) {
+    private DoraMetricsSummaryDto toSummaryDto(DoraMetricSnapshot snapshot) {
         return DoraMetricsSummaryDto.builder()
-                .deploymentFrequencyPerDay(s.getDeploymentFrequencyPerDay())
-                .dfLevel(s.getDfLevel())
-                .leadTimeMedianMinutes(s.getLeadTimeMedianMinutes())
-                .ltLevel(s.getLtLevel())
-                .changeFailureRatePercent(s.getChangeFailureRatePercent())
-                .cfrLevel(s.getCfrLevel())
-                .recoveryTimeMedianMinutes(s.getRecoveryTimeMedianMinutes())
-                .fdrtLevel(s.getFdrtLevel())
-                .overallLevel(s.getOverallLevel())
+                .deploymentFrequencyPerDay(snapshot.getDeploymentFrequencyPerDay())
+                .dfLevel(snapshot.getDfLevel())
+                .leadTimeMedianMinutes(snapshot.getLeadTimeMedianMinutes())
+                .ltLevel(snapshot.getLtLevel())
+                .changeFailureRatePercent(snapshot.getChangeFailureRatePercent())
+                .cfrLevel(snapshot.getCfrLevel())
+                .recoveryTimeMedianMinutes(snapshot.getRecoveryTimeMedianMinutes())
+                .fdrtLevel(snapshot.getFdrtLevel())
+                .overallLevel(snapshot.getOverallLevel())
                 .build();
     }
 }

@@ -25,10 +25,14 @@ public enum DoraWidgetType implements WidgetType {
     private final String name;
     private final String title;
     private final String description;
-    private final String visualizationType;
 
     @Override
     public String getNamespace() {
         return "DORA";
+    }
+
+    @Override
+    public String getFullType() {
+        return "DORA_" + name;
     }
 }

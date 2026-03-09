@@ -2,11 +2,9 @@ package com.bemacro.dora.application.service;
 
 import com.bemacro.dora.application.port.output.CicdIntegrationPort;
 import com.bemacro.dora.domain.entity.Deployment;
-import com.bemacro.dora.domain.entity.DeploymentSyncState;
 import com.bemacro.dora.domain.entity.DoraAnalysis;
 import com.bemacro.dora.domain.port.output.DeploymentRepository;
 import com.bemacro.dora.domain.port.output.DoraAnalysisRepository;
-import com.bemacro.dora.infrastructure.adapter.persistence.mapper.DoraAnalysisDataAccessMapper;
 import com.bemacro.dora.infrastructure.adapter.persistence.repository.DeploymentSyncStateJpaRepository;
 import com.bemacro.dora.model.enums.DeploymentStatus;
 import com.bemacro.integration.core.presentation.model.cicd.DeploymentResponse;
@@ -31,7 +29,6 @@ public class DeploymentCollectionService {
     private final DeploymentRepository deploymentRepository;
     private final DoraAnalysisRepository analysisRepository;
     private final DeploymentSyncStateJpaRepository syncStateRepository;
-    private final DoraAnalysisDataAccessMapper analysisMapper;
 
     @Transactional
     public int collectDeployments(UUID analysisId) {
@@ -41,7 +38,7 @@ public class DeploymentCollectionService {
         // Get or create sync state
         var syncStateOpt = syncStateRepository.findByDoraAnalysisId(analysisId);
         Instant since = syncStateOpt
-                .map(s -> s.getLastDeploymentAt())
+                .map(syncState -> syncState.getLastDeploymentAt())
                 .orElse(null);
 
         log.info("Collecting deployments for analysis {} (since: {})", analysisId, since);

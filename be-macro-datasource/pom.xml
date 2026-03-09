@@ -52,7 +52,7 @@
         <!-- Integrations (Runtime/Compile) -->
         <dependency>
             <groupId>com.bemacro</groupId>
-            <artifactId>be-macro-integration-github</artifactId>
+            <artifactId>be-macro-integration-scm</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>

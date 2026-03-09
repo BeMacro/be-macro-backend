@@ -3,7 +3,6 @@ package com.bemacro.common.model;
 import lombok.Builder;
 import lombok.Value;
 import java.time.Instant;
-import java.util.Map;
 import java.util.UUID;
 
 @Value
