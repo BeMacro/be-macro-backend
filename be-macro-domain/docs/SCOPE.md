@@ -7,7 +7,6 @@ Provides the foundation that all domain entities in business modules extend.
 ## What This Module Does
 - Provides `BaseEntity` abstract class (UUID id, equals/hashCode)
 - Provides `AuditableEntity` (extends BaseEntity + createdAt, lastModifiedAt, version)
-- Provides `SoftDeletableEntity` (extends AuditableEntity + deletedAt, isDeleted)
 - Provides `JpaAuditingConfig` for Spring Data JPA auditing setup
 - Provides `WorkItemSource` entity and `WorkItemSourceRepository`
 - Provides `Url` value object
@@ -31,7 +30,6 @@ com.bemacro.domain/
 ├── entity/
 │   ├── BaseEntity.java
 │   ├── AuditableEntity.java
-│   ├── SoftDeletableEntity.java
 │   └── WorkItemSource.java
 ├── repository/
 │   └── WorkItemSourceRepository.java
@@ -40,6 +38,6 @@ com.bemacro.domain/
 ```
 
 ## Rules
-1. All JPA entities in business modules must extend `BaseEntity`, `AuditableEntity`, or `SoftDeletableEntity`
+1. All JPA entities in business modules must extend `BaseEntity` or `AuditableEntity`
 2. Never define your own `id`, `createdAt`, `lastModifiedAt`, or `version` fields — inherit them
 3. Domain entities in this module are cross-cutting concerns only; module-specific entities stay in their own modules

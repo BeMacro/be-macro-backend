@@ -128,7 +128,7 @@ fix(integration-github): handle rate limit errors in PR sync
 | Widget development | `be-macro-widget` | `BaseWidgetProvider`, `WidgetProvider`, `WidgetService`, `WidgetController` |
 | Widget responses | `be-macro-widget` | `ScorecardWidgetData`, `ChartWidgetData`, `TableWidgetData`, `CardListWidgetData` |
 | Widget requests | `be-macro-widget` | `WidgetRequest`, `PageCriteria`, `SortCriteria`, `SearchCriteria` |
-| Bottleneck detection | `be-macro-bottleneck-core` | `AbstractBottleneckWidgetProvider`, `BottleneckMetricPort`, `RuleEvaluationService` |
+| Bottleneck detection | `be-macro-bottleneck-core` | `BottleneckMetricPort`, `RuleEvaluationService` |
 | Statistics (mean, median, percentile) | `be-macro-statistics` | `StatisticsCalculator` |
 | Trend calculation | `be-macro-statistics` | `StatisticsCalculator.calculateTrend()`, `TrendDirection` |
 | Date range / UTC conversion | `be-macro-widget` (BaseWidgetProvider) | `DateUtils`, `DateRange` |
@@ -136,7 +136,7 @@ fix(integration-github): handle rate limit errors in PR sync
 | Filter/pagination requests | `be-macro-common` | `BaseFilterRequest`, `SpecificationBuilder` |
 | Timestamp parsing | `be-macro-common` | `TimeUtils` |
 | Exception handling | `be-macro-exception` | `BeMacroException`, `ErrorCode`, `Assert`, `BaseControllerAdvice` |
-| Entity base classes | `be-macro-domain` | `BaseEntity`, `AuditableEntity`, `SoftDeletableEntity` |
+| Entity base classes | `be-macro-domain` | `BaseEntity`, `AuditableEntity` |
 | Integration with external systems | `be-macro-integration-core` | `IntegrationScmPort`, `IntegrationCicdPort`, `AbstractScmIntegrationService` |
 | Datasource models | `be-macro-datasource-model` | `IntegrationCategory`, `SCMType`, `DatasourceResponse` |
 
@@ -268,7 +268,7 @@ infrastructure/adapter/persistence/mapper/CommitDataAccessMapper.java    ← Dom
 ### Widget Provider Pattern
 
 ```
-application/service/widget/AbstractXxxWidgetProvider.java  ← Module base (extends BaseWidgetProvider)
+application/service/widget/commits/CommitListWidgetProvider.java  ← Concrete @Component (extends BaseWidgetProvider)
 application/service/widget/commits/CommitListWidgetProvider.java  ← Concrete @Component
 ```
 

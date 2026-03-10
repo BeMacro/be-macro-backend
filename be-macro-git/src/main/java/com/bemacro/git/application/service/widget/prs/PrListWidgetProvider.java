@@ -16,7 +16,6 @@ import com.bemacro.integration.core.presentation.model.PullRequestState;
 import com.bemacro.widget.domain.valueobject.SortDirection;
 
 import com.bemacro.widget.domain.WidgetType;
-import com.bemacro.widget.application.dto.request.PageCriteria;
 import com.bemacro.widget.application.dto.request.SortCriteria;
 import com.bemacro.widget.application.dto.request.WidgetRequest;
 import com.bemacro.widget.application.dto.response.TableWidgetData;
@@ -77,31 +76,16 @@ public class PrListWidgetProvider extends AbstractGitWidgetProvider<TableWidgetD
         Comparator<PullRequest> comparator = buildComparator(request.getSort());
         List<PullRequest> sorted = prs.stream().sorted(comparator).toList();
 
-        // Pagination
-        PageCriteria pageCriteria = request.getPage();
-        if (pageCriteria == null) {
-            pageCriteria = PageCriteria.builder().page(0).size(20).build();
-        }
-        int page = pageCriteria.getPage();
-        int size = pageCriteria.getSize();
+        int total = sorted.size();
+        List<PullRequest> paginatedItems = applyPagination(sorted, request.getPage());
 
-        int from = page * size;
-        int to = Math.min(from + size, sorted.size());
-
-        List<PullRequest> pageContent;
-        if (from >= sorted.size()) {
-            pageContent = List.of();
-        } else {
-            pageContent = sorted.subList(from, to);
-        }
-
-        List<Map<String, Object>> rows = pageContent.stream()
+        List<Map<String, Object>> rows = paginatedItems.stream()
                 .map(this::mapToRow)
                 .toList();
 
         return TableWidgetData.builder()
                 .rows(rows)
-                .total(sorted.size())
+                .total(total)
                 .columns(getColumns())
                 .build();
     }

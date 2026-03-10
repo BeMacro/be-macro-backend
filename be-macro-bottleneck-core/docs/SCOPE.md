@@ -23,7 +23,6 @@
 - Bottleneck definition aggregation (`BottleneckDefinitionService`) — tüm modüllerden type definition toplar
 - Result persistence orchestration (`BottleneckDetectionOrchestrationService`) — detection trigger → persist akışı
 - 5 widget provider: Health Score (scorecard), Severity Summary (scorecard group), Bottleneck List (table), Bottleneck Detail (card list), Affected Items (table)
-- `AbstractBottleneckWidgetProvider` base class — bottleneck widget'ları için ortak altyapı
 - `BottleneckMathCalculator` — health score hesaplama, severity aggregation, period comparison
 - REST endpoint'leri — widget, definition, detection, rule CRUD controller'ları
 - Core tablolar: `atomic_rules`, `composite_rules`, `rule_selections`, `rule_overrides`
@@ -126,4 +125,5 @@
 Bu modül **ENGINE + FRAMEWORK** yaklaşımı izler:
 - Modüller port'ları implement eder → 5 widget + rule engine + detection otomatik gelir
 - Modülün yapması gereken minimum: `BottleneckMetricPort`, `BottleneckWidgetDataPort`, `RuleDefinitionProvider` implement etmek
+- Bottleneck widget provider'ları `BaseWidgetProvider`'ı extend eder
 - Core hiçbir zaman modül-specifik bilgi içermez — her şey port abstraction'ı üzerinden akar

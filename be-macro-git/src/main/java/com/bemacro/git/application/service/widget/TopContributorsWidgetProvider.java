@@ -100,13 +100,12 @@ public class TopContributorsWidgetProvider extends AbstractGitWidgetProvider<Tab
                         .reversed())
                 .toList();
 
-        // Pagination
-        com.bemacro.widget.application.util.InMemoryPageUtil.PageResult<Map<String, Object>> pageResult = com.bemacro.widget.application.util.InMemoryPageUtil
-                .paginate(rows, request.getPage());
+        int total = rows.size();
+        List<Map<String, Object>> paginatedRows = applyPagination(rows, request.getPage());
 
         return TableWidgetData.builder()
-                .rows(pageResult.content())
-                .total((int) pageResult.total())
+                .rows(paginatedRows)
+                .total(total)
                 .columns(getColumns())
                 .build();
     }
