@@ -14,7 +14,6 @@ import java.util.List;
 public record UpdateAnalysisCommand(
         String name,
         String description,
-        String defaultBranch,
         AnalysisSettings settings,
         ExclusionConfig exclusionConfig,
         SchedulerConfig schedulerConfig,

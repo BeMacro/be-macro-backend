@@ -51,9 +51,6 @@ public class AnalysisLifecycleService {
         if (command.description() != null) {
             analysis.setDescription(command.description());
         }
-        if (command.defaultBranch() != null) {
-            analysis.setDefaultBranch(command.defaultBranch());
-        }
         if (command.settings() != null) {
             analysis.setSettings(command.settings());
         }

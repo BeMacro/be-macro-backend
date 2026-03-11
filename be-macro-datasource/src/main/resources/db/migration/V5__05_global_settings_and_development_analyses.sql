@@ -92,7 +92,7 @@ CREATE TABLE IF NOT EXISTS development_analyses (
     repository_url VARCHAR(1000),
     default_branch VARCHAR(255),
     status VARCHAR(50) NOT NULL DEFAULT 'PENDING',
-    selection_mode VARCHAR(50) DEFAULT 'SINGLE_REPO',
+
     legacy_threshold_days INTEGER,
     churn_threshold_days INTEGER,
     large_pr_lines INTEGER,

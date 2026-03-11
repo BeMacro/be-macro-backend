@@ -60,22 +60,14 @@ public final class BottleneckProviderSupport {
             DevelopmentAnalysis analysis,
             Instant rangeStart, Instant rangeEnd) {
 
-        CommitFilterCriteria.CommitFilterCriteriaBuilder builder = CommitFilterCriteria.builder()
+        CommitFilterCriteria criteria = CommitFilterCriteria.builder()
                 .developmentAnalysisId(analysis.getId())
                 .authorDateFrom(rangeStart)
-                .authorDateTo(rangeEnd);
+                .authorDateTo(rangeEnd)
+                .repositoryFullName(analysis.getRepositoryFullName())
+                .build();
 
-        String repoFullName = analysis.getRepositoryFullName();
-        String selectionMode = analysis.getSelectionMode();
-
-        if ("SINGLE_REPO".equals(selectionMode) && StringUtils.isNotEmpty(repoFullName)) {
-            builder.repositoryFullName(repoFullName);
-        } else if ("FILTER_BY_ORG".equals(selectionMode) && repoFullName != null && repoFullName.endsWith("/*")) {
-            String prefix = repoFullName.substring(0, repoFullName.length() - 2);
-            builder.repositoryFullNamePrefix(prefix);
-        }
-
-        return commitRepository.find(builder.build(), org.springframework.data.domain.Pageable.unpaged()).getContent();
+        return commitRepository.find(criteria, org.springframework.data.domain.Pageable.unpaged()).getContent();
     }
 
     /**

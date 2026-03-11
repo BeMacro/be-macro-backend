@@ -15,7 +15,7 @@ import com.bemacro.git.domain.entity.DevelopmentAnalysisRuleConfig;
 import com.bemacro.git.domain.exception.GitErrorCode;
 import com.bemacro.git.domain.valueobject.constants.AnalysisStatus;
 import com.bemacro.git.domain.valueobject.constants.SCMPlatform;
-import com.bemacro.git.infrastructure.adapter.web.dto.BatchAnalysisCreationResult;
+import com.bemacro.git.infrastructure.adapter.web.dto.DiscoveryResult;
 import com.bemacro.git.infrastructure.adapter.web.dto.SourceDisplayDto;
 import com.bemacro.integration.core.presentation.model.OrganizationResponse;
 import com.bemacro.integration.core.presentation.model.RepositoryResponse;
@@ -50,58 +50,22 @@ public class AnalysisCreationService {
     private final ObjectMapper objectMapper;
 
     @Transactional
-    public BatchAnalysisCreationResult createAnalyses(CreateAnalysisCommand command) {
-        log.info("Creating development analysis: {}, analysisMode: {}", command.name(), command.analysisMode());
+    public DevelopmentAnalysis createAnalysis(CreateAnalysisCommand command) {
+        log.info("Creating development analysis: {} for repo: {}", command.name(), command.repositoryFullName());
 
-        String rawSelectionMode = command.selectionMode() != null ? command.selectionMode() : "SINGLE_REPO";
-        String selectionMode = normalizeSelectionMode(rawSelectionMode, command.filterMode());
-
-        boolean isSeparateMode = command.isSeparateMode();
-        boolean isMultiRepoSelection = "ALL_ACCESSIBLE".equals(selectionMode) || "FILTER_BY_ORG".equals(selectionMode);
-
-        if (isSeparateMode && isMultiRepoSelection) {
-            return createSeparateAnalyses(command, selectionMode);
-        } else {
-            DevelopmentAnalysis analysis = createSingleAnalysis(command, selectionMode);
-            return BatchAnalysisCreationResult.single(analysis.getId(), analysis.getName());
-        }
-    }
-
-    private DevelopmentAnalysis createSingleAnalysis(CreateAnalysisCommand command, String selectionMode) {
-        String organization = command.organization();
         String repositoryFullName = command.repositoryFullName();
-        String repositoryUrl = command.repositoryUrl();
-
-        log.debug("createSingleAnalysis - Input: selectionMode={}, organization={}, repositoryFullName={}, repositoryUrl={}",
-                selectionMode, organization, repositoryFullName, repositoryUrl);
-
-        if ("ALL_ACCESSIBLE".equals(selectionMode)) {
-            organization = organization != null ? organization : "*";
-            repositoryFullName = "*";
-            repositoryUrl = null;
-            log.info("Creating COMBINED ALL_ACCESSIBLE analysis for datasource: {}", command.datasourceId());
-        } else if ("FILTER_BY_ORG".equals(selectionMode)) {
-            repositoryFullName = organization != null ? organization + "/*" : "*";
-            repositoryUrl = null;
-            log.info("Creating COMBINED FILTER_BY_ORG analysis for org: {}, repositoryFullName: {}",
-                    organization, repositoryFullName);
-        } else {
-            log.info("Creating SINGLE_REPO analysis for repo: {}", repositoryFullName);
-        }
+        String organization = command.organization();
 
         Optional<DevelopmentAnalysis> existing = repository.findByDatasourceIdAndRepositoryFullName(
                 command.datasourceId(), repositoryFullName);
         if (existing.isPresent()) {
             DevelopmentAnalysis existingAnalysis = existing.get();
-            log.warn("Duplicate analysis detected. Existing: id={}, name={}, repositoryFullName={}, selectionMode={}. " +
-                            "New request: repositoryFullName={}, selectionMode={}",
+            log.warn("Duplicate analysis detected. Existing: id={}, name={}, repositoryFullName={}",
                     existingAnalysis.getId(), existingAnalysis.getName(),
-                    existingAnalysis.getRepositoryFullName(), existingAnalysis.getSelectionMode(),
-                    repositoryFullName, selectionMode);
+                    existingAnalysis.getRepositoryFullName());
 
             String message = String.format(
-                    "An analysis with the same scope already exists: '%s' (id: %s, scope: %s). " +
-                    "To create a new analysis, select a different organization or repository.",
+                    "An analysis with the same repository already exists: '%s' (id: %s, repo: %s).",
                     existingAnalysis.getName(),
                     existingAnalysis.getId(),
                     existingAnalysis.getRepositoryFullName()
@@ -112,10 +76,10 @@ public class AnalysisCreationService {
                     .addMetadata("existingScope", existingAnalysis.getRepositoryFullName());
         }
 
-        DevelopmentAnalysis analysis = buildAnalysis(command, selectionMode, organization, repositoryFullName,
-                repositoryUrl, command.name());
-        List<SourceDisplayDto> sourceDisplays = computeSourceDisplays(command, selectionMode, organization,
-                repositoryFullName);
+        DevelopmentAnalysis analysis = buildAnalysis(command, organization, repositoryFullName,
+                command.repositoryUrl(), command.name());
+
+        List<SourceDisplayDto> sourceDisplays = computeSourceDisplays(command, organization, repositoryFullName);
         if (CollectionUtils.isNotEmpty(sourceDisplays)) {
             try {
                 analysis.setSourceDisplays(objectMapper.writeValueAsString(sourceDisplays));
@@ -123,8 +87,9 @@ public class AnalysisCreationService {
                 log.warn("Could not serialize source displays for analysis", e);
             }
         }
+
         DevelopmentAnalysis saved = repository.save(analysis);
-        log.info("Created development analysis with ID: {}, selectionMode: {}", saved.getId(), selectionMode);
+        log.info("Created development analysis with ID: {}", saved.getId());
 
         handleBottleneckOverrides(saved.getId(), command.bottleneckOverrides());
 
@@ -139,118 +104,90 @@ public class AnalysisCreationService {
         return saved;
     }
 
-    private BatchAnalysisCreationResult createSeparateAnalyses(CreateAnalysisCommand command, String selectionMode) {
-        String platform = command.platform().toUpperCase();
-        String token = datasourcePort.getToken(command.datasourceId());
+    @Transactional
+    public DiscoveryResult discoverAndCreateAnalyses(UUID datasourceId, String organization, String createdBy) {
+        String token = datasourcePort.getToken(datasourceId);
+        String platform = datasourcePort.getScmType(datasourceId).name();
 
-        List<BatchAnalysisCreationResult.CreatedAnalysisSummary> createdAnalyses = new ArrayList<>();
-        String separateBy = command.isSeparateByOrganizations() ? "ORGANIZATIONS" : "REPOSITORIES";
-
-        if (command.isSeparateByOrganizations() && "ALL_ACCESSIBLE".equals(selectionMode)) {
-            List<OrganizationResponse> organizations = scmIntegrationPort.listOrganizations(token, platform);
-            Assert.notEmpty(organizations, ErrorCode.BAD_REQUEST, "error.noOrganizationsFound");
-
-            log.info("Creating {} separate analyses (by organizations) for datasource: {}",
-                    organizations.size(), command.datasourceId());
-
-            for (OrganizationResponse org : organizations) {
-                String repoFullName = org.id() + "/*";
-                if (repository.existsByDatasourceIdAndRepositoryFullName(command.datasourceId(), repoFullName)) {
-                    log.info("Skipping organization {} - analysis already exists", org.id());
-                    continue;
-                }
-                String analysisName = org.name() + " - All Repositories";
-
-                DevelopmentAnalysis analysis = buildAnalysis(command, "FILTER_BY_ORG", org.id(), repoFullName, null, analysisName);
-                boolean personal = org.name() != null && org.name().contains("(personal)");
-                List<SourceDisplayDto> displayList = List.of(new SourceDisplayDto(org.id(), org.avatarUrl(), personal));
-                try {
-                    analysis.setSourceDisplays(objectMapper.writeValueAsString(displayList));
-                } catch (Exception e) {
-                    log.warn("Could not serialize source displays for org {}", org.id(), e);
-                }
-                DevelopmentAnalysis saved = repository.save(analysis);
-
-                handleBottleneckOverrides(saved.getId(), command.bottleneckOverrides());
-
-                if (command.workScheduleOverride() != null) {
-                    String contextName = "analysis:" + saved.getId();
-                    workScheduleService.updateWorkSchedule(contextName, command.workScheduleOverride());
-                }
-
-                scheduleSyncAfterCommit(saved.getId());
-
-                createdAnalyses.add(BatchAnalysisCreationResult.CreatedAnalysisSummary.builder()
-                        .id(saved.getId())
-                        .name(saved.getName())
-                        .organization(org.id())
-                        .repositoryFullName("*")
-                        .status(saved.getStatus().name())
-                        .build());
-            }
+        List<RepositoryResponse> repositories;
+        if (StringUtils.isBlank(organization)) {
+            repositories = scmIntegrationPort.listAccessibleRepositories(token, platform);
         } else {
-            List<RepositoryResponse> repositories;
-
-            if ("ALL_ACCESSIBLE".equals(selectionMode)) {
-                repositories = scmIntegrationPort.listAccessibleRepositories(token, platform);
-            } else if ("FILTER_BY_ORG".equals(selectionMode)) {
-                String org = command.organization();
-                boolean isPersonal = org != null && org.contains("(personal)");
-                repositories = scmIntegrationPort.listRepositories(token, platform, org, isPersonal);
-            } else {
-                throw new BusinessException(ErrorCode.BAD_REQUEST,
-                        "SEPARATE mode requires ALL_ACCESSIBLE or FILTER_BY_ORG selection mode");
-            }
-
-            Assert.notEmpty(repositories, ErrorCode.BAD_REQUEST, "error.noRepositoriesFound");
-
-            log.info("Creating {} separate analyses (by repositories) for datasource: {}",
-                    repositories.size(), command.datasourceId());
-
-            for (RepositoryResponse repo : repositories) {
-                if (repository.existsByDatasourceIdAndRepositoryFullName(command.datasourceId(), repo.fullName())) {
-                    log.info("Skipping repository {} - analysis already exists", repo.fullName());
-                    continue;
-                }
-
-                String[] parts = repo.fullName().split("/");
-                String org = parts.length > 1 ? parts[0] : null;
-
-                DevelopmentAnalysis analysis = buildAnalysis(command, "SINGLE_REPO", org, repo.fullName(), repo.cloneUrl(), repo.fullName());
-                DevelopmentAnalysis saved = repository.save(analysis);
-                scheduleSyncAfterCommit(saved.getId());
-
-                createdAnalyses.add(BatchAnalysisCreationResult.CreatedAnalysisSummary.builder()
-                        .id(saved.getId())
-                        .name(saved.getName())
-                        .organization(org)
-                        .repositoryFullName(repo.fullName())
-                        .status(saved.getStatus().name())
-                        .build());
-            }
+            boolean isPersonal = organization.toLowerCase().contains("personal");
+            repositories = scmIntegrationPort.listRepositories(token, platform, organization, isPersonal);
         }
 
-        log.info("Created {} separate analyses", createdAnalyses.size());
-        return BatchAnalysisCreationResult.batch(createdAnalyses, separateBy);
+        Assert.notEmpty(repositories, ErrorCode.BAD_REQUEST, "error.noRepositoriesFound");
+
+        List<DiscoveryResult.DiscoveredAnalysisSummary> created = new ArrayList<>();
+        List<DiscoveryResult.SkippedRepository> skipped = new ArrayList<>();
+
+        var global = developmentSettingsUseCase.getGlobalSettings();
+
+        for (RepositoryResponse repo : repositories) {
+            if (repository.existsByDatasourceIdAndRepositoryFullName(datasourceId, repo.fullName())) {
+                skipped.add(DiscoveryResult.SkippedRepository.builder()
+                        .repositoryFullName(repo.fullName())
+                        .reason("already_exists")
+                        .build());
+                continue;
+            }
+
+            String[] parts = repo.fullName().split("/");
+            String org = parts.length > 1 ? parts[0] : null;
+
+            DevelopmentAnalysis analysis = DevelopmentAnalysis.builder()
+                    .datasourceId(datasourceId)
+                    .name(repo.fullName())
+                    .platform(SCMPlatform.valueOf(platform.toUpperCase()))
+                    .organization(org)
+                    .repositoryFullName(repo.fullName())
+                    .repositoryUrl(repo.cloneUrl())
+                    .status(AnalysisStatus.PENDING)
+                    .settings(global.toAnalysisSettings())
+                    .exclusionConfig(global.toExclusionConfig())
+                    .schedulerConfig(global.toSchedulerConfig())
+                    .createdBy(createdBy)
+                    .build();
+
+            DevelopmentAnalysis saved = repository.save(analysis);
+            scheduleSyncAfterCommit(saved.getId());
+
+            created.add(DiscoveryResult.DiscoveredAnalysisSummary.builder()
+                    .id(saved.getId())
+                    .name(saved.getName())
+                    .repositoryFullName(repo.fullName())
+                    .organization(org)
+                    .build());
+        }
+
+        log.info("Discovery complete: {} discovered, {} created, {} skipped",
+                repositories.size(), created.size(), skipped.size());
+
+        return DiscoveryResult.builder()
+                .totalDiscovered(repositories.size())
+                .totalCreated(created.size())
+                .totalSkipped(skipped.size())
+                .created(created)
+                .skipped(skipped)
+                .build();
     }
 
-    private DevelopmentAnalysis buildAnalysis(CreateAnalysisCommand command, String selectionMode,
+    private DevelopmentAnalysis buildAnalysis(CreateAnalysisCommand command,
             String organization, String repositoryFullName, String repositoryUrl, String name) {
         var global = developmentSettingsUseCase.getGlobalSettings();
         var settings = command.settings() != null ? command.settings() : global.toAnalysisSettings();
         var exclusionConfig = command.exclusionConfig() != null ? command.exclusionConfig() : global.toExclusionConfig();
         var schedulerConfig = command.schedulerConfig() != null ? command.schedulerConfig() : global.toSchedulerConfig();
-        
+
         return DevelopmentAnalysis.builder()
                 .datasourceId(command.datasourceId())
                 .name(name)
                 .description(command.description())
                 .platform(SCMPlatform.valueOf(command.platform().toUpperCase()))
-                .selectionMode(selectionMode)
                 .organization(organization)
                 .repositoryFullName(repositoryFullName)
                 .repositoryUrl(repositoryUrl)
-                .defaultBranch(command.defaultBranch() != null ? command.defaultBranch() : "main")
                 .status(AnalysisStatus.PENDING)
                 .settings(settings)
                 .exclusionConfig(exclusionConfig)
@@ -260,7 +197,7 @@ public class AnalysisCreationService {
     }
 
     private List<SourceDisplayDto> computeSourceDisplays(CreateAnalysisCommand command,
-            String selectionMode, String organization, String repositoryFullName) {
+            String organization, String repositoryFullName) {
         String platform = command.platform() != null ? command.platform().toUpperCase() : "";
         if (!"GITHUB".equals(platform) && !"GITLAB".equals(platform)) {
             return List.of();
@@ -282,23 +219,7 @@ public class AnalysisCreationService {
         if (CollectionUtils.isEmpty(orgs)) {
             return List.of();
         }
-        if ("ALL_ACCESSIBLE".equals(selectionMode)) {
-            return orgs.stream()
-                    .filter(o -> o.name() != null && !o.name().contains("(personal)"))
-                    .limit(10)
-                    .map(o -> new SourceDisplayDto(o.id(), o.avatarUrl(), false))
-                    .toList();
-        }
-        if ("FILTER_BY_ORG".equals(selectionMode) && StringUtils.isNotBlank(organization)) {
-            Optional<OrganizationResponse> match = orgs.stream()
-                    .filter(o -> organization.equals(o.id()) || organization.equals(o.name()))
-                    .findFirst();
-            return match
-                    .map(o -> List.of(new SourceDisplayDto(o.id(), o.avatarUrl(),
-                            o.name() != null && o.name().contains("(personal)"))))
-                    .orElse(List.of(new SourceDisplayDto(organization, null, true)));
-        }
-        if ("SINGLE_REPO".equals(selectionMode) && repositoryFullName != null && repositoryFullName.contains("/")) {
+        if (repositoryFullName != null && repositoryFullName.contains("/")) {
             String owner = repositoryFullName.split("/")[0].trim();
             Optional<OrganizationResponse> match = orgs.stream()
                     .filter(o -> owner.equals(o.id()))
@@ -311,30 +232,6 @@ public class AnalysisCreationService {
             return List.of(new SourceDisplayDto(owner, avatarUrl, personal));
         }
         return List.of();
-    }
-
-    private String normalizeSelectionMode(String rawSelectionMode, String filterMode) {
-        if (rawSelectionMode == null) {
-            return "SINGLE_REPO";
-        }
-        String normalized = rawSelectionMode.toLowerCase().replace("-", "_");
-
-        return switch (normalized) {
-            case "all_accessible" -> "ALL_ACCESSIBLE";
-            case "filter_by" -> {
-                if (filterMode == null) {
-                    yield "SINGLE_REPO";
-                }
-                yield switch (filterMode.toLowerCase()) {
-                    case "org_all" -> "FILTER_BY_ORG";
-                    case "org_repo", "url" -> "SINGLE_REPO";
-                    default -> "SINGLE_REPO";
-                };
-            }
-            case "filter_by_org" -> "FILTER_BY_ORG";
-            case "single_repo" -> "SINGLE_REPO";
-            default -> "SINGLE_REPO";
-        };
     }
 
     private void handleBottleneckOverrides(UUID analysisId, List<BottleneckOverrideCommand> overrides) {
