@@ -60,33 +60,22 @@ public class DevelopmentAnalysis {
     private SCMPlatform platform;
 
     /**
-     * Organization/Workspace/Group name.
-     * Can be "*" for ALL_ACCESSIBLE mode.
+     * Organization/Workspace/Group name (display convenience field).
      */
     @Column(name = "organization")
     private String organization;
 
     /**
-     * Repository full name (e.g., "owner/repo").
-     * Can be "*" for ALL_ACCESSIBLE or FILTER_BY_ORG modes.
+     * Repository full name (e.g., "owner/repo"). Each analysis = 1 repository.
      */
     @Column(name = "repository_full_name")
     private String repositoryFullName;
 
     /**
      * Repository clone URL.
-     * Can be null for ALL_ACCESSIBLE or FILTER_BY_ORG modes.
      */
     @Column(name = "repository_url")
     private String repositoryUrl;
-    
-    /**
-     * Selection mode for this analysis.
-     * ALL_ACCESSIBLE, FILTER_BY_ORG, SINGLE_REPO
-     */
-    @Column(name = "selection_mode")
-    @Builder.Default
-    private String selectionMode = "SINGLE_REPO";
 
     /**
      * JSON array of source display info for card avatars.
@@ -95,12 +84,6 @@ public class DevelopmentAnalysis {
      */
     @Column(name = "source_displays", length = 4096)
     private String sourceDisplays;
-
-    /**
-     * Default branch to analyze.
-     */
-    @Column(name = "default_branch")
-    private String defaultBranch;
 
     /**
      * Current analysis status.

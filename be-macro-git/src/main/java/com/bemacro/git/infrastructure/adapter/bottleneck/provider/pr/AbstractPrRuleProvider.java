@@ -13,8 +13,6 @@ import com.bemacro.git.infrastructure.adapter.bottleneck.provider.BottleneckProv
 import com.bemacro.git.infrastructure.adapter.bottleneck.provider.GitBottleneckProvider;
 import com.bemacro.widget.application.dto.response.TableWidgetData.ColumnDef;
 import com.bemacro.exception.ResourceNotFoundException;
-import org.apache.commons.lang3.StringUtils;
-
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -91,22 +89,14 @@ public abstract class AbstractPrRuleProvider implements GitBottleneckProvider {
     }
 
     protected List<PullRequest> fetchPullRequests(DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd) {
-        PullRequestFilterCriteria.PullRequestFilterCriteriaBuilder builder = PullRequestFilterCriteria.builder()
+        PullRequestFilterCriteria criteria = PullRequestFilterCriteria.builder()
                 .developmentAnalysisId(analysis.getId())
                 .createdAtFrom(rangeStart)
-                .createdAtTo(rangeEnd);
+                .createdAtTo(rangeEnd)
+                .targetRepoFullName(analysis.getRepositoryFullName())
+                .build();
 
-        String repoFullName = analysis.getRepositoryFullName();
-        String selectionMode = analysis.getSelectionMode();
-
-        if ("SINGLE_REPO".equals(selectionMode) && StringUtils.isNotEmpty(repoFullName)) {
-            builder.targetRepoFullName(repoFullName);
-        } else if ("FILTER_BY_ORG".equals(selectionMode) && repoFullName != null && repoFullName.endsWith("/*")) {
-            String prefix = repoFullName.substring(0, repoFullName.length() - 2);
-            builder.targetRepoFullNamePrefix(prefix);
-        }
-
-        return pullRequestRepository.find(builder.build(), org.springframework.data.domain.Pageable.unpaged()).getContent();
+        return pullRequestRepository.find(criteria, org.springframework.data.domain.Pageable.unpaged()).getContent();
     }
 
     protected AffectedItemDto buildPrAffectedItem(PullRequest pr, String severity, Map<String, Object> ruleMetadata) {

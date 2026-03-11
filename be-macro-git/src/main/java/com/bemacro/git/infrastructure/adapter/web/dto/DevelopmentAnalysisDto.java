@@ -24,11 +24,9 @@ public record DevelopmentAnalysisDto(
         String name,
         String description,
         String platform,
-        String selectionMode,
         String organization,
         String repositoryFullName,
         String repositoryUrl,
-        String defaultBranch,
         String status,
         AnalysisSettings settings,
         SchedulerConfig schedulerConfig,
@@ -52,11 +50,9 @@ public record DevelopmentAnalysisDto(
                 .name(entity.getName())
                 .description(entity.getDescription())
                 .platform(entity.getPlatform().name())
-                .selectionMode(entity.getSelectionMode())
                 .organization(entity.getOrganization())
                 .repositoryFullName(entity.getRepositoryFullName())
                 .repositoryUrl(entity.getRepositoryUrl())
-                .defaultBranch(entity.getDefaultBranch())
                 .status(entity.getStatus().name())
                 .settings(entity.getSettings())
                 .schedulerConfig(entity.getSchedulerConfig())

@@ -10,7 +10,7 @@ import com.bemacro.git.application.service.sync.AnalysisSyncTriggerService;
 import com.bemacro.git.domain.entity.DevelopmentAnalysis;
 import com.bemacro.git.domain.exception.GitErrorCode;
 import com.bemacro.git.domain.valueobject.constants.AnalysisStatus;
-import com.bemacro.git.infrastructure.adapter.web.dto.BatchAnalysisCreationResult;
+import com.bemacro.git.infrastructure.adapter.web.dto.DiscoveryResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -30,8 +30,13 @@ public class DevelopmentAnalysisService {
     private final AnalysisLifecycleService lifecycleService;
 
     @Transactional
-    public BatchAnalysisCreationResult createAnalyses(CreateAnalysisCommand command) {
-        return creationService.createAnalyses(command);
+    public DevelopmentAnalysis createAnalysis(CreateAnalysisCommand command) {
+        return creationService.createAnalysis(command);
+    }
+
+    @Transactional
+    public DiscoveryResult discoverAndCreateAnalyses(UUID datasourceId, String organization, String createdBy) {
+        return creationService.discoverAndCreateAnalyses(datasourceId, organization, createdBy);
     }
 
     @Transactional
@@ -88,7 +93,6 @@ public class DevelopmentAnalysisService {
     @Transactional
     public DevelopmentAnalysis reset(UUID id) {
         DevelopmentAnalysis analysis = lifecycleService.reset(id);
-        // Auto-trigger sync after reset so the analysis moves to RUNNING
         syncTriggerService.triggerSync(id);
         return analysis;
     }

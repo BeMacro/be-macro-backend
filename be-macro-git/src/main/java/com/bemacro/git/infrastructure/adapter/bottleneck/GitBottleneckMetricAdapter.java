@@ -1049,38 +1049,24 @@ public class GitBottleneckMetricAdapter implements BottleneckMetricPort {
     // ==================== Helper Methods ====================
 
     private List<PullRequest> getPrsForAnalysis(DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd) {
-        PullRequestFilterCriteria.PullRequestFilterCriteriaBuilder builder = PullRequestFilterCriteria.builder()
+        PullRequestFilterCriteria criteria = PullRequestFilterCriteria.builder()
                 .developmentAnalysisId(analysis.getId())
                 .createdAtFrom(rangeStart)
-                .createdAtTo(rangeEnd);
+                .createdAtTo(rangeEnd)
+                .targetRepoFullName(analysis.getRepositoryFullName())
+                .build();
 
-        String selectionMode = analysis.getSelectionMode();
-        if ("SINGLE_REPO".equals(selectionMode) ||
-                (selectionMode == null && analysis.getRepositoryFullName() != null
-                        && !"*".equals(analysis.getRepositoryFullName()))) {
-            builder.targetRepoFullName(analysis.getRepositoryFullName());
-        } else if ("FILTER_BY_ORG".equals(selectionMode) && analysis.getOrganization() != null) {
-            builder.targetRepoFullNamePrefix(analysis.getOrganization() + "/");
-        }
-
-        return pullRequestRepository.find(builder.build(), Pageable.unpaged()).getContent();
+        return pullRequestRepository.find(criteria, Pageable.unpaged()).getContent();
     }
 
     private List<Commit> getCommitsForAnalysis(DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd) {
-        CommitFilterCriteria.CommitFilterCriteriaBuilder builder = CommitFilterCriteria.builder()
+        CommitFilterCriteria criteria = CommitFilterCriteria.builder()
                 .developmentAnalysisId(analysis.getId())
                 .authorDateFrom(rangeStart)
-                .authorDateTo(rangeEnd);
+                .authorDateTo(rangeEnd)
+                .repositoryFullName(analysis.getRepositoryFullName())
+                .build();
 
-        String selectionMode = analysis.getSelectionMode();
-        if ("SINGLE_REPO".equals(selectionMode) ||
-                (selectionMode == null && analysis.getRepositoryFullName() != null
-                        && !"*".equals(analysis.getRepositoryFullName()))) {
-            builder.repositoryFullName(analysis.getRepositoryFullName());
-        } else if ("FILTER_BY_ORG".equals(selectionMode) && analysis.getOrganization() != null) {
-            builder.repositoryFullNamePrefix(analysis.getOrganization() + "/");
-        }
-
-        return commitRepository.find(builder.build(), Pageable.unpaged()).getContent();
+        return commitRepository.find(criteria, Pageable.unpaged()).getContent();
     }
 }

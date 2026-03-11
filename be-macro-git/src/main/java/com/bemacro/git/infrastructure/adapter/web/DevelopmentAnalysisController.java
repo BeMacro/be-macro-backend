@@ -11,15 +11,17 @@ import com.bemacro.git.application.service.ExcludedCommitService;
 import com.bemacro.git.domain.entity.DevelopmentAnalysis;
 import com.bemacro.git.domain.entity.ExcludedCommit;
 import com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot;
-import com.bemacro.git.infrastructure.adapter.web.dto.BatchAnalysisCreationResult;
 import com.bemacro.git.infrastructure.adapter.web.dto.CreateDevelopmentAnalysisRequest;
 import com.bemacro.git.infrastructure.adapter.web.dto.DevelopmentAnalysisDto;
+import com.bemacro.git.infrastructure.adapter.web.dto.DiscoveryResult;
 import com.bemacro.git.infrastructure.adapter.web.dto.ExcludeCommitRequest;
 import com.bemacro.git.infrastructure.adapter.web.dto.ExcludedCommitDto;
 import com.bemacro.git.infrastructure.adapter.web.dto.UpdateDevelopmentAnalysisRequest;
 import com.bemacro.git.infrastructure.adapter.web.mapper.AnalysisCommandMapper;
+import com.bemacro.common.model.ApiResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -72,23 +74,31 @@ public class DevelopmentAnalysisController {
     }
 
     /**
-     * Creates development analysis/analyses.
-     * 
-     * For COMBINED mode or single repo: Returns BatchAnalysisCreationResult with 1 analysis
-     * For SEPARATE mode: Returns BatchAnalysisCreationResult with N analyses
-     * 
-     * Request body includes:
-     * - analysisMode: "combined" or "separate"
-     * - separateBy: "organizations" or "repositories" (only for separate mode)
+     * Creates a single development analysis for a repository.
      */
     @PostMapping
-    public ResponseEntity<BatchAnalysisCreationResult> create(@RequestBody CreateDevelopmentAnalysisRequest request) {
-        log.info("Creating development analysis: {}, analysisMode: {}, separateBy: {}", 
-                request.name(), request.analysisMode(), request.separateBy());
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<DevelopmentAnalysisDto> create(@RequestBody CreateDevelopmentAnalysisRequest request) {
+        log.info("Creating development analysis: {} for repo: {}", request.name(), request.repositoryFullName());
 
         CreateAnalysisCommand command = analysisCommandMapper.toCommand(request);
-        BatchAnalysisCreationResult result = developmentAnalysisService.createAnalyses(command);
-        return ResponseEntity.ok(result);
+        DevelopmentAnalysis analysis = developmentAnalysisService.createAnalysis(command);
+        return ApiResponse.success(DevelopmentAnalysisDto.from(analysis));
+    }
+
+    /**
+     * Discovers all repositories for a datasource and creates analyses for each.
+     * Skips repositories that already have an analysis.
+     */
+    @PostMapping("/discovery/{datasourceId}")
+    public ApiResponse<DiscoveryResult> discoverRepositories(
+            @PathVariable UUID datasourceId,
+            @RequestParam(required = false) String organization) {
+        log.info("Discovering repositories for datasource: {}, organization: {}", datasourceId, organization);
+
+        DiscoveryResult result = developmentAnalysisService.discoverAndCreateAnalyses(
+                datasourceId, organization, getCurrentUsername());
+        return ApiResponse.success(result);
     }
 
     /**
