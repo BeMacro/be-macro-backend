@@ -33,6 +33,6 @@ public enum DoraWidgetType implements WidgetType {
 
     @Override
     public String getFullType() {
-        return "DORA_" + name;
+        return "DORA." + name;
     }
 }

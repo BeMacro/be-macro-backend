@@ -17,12 +17,12 @@ public enum GitWidgetType implements WidgetType {
     GIT_ACTIVITY_TREND("GIT_ACTIVITY_TREND", "Activity Trend", "Git activity trend over time.", VisualizationType.CHART),
     GIT_FOLDER_IMPACT("GIT_FOLDER_IMPACT", "Folder Impact", "Impact analysis by folder.", VisualizationType.CHART),
     COMMIT_WORK_TYPE_BREAKDOWN("COMMIT_WORK_TYPE_BREAKDOWN", "Work Type Breakdown", "Breakdown of work by type.", VisualizationType.CHART),
-    GIT_CONTRIBUTION_TREND("CONTRIBUTION_TREND", "Contribution Trend", "Trend of contributions over time.", VisualizationType.CHART),
-    GIT_TOP_CONTRIBUTORS("TOP_CONTRIBUTORS", "Top Contributors", "Most active contributors.", VisualizationType.TABLE),
+    GIT_CONTRIBUTION_TREND("GIT_CONTRIBUTION_TREND", "Contribution Trend", "Trend of contributions over time.", VisualizationType.CHART),
+    GIT_TOP_CONTRIBUTORS("GIT_TOP_CONTRIBUTORS", "Top Contributors", "Most active contributors.", VisualizationType.TABLE),
 
     // PR widgets
     GIT_PR_LIST("GIT_PR_LIST", "PR List", "List of pull requests.", VisualizationType.TABLE),
-    GIT_PR_OVERVIEW("PR_OVERVIEW", "PR Overview", "Summary of pull requests.", VisualizationType.CHART),
+    GIT_PR_OVERVIEW("GIT_PR_OVERVIEW", "PR Overview", "Summary of pull requests.", VisualizationType.CHART),
     PR_SUMMARY_SCORECARD("PR_SUMMARY_SCORECARD", "PR Summary Scorecard", "PR summary metrics.", VisualizationType.SCORECARD),
     PR_ACTIVITY_TREND("PR_ACTIVITY_TREND", "PR Activity Trend", "PR activity over time.", VisualizationType.CHART),
     PR_CYCLE_TIME_CHART("PR_CYCLE_TIME_CHART", "PR Cycle Time", "PR cycle time distribution.", VisualizationType.CHART),
@@ -59,6 +59,6 @@ public enum GitWidgetType implements WidgetType {
 
     @Override
     public String getFullType() {
-        return NAMESPACE + "_" + name;
+        return NAMESPACE + "." + name;
     }
 }

@@ -28,7 +28,7 @@ public interface WidgetType {
     String getNamespace();
 
     /**
-     * @return The fully qualified type string (namespace_name).
+     * @return The fully qualified type string (namespace.name).
      */
     String getFullType();
 

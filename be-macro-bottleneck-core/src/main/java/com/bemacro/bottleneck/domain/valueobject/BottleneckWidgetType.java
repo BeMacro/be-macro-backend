@@ -39,6 +39,6 @@ public enum BottleneckWidgetType implements WidgetType {
 
         @Override
         public String getFullType() {
-                return NAMESPACE + "_" + name;
+                return NAMESPACE + "." + name;
         }
 }

@@ -8,7 +8,7 @@ import lombok.Getter;
 @Getter
 @AllArgsConstructor
 public enum SpecificationWidgetType implements WidgetType {
-    SPEC_SUMMARY("SUMMARY", "Summary", "Overview", VisualizationType.SCORECARD),
+    SPEC_SUMMARY("SPECIFICATION_SUMMARY", "Summary", "Overview", VisualizationType.SCORECARD),
     SPEC_ITEMS_BY_STATE("ITEMS_BY_STATE", "Items by State", "By State", VisualizationType.CHART),
     SPEC_ITEMS_BY_TYPE("ITEMS_BY_TYPE", "Items by Type", "By Type", VisualizationType.CHART),
     SPEC_VELOCITY_TREND("VELOCITY_TREND", "Velocity Trend", "Velocity", VisualizationType.CHART),
@@ -49,6 +49,6 @@ public enum SpecificationWidgetType implements WidgetType {
 
     @Override
     public String getFullType() {
-        return NAMESPACE + "_" + name;
+        return NAMESPACE + "." + name;
     }
 }
