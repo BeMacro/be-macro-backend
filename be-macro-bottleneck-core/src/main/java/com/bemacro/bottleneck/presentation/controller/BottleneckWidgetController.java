@@ -70,7 +70,7 @@ public class BottleneckWidgetController {
         // Build filters
         Map<String, Object> filters = new HashMap<>();
         if (typeCode != null) {
-            filters.put("typeCode", typeCode);
+            filters.put("ruleCode", typeCode);
         }
         if (severity != null) {
             filters.put("severity", severity);
@@ -125,10 +125,6 @@ public class BottleneckWidgetController {
     }
 
     private DateRange buildDateRange(LocalDate startDate, LocalDate endDate) {
-        if (startDate == null && endDate == null) {
-            return null; // Let the provider use defaults
-        }
-
         LocalDate effectiveStart = startDate != null ? startDate : LocalDate.now().minusDays(30);
         LocalDate effectiveEnd = endDate != null ? endDate : LocalDate.now();
 
