@@ -3,20 +3,29 @@ package com.bemacro.bottleneck.application.service.widget.provider;
 import com.bemacro.bottleneck.application.dto.AffectedItemDto;
 import com.bemacro.bottleneck.application.dto.widget.BottleneckWidgetRequest;
 import com.bemacro.bottleneck.application.port.input.BottleneckAffectedItemsProvider;
+import com.bemacro.bottleneck.application.port.output.BottleneckWidgetDataPort;
 import com.bemacro.bottleneck.domain.valueobject.BottleneckWidgetType;
 import com.bemacro.widget.application.dto.response.TableWidgetData;
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.application.service.BaseWidgetProvider;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Optional;
 
-@Service
-@RequiredArgsConstructor
+@Slf4j
+@Component
 public class AffectedItemsWidgetProvider extends BaseWidgetProvider<TableWidgetData, BottleneckWidgetRequest> {
 
     private final List<BottleneckAffectedItemsProvider> providers;
+    private final List<BottleneckWidgetDataPort> dataPorts;
+
+    public AffectedItemsWidgetProvider(List<BottleneckAffectedItemsProvider> providers,
+                                       List<BottleneckWidgetDataPort> dataPorts) {
+        this.providers = providers;
+        this.dataPorts = dataPorts;
+    }
 
     @Override
     public WidgetType getType() {
@@ -33,20 +42,47 @@ public class AffectedItemsWidgetProvider extends BaseWidgetProvider<TableWidgetD
         validateRequest(request);
         String ruleCode = getRequiredFilter(request, "ruleCode");
 
-        BottleneckAffectedItemsProvider provider = providers.stream()
+        Optional<BottleneckAffectedItemsProvider> specializedProvider = providers.stream()
                 .filter(candidate -> candidate.getRuleCode().equals(ruleCode))
-                .findFirst()
-                .orElseThrow();
+                .findFirst();
 
-        List<AffectedItemDto> affectedItems = provider.provide(
-                request,
-                toStartOfDayUtc(request.getDateRange().getStartDate()),
-                toEndOfDayUtc(request.getDateRange().getEndDate()));
+        if (specializedProvider.isPresent()) {
+            BottleneckAffectedItemsProvider provider = specializedProvider.get();
+            List<AffectedItemDto> affectedItems = provider.provide(
+                    request,
+                    toStartOfDayUtc(request.getDateRange().getStartDate()),
+                    toEndOfDayUtc(request.getDateRange().getEndDate()));
+
+            return TableWidgetData.builder()
+                    .rows(affectedItems.stream().map(AffectedItemDto::getMetadata).toList())
+                    .total(affectedItems.size())
+                    .columns(provider.getColumns())
+                    .build();
+        }
+
+        // Fallback to BottleneckWidgetDataPort
+        BottleneckWidgetDataPort dataPort = resolveDataPort(request.getContextType());
+        List<AffectedItemDto> affectedItems = dataPort.getAffectedItems(
+                request.getAnalysisId(),
+                ruleCode,
+                request.getDateRange().getStartDate(),
+                request.getDateRange().getEndDate());
+
+        List<TableWidgetData.ColumnDef> columns = dataPort.getColumnsForAffectedItems(
+                affectedItems.isEmpty() ? "UNKNOWN" : affectedItems.getFirst().getSubjectType(),
+                ruleCode);
 
         return TableWidgetData.builder()
                 .rows(affectedItems.stream().map(AffectedItemDto::getMetadata).toList())
                 .total(affectedItems.size())
-                .columns(List.of(buildColumnDef("displayName", "Name")))
+                .columns(columns)
                 .build();
+    }
+
+    private BottleneckWidgetDataPort resolveDataPort(String contextType) {
+        return dataPorts.stream()
+                .filter(port -> port.getContextType().equals(contextType))
+                .findFirst()
+                .orElse(dataPorts.getFirst());
     }
 }
