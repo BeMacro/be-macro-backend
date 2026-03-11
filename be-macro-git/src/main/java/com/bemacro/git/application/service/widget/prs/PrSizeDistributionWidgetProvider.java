@@ -1,5 +1,6 @@
 package com.bemacro.git.application.service.widget.prs;
 
+import com.bemacro.git.domain.valueobject.constants.CommitColumnKey;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
@@ -9,18 +10,18 @@ import com.bemacro.git.application.service.widget.prs.dto.PrSizeDistributionData
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.valueobject.metrics.PrSizeCategory;
-import com.bemacro.widget.design.WidgetStyleFactory;
-import com.bemacro.widget.domain.TrendDirection;
+import com.bemacro.widget.domain.valueobject.TrendDirection;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
-import com.bemacro.widget.model.request.WidgetRequest;
-import com.bemacro.widget.model.response.TableWidgetData;
+import com.bemacro.widget.application.dto.request.WidgetRequest;
+import com.bemacro.widget.application.dto.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import com.bemacro.git.domain.valueobject.constants.PrColumnKey;
 
 /**
  * Provider for PR Size Distribution widget.
@@ -150,9 +151,9 @@ public class PrSizeDistributionWidgetProvider extends AbstractGitWidgetProvider<
         List<PullRequest> prs = fetchPullRequests(request);
 
         return buildPrDetailTable(prs, request, List.of(
-                col("number", "#"), col("title", "Title"), col("author", "Author"),
-                col("state", "State"), col("sizeCategory", "Size"),
-                col("linesChanged", "Lines Changed"), col("filesChanged", "Files")
+                PrColumnKey.NUMBER.toColumnDef(), PrColumnKey.TITLE.toColumnDef(), CommitColumnKey.AUTHOR.toColumnDef(),
+                PrColumnKey.STATE.toColumnDef(), PrColumnKey.SIZE_CATEGORY.toColumnDef(),
+                buildColumnDef("linesChanged", "Lines Changed"), PrColumnKey.FILES_CHANGED.toColumnDef()
         ), pr -> {
             Map<String, Object> row = prToRow(pr);
             row.put("sizeCategory", getSizeCategory(pr).name());
@@ -162,14 +163,4 @@ public class PrSizeDistributionWidgetProvider extends AbstractGitWidgetProvider<
         });
     }
 
-    @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-                .type(getType().getFullType())
-                .title(GitWidgetType.PR_SIZE_DISTRIBUTION.getTitle())
-                .description(GitWidgetType.PR_SIZE_DISTRIBUTION.getDescription())
-                .visualizationType("DONUT_CHART")
-                .styleConfig(WidgetStyleFactory.prSizeDistributionStyle())
-                .build();
-    }
 }

@@ -32,17 +32,6 @@ public class RuleManagementService {
 
     // ============ ATOMIC RULES ============
 
-    /**
-     * List all atomic rules (no domain filter). Use this for General Settings / default API.
-     */
-    public List<AtomicRule> listRules() {
-        return atomicRuleRepository.findAll();
-    }
-
-    public List<AtomicRule> getAllAtomicRules() {
-        return atomicRuleRepository.findAll();
-    }
-
     /** Tüm atomic rule'ları döndürür. Scope = modül/URL (bu modülün DB'si). */
     public List<AtomicRule> listAtomicRules() {
         return atomicRuleRepository.findAll();
@@ -104,10 +93,6 @@ public class RuleManagementService {
      * List all composite rules (no domain filter).
      */
     public List<CompositeRule> listCompositeRules() {
-        return compositeRuleRepository.findAll();
-    }
-
-    public List<CompositeRule> getAllCompositeRules() {
         return compositeRuleRepository.findAll();
     }
 

@@ -9,9 +9,9 @@ import com.bemacro.dora.widget.AbstractDoraWidgetProvider;
 import com.bemacro.dora.widget.DoraWidgetRequest;
 import com.bemacro.dora.widget.DoraWidgetType;
 import com.bemacro.widget.domain.WidgetType;
-import com.bemacro.widget.model.request.DateRange;
-import com.bemacro.widget.model.request.PageCriteria;
-import com.bemacro.widget.model.response.TableWidgetData;
+import com.bemacro.widget.application.dto.request.DateRange;
+import com.bemacro.widget.application.dto.request.PageCriteria;
+import com.bemacro.widget.application.dto.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -20,7 +20,6 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Component
@@ -54,7 +53,7 @@ public class FailedDeploymentTable extends AbstractDoraWidgetProvider<TableWidge
                 .filter(d -> d.getStatus() != null && d.getStatus().isFailed())
                 .sorted(Comparator.comparing(
                         Deployment::getCompletedAt, Comparator.nullsLast(Comparator.reverseOrder())))
-                .collect(Collectors.toList());
+                .toList();
 
         long total = failedDeployments.size();
 
@@ -74,7 +73,7 @@ public class FailedDeploymentTable extends AbstractDoraWidgetProvider<TableWidge
 
         List<Map<String, Object>> rows = pageContent.stream()
                 .map(this::mapToRow)
-                .collect(Collectors.toList());
+                .toList();
 
         return TableWidgetData.builder()
                 .rows(rows)

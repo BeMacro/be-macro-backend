@@ -10,8 +10,10 @@ import org.springframework.stereotype.Service;
 
 /**
  * Work type metriklerini commit verisinden hesaplar (runtime).
- * Temel kriter: churnThresholdDays (örn. 21 gün). 21 gün içinde: kendi kodu=CHURN, başkası=HELP_OTHERS.
- * 21 gün dışında: yeni satır=NEW_WORK, mevcut satır=REFACTOR. Bkz. docs/WORK_TYPE_CLASSIFICATION.md
+ * Temel kriter: churnThresholdDays (örn. 21 gün). 21 gün içinde: kendi
+ * kodu=CHURN, başkası=HELP_OTHERS.
+ * 21 gün dışında: yeni satır=NEW_WORK, mevcut satır=REFACTOR. Bkz.
+ * docs/WORK_TYPE_CLASSIFICATION.md
  *
  * @author Ömer Karabaş
  */
@@ -45,7 +47,8 @@ public class CommitMetricsCalculator {
         int helpOthersLines = 0;
 
         for (var file : commit.getFileChanges()) {
-            if (file.getChangedLines() == null) continue;
+            if (file.getChangedLines() == null)
+                continue;
             for (ChangedLine line : file.getChangedLines()) {
                 switch (line.type()) {
                     case NEW -> newLines++;
@@ -135,10 +138,14 @@ public class CommitMetricsCalculator {
          */
         public String dominantWorkType() {
             int max = Math.max(Math.max(newLines, churnLines), Math.max(refactorLines, helpOthersLines));
-            if (max == 0) return "NEW_WORK";
-            if (newLines == max) return "NEW_WORK";
-            if (churnLines == max) return "CHURN";
-            if (refactorLines == max) return "REFACTOR";
+            if (max == 0)
+                return "NEW_WORK";
+            if (newLines == max)
+                return "NEW_WORK";
+            if (churnLines == max)
+                return "CHURN";
+            if (refactorLines == max)
+                return "REFACTOR";
             return "HELP_OTHERS";
         }
 

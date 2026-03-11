@@ -11,19 +11,20 @@ import com.bemacro.git.domain.entity.Commit;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot;
 import com.bemacro.git.domain.valueobject.metrics.WorkTypeBreakdown;
-import com.bemacro.widget.domain.TrendDirection;
-import com.bemacro.widget.domain.WidgetMetadata;
+import com.bemacro.widget.domain.valueobject.TrendDirection;
 import com.bemacro.widget.domain.WidgetType;
-import com.bemacro.widget.model.request.WidgetRequest;
-import com.bemacro.widget.model.response.ComparisonValue;
-import com.bemacro.widget.model.response.ScorecardWidgetData;
-import com.bemacro.widget.model.response.TableWidgetData;
+import com.bemacro.widget.application.dto.request.WidgetRequest;
+import com.bemacro.widget.application.dto.response.ComparisonValue;
+import com.bemacro.widget.application.dto.response.ScorecardWidgetData;
+import com.bemacro.widget.application.dto.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import com.bemacro.git.domain.valueobject.constants.CommitColumnKey;
+import com.bemacro.git.domain.valueobject.constants.PrColumnKey;
 
 @Slf4j
 @Component
@@ -73,13 +74,6 @@ public class SummaryScorecardWidgetProvider extends AbstractGitWidgetProvider<Sc
                 .build();
     }
 
-    private double calculateContributionScore(WorkTypeBreakdown breakdown, DevelopmentAnalysisSettingsSnapshot settings) {
-        return (breakdown.newWorkLines() * settings.newWorkMultiplier())
-                + (breakdown.refactorLines() * settings.refactorMultiplier())
-                + (breakdown.churnLines() * settings.churnMultiplier())
-                + (breakdown.helpOthersLines() * settings.helpOthersMultiplier());
-    }
-
     @Override
     public boolean supportsDetail() {
         return true;
@@ -91,10 +85,10 @@ public class SummaryScorecardWidgetProvider extends AbstractGitWidgetProvider<Sc
         DevelopmentAnalysisSettingsSnapshot settings = getSettings(request);
 
         return buildCommitDetailTable(commits, request, List.of(
-                col("shortSha", "SHA"), col("message", "Message"), col("author", "Author"),
-                col("authorDate", "Date"), col("additions", "Additions"),
-                col("deletions", "Deletions"), col("filesChanged", "Files"),
-                col("impactScore", "Impact Score")
+                CommitColumnKey.SHORT_SHA.toColumnDef(), CommitColumnKey.MESSAGE.toColumnDef(), CommitColumnKey.AUTHOR.toColumnDef(),
+                CommitColumnKey.DATE.toColumnDef(), CommitColumnKey.ADDITIONS.toColumnDef(),
+                CommitColumnKey.DELETIONS.toColumnDef(), PrColumnKey.FILES_CHANGED.toColumnDef(),
+                PrColumnKey.IMPACT_SCORE.toColumnDef()
         ), commit -> {
             Map<String, Object> row = commitToRow(commit);
             GitWorkTypeMetrics metrics = commitMetricsCalculator.calculate(commit, settings);
@@ -104,12 +98,4 @@ public class SummaryScorecardWidgetProvider extends AbstractGitWidgetProvider<Sc
         });
     }
 
-    @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-                .type(getType().getFullType())
-                .title(GitWidgetType.GIT_SUMMARY_SCORECARD.getTitle())
-                .description(GitWidgetType.GIT_SUMMARY_SCORECARD.getDescription())
-                .build();
-    }
 }

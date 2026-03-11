@@ -1,5 +1,6 @@
 package com.bemacro.git.application.service.widget.prs;
 
+import com.bemacro.git.domain.valueobject.constants.CommitColumnKey;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
@@ -11,18 +12,19 @@ import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot;
 import com.bemacro.git.domain.valueobject.metrics.WorkTypeBreakdown;
 import com.bemacro.integration.core.presentation.model.PullRequestState;
-import com.bemacro.widget.domain.TrendDirection;
-import com.bemacro.widget.domain.WidgetMetadata;
+import com.bemacro.widget.domain.valueobject.TrendDirection;
+
 import com.bemacro.widget.domain.WidgetType;
-import com.bemacro.widget.model.request.WidgetRequest;
-import com.bemacro.widget.model.response.ComparisonValue;
-import com.bemacro.widget.model.response.ScorecardWidgetData;
-import com.bemacro.widget.model.response.TableWidgetData;
+import com.bemacro.widget.application.dto.request.WidgetRequest;
+import com.bemacro.widget.application.dto.response.ComparisonValue;
+import com.bemacro.widget.application.dto.response.ScorecardWidgetData;
+import com.bemacro.widget.application.dto.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
+import com.bemacro.git.domain.valueobject.constants.PrColumnKey;
 
 @Slf4j
 @Component
@@ -82,13 +84,6 @@ public class PrOverviewWidgetProvider extends AbstractGitWidgetProvider<Scorecar
                 .build();
     }
 
-    private double calculateContributionScore(WorkTypeBreakdown breakdown, com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot settings) {
-        return (breakdown.newWorkLines() * settings.newWorkMultiplier())
-                + (breakdown.refactorLines() * settings.refactorMultiplier())
-                + (breakdown.churnLines() * settings.churnMultiplier())
-                + (breakdown.helpOthersLines() * settings.helpOthersMultiplier());
-    }
-
     @Override
     public boolean supportsDetail() {
         return true;
@@ -101,9 +96,9 @@ public class PrOverviewWidgetProvider extends AbstractGitWidgetProvider<Scorecar
                 .toList();
 
         return buildPrDetailTable(prs, request, List.of(
-                col("number", "#"), col("title", "Title"), col("author", "Author"),
-                col("state", "State"), col("createdAt", "Created"),
-                col("mergedAt", "Merged"), col("cycleTimeHours", "Cycle Time (h)")
+                PrColumnKey.NUMBER.toColumnDef(), PrColumnKey.TITLE.toColumnDef(), CommitColumnKey.AUTHOR.toColumnDef(),
+                PrColumnKey.STATE.toColumnDef(), PrColumnKey.CREATED_AT.toColumnDef(),
+                PrColumnKey.MERGED_AT.toColumnDef(), PrColumnKey.CYCLE_TIME_HOURS.toColumnDef()
         ), pr -> {
             Map<String, Object> row = prToRow(pr);
             row.put("cycleTimeHours", pr.hasComputedMetrics()
@@ -112,12 +107,4 @@ public class PrOverviewWidgetProvider extends AbstractGitWidgetProvider<Scorecar
         });
     }
 
-    @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-                .type(getType().getFullType())
-                .title(GitWidgetType.GIT_PR_OVERVIEW.getTitle())
-                .description(GitWidgetType.GIT_PR_OVERVIEW.getDescription())
-                .build();
-    }
 }

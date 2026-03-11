@@ -1,6 +1,7 @@
 package com.bemacro.git.infrastructure.adapter.bottleneck.provider.reviewer;
 
 import com.bemacro.bottleneck.application.dto.AffectedItemDto;
+import com.bemacro.bottleneck.application.dto.AtomicRuleWithSelection;
 import com.bemacro.bottleneck.application.service.RuleEvaluationService;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
@@ -8,9 +9,10 @@ import com.bemacro.git.domain.entity.DevelopmentAnalysis;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.entity.PullRequestReview;
 import com.bemacro.git.domain.query.PullRequestFilterCriteria;
-import com.bemacro.git.infrastructure.adapter.bottleneck.provider.BottleneckAffectedItemsProvider;
+import com.bemacro.bottleneck.application.dto.widget.BottleneckWidgetRequest;
+import com.bemacro.git.infrastructure.adapter.bottleneck.provider.GitBottleneckProvider;
 import com.bemacro.integration.core.presentation.model.ReviewState;
-import com.bemacro.widget.model.response.TableWidgetData;
+import com.bemacro.widget.application.dto.response.TableWidgetData;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
@@ -29,7 +31,7 @@ import java.util.stream.Collectors;
  */
 @Component
 @RequiredArgsConstructor
-public class ReviewerOverloadProvider implements BottleneckAffectedItemsProvider {
+public class ReviewerOverloadProvider implements GitBottleneckProvider {
 
     private static final String RULE_CODE = "REVIEWER_OVERLOAD";
     private static final double DEFAULT_WARNING_THRESHOLD = 5.0; // 5 assigned PRs
@@ -42,6 +44,11 @@ public class ReviewerOverloadProvider implements BottleneckAffectedItemsProvider
     @Override
     public String getRuleCode() {
         return RULE_CODE;
+    }
+
+    @Override
+    public List<AffectedItemDto> provide(BottleneckWidgetRequest request, Instant rangeStart, Instant rangeEnd) {
+        return getAffectedItems(request.getAnalysisId(), rangeStart, rangeEnd);
     }
 
     @Override
@@ -132,10 +139,10 @@ public class ReviewerOverloadProvider implements BottleneckAffectedItemsProvider
                 .findFirst();
 
         double warning = ruleOpt
-                .map(RuleEvaluationService.AtomicRuleWithSelection::getEffectiveWarningThreshold)
+                .map(AtomicRuleWithSelection::getEffectiveWarningThreshold)
                 .orElse(DEFAULT_WARNING_THRESHOLD);
         double critical = ruleOpt
-                .map(RuleEvaluationService.AtomicRuleWithSelection::getEffectiveCriticalThreshold)
+                .map(AtomicRuleWithSelection::getEffectiveCriticalThreshold)
                 .orElse(DEFAULT_CRITICAL_THRESHOLD);
 
         return new Thresholds(warning, critical);

@@ -1,5 +1,6 @@
 package com.bemacro.git.application.service.widget.prs;
 
+import com.bemacro.git.domain.valueobject.constants.CommitColumnKey;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
@@ -11,17 +12,17 @@ import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.entity.PullRequestReview;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.integration.core.presentation.model.ReviewState;
-import com.bemacro.widget.design.WidgetStyleFactory;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
-import com.bemacro.widget.model.request.WidgetRequest;
-import com.bemacro.widget.model.response.TableWidgetData;
+import com.bemacro.widget.application.dto.request.WidgetRequest;
+import com.bemacro.widget.application.dto.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 import java.util.*;
 import java.util.stream.Collectors;
+import com.bemacro.git.domain.valueobject.constants.PrColumnKey;
 
 /**
  * Provider for Reviewer Workload Distribution widget.
@@ -207,25 +208,14 @@ public class ReviewWorkloadWidgetProvider extends AbstractGitWidgetProvider<Revi
         List<PullRequest> prs = fetchPullRequests(request);
 
         return buildPrDetailTable(new ArrayList<>(prs), request, List.of(
-                col("number", "#"), col("title", "Title"), col("author", "Author"),
-                col("state", "State"), col("reviewerCount", "Reviewers"),
-                col("createdAt", "Created")
+                PrColumnKey.NUMBER.toColumnDef(), PrColumnKey.TITLE.toColumnDef(), CommitColumnKey.AUTHOR.toColumnDef(),
+                PrColumnKey.STATE.toColumnDef(), PrColumnKey.REVEIWER_COUNT.toColumnDef(),
+                PrColumnKey.CREATED_AT.toColumnDef()
         ), pr -> {
             Map<String, Object> row = prToRow(pr);
             row.put("reviewerCount", pr.reviewerCount());
             return row;
         });
-    }
-
-    @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-                .type(getType().getFullType())
-                .title(GitWidgetType.REVIEW_WORKLOAD_DISTRIBUTION.getTitle())
-                .description(GitWidgetType.REVIEW_WORKLOAD_DISTRIBUTION.getDescription())
-                .visualizationType("BAR_CHART_HORIZONTAL")
-                .styleConfig(WidgetStyleFactory.reviewerWorkloadStyle())
-                .build();
     }
 
     /**

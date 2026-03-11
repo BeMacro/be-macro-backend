@@ -9,8 +9,8 @@ import com.bemacro.dora.widget.AbstractDoraWidgetProvider;
 import com.bemacro.dora.widget.DoraWidgetRequest;
 import com.bemacro.dora.widget.DoraWidgetType;
 import com.bemacro.widget.domain.WidgetType;
-import com.bemacro.widget.model.request.DateRange;
-import com.bemacro.widget.model.response.ChartWidgetData;
+import com.bemacro.widget.application.dto.request.DateRange;
+import com.bemacro.widget.application.dto.response.ChartWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 

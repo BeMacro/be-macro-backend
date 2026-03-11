@@ -6,7 +6,6 @@ import lombok.RequiredArgsConstructor;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 /**
  * Supported Source Code Management (SCM) types.
@@ -242,16 +241,16 @@ public enum SCMType {
         if (credentials == null) {
             return requiredFields.stream()
                     .map(CredentialField::getDisplayName)
-                    .collect(Collectors.toList());
+                    .toList();
         }
-        
+
         return requiredFields.stream()
                 .filter(field -> {
                     String value = credentials.get(field.getKey());
                     return value == null || value.isBlank();
                 })
                 .map(CredentialField::getDisplayName)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     /**
@@ -367,7 +366,7 @@ public enum SCMType {
     public static List<SCMType> getByCategory(IntegrationCategory category) {
         return Arrays.stream(values())
                 .filter(type -> type.getCategory() == category)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     /**

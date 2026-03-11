@@ -12,15 +12,16 @@ import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot;
 import com.bemacro.git.domain.valueobject.constants.ChartDataField;
 import com.bemacro.git.domain.valueobject.metrics.WorkTypeBreakdown;
-import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
-import com.bemacro.widget.model.request.WidgetRequest;
-import com.bemacro.widget.model.response.ChartWidgetData;
-import com.bemacro.widget.model.response.TableWidgetData;
+import com.bemacro.widget.application.dto.request.WidgetRequest;
+import com.bemacro.widget.application.dto.response.ChartWidgetData;
+import com.bemacro.widget.application.dto.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
+import com.bemacro.git.domain.valueobject.constants.CommitColumnKey;
+import com.bemacro.git.domain.valueobject.constants.PrColumnKey;
 
 @Slf4j
 @Component
@@ -81,13 +82,6 @@ public class ContributionTrendWidgetProvider extends AbstractGitWidgetProvider<C
                 .build();
     }
 
-    private double calculateContributionScore(WorkTypeBreakdown breakdown, DevelopmentAnalysisSettingsSnapshot settings) {
-        return (breakdown.newWorkLines() * settings.newWorkMultiplier())
-                + (breakdown.refactorLines() * settings.refactorMultiplier())
-                + (breakdown.churnLines() * settings.churnMultiplier())
-                + (breakdown.helpOthersLines() * settings.helpOthersMultiplier());
-    }
-
     @Override
     public boolean supportsDetail() {
         return true;
@@ -99,9 +93,9 @@ public class ContributionTrendWidgetProvider extends AbstractGitWidgetProvider<C
         DevelopmentAnalysisSettingsSnapshot settings = getSettings(request);
 
         return buildCommitDetailTable(commits, request, List.of(
-                col("shortSha", "SHA"), col("message", "Message"), col("author", "Author"),
-                col("authorDate", "Date"), col("impactScore", "Impact Score"),
-                col("additions", "Additions"), col("deletions", "Deletions")
+                CommitColumnKey.SHORT_SHA.toColumnDef(), CommitColumnKey.MESSAGE.toColumnDef(), CommitColumnKey.AUTHOR.toColumnDef(),
+                CommitColumnKey.DATE.toColumnDef(), PrColumnKey.IMPACT_SCORE.toColumnDef(),
+                CommitColumnKey.ADDITIONS.toColumnDef(), CommitColumnKey.DELETIONS.toColumnDef()
         ), commit -> {
             Map<String, Object> row = commitToRow(commit);
             GitWorkTypeMetrics metrics = commitMetricsCalculator.calculate(commit, settings);
@@ -111,12 +105,4 @@ public class ContributionTrendWidgetProvider extends AbstractGitWidgetProvider<C
         });
     }
 
-    @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-                .type(getType().getFullType())
-                .title(GitWidgetType.GIT_CONTRIBUTION_TREND.getTitle())
-                .description(GitWidgetType.GIT_CONTRIBUTION_TREND.getDescription())
-                .build();
-    }
 }

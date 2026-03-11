@@ -1,7 +1,7 @@
 package com.bemacro.widgetexport.application.service;
 
-import com.bemacro.widget.model.response.WidgetData;
-import com.bemacro.widget.service.WidgetRegistry;
+import com.bemacro.widget.application.dto.response.WidgetData;
+import com.bemacro.widget.application.service.WidgetRegistry;
 import com.bemacro.widgetexport.application.model.*;
 import com.bemacro.widgetexport.application.port.input.ExportPersistencePort;
 import com.bemacro.widgetexport.application.port.output.WidgetDataFetcher;

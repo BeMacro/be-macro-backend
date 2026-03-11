@@ -16,7 +16,6 @@ import org.springframework.http.HttpHeaders;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * Base class for SCM integration services using Template Method pattern.
@@ -78,7 +77,7 @@ public abstract class AbstractScmIntegrationService implements IntegrationScmPor
         String lowerQuery = query.toLowerCase();
         return listAccessibleRepositories(token).stream()
                 .filter(repo -> matchesSearchQuery(repo, lowerQuery))
-                .collect(Collectors.toList());
+                .toList();
     }
 
     protected TestConnectionResponse handleTestConnectionFallback(TestConnectionRequest request, Throwable t) {

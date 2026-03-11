@@ -25,23 +25,18 @@
         <module>be-macro-common</module>
         <module>be-macro-messaging</module>
         <module>be-macro-integration-core</module>
-        <module>be-macro-integration-github-model</module>
-        <module>be-macro-integration-github</module>
-        <module>be-macro-integration-gitlab</module>
-        <module>be-macro-integration-bitbucket</module>
-        <module>be-macro-integration-azure-scm</module>
-        <module>be-macro-integration-azure-specification</module>
-        <module>be-macro-integration-jira</module>
-        <module>be-macro-integration-jenkins</module>
+        <module>be-macro-integration-scm</module>
+        <module>be-macro-integration-cicd</module>
+        <module>be-macro-integration-specification</module>
         <module>be-macro-datasource-model</module>
         <module>be-macro-bottleneck-core</module>
         <module>be-macro-settings</module>
         <module>be-macro-datasource</module>
         <module>be-macro-git</module>
-        <module>be-macro-specification-model</module>
         <module>be-macro-specification</module>
         <module>be-macro-server</module>
         <module>be-macro-settings-model</module>
+        <module>be-macro-statistics</module>
         <module>be-macro-widget</module>
         <module>be-macro-widget-export</module>
         <module>be-macro-query</module>
@@ -93,32 +88,17 @@
             </dependency>
             <dependency>
                 <groupId>com.bemacro</groupId>
-                <artifactId>be-macro-integration-github-model</artifactId>
+                <artifactId>be-macro-integration-scm</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.bemacro</groupId>
-                <artifactId>be-macro-integration-github</artifactId>
+                <artifactId>be-macro-integration-cicd</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.bemacro</groupId>
-                <artifactId>be-macro-integration-gitlab</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.bemacro</groupId>
-                <artifactId>be-macro-integration-bitbucket</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.bemacro</groupId>
-                <artifactId>be-macro-integration-azure-scm</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.bemacro</groupId>
-                <artifactId>be-macro-integration-azure-specification</artifactId>
+                <artifactId>be-macro-integration-specification</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
@@ -153,27 +133,17 @@
             </dependency>
             <dependency>
                 <groupId>com.bemacro</groupId>
-                <artifactId>be-macro-specification-model</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.bemacro</groupId>
                 <artifactId>be-macro-specification</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.bemacro</groupId>
-                <artifactId>be-macro-integration-jira</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.bemacro</groupId>
-                <artifactId>be-macro-integration-jenkins</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.bemacro</groupId>
                 <artifactId>be-macro-settings</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.bemacro</groupId>
+                <artifactId>be-macro-statistics</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

@@ -32,9 +32,4 @@ public interface PullRequestCommitRepository {
      * Delete all relationships for a PR.
      */
     void deleteByPrId(UUID prId);
-
-    /**
-     * Count commits in a PR.
-     */
-    long countByPrId(UUID prId);
 }

@@ -10,7 +10,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.net.URI;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
@@ -25,7 +24,7 @@ public class DatasourceProviderAdapter implements DatasourceProvider {
                         com.bemacro.datasource.model.enums.DatasourceStatus.ACTIVE)
                 .stream()
                 .map(this::mapToInfo)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     private DatasourceInfo mapToInfo(Datasource ds) {

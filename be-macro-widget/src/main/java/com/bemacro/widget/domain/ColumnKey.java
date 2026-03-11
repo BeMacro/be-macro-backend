@@ -1,5 +1,7 @@
 package com.bemacro.widget.domain;
 
+import com.bemacro.widget.application.dto.response.TableWidgetData;
+
 /**
  * Interface for column key definitions used in widgets.
  * Provides a contract for accessing column key and label information.
@@ -16,4 +18,17 @@ public interface ColumnKey {
      * @return the column label
      */
     String getLabel();
+
+    /**
+     * Converts the column key to a ColumnDef object.
+     * @return the ColumnDef
+     */
+    default TableWidgetData.ColumnDef toColumnDef() {
+        return TableWidgetData.ColumnDef.builder()
+                .key(getKey())
+                .dataIndex(getKey())
+                .title(getLabel())
+                .sorter(true)
+                .build();
+    }
 }

@@ -4,7 +4,7 @@ import com.bemacro.bottleneck.application.dto.widget.HealthScoreResult;
 import com.bemacro.bottleneck.application.dto.widget.PeriodComparisonResult;
 import com.bemacro.bottleneck.application.dto.widget.SeverityCountsDto;
 import com.bemacro.bottleneck.domain.valueobject.BottleneckTrendDirection;
-import com.bemacro.widget.math.StatisticsCalculator;
+import com.bemacro.statistics.StatisticsCalculator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 

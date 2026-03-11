@@ -18,7 +18,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.CollectionUtils;
+import org.apache.commons.collections4.CollectionUtils;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -27,7 +27,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 /**
  * Service for collecting commits using JGit.
@@ -105,7 +104,7 @@ public class CommitCollectionService implements CommitCollectionUseCase {
                                 // 4b. Filter out already analyzed commits (INCREMENTAL)
                                 List<String> newCommitShas = discoveredShas.stream()
                                                 .filter(sha -> !existingCommitShas.contains(sha))
-                                                .collect(Collectors.toList());
+                                                .toList();
 
                                 log.info("Processing {} new commits ({} already exist)",
                                                 newCommitShas.size(), discoveredShas.size() - newCommitShas.size());
@@ -251,7 +250,7 @@ public class CommitCollectionService implements CommitCollectionUseCase {
 
                 List<com.bemacro.git.domain.entity.FileChange> filteredChanges = fileChanges.stream()
                                 .filter(fileChange -> !config.shouldExcludeFile(fileChange.getFilePath()))
-                                .collect(Collectors.toList());
+                                .toList();
 
                 int removedCount = fileChanges.size() - filteredChanges.size();
                 if (removedCount > 0) {

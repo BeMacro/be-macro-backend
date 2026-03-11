@@ -8,16 +8,15 @@ import com.bemacro.specification.infrastructure.repository.SpecificationItemRepo
 import com.bemacro.specification.presentation.request.SpecificationWidgetRequest;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
-import com.bemacro.widget.model.response.TableWidgetData;
+import com.bemacro.widget.application.dto.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
-import java.util.stream.Collectors;
 
-import static com.bemacro.widget.model.response.TableWidgetData.ColumnDef;
+import static com.bemacro.widget.application.dto.response.TableWidgetData.ColumnDef;
 
 /**
  * Table widget showing items stuck in the IN_PROGRESS phase beyond the stale threshold.
@@ -60,7 +59,7 @@ public class SpecificationStuckItemsWidgetProvider extends AbstractSpecification
                 .filter(item -> "IN_PROGRESS".equalsIgnoreCase(item.getPhase()))
                 .filter(item -> item.getTimeInProgressDays() != null && item.getTimeInProgressDays() > staleThresholdDays)
                 .sorted(Comparator.comparing(SpecificationItem::getTimeInProgressDays, Comparator.nullsLast(Comparator.reverseOrder())))
-                .collect(Collectors.toList());
+                .toList();
 
         int totalCount = stuckItems.size();
 
@@ -85,7 +84,7 @@ public class SpecificationStuckItemsWidgetProvider extends AbstractSpecification
                     row.put("webUrl", item.getWebUrl());
                     return row;
                 })
-                .collect(Collectors.toList());
+                .toList();
 
         log.debug("StuckItems: analysisId={}, threshold={}d, total={}, returned={}",
                 request.getAnalysisId(), staleThresholdDays, totalCount, rows.size());
@@ -94,16 +93,6 @@ public class SpecificationStuckItemsWidgetProvider extends AbstractSpecification
                 .rows(rows)
                 .total(totalCount)
                 .columns(getColumns())
-                .build();
-    }
-
-    @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-                .type(SpecificationWidgetType.STUCK_ITEMS.getFullType())
-                .title(SpecificationWidgetType.STUCK_ITEMS.getTitle())
-                .description(SpecificationWidgetType.STUCK_ITEMS.getDescription())
-                .visualizationType("TABLE")
                 .build();
     }
 

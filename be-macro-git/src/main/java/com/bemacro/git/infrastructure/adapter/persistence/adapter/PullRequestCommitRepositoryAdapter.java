@@ -9,7 +9,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 /**
  * Repository adapter for PullRequestCommit junction entity.
@@ -35,27 +34,22 @@ public class PullRequestCommitRepositoryAdapter implements PullRequestCommitRepo
     public List<PullRequestCommit> saveAll(List<PullRequestCommit> relationships) {
         var entities = relationships.stream()
                 .map(mapper::toEntity)
-                .collect(Collectors.toList());
+                .toList();
         var savedEntities = jpaRepository.saveAll(entities);
         return savedEntities.stream()
                 .map(mapper::toDomain)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     @Override
     public List<PullRequestCommit> findByPrIdOrderByOrderIndexAsc(UUID prId) {
         return jpaRepository.findByPrIdOrderByOrderIndexAsc(prId).stream()
                 .map(mapper::toDomain)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     @Override
     public void deleteByPrId(UUID prId) {
         jpaRepository.deleteByPrId(prId);
-    }
-
-    @Override
-    public long countByPrId(UUID prId) {
-        return jpaRepository.countByPrId(prId);
     }
 }

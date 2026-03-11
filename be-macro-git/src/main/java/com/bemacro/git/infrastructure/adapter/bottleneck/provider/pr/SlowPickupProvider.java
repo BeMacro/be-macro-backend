@@ -1,39 +1,37 @@
 package com.bemacro.git.infrastructure.adapter.bottleneck.provider.pr;
 
+import com.bemacro.git.infrastructure.adapter.bottleneck.provider.BottleneckProviderSupport.Thresholds;
 import com.bemacro.bottleneck.application.dto.AffectedItemDto;
 import com.bemacro.bottleneck.application.service.RuleEvaluationService;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
-import com.bemacro.git.domain.entity.DevelopmentAnalysis;
 import com.bemacro.git.domain.entity.PullRequest;
-import com.bemacro.git.domain.query.PullRequestFilterCriteria;
-import com.bemacro.git.infrastructure.adapter.bottleneck.provider.BottleneckAffectedItemsProvider;
-import com.bemacro.widget.model.response.TableWidgetData;
-import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Pageable;
+import com.bemacro.widget.application.dto.response.TableWidgetData;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
+import java.util.Objects;
 
 /**
  * Provider for SLOW_PICKUP bottleneck affected items.
  * Shows PRs that waited too long before first review.
  */
 @Component
-@RequiredArgsConstructor
-public class SlowPickupProvider implements BottleneckAffectedItemsProvider {
+public class SlowPickupProvider extends AbstractPrRuleProvider {
 
     private static final String RULE_CODE = "SLOW_PICKUP";
-    private static final double DEFAULT_WARNING_THRESHOLD = 24.0; // 24 hours
-    private static final double DEFAULT_CRITICAL_THRESHOLD = 48.0; // 48 hours
+    private static final double DEFAULT_WARNING_THRESHOLD = 24.0;
+    private static final double DEFAULT_CRITICAL_THRESHOLD = 48.0;
 
-    private final DevelopmentAnalysisRepository analysisRepository;
-    private final PullRequestRepository pullRequestRepository;
-    private final RuleEvaluationService ruleEvaluationService;
+    public SlowPickupProvider(
+            DevelopmentAnalysisRepository analysisRepository,
+            PullRequestRepository pullRequestRepository,
+            RuleEvaluationService ruleEvaluationService) {
+        super(analysisRepository, pullRequestRepository, ruleEvaluationService);
+    }
 
     @Override
     public String getRuleCode() {
@@ -41,26 +39,28 @@ public class SlowPickupProvider implements BottleneckAffectedItemsProvider {
     }
 
     @Override
-    public List<AffectedItemDto> getAffectedItems(UUID analysisId, Instant rangeStart, Instant rangeEnd) {
-        DevelopmentAnalysis analysis = analysisRepository.findById(analysisId).orElse(null);
-        if (analysis == null) {
-            return List.of();
-        }
+    protected double getDefaultWarningThreshold() {
+        return DEFAULT_WARNING_THRESHOLD;
+    }
 
-        Thresholds thresholds = getThresholds(analysisId);
-        List<PullRequest> prs = getPullRequestsForAnalysis(analysis, rangeStart, rangeEnd);
+    @Override
+    protected double getDefaultCriticalThreshold() {
+        return DEFAULT_CRITICAL_THRESHOLD;
+    }
 
+    @Override
+    protected List<AffectedItemDto> evaluateAndCollect(List<PullRequest> prs, Thresholds thresholds) {
         return prs.stream()
                 .filter(pr -> {
                     Long waitHours = pr.timeToFirstReviewHours();
-                    return waitHours != null && waitHours >= thresholds.warning;
+                    return waitHours != null && waitHours >= thresholds.warning();
                 })
                 .sorted((a, b) -> {
                     Long waitA = a.timeToFirstReviewHours();
                     Long waitB = b.timeToFirstReviewHours();
                     if (waitA == null) return 1;
                     if (waitB == null) return -1;
-                    return Long.compare(waitB, waitA); // Descending
+                    return Long.compare(waitB, waitA);
                 })
                 .limit(50)
                 .map(pr -> toAffectedItem(pr, thresholds))
@@ -68,104 +68,27 @@ public class SlowPickupProvider implements BottleneckAffectedItemsProvider {
     }
 
     @Override
-    public List<TableWidgetData.ColumnDef> getColumns() {
+    protected List<TableWidgetData.ColumnDef> getRuleSpecificColumns() {
         return List.of(
-                TableWidgetData.ColumnDef.builder()
-                        .title("Created")
-                        .dataIndex("createdAt")
-                        .key("createdAt")
-                        .sorter(true)
-                        .build(),
-                TableWidgetData.ColumnDef.builder()
-                        .title("PR")
-                        .dataIndex("number")
-                        .key("number")
-                        .sorter(true)
-                        .build(),
-                TableWidgetData.ColumnDef.builder()
-                        .title("Title")
-                        .dataIndex("title")
-                        .key("title")
-                        .sorter(true)
-                        .build(),
-                TableWidgetData.ColumnDef.builder()
-                        .title("Author")
-                        .dataIndex("author")
-                        .key("author")
-                        .sorter(true)
-                        .build(),
-                TableWidgetData.ColumnDef.builder()
-                        .title("First Review")
-                        .dataIndex("firstReviewDate")
-                        .key("firstReviewDate")
-                        .sorter(true)
-                        .build(),
-                TableWidgetData.ColumnDef.builder()
-                        .title("Wait Time (h)")
-                        .dataIndex("waitTimeHours")
-                        .key("waitTimeHours")
-                        .sorter(true)
-                        .build()
+                buildColumnDef("firstReviewDate", "First Review"),
+                buildColumnDef("waitTimeHours", "Wait Time (h)")
         );
-    }
-
-    private record Thresholds(double warning, double critical) {}
-
-    private Thresholds getThresholds(UUID analysisId) {
-        var ruleOpt = ruleEvaluationService.getAtomicRulesWithSelections("ANALYSIS", analysisId).stream()
-                .filter(r -> RULE_CODE.equals(r.getRule().getCode()))
-                .findFirst();
-
-        double warning = ruleOpt
-                .map(RuleEvaluationService.AtomicRuleWithSelection::getEffectiveWarningThreshold)
-                .orElse(DEFAULT_WARNING_THRESHOLD);
-        double critical = ruleOpt
-                .map(RuleEvaluationService.AtomicRuleWithSelection::getEffectiveCriticalThreshold)
-                .orElse(DEFAULT_CRITICAL_THRESHOLD);
-
-        return new Thresholds(warning, critical);
     }
 
     private AffectedItemDto toAffectedItem(PullRequest pr, Thresholds thresholds) {
         Long waitHours = pr.timeToFirstReviewHours();
-        String severity = (waitHours != null && waitHours >= thresholds.critical) ? "CRITICAL" : "WARNING";
+        String severity = (waitHours != null && waitHours >= thresholds.critical()) ? "CRITICAL" : "WARNING";
 
-        // Get first review date
         Instant firstReviewDate = pr.getReviews().stream()
                 .map(r -> r.getSubmittedAt())
-                .filter(java.util.Objects::nonNull)
+                .filter(Objects::nonNull)
                 .min(Instant::compareTo)
                 .orElse(null);
 
-        Map<String, Object> metadata = new HashMap<>();
-        metadata.put("number", pr.getNumber());
-        metadata.put("title", pr.getTitle());
-        metadata.put("author", pr.getAuthor() != null ? pr.getAuthor().name() : null);
-        metadata.put("createdAt", pr.getCreatedAt() != null ? pr.getCreatedAt().toString() : null);
-        metadata.put("firstReviewDate", firstReviewDate != null ? firstReviewDate.toString() : null);
-        metadata.put("waitTimeHours", waitHours);
+        Map<String, Object> ruleMetadata = new HashMap<>();
+        ruleMetadata.put("firstReviewDate", firstReviewDate != null ? firstReviewDate.toString() : null);
+        ruleMetadata.put("waitTimeHours", waitHours);
 
-        String displayName = pr.getTitle() != null
-                ? (pr.getTitle().length() > 80 ? pr.getTitle().substring(0, 77) + "..." : pr.getTitle())
-                : "#" + pr.getNumber();
-
-        return AffectedItemDto.builder()
-                .id(pr.getId() != null ? pr.getId().toString() : null)
-                .displayName(displayName)
-                .url(pr.getWebUrl())
-                .subjectType("PR")
-                .severity(severity)
-                .metadata(metadata)
-                .build();
-    }
-
-    private List<PullRequest> getPullRequestsForAnalysis(DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd) {
-        PullRequestFilterCriteria criteria = PullRequestFilterCriteria.builder()
-                .developmentAnalysisId(analysis.getId())
-                .createdAtFrom(rangeStart)
-                .createdAtTo(rangeEnd)
-                .build();
-
-        return pullRequestRepository.find(criteria, Pageable.unpaged()).getContent();
+        return buildPrAffectedItem(pr, severity, ruleMetadata);
     }
 }

@@ -7,9 +7,9 @@ import com.bemacro.bottleneck.application.dto.widget.BottleneckWidgetRequest;
 import com.bemacro.bottleneck.application.port.output.BottleneckWidgetDataPort;
 import com.bemacro.bottleneck.domain.valueobject.BottleneckWidgetType;
 import com.bemacro.widget.domain.WidgetMetadata;
-import com.bemacro.widget.model.request.DateRange;
-import com.bemacro.widget.model.response.WidgetData;
-import com.bemacro.widget.service.WidgetRegistry;
+import com.bemacro.widget.application.dto.request.DateRange;
+import com.bemacro.widget.application.dto.response.WidgetData;
+import com.bemacro.widget.application.service.WidgetRegistry;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
@@ -70,7 +70,7 @@ public class BottleneckWidgetController {
         // Build filters
         Map<String, Object> filters = new HashMap<>();
         if (typeCode != null) {
-            filters.put("typeCode", typeCode);
+            filters.put("ruleCode", typeCode);
         }
         if (severity != null) {
             filters.put("severity", severity);
@@ -125,10 +125,6 @@ public class BottleneckWidgetController {
     }
 
     private DateRange buildDateRange(LocalDate startDate, LocalDate endDate) {
-        if (startDate == null && endDate == null) {
-            return null; // Let the provider use defaults
-        }
-
         LocalDate effectiveStart = startDate != null ? startDate : LocalDate.now().minusDays(30);
         LocalDate effectiveEnd = endDate != null ? endDate : LocalDate.now();
 

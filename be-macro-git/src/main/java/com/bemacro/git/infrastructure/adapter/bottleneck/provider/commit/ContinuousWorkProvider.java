@@ -1,44 +1,37 @@
 package com.bemacro.git.infrastructure.adapter.bottleneck.provider.commit;
 
+import com.bemacro.git.infrastructure.adapter.bottleneck.provider.BottleneckProviderSupport.Thresholds;
 import com.bemacro.bottleneck.application.dto.AffectedItemDto;
 import com.bemacro.bottleneck.application.service.RuleEvaluationService;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.domain.entity.Commit;
 import com.bemacro.git.domain.entity.DevelopmentAnalysis;
 import com.bemacro.git.domain.port.output.CommitRepository;
-import com.bemacro.git.domain.query.CommitFilterCriteria;
-import com.bemacro.git.infrastructure.adapter.bottleneck.provider.BottleneckAffectedItemsProvider;
-import com.bemacro.widget.model.response.TableWidgetData;
-import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Pageable;
+import com.bemacro.widget.application.dto.response.TableWidgetData;
 import org.springframework.stereotype.Component;
 
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
-import java.util.UUID;
 
 /**
  * Provider for CONTINUOUS_WORK bottleneck affected items.
  * Shows developers who have been working continuously without breaks.
  */
 @Component
-@RequiredArgsConstructor
-public class ContinuousWorkProvider implements BottleneckAffectedItemsProvider {
+public class ContinuousWorkProvider extends AbstractCommitRuleProvider {
 
     private static final String RULE_CODE = "CONTINUOUS_WORK";
-    private static final double DEFAULT_WARNING_THRESHOLD = 10.0; // 10 consecutive days
-    private static final double DEFAULT_CRITICAL_THRESHOLD = 14.0; // 14 consecutive days
 
-    private final DevelopmentAnalysisRepository analysisRepository;
-    private final CommitRepository commitRepository;
-    private final RuleEvaluationService ruleEvaluationService;
+    public ContinuousWorkProvider(DevelopmentAnalysisRepository analysisRepository,
+                                  CommitRepository commitRepository,
+                                  RuleEvaluationService ruleEvaluationService) {
+        super(analysisRepository, commitRepository, ruleEvaluationService);
+    }
 
     @Override
     public String getRuleCode() {
@@ -46,16 +39,28 @@ public class ContinuousWorkProvider implements BottleneckAffectedItemsProvider {
     }
 
     @Override
-    public List<AffectedItemDto> getAffectedItems(UUID analysisId, Instant rangeStart, Instant rangeEnd) {
-        DevelopmentAnalysis analysis = analysisRepository.findById(analysisId).orElse(null);
-        if (analysis == null) {
-            return List.of();
-        }
+    protected double getDefaultWarningThreshold() {
+        return 10.0;
+    }
 
-        Thresholds thresholds = getThresholds(analysisId);
-        List<Commit> commits = getCommitsForAnalysis(analysis, rangeStart, rangeEnd);
+    @Override
+    protected double getDefaultCriticalThreshold() {
+        return 14.0;
+    }
 
-        // Aggregate commits by author and track work days
+    @Override
+    public List<TableWidgetData.ColumnDef> getColumns() {
+        return List.of(
+                buildColumnDef("date", "Date"),
+                buildColumnDef("author", "Author"),
+                buildColumnDef("consecutiveDays", "Consecutive Days"),
+                buildColumnDef("commitsCount", "Commits in Period"),
+                buildColumnDef("organization", "Organization")
+        );
+    }
+
+    @Override
+    protected List<AffectedItemDto> evaluateAndCollect(DevelopmentAnalysis analysis, List<Commit> commits, Thresholds thresholds) {
         Map<String, AuthorWorkPattern> authorPatterns = new HashMap<>();
 
         for (Commit commit : commits) {
@@ -75,10 +80,9 @@ public class ContinuousWorkProvider implements BottleneckAffectedItemsProvider {
             pattern.commitCount++;
         }
 
-        // Calculate consecutive days for each author
         return authorPatterns.values().stream()
                 .peek(this::calculateMaxConsecutiveDays)
-                .filter(pattern -> pattern.maxConsecutiveDays >= thresholds.warning)
+                .filter(pattern -> pattern.maxConsecutiveDays >= thresholds.warning())
                 .sorted((a, b) -> Integer.compare(b.maxConsecutiveDays, a.maxConsecutiveDays))
                 .limit(50)
                 .map(pattern -> toAffectedItem(pattern, thresholds))
@@ -86,57 +90,11 @@ public class ContinuousWorkProvider implements BottleneckAffectedItemsProvider {
     }
 
     @Override
-    public List<TableWidgetData.ColumnDef> getColumns() {
-        return List.of(
-                TableWidgetData.ColumnDef.builder()
-                        .title("Date")
-                        .dataIndex("date")
-                        .key("date")
-                        .sorter(true)
-                        .build(),
-                TableWidgetData.ColumnDef.builder()
-                        .title("Author")
-                        .dataIndex("author")
-                        .key("author")
-                        .sorter(true)
-                        .build(),
-                TableWidgetData.ColumnDef.builder()
-                        .title("Consecutive Days")
-                        .dataIndex("consecutiveDays")
-                        .key("consecutiveDays")
-                        .sorter(true)
-                        .build(),
-                TableWidgetData.ColumnDef.builder()
-                        .title("Commits in Period")
-                        .dataIndex("commitsCount")
-                        .key("commitsCount")
-                        .sorter(true)
-                        .build(),
-                TableWidgetData.ColumnDef.builder()
-                        .title("Organization")
-                        .dataIndex("organization")
-                        .key("organization")
-                        .sorter(true)
-                        .build()
-        );
+    protected List<TableWidgetData.ColumnDef> getRuleSpecificColumns() {
+        return List.of();
     }
 
-    private record Thresholds(double warning, double critical) {}
-
-    private Thresholds getThresholds(UUID analysisId) {
-        var ruleOpt = ruleEvaluationService.getAtomicRulesWithSelections("ANALYSIS", analysisId).stream()
-                .filter(r -> RULE_CODE.equals(r.getRule().getCode()))
-                .findFirst();
-
-        double warning = ruleOpt
-                .map(RuleEvaluationService.AtomicRuleWithSelection::getEffectiveWarningThreshold)
-                .orElse(DEFAULT_WARNING_THRESHOLD);
-        double critical = ruleOpt
-                .map(RuleEvaluationService.AtomicRuleWithSelection::getEffectiveCriticalThreshold)
-                .orElse(DEFAULT_CRITICAL_THRESHOLD);
-
-        return new Thresholds(warning, critical);
-    }
+    // ==================== Inner Classes ====================
 
     private static class AuthorWorkPattern {
         String authorName;
@@ -151,6 +109,8 @@ public class ContinuousWorkProvider implements BottleneckAffectedItemsProvider {
             this.organization = organization;
         }
     }
+
+    // ==================== Helpers ====================
 
     private void calculateMaxConsecutiveDays(AuthorWorkPattern pattern) {
         if (pattern.workDays.isEmpty()) {
@@ -184,14 +144,15 @@ public class ContinuousWorkProvider implements BottleneckAffectedItemsProvider {
     }
 
     private String extractOrganization(Commit commit) {
-        if (commit.getRepositoryFullName() != null && commit.getRepositoryFullName().contains("/")) {
-            return commit.getRepositoryFullName().split("/", 2)[0];
+        String repoFullName = commit.getRepositoryFullName();
+        if (repoFullName == null || !repoFullName.contains("/")) {
+            return repoFullName != null ? repoFullName : "";
         }
-        return null;
+        return repoFullName.substring(0, repoFullName.indexOf('/'));
     }
 
     private AffectedItemDto toAffectedItem(AuthorWorkPattern pattern, Thresholds thresholds) {
-        String severity = pattern.maxConsecutiveDays >= thresholds.critical ? "CRITICAL" : "WARNING";
+        String severity = pattern.maxConsecutiveDays >= thresholds.critical() ? "CRITICAL" : "WARNING";
 
         Map<String, Object> metadata = new HashMap<>();
         metadata.put("date", pattern.consecutiveEndDate != null ? pattern.consecutiveEndDate.toString() : null);
@@ -207,23 +168,5 @@ public class ContinuousWorkProvider implements BottleneckAffectedItemsProvider {
                 .severity(severity)
                 .metadata(metadata)
                 .build();
-    }
-
-    private List<Commit> getCommitsForAnalysis(DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd) {
-        CommitFilterCriteria.CommitFilterCriteriaBuilder builder = CommitFilterCriteria.builder()
-                .developmentAnalysisId(analysis.getId())
-                .authorDateFrom(rangeStart)
-                .authorDateTo(rangeEnd);
-
-        String selectionMode = analysis.getSelectionMode();
-        if ("SINGLE_REPO".equals(selectionMode) ||
-                (selectionMode == null && analysis.getRepositoryFullName() != null
-                        && !"*".equals(analysis.getRepositoryFullName()))) {
-            builder.repositoryFullName(analysis.getRepositoryFullName());
-        } else if ("FILTER_BY_ORG".equals(selectionMode) && analysis.getOrganization() != null) {
-            builder.repositoryFullNamePrefix(analysis.getOrganization() + "/");
-        }
-
-        return commitRepository.find(builder.build(), Pageable.unpaged()).getContent();
     }
 }

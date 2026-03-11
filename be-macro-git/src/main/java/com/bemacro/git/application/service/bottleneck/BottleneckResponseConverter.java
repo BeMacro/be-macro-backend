@@ -112,7 +112,7 @@ public class BottleneckResponseConverter {
             List<AffectedItemDto> items = port.getAffectedItems(contextId, ruleCode, rangeStart, rangeEnd);
             return items.stream()
                     .map(this::toAffectedItem)
-                    .collect(Collectors.toList());
+                    .toList();
         } catch (Exception e) {
             log.warn("Failed to fetch affected items for rule {}: {}", ruleCode, e.getMessage());
             return List.of();

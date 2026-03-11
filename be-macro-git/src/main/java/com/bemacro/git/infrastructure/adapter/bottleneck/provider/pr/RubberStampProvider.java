@@ -1,42 +1,37 @@
 package com.bemacro.git.infrastructure.adapter.bottleneck.provider.pr;
 
+import com.bemacro.git.infrastructure.adapter.bottleneck.provider.BottleneckProviderSupport.Thresholds;
 import com.bemacro.bottleneck.application.dto.AffectedItemDto;
 import com.bemacro.bottleneck.application.service.RuleEvaluationService;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
-import com.bemacro.git.domain.entity.DevelopmentAnalysis;
 import com.bemacro.git.domain.entity.PullRequest;
-import com.bemacro.git.domain.entity.PullRequestReview;
-import com.bemacro.git.domain.query.PullRequestFilterCriteria;
-import com.bemacro.git.infrastructure.adapter.bottleneck.provider.BottleneckAffectedItemsProvider;
 import com.bemacro.integration.core.presentation.model.ReviewState;
-import com.bemacro.widget.model.response.TableWidgetData;
-import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Pageable;
+import com.bemacro.widget.application.dto.response.TableWidgetData;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
-import java.time.Instant;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 /**
  * Provider for RUBBER_STAMP bottleneck affected items.
  * Shows PRs that were approved very quickly with minimal or no comments.
+ * Uses inverted logic: filters PRs where time-to-approve <= warning threshold.
  */
 @Component
-@RequiredArgsConstructor
-public class RubberStampProvider implements BottleneckAffectedItemsProvider {
+public class RubberStampProvider extends AbstractPrRuleProvider {
 
     private static final String RULE_CODE = "RUBBER_STAMP";
-    private static final double DEFAULT_WARNING_THRESHOLD = 5.0; // 5 minutes
-    private static final double DEFAULT_CRITICAL_THRESHOLD = 2.0; // 2 minutes
+    private static final double DEFAULT_WARNING_THRESHOLD = 5.0;
+    private static final double DEFAULT_CRITICAL_THRESHOLD = 2.0;
 
-    private final DevelopmentAnalysisRepository analysisRepository;
-    private final PullRequestRepository pullRequestRepository;
-    private final RuleEvaluationService ruleEvaluationService;
+    public RubberStampProvider(
+            DevelopmentAnalysisRepository analysisRepository,
+            PullRequestRepository pullRequestRepository,
+            RuleEvaluationService ruleEvaluationService) {
+        super(analysisRepository, pullRequestRepository, ruleEvaluationService);
+    }
 
     @Override
     public String getRuleCode() {
@@ -44,86 +39,41 @@ public class RubberStampProvider implements BottleneckAffectedItemsProvider {
     }
 
     @Override
-    public List<AffectedItemDto> getAffectedItems(UUID analysisId, Instant rangeStart, Instant rangeEnd) {
-        DevelopmentAnalysis analysis = analysisRepository.findById(analysisId).orElse(null);
-        if (analysis == null) {
-            return List.of();
-        }
+    protected double getDefaultWarningThreshold() {
+        return DEFAULT_WARNING_THRESHOLD;
+    }
 
-        Thresholds thresholds = getThresholds(analysisId);
-        List<PullRequest> prs = getPullRequestsForAnalysis(analysis, rangeStart, rangeEnd);
+    @Override
+    protected double getDefaultCriticalThreshold() {
+        return DEFAULT_CRITICAL_THRESHOLD;
+    }
 
+    @Override
+    protected List<AffectedItemDto> evaluateAndCollect(List<PullRequest> prs, Thresholds thresholds) {
         return prs.stream()
-                .filter(pr -> hasQuickApproval(pr, thresholds.warning))
+                .filter(pr -> hasQuickApproval(pr, thresholds.warning()))
                 .sorted((a, b) -> Long.compare(getTimeToApproveMinutes(a), getTimeToApproveMinutes(b)))
                 .limit(50)
-                .map(pr -> toAffectedItem(pr, thresholds))
+                .map(pr -> {
+                    long timeToApprove = getTimeToApproveMinutes(pr);
+                    String severity = timeToApprove <= thresholds.critical() ? "CRITICAL" : "WARNING";
+
+                    return buildPrAffectedItem(pr, severity, Map.of(
+                            "reviewer", getFirstApprover(pr) != null ? getFirstApprover(pr) : "",
+                            "timeToApprove", timeToApprove,
+                            "commentsCount", pr.totalComments()
+                    ));
+                })
                 .toList();
     }
 
     @Override
-    public List<TableWidgetData.ColumnDef> getColumns() {
+    protected List<TableWidgetData.ColumnDef> getRuleSpecificColumns() {
         return List.of(
-                TableWidgetData.ColumnDef.builder()
-                        .title("Created")
-                        .dataIndex("createdAt")
-                        .key("createdAt")
-                        .sorter(true)
-                        .build(),
-                TableWidgetData.ColumnDef.builder()
-                        .title("PR")
-                        .dataIndex("number")
-                        .key("number")
-                        .sorter(true)
-                        .build(),
-                TableWidgetData.ColumnDef.builder()
-                        .title("Title")
-                        .dataIndex("title")
-                        .key("title")
-                        .sorter(true)
-                        .build(),
-                TableWidgetData.ColumnDef.builder()
-                        .title("Author")
-                        .dataIndex("author")
-                        .key("author")
-                        .sorter(true)
-                        .build(),
-                TableWidgetData.ColumnDef.builder()
-                        .title("Reviewer")
-                        .dataIndex("reviewer")
-                        .key("reviewer")
-                        .sorter(true)
-                        .build(),
-                TableWidgetData.ColumnDef.builder()
-                        .title("Time to Approve (min)")
-                        .dataIndex("timeToApprove")
-                        .key("timeToApprove")
-                        .sorter(true)
-                        .build(),
-                TableWidgetData.ColumnDef.builder()
-                        .title("Comments")
-                        .dataIndex("commentsCount")
-                        .key("commentsCount")
-                        .sorter(true)
-                        .build()
+                buildColumnDef("reviewer", "Reviewer"),
+                buildColumnDef("timeToApprove", "Time to Approve (min)"),
+                buildColumnDef("commentsCount", "Comments")
         );
-    }
-
-    private record Thresholds(double warning, double critical) {}
-
-    private Thresholds getThresholds(UUID analysisId) {
-        var ruleOpt = ruleEvaluationService.getAtomicRulesWithSelections("ANALYSIS", analysisId).stream()
-                .filter(r -> RULE_CODE.equals(r.getRule().getCode()))
-                .findFirst();
-
-        double warning = ruleOpt
-                .map(RuleEvaluationService.AtomicRuleWithSelection::getEffectiveWarningThreshold)
-                .orElse(DEFAULT_WARNING_THRESHOLD);
-        double critical = ruleOpt
-                .map(RuleEvaluationService.AtomicRuleWithSelection::getEffectiveCriticalThreshold)
-                .orElse(DEFAULT_CRITICAL_THRESHOLD);
-
-        return new Thresholds(warning, critical);
     }
 
     private boolean hasQuickApproval(PullRequest pr, double thresholdMinutes) {
@@ -160,42 +110,5 @@ public class RubberStampProvider implements BottleneckAffectedItemsProvider {
                 .min((a, b) -> a.getSubmittedAt().compareTo(b.getSubmittedAt()))
                 .map(r -> r.getReviewer() != null ? r.getReviewer().name() : null)
                 .orElse(null);
-    }
-
-    private AffectedItemDto toAffectedItem(PullRequest pr, Thresholds thresholds) {
-        long timeToApprove = getTimeToApproveMinutes(pr);
-        String severity = timeToApprove <= thresholds.critical ? "CRITICAL" : "WARNING";
-
-        Map<String, Object> metadata = new HashMap<>();
-        metadata.put("number", pr.getNumber());
-        metadata.put("title", pr.getTitle());
-        metadata.put("author", pr.getAuthor() != null ? pr.getAuthor().name() : null);
-        metadata.put("createdAt", pr.getCreatedAt() != null ? pr.getCreatedAt().toString() : null);
-        metadata.put("reviewer", getFirstApprover(pr));
-        metadata.put("timeToApprove", timeToApprove);
-        metadata.put("commentsCount", pr.totalComments());
-
-        String displayName = pr.getTitle() != null
-                ? (pr.getTitle().length() > 80 ? pr.getTitle().substring(0, 77) + "..." : pr.getTitle())
-                : "#" + pr.getNumber();
-
-        return AffectedItemDto.builder()
-                .id(pr.getId() != null ? pr.getId().toString() : null)
-                .displayName(displayName)
-                .url(pr.getWebUrl())
-                .subjectType("PR")
-                .severity(severity)
-                .metadata(metadata)
-                .build();
-    }
-
-    private List<PullRequest> getPullRequestsForAnalysis(DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd) {
-        PullRequestFilterCriteria criteria = PullRequestFilterCriteria.builder()
-                .developmentAnalysisId(analysis.getId())
-                .createdAtFrom(rangeStart)
-                .createdAtTo(rangeEnd)
-                .build();
-
-        return pullRequestRepository.find(criteria, Pageable.unpaged()).getContent();
     }
 }

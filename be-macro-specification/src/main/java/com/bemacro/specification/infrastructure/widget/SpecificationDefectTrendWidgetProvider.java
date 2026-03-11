@@ -6,8 +6,8 @@ import com.bemacro.specification.infrastructure.repository.SpecificationItemRepo
 import com.bemacro.specification.presentation.request.SpecificationWidgetRequest;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
-import com.bemacro.widget.model.response.ChartWidgetData;
-import com.bemacro.widget.model.response.TableWidgetData;
+import com.bemacro.widget.application.dto.response.ChartWidgetData;
+import com.bemacro.widget.application.dto.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -96,13 +96,13 @@ public class SpecificationDefectTrendWidgetProvider extends AbstractSpecificatio
         validateRequest(request);
         List<SpecificationItem> items = fetchItemsWithFilters(request).stream()
                 .filter(SpecificationItem::isDefect)
-                .collect(Collectors.toList());
+                .toList();
 
         return buildDetailTable(items, request, List.of(
-                col("key", "Key"), col("title", "Title"), col("type", "Type"),
-                col("state", "State"), col("phase", "Phase"),
-                col("priority", "Priority"), col("assignee", "Assignee"),
-                col("createdAt", "Created")
+                buildColumnDef("key", "Key"), buildColumnDef("title", "Title"), buildColumnDef("type", "Type"),
+                buildColumnDef("state", "State"), buildColumnDef("phase", "Phase"),
+                buildColumnDef("priority", "Priority"), buildColumnDef("assignee", "Assignee"),
+                buildColumnDef("createdAt", "Created")
         ), item -> {
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("key", item.getKey());
@@ -116,16 +116,6 @@ public class SpecificationDefectTrendWidgetProvider extends AbstractSpecificatio
             row.put("webUrl", item.getWebUrl());
             return row;
         });
-    }
-
-    @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-                .type(SpecificationWidgetType.DEFECT_TREND.getFullType())
-                .title(SpecificationWidgetType.DEFECT_TREND.getTitle())
-                .description(SpecificationWidgetType.DEFECT_TREND.getDescription())
-                .visualizationType("CHART")
-                .build();
     }
 
     private String toWeekKey(Instant instant) {

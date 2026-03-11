@@ -8,21 +8,26 @@ import com.bemacro.bottleneck.application.dto.widget.FormulaDisplayData;
 import com.bemacro.bottleneck.application.port.output.BottleneckWidgetDataPort;
 import com.bemacro.bottleneck.domain.definition.AtomicRuleDefinition;
 import com.bemacro.bottleneck.domain.valueobject.BottleneckWidgetType;
-import com.bemacro.widget.domain.WidgetMetadata;
+import com.bemacro.widget.application.service.BaseWidgetProvider;
 import com.bemacro.widget.domain.WidgetType;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
-/**
- * Widget provider for single bottleneck detail.
- * Shows formula, description, and suggested action.
- * Affected items are fetched via separate AFFECTED_ITEMS widget for lazy loading.
- */
+@Slf4j
 @Component
-public class BottleneckDetailWidgetProvider extends AbstractBottleneckWidgetProvider<BottleneckDetailWidgetData> {
+public class BottleneckDetailWidgetProvider extends BaseWidgetProvider<BottleneckDetailWidgetData, BottleneckWidgetRequest> {
+
+    private final List<BottleneckWidgetDataPort> dataPorts;
+
+    public BottleneckDetailWidgetProvider(List<BottleneckWidgetDataPort> dataPorts) {
+        this.dataPorts = dataPorts;
+    }
 
     @Override
     public WidgetType getType() {
@@ -30,70 +35,79 @@ public class BottleneckDetailWidgetProvider extends AbstractBottleneckWidgetProv
     }
 
     @Override
-    public BottleneckDetailWidgetData getData(BottleneckWidgetRequest request) {
-        validateRequest(request);
-
-        // Get type code from filters
-        String typeCode = getRequiredFilter(request, "typeCode");
-
-        BottleneckWidgetDataPort port = getDataPort(request.getContextType());
-
-        // Get type definition
-        BottleneckTypeDefinitionDto definition = port.getTypeDefinitions().stream()
-            .filter(d -> d.getTypeCode().equals(typeCode))
-            .findFirst()
-            .orElse(null);
-
-        // Get results for this type
-        List<BottleneckResultDto> allResults = fetchResults(request);
-        Optional<BottleneckResultDto> result = allResults.stream()
-            .filter(r -> r.getRuleCode().equals(typeCode))
-            .findFirst();
-
-        // Get rule definition for formula display
-        Optional<AtomicRuleDefinition> ruleDefinition = port.getRuleDefinition(typeCode);
-
-        // Build formula display
-        FormulaDisplayData formula = null;
-        if (ruleDefinition.isPresent() && result.isPresent()) {
-            AtomicRuleDefinition rule = ruleDefinition.get();
-            Map<String, Object> payload = result.get().getPayload();
-            double actualValue = payload != null && payload.get("actualValue") != null
-                ? ((Number) payload.get("actualValue")).doubleValue()
-                : 0.0;
-
-            formula = FormulaDisplayData.create(
-                rule.getMetricType(),
-                rule.getDefaultOperator().getSymbol(),
-                rule.getDefaultValue(),
-                actualValue
-            );
-            formula.setMetricDisplayName(rule.getName());
-        }
-
-        // Get affected count only (details fetched via AFFECTED_ITEMS widget)
-        int affectedCount = result.map(BottleneckResultDto::getAffectedCount).orElse(0);
-
-        return BottleneckDetailWidgetData.builder()
-            .typeCode(typeCode)
-            .title(definition != null ? definition.getTitle() : typeCode)
-            .description(definition != null ? definition.getDescription() : null)
-            .severity(result.map(BottleneckResultDto::getSeverity).orElse("OK"))
-            .formula(formula)
-            .suggestedAction(definition != null ? definition.getSuggestedAction() : null)
-            .category(definition != null ? definition.getCategory() : null)
-            .affectedCount(affectedCount)
-            .build();
+    public Class<BottleneckWidgetRequest> getRequestClass() {
+        return BottleneckWidgetRequest.class;
     }
 
     @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-            .type(BottleneckWidgetType.BOTTLENECK_DETAIL.getFullType())
-            .title(BottleneckWidgetType.BOTTLENECK_DETAIL.getTitle())
-            .description(BottleneckWidgetType.BOTTLENECK_DETAIL.getDescription())
-            .visualizationType("BOTTLENECK_DETAIL")
-            .supportedFilters(List.of("typeCode"))
-            .build();
+    public BottleneckDetailWidgetData getData(BottleneckWidgetRequest request) {
+        validateRequest(request);
+        String ruleCode = getRequiredFilter(request, "ruleCode");
+        BottleneckWidgetDataPort dataPort = resolveDataPort(request.getContextType());
+
+        Map<String, BottleneckTypeDefinitionDto> defMap = dataPort.getTypeDefinitions().stream()
+                .collect(Collectors.toMap(BottleneckTypeDefinitionDto::getTypeCode, Function.identity(), (a, b) -> a));
+
+        BottleneckTypeDefinitionDto definition = defMap.get(ruleCode);
+
+        List<BottleneckResultDto> results = dataPort.getResults(
+                request.getAnalysisId(),
+                request.getDateRange().getStartDate(),
+                request.getDateRange().getEndDate());
+
+        List<BottleneckResultDto> ruleResults = results.stream()
+                .filter(r -> ruleCode.equals(r.getRuleCode()))
+                .toList();
+
+        String severity = ruleResults.isEmpty() ? "OK" : ruleResults.getFirst().getSeverity();
+        int affectedCount = ruleResults.stream().mapToInt(BottleneckResultDto::getAffectedCount).sum();
+
+        FormulaDisplayData formula = buildFormula(dataPort, ruleCode, ruleResults);
+
+        return BottleneckDetailWidgetData.builder()
+                .typeCode(ruleCode)
+                .title(definition != null ? definition.getTitle() : ruleCode)
+                .description(definition != null ? definition.getDescription() : null)
+                .severity(severity)
+                .formula(formula)
+                .suggestedAction(definition != null ? definition.getSuggestedAction() : null)
+                .category(definition != null ? definition.getCategory() : "OTHER")
+                .affectedCount(affectedCount)
+                .build();
+    }
+
+    private FormulaDisplayData buildFormula(BottleneckWidgetDataPort dataPort, String ruleCode,
+                                            List<BottleneckResultDto> ruleResults) {
+        Optional<AtomicRuleDefinition> ruleDef = dataPort.getRuleDefinition(ruleCode);
+        if (ruleDef.isEmpty()) {
+            return null;
+        }
+
+        AtomicRuleDefinition rule = ruleDef.get();
+        double actualValue = ruleResults.stream()
+                .flatMap(r -> {
+                    if (r.getPayload() != null && r.getPayload().containsKey("actualValue")) {
+                        Object val = r.getPayload().get("actualValue");
+                        if (val instanceof Number number) {
+                            return java.util.stream.Stream.of(number.doubleValue());
+                        }
+                    }
+                    return java.util.stream.Stream.empty();
+                })
+                .findFirst()
+                .orElse(0.0);
+
+        return FormulaDisplayData.create(
+                rule.getMetricType(),
+                rule.getDefaultOperator().getSymbol(),
+                rule.getDefaultValue(),
+                actualValue);
+    }
+
+    private BottleneckWidgetDataPort resolveDataPort(String contextType) {
+        return dataPorts.stream()
+                .filter(port -> port.getContextType().equals(contextType))
+                .findFirst()
+                .orElse(dataPorts.getFirst());
     }
 }

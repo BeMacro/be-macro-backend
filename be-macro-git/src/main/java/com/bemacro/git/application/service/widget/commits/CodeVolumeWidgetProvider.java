@@ -11,11 +11,11 @@ import com.bemacro.git.domain.entity.Commit;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot;
 import com.bemacro.git.domain.valueobject.constants.ChartDataField;
-import com.bemacro.widget.domain.WidgetMetadata;
+import com.bemacro.git.domain.valueobject.constants.CommitColumnKey;
 import com.bemacro.widget.domain.WidgetType;
-import com.bemacro.widget.model.request.WidgetRequest;
-import com.bemacro.widget.model.response.ChartWidgetData;
-import com.bemacro.widget.model.response.TableWidgetData;
+import com.bemacro.widget.application.dto.request.WidgetRequest;
+import com.bemacro.widget.application.dto.response.ChartWidgetData;
+import com.bemacro.widget.application.dto.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -94,24 +94,20 @@ public class CodeVolumeWidgetProvider extends AbstractGitWidgetProvider<ChartWid
         List<Commit> commits = fetchCommits(request);
 
         return buildCommitDetailTable(commits, request, List.of(
-                col("shortSha", "SHA"), col("message", "Message"), col("author", "Author"),
-                col("authorDate", "Date"), col("additions", "Additions"),
-                col("deletions", "Deletions"), col("netLines", "Net Lines")
+                CommitColumnKey.SHORT_SHA.toColumnDef(),
+                CommitColumnKey.MESSAGE.toColumnDef(),
+                CommitColumnKey.AUTHOR.toColumnDef(),
+                CommitColumnKey.DATE.toColumnDef(),
+                CommitColumnKey.ADDITIONS.toColumnDef(),
+                CommitColumnKey.DELETIONS.toColumnDef(),
+                CommitColumnKey.NET.toColumnDef()
         ), commit -> {
             Map<String, Object> row = commitToRow(commit);
             int adds = commit.getComputedTotalAdditions() != null ? commit.getComputedTotalAdditions() : 0;
             int dels = commit.getComputedTotalDeletions() != null ? commit.getComputedTotalDeletions() : 0;
-            row.put("netLines", adds - dels);
+            row.put(CommitColumnKey.NET.getKey(), adds - dels);
             return row;
         });
     }
 
-    @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-                .type(getType().getFullType())
-                .title(GitWidgetType.GIT_CODE_VOLUME.getTitle())
-                .description(GitWidgetType.GIT_CODE_VOLUME.getDescription())
-                .build();
-    }
 }

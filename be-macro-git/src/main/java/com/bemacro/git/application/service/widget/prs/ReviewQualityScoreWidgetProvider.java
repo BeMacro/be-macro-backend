@@ -1,5 +1,6 @@
 package com.bemacro.git.application.service.widget.prs;
 
+import com.bemacro.git.domain.valueobject.constants.CommitColumnKey;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
@@ -11,12 +12,11 @@ import com.bemacro.git.domain.entity.PullRequestReview;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.valueobject.metrics.CycleTimeBreakdown;
 import com.bemacro.integration.core.presentation.model.PullRequestState;
-import com.bemacro.widget.design.WidgetStyleFactory;
-import com.bemacro.widget.domain.TrendDirection;
+import com.bemacro.widget.domain.valueobject.TrendDirection;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
-import com.bemacro.widget.model.request.WidgetRequest;
-import com.bemacro.widget.model.response.TableWidgetData;
+import com.bemacro.widget.application.dto.request.WidgetRequest;
+import com.bemacro.widget.application.dto.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import com.bemacro.git.domain.valueobject.constants.PrColumnKey;
 
 /**
  * Provider for Review Quality Score widget.
@@ -286,9 +287,9 @@ public class ReviewQualityScoreWidgetProvider extends AbstractGitWidgetProvider<
         List<PullRequest> prs = fetchPullRequests(request);
 
         return buildPrDetailTable(new ArrayList<>(prs), request, List.of(
-                col("number", "#"), col("title", "Title"), col("author", "Author"),
-                col("firstPassApproval", "First Pass"), col("reviewRounds", "Review Rounds"),
-                col("totalComments", "Comments")
+                PrColumnKey.NUMBER.toColumnDef(), PrColumnKey.TITLE.toColumnDef(), CommitColumnKey.AUTHOR.toColumnDef(),
+                PrColumnKey.FIRST_PASS.toColumnDef(), PrColumnKey.REVIEW_ROUNDS.toColumnDef(),
+                PrColumnKey.TOTAL_COMMENTS.toColumnDef()
         ), pr -> {
             Map<String, Object> row = prToRow(pr);
             row.put("firstPassApproval", pr.isFirstPassApproval());
@@ -298,14 +299,4 @@ public class ReviewQualityScoreWidgetProvider extends AbstractGitWidgetProvider<
         });
     }
 
-    @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-                .type(getType().getFullType())
-                .title(GitWidgetType.REVIEW_QUALITY_SCORE.getTitle())
-                .description(GitWidgetType.REVIEW_QUALITY_SCORE.getDescription())
-                .visualizationType("GAUGE")
-                .styleConfig(WidgetStyleFactory.reviewQualityScoreStyle())
-                .build();
-    }
 }

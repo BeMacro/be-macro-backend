@@ -10,7 +10,6 @@ import org.springframework.stereotype.Component;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 /**
  * Git module's implementation of core's BottleneckResultPersistencePort.
@@ -27,14 +26,14 @@ public class BottleneckResultPersistencePortAdapter implements BottleneckResultP
         if (results == null || results.isEmpty()) return;
         List<BottleneckDetectionResult> domain = results.stream()
                 .map(dto -> toDomain(contextId, dto, rangeStart, rangeEnd))
-                .collect(Collectors.toList());
+                .toList();
         repository.saveAll(domain);
     }
 
     @Override
     public List<BottleneckResultDto> findByContextAndDateRange(UUID contextId, Instant rangeStart, Instant rangeEnd) {
         List<BottleneckDetectionResult> list = repository.findByAnalysisIdAndDateRange(contextId, rangeStart, rangeEnd);
-        return list.stream().map(this::toDto).collect(Collectors.toList());
+        return list.stream().map(this::toDto).toList();
     }
 
     @Override

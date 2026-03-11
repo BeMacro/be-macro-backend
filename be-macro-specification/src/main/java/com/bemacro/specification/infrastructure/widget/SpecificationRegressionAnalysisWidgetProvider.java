@@ -6,14 +6,13 @@ import com.bemacro.specification.infrastructure.repository.SpecificationItemRepo
 import com.bemacro.specification.presentation.request.SpecificationWidgetRequest;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
-import com.bemacro.widget.model.response.TableWidgetData;
+import com.bemacro.widget.application.dto.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
-import static com.bemacro.widget.model.response.TableWidgetData.ColumnDef;
+import static com.bemacro.widget.application.dto.response.TableWidgetData.ColumnDef;
 
 /**
  * Table widget showing regression analysis grouped by regression count ranges.
@@ -74,7 +73,7 @@ public class SpecificationRegressionAnalysisWidgetProvider extends AbstractSpeci
             List<String> itemKeys = rangeItems.stream()
                     .map(SpecificationItem::getKey)
                     .filter(Objects::nonNull)
-                    .collect(Collectors.toList());
+                    .toList();
 
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("range", range.label);
@@ -91,16 +90,6 @@ public class SpecificationRegressionAnalysisWidgetProvider extends AbstractSpeci
                 .rows(rows)
                 .total(rows.size())
                 .columns(getColumns())
-                .build();
-    }
-
-    @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-                .type(SpecificationWidgetType.REGRESSION_ANALYSIS.getFullType())
-                .title(SpecificationWidgetType.REGRESSION_ANALYSIS.getTitle())
-                .description(SpecificationWidgetType.REGRESSION_ANALYSIS.getDescription())
-                .visualizationType("TABLE")
                 .build();
     }
 

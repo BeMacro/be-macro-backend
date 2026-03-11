@@ -1,5 +1,6 @@
 package com.bemacro.git.application.service.widget.prs;
 
+import com.bemacro.git.domain.valueobject.constants.CommitColumnKey;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
@@ -10,17 +11,16 @@ import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.valueobject.metrics.CycleTimeBreakdown;
 import com.bemacro.integration.core.presentation.model.PullRequestState;
-import com.bemacro.widget.design.WidgetStyleFactory;
-import com.bemacro.widget.domain.TrendDirection;
+import com.bemacro.widget.domain.valueobject.TrendDirection;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
-import com.bemacro.widget.model.request.WidgetRequest;
-import com.bemacro.widget.model.response.TableWidgetData;
+import com.bemacro.widget.application.dto.request.WidgetRequest;
+import com.bemacro.widget.application.dto.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
-import java.util.stream.Collectors;
+import com.bemacro.git.domain.valueobject.constants.PrColumnKey;
 
 /**
  * Provider for Cycle Time Chart widget.
@@ -138,7 +138,7 @@ public class CycleTimeChartWidgetProvider extends AbstractGitWidgetProvider<Cycl
                 .filter(Objects::nonNull)
                 .map(CycleTimeBreakdown::pickupHours)
                 .filter(Objects::nonNull)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     private List<Double> extractReviewHours(List<PullRequest> prs) {
@@ -147,7 +147,7 @@ public class CycleTimeChartWidgetProvider extends AbstractGitWidgetProvider<Cycl
                 .filter(Objects::nonNull)
                 .map(CycleTimeBreakdown::reviewHours)
                 .filter(Objects::nonNull)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     private List<Double> extractMergeHours(List<PullRequest> prs) {
@@ -156,7 +156,7 @@ public class CycleTimeChartWidgetProvider extends AbstractGitWidgetProvider<Cycl
                 .filter(Objects::nonNull)
                 .map(CycleTimeBreakdown::mergeHours)
                 .filter(Objects::nonNull)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     private List<Double> extractTotalHours(List<PullRequest> prs) {
@@ -165,7 +165,7 @@ public class CycleTimeChartWidgetProvider extends AbstractGitWidgetProvider<Cycl
                 .filter(Objects::nonNull)
                 .map(CycleTimeBreakdown::totalHours)
                 .filter(Objects::nonNull)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     private double average(List<Double> values) {
@@ -178,7 +178,7 @@ public class CycleTimeChartWidgetProvider extends AbstractGitWidgetProvider<Cycl
 
     private Double median(List<Double> values) {
         if (values.isEmpty()) return null;
-        List<Double> sorted = values.stream().sorted().collect(Collectors.toList());
+        List<Double> sorted = values.stream().sorted().toList();
         int size = sorted.size();
         if (size % 2 == 0) {
             return (sorted.get(size / 2 - 1) + sorted.get(size / 2)) / 2.0;
@@ -189,7 +189,7 @@ public class CycleTimeChartWidgetProvider extends AbstractGitWidgetProvider<Cycl
 
     private Double percentile(List<Double> values, int percentile) {
         if (values.isEmpty()) return null;
-        List<Double> sorted = values.stream().sorted().collect(Collectors.toList());
+        List<Double> sorted = values.stream().sorted().toList();
         int index = (int) Math.ceil(percentile / 100.0 * sorted.size()) - 1;
         index = Math.max(0, Math.min(index, sorted.size() - 1));
         return sorted.get(index);
@@ -230,9 +230,9 @@ public class CycleTimeChartWidgetProvider extends AbstractGitWidgetProvider<Cycl
                 .toList();
 
         return buildPrDetailTable(new ArrayList<>(prs), request, List.of(
-                col("number", "#"), col("title", "Title"), col("author", "Author"),
-                col("pickupHours", "Pickup (h)"), col("reviewHours", "Review (h)"),
-                col("mergeHours", "Merge (h)"), col("totalHours", "Total (h)")
+                PrColumnKey.NUMBER.toColumnDef(), PrColumnKey.TITLE.toColumnDef(), CommitColumnKey.AUTHOR.toColumnDef(),
+                PrColumnKey.PICKUP_HOURS.toColumnDef(), PrColumnKey.REVIEW_HOURS.toColumnDef(),
+                PrColumnKey.MERGE_HOURS.toColumnDef(), PrColumnKey.TOTAL_HOURS.toColumnDef()
         ), pr -> {
             Map<String, Object> row = prToRow(pr);
             CycleTimeBreakdown ct = pr.getComputedMetrics().cycleTimeBreakdown();
@@ -246,14 +246,4 @@ public class CycleTimeChartWidgetProvider extends AbstractGitWidgetProvider<Cycl
         });
     }
 
-    @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-                .type(getType().getFullType())
-                .title(GitWidgetType.PR_CYCLE_TIME_CHART.getTitle())
-                .description(GitWidgetType.PR_CYCLE_TIME_CHART.getDescription())
-                .visualizationType("BAR_CHART_STACKED")
-                .styleConfig(WidgetStyleFactory.cycleTimeChartStyle())
-                .build();
-    }
 }

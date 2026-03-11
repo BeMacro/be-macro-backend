@@ -1,7 +1,7 @@
 package com.bemacro.bottleneck.application.dto.widget;
 
 import com.bemacro.bottleneck.domain.valueobject.BottleneckWidgetType;
-import com.bemacro.widget.model.request.WidgetRequest;
+import com.bemacro.widget.application.dto.request.WidgetRequest;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;

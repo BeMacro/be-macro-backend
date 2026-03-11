@@ -24,7 +24,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 /**
  * Service for processing work items from raw JSON sources.
@@ -61,7 +60,7 @@ public class WorkItemProcessorService {
             List<SpecificationItem> items = sources.stream()
                     .map(source -> processItem(source, analysis))
                     .filter(item -> item != null)
-                    .collect(Collectors.toList());
+                    .toList();
 
             itemRepository.saveAll(items);
 
@@ -147,7 +146,7 @@ public class WorkItemProcessorService {
             List<SpecificationItemMetricsCalculator.StateTransition> stateHistory = extractorStateHistory.stream()
                     .map(st -> new SpecificationItemMetricsCalculator.StateTransition(st.timestamp(), st.fromState(),
                             st.toState()))
-                    .collect(Collectors.toList());
+                    .toList();
 
             SpecificationItemMetricsCalculator.SpecificationItemMetrics metrics = metricsCalculator
                     .calculate(stateHistory, analysis, type, createdAt, resolvedAt);

@@ -1,5 +1,6 @@
 package com.bemacro.git.application.service.widget;
 
+import com.bemacro.git.domain.valueobject.constants.CommitColumnKey;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
@@ -8,11 +9,10 @@ import com.bemacro.git.domain.valueobject.constants.TableColumnKey;
 import com.bemacro.git.domain.entity.Commit;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.port.output.CommitRepository;
-import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
-import com.bemacro.widget.model.request.WidgetRequest;
-import com.bemacro.widget.model.response.ChartWidgetData;
-import com.bemacro.widget.model.response.TableWidgetData;
+import com.bemacro.widget.application.dto.request.WidgetRequest;
+import com.bemacro.widget.application.dto.response.ChartWidgetData;
+import com.bemacro.widget.application.dto.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -109,19 +109,16 @@ public class ActivityTrendWidgetProvider extends AbstractGitWidgetProvider<Chart
     public TableWidgetData getDetailData(WidgetRequest request) {
         List<Commit> commits = fetchCommits(request);
 
-        return buildCommitDetailTable(commits, request, List.of(
-                col("shortSha", "SHA"), col("message", "Message"), col("author", "Author"),
-                col("authorDate", "Date"), col("additions", "Additions"),
-                col("deletions", "Deletions"), col("filesChanged", "Files")
-        ), this::commitToRow);
+        return buildCommitDetailTableByKeys(commits, request, List.of(
+                CommitColumnKey.SHORT_SHA, CommitColumnKey.MESSAGE, CommitColumnKey.AUTHOR,
+                CommitColumnKey.DATE, CommitColumnKey.ADDITIONS,
+                CommitColumnKey.DELETIONS, CommitColumnKey.FILES), commit -> {
+                    Map<String, Object> row = commitToRow(commit);
+                    row.put(CommitColumnKey.ADDITIONS.getKey(), commit.getComputedTotalAdditions());
+                    row.put(CommitColumnKey.DELETIONS.getKey(), commit.getComputedTotalDeletions());
+                    row.put(CommitColumnKey.FILES.getKey(), commit.fileCount());
+                    return row;
+                });
     }
 
-    @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-                .type(getType().getFullType())
-                .title(GitWidgetType.GIT_ACTIVITY_TREND.getTitle())
-                .description(GitWidgetType.GIT_ACTIVITY_TREND.getDescription())
-                .build();
-    }
 }

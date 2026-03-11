@@ -24,7 +24,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 /**
  * Service responsible for the "Collector" phase.
@@ -68,7 +67,7 @@ public class WorkItemCollectorService {
             List<WorkItem> workItems = fetchWorkItems(adapter, url, token, analysis, since);
             List<WorkItemPayload> payloads = workItems.stream()
                     .map(this::toWorkItemPayload)
-                    .collect(Collectors.toList());
+                    .toList();
 
             log.info("Fetched {} payloads. Starting UPSERT...", payloads.size());
             savePayloads(datasourceId, payloads);

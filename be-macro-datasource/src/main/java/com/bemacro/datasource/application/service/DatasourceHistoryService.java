@@ -85,7 +85,7 @@ public class DatasourceHistoryService {
                                                 .eventCount(entry.getValue().size())
                                                 .build())
                                 .sorted((a, b) -> b.getDate().compareTo(a.getDate()))
-                                .collect(Collectors.toList());
+                                .toList();
         }
 
         @Transactional(readOnly = true)

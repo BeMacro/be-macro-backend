@@ -1,5 +1,7 @@
 package com.bemacro.bottleneck.application.service;
 
+import com.bemacro.bottleneck.application.dto.AtomicRuleWithSelection;
+import com.bemacro.bottleneck.application.dto.ScopeRuleEvaluationResult;
 import com.bemacro.bottleneck.application.port.output.AtomicRuleRepository;
 import com.bemacro.bottleneck.application.port.output.CompositeRuleRepository;
 import com.bemacro.bottleneck.application.port.output.RuleSelectionRepository;
@@ -10,8 +12,6 @@ import com.bemacro.bottleneck.domain.valueobject.BottleneckResult;
 import com.bemacro.bottleneck.domain.valueobject.RootCause;
 import com.bemacro.bottleneck.domain.valueobject.RuleType;
 import com.bemacro.bottleneck.domain.valueobject.Severity;
-import lombok.Builder;
-import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -33,34 +33,17 @@ public class RuleEvaluationService {
     private final RuleSelectionRepository ruleSelectionRepository;
 
     /**
-     * Result of evaluating a single rule.
-     */
-    @Data
-    @Builder
-    public static class RuleEvaluationResult {
-        private UUID ruleId;
-        private RuleType ruleType;
-        private String ruleName;
-        private String ruleCode;
-        private boolean violated;
-        private Severity severity;
-        private Double actualValue;
-        private Double threshold;
-        private String description;
-    }
-
-    /**
      * Evaluates all enabled rules for a scope against provided metric values.
      */
     @Transactional(readOnly = true)
-    public List<RuleEvaluationResult> evaluateRulesForScope(
+    public List<ScopeRuleEvaluationResult> evaluateRulesForScope(
             String scopeType,
             UUID scopeId,
             Map<String, Double> metricValues) {
         List<RuleSelection> enabledSelections =
                 ruleSelectionRepository.findByScopeAndEnabled(scopeType, scopeId, true);
 
-        List<RuleEvaluationResult> results = new ArrayList<>();
+        List<ScopeRuleEvaluationResult> results = new ArrayList<>();
 
         Map<RuleType, List<RuleSelection>> byType = enabledSelections.stream()
                 .collect(Collectors.groupingBy(RuleSelection::getRuleType));
@@ -69,7 +52,7 @@ public class RuleEvaluationService {
         for (RuleSelection selection : atomicSelections) {
             atomicRuleRepository.findById(selection.getRuleId())
                     .ifPresent(rule -> {
-                        RuleEvaluationResult result = evaluateAtomicRule(rule, selection, metricValues);
+                        ScopeRuleEvaluationResult result = evaluateAtomicRule(rule, selection, metricValues);
                         if (result != null) {
                             results.add(result);
                         }
@@ -80,7 +63,7 @@ public class RuleEvaluationService {
         for (RuleSelection selection : compositeSelections) {
             compositeRuleRepository.findById(selection.getRuleId())
                     .ifPresent(rule -> {
-                        RuleEvaluationResult result = evaluateCompositeRule(rule, metricValues);
+                        ScopeRuleEvaluationResult result = evaluateCompositeRule(rule, metricValues);
                         if (result != null) {
                             results.add(result);
                         }
@@ -92,7 +75,7 @@ public class RuleEvaluationService {
         return results;
     }
 
-    private RuleEvaluationResult evaluateAtomicRule(AtomicRule rule,
+    private ScopeRuleEvaluationResult evaluateAtomicRule(AtomicRule rule,
             RuleSelection selection, Map<String, Double> metricValues) {
 
         String metricKey = rule.getMetricType();
@@ -125,7 +108,7 @@ public class RuleEvaluationService {
             }
         }
 
-        return RuleEvaluationResult.builder()
+        return ScopeRuleEvaluationResult.builder()
                 .ruleId(rule.getId())
                 .ruleType(RuleType.ATOMIC)
                 .ruleName(rule.getName())
@@ -138,10 +121,10 @@ public class RuleEvaluationService {
                 .build();
     }
 
-    private RuleEvaluationResult evaluateCompositeRule(CompositeRule rule, Map<String, Double> metricValues) {
+    private ScopeRuleEvaluationResult evaluateCompositeRule(CompositeRule rule, Map<String, Double> metricValues) {
         boolean violated = rule.evaluate(metricValues);
 
-        return RuleEvaluationResult.builder()
+        return ScopeRuleEvaluationResult.builder()
                 .ruleId(rule.getId())
                 .ruleType(RuleType.COMPOSITE)
                 .ruleName(rule.getName())
@@ -174,38 +157,6 @@ public class RuleEvaluationService {
                 .toList();
     }
 
-    @Data
-    @Builder
-    public static class AtomicRuleWithSelection {
-        private AtomicRule rule;
-        private RuleSelection selection;
-
-        public boolean isEnabled() {
-            return selection != null ? selection.isEnabled() : rule.isEnabledByDefault();
-        }
-
-        public Double getEffectiveThreshold() {
-            if (selection != null && selection.getThresholdOverride() != null) {
-                return selection.getThresholdOverride();
-            }
-            return rule.getDefaultValue();
-        }
-
-        public Double getEffectiveWarningThreshold() {
-            if (selection != null && selection.getWarningOverride() != null) {
-                return selection.getWarningOverride();
-            }
-            return rule.getWarningThreshold();
-        }
-
-        public Double getEffectiveCriticalThreshold() {
-            if (selection != null && selection.getCriticalOverride() != null) {
-                return selection.getCriticalOverride();
-            }
-            return rule.getCriticalThreshold();
-        }
-    }
-
     /**
      * Evaluates enabled rules and returns only violated ones as bottleneck results with root cause.
      * Use this for bottleneck detection and persistence (e.g. via BottleneckRepository).
@@ -213,14 +164,14 @@ public class RuleEvaluationService {
     @Transactional(readOnly = true)
     public List<BottleneckResult> evaluateBottlenecks(String scopeType, UUID scopeId,
             Map<String, Double> metricValues) {
-        List<RuleEvaluationResult> all = evaluateRulesForScope(scopeType, scopeId, metricValues);
+        List<ScopeRuleEvaluationResult> all = evaluateRulesForScope(scopeType, scopeId, metricValues);
         return all.stream()
                 .filter(r -> r.isViolated() && r.getSeverity() != null)
                 .map(this::toBottleneckResult)
                 .toList();
     }
 
-    private BottleneckResult toBottleneckResult(RuleEvaluationResult r) {
+    private BottleneckResult toBottleneckResult(ScopeRuleEvaluationResult r) {
         String message = buildRootCauseMessage(r);
         RootCause rootCause = RootCause.builder()
                 .ruleCode(r.getRuleCode())
@@ -246,7 +197,7 @@ public class RuleEvaluationService {
                 .orElse(null);
     }
 
-    private String buildRootCauseMessage(RuleEvaluationResult r) {
+    private String buildRootCauseMessage(ScopeRuleEvaluationResult r) {
         if (r.getActualValue() != null && r.getThreshold() != null) {
             return String.format("%s: actual=%.2f, threshold=%.2f", r.getRuleName(),
                     r.getActualValue(), r.getThreshold());

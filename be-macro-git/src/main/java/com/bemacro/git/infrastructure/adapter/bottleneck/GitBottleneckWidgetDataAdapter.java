@@ -8,8 +8,8 @@ import com.bemacro.bottleneck.domain.definition.AtomicRuleDefinition;
 import com.bemacro.git.application.port.output.BottleneckDetectionResultRepository;
 import com.bemacro.git.application.service.bottleneck.dto.BottleneckType;
 import com.bemacro.git.domain.entity.BottleneckDetectionResult;
-import com.bemacro.git.infrastructure.adapter.bottleneck.provider.BottleneckAffectedItemsProvider;
-import com.bemacro.widget.model.response.TableWidgetData;
+import com.bemacro.git.infrastructure.adapter.bottleneck.provider.GitBottleneckProvider;
+import com.bemacro.widget.application.dto.response.TableWidgetData;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -25,7 +25,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 /**
  * Git module's implementation of BottleneckWidgetDataPort.
@@ -41,14 +40,14 @@ public class GitBottleneckWidgetDataAdapter implements BottleneckWidgetDataPort 
     private final BottleneckDetectionResultRepository resultRepository;
     private final GitBottleneckDefinitionProvider definitionProvider;
     private final GitBottleneckMetricAdapter metricAdapter;
-    private final List<BottleneckAffectedItemsProvider> affectedItemsProviders;
+    private final List<GitBottleneckProvider> affectedItemsProviders;
 
-    private Map<String, BottleneckAffectedItemsProvider> providerMap;
+    private Map<String, GitBottleneckProvider> providerMap;
 
     @PostConstruct
     public void init() {
         providerMap = new HashMap<>();
-        for (BottleneckAffectedItemsProvider provider : affectedItemsProviders) {
+        for (GitBottleneckProvider provider : affectedItemsProviders) {
             providerMap.put(provider.getRuleCode(), provider);
         }
     }
@@ -66,7 +65,7 @@ public class GitBottleneckWidgetDataAdapter implements BottleneckWidgetDataPort 
         return resultRepository.findByAnalysisIdAndDateRange(contextId, start, end)
             .stream()
             .map(this::toDto)
-            .collect(Collectors.toList());
+            .toList();
     }
 
     @Override
@@ -106,7 +105,7 @@ public class GitBottleneckWidgetDataAdapter implements BottleneckWidgetDataPort 
         Instant end = endDate.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC);
 
         // First check if we have a dedicated provider for this rule
-        BottleneckAffectedItemsProvider provider = providerMap.get(typeCode);
+        GitBottleneckProvider provider = providerMap.get(typeCode);
         if (provider != null) {
             return provider.getAffectedItems(contextId, start, end);
         }
@@ -118,7 +117,7 @@ public class GitBottleneckWidgetDataAdapter implements BottleneckWidgetDataPort 
     @Override
     public List<TableWidgetData.ColumnDef> getColumnsForAffectedItems(String subjectType, String ruleCode) {
         // First check if we have a dedicated provider for this rule
-        BottleneckAffectedItemsProvider provider = providerMap.get(ruleCode);
+        GitBottleneckProvider provider = providerMap.get(ruleCode);
         if (provider != null) {
             return provider.getColumns();
         }

@@ -10,7 +10,6 @@ import org.springframework.stereotype.Component;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
-import java.util.stream.Collectors;
 
 /**
  * Git module's implementation of BottleneckDefinitionProvider.
@@ -35,7 +34,7 @@ public class GitBottleneckDefinitionProvider implements BottleneckDefinitionProv
         Locale loc = locale != null ? locale : Locale.getDefault();
         return Arrays.stream(BottleneckType.values())
                 .map(type -> toDefinition(type, loc))
-                .collect(Collectors.toList());
+                .toList();
     }
 
     private BottleneckTypeDefinitionDto toDefinition(BottleneckType type, Locale locale) {

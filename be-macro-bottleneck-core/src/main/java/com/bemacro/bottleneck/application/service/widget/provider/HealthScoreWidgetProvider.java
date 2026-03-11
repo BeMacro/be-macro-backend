@@ -2,32 +2,26 @@ package com.bemacro.bottleneck.application.service.widget.provider;
 
 import com.bemacro.bottleneck.application.dto.BottleneckResultDto;
 import com.bemacro.bottleneck.application.dto.widget.BottleneckWidgetRequest;
-import com.bemacro.bottleneck.application.dto.widget.HealthScoreResult;
 import com.bemacro.bottleneck.application.port.output.BottleneckWidgetDataPort;
 import com.bemacro.bottleneck.domain.valueobject.BottleneckWidgetType;
-import com.bemacro.widget.domain.TrendDirection;
-import com.bemacro.widget.domain.WidgetMetadata;
+import com.bemacro.widget.application.dto.response.ComparisonValue;
+import com.bemacro.widget.application.dto.response.ScorecardWidgetData;
+import com.bemacro.widget.application.service.BaseWidgetProvider;
 import com.bemacro.widget.domain.WidgetType;
-import com.bemacro.widget.model.response.ComparisonValue;
-import com.bemacro.widget.model.response.ScorecardWidgetData;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
 
-/**
- * Widget provider for bottleneck health score.
- * Health Score = (OK types / Total types) * 100
- */
+@Slf4j
 @Component
-public class HealthScoreWidgetProvider extends AbstractBottleneckWidgetProvider<ScorecardWidgetData> {
+public class HealthScoreWidgetProvider extends BaseWidgetProvider<ScorecardWidgetData, BottleneckWidgetRequest> {
 
-    /**
-     * Threshold for considering health score change as "stable" (no significant change).
-     * Changes below this percentage are considered stable.
-     */
-    private static final double STABILITY_THRESHOLD_PERCENT = 2.0;
+    private final List<BottleneckWidgetDataPort> dataPorts;
+
+    public HealthScoreWidgetProvider(List<BottleneckWidgetDataPort> dataPorts) {
+        this.dataPorts = dataPorts;
+    }
 
     @Override
     public WidgetType getType() {
@@ -35,59 +29,55 @@ public class HealthScoreWidgetProvider extends AbstractBottleneckWidgetProvider<
     }
 
     @Override
-    public ScorecardWidgetData getData(BottleneckWidgetRequest request) {
-        validateRequest(request);
-
-        BottleneckWidgetDataPort port = getDataPort(request.getContextType());
-        int totalTypes = port.getTotalBottleneckTypes();
-
-        // Current period
-        List<BottleneckResultDto> currentResults = fetchResults(request);
-        Set<String> currentTriggeredTypes = currentResults.stream()
-            .map(BottleneckResultDto::getRuleCode)
-            .collect(Collectors.toSet());
-        HealthScoreResult currentHealth = bottleneckCalculator.calculateHealthScore(
-            currentTriggeredTypes, totalTypes);
-
-        // Previous period
-        List<BottleneckResultDto> previousResults = fetchPreviousResults(request);
-        Set<String> previousTriggeredTypes = previousResults.stream()
-            .map(BottleneckResultDto::getRuleCode)
-            .collect(Collectors.toSet());
-        HealthScoreResult previousHealth = bottleneckCalculator.calculateHealthScore(
-            previousTriggeredTypes, totalTypes);
-
-        // Calculate change
-        double changePercentage = currentHealth.getHealthScore() - previousHealth.getHealthScore();
-
-        // For health score: higher is better, so positive change = INCREASED (good)
-        TrendDirection direction;
-        if (Math.abs(changePercentage) < STABILITY_THRESHOLD_PERCENT) {
-            direction = TrendDirection.STABLE;
-        } else {
-            direction = changePercentage > 0 ? TrendDirection.INCREASED : TrendDirection.DECREASED;
-        }
-
-        return ScorecardWidgetData.builder()
-            .value(ComparisonValue.builder()
-                .current(Math.round(currentHealth.getHealthScore() * 10) / 10.0) // 1 decimal
-                .previous(Math.round(previousHealth.getHealthScore() * 10) / 10.0)
-                .changePercentage(Math.round(changePercentage * 10) / 10.0)
-                .direction(direction)
-                .build())
-            .suffix("%")
-            .description(String.format("%d/%d types OK",
-                currentHealth.getOkTypesCount(), currentHealth.getTotalTypesCount()))
-            .build();
+    public Class<BottleneckWidgetRequest> getRequestClass() {
+        return BottleneckWidgetRequest.class;
     }
 
     @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-            .type(BottleneckWidgetType.BOTTLENECK_HEALTH_SCORE.getFullType())
-            .title(BottleneckWidgetType.BOTTLENECK_HEALTH_SCORE.getTitle())
-            .description(BottleneckWidgetType.BOTTLENECK_HEALTH_SCORE.getDescription())
-            .visualizationType("SCORECARD")
-            .build();
+    public ScorecardWidgetData getData(BottleneckWidgetRequest request) {
+        validateRequest(request);
+        BottleneckWidgetDataPort dataPort = resolveDataPort(request.getContextType());
+
+        List<BottleneckResultDto> currentResults = dataPort.getResults(
+                request.getAnalysisId(),
+                request.getDateRange().getStartDate(),
+                request.getDateRange().getEndDate());
+
+        List<BottleneckResultDto> previousResults = dataPort.getPreviousPeriodResults(
+                request.getAnalysisId(),
+                request.getDateRange().getStartDate(),
+                request.getDateRange().getEndDate());
+
+        int totalTypes = dataPort.getTotalBottleneckTypes();
+
+        long currentTriggered = currentResults.stream()
+                .map(BottleneckResultDto::getRuleCode)
+                .distinct()
+                .count();
+        long previousTriggered = previousResults.stream()
+                .map(BottleneckResultDto::getRuleCode)
+                .distinct()
+                .count();
+
+        double currentScore = totalTypes == 0 ? 100.0
+                : ((double) (totalTypes - currentTriggered) / totalTypes) * 100.0;
+        double previousScore = totalTypes == 0 ? 100.0
+                : ((double) (totalTypes - previousTriggered) / totalTypes) * 100.0;
+
+        return ScorecardWidgetData.builder()
+                .value(ComparisonValue.builder()
+                        .current(Math.round(currentScore * 10.0) / 10.0)
+                        .previous(Math.round(previousScore * 10.0) / 10.0)
+                        .build())
+                .suffix("%")
+                .description(String.format("%d of %d bottleneck types are healthy", totalTypes - currentTriggered, totalTypes))
+                .build();
+    }
+
+    private BottleneckWidgetDataPort resolveDataPort(String contextType) {
+        return dataPorts.stream()
+                .filter(port -> port.getContextType().equals(contextType))
+                .findFirst()
+                .orElse(dataPorts.get(0));
     }
 }

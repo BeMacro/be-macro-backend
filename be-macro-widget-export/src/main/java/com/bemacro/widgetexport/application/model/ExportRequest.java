@@ -1,8 +1,8 @@
 package com.bemacro.widgetexport.application.model;
 
-import com.bemacro.widget.model.request.DateRange;
-import com.bemacro.widget.model.request.SearchCriteria;
-import com.bemacro.widget.model.request.SortCriteria;
+import com.bemacro.widget.application.dto.request.DateRange;
+import com.bemacro.widget.application.dto.request.SearchCriteria;
+import com.bemacro.widget.application.dto.request.SortCriteria;
 import com.bemacro.widgetexport.domain.enums.ExportFormat;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

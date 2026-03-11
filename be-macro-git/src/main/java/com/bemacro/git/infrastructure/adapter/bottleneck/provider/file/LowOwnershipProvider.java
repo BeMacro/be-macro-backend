@@ -1,40 +1,37 @@
 package com.bemacro.git.infrastructure.adapter.bottleneck.provider.file;
 
+import com.bemacro.git.infrastructure.adapter.bottleneck.provider.BottleneckProviderSupport.Thresholds;
 import com.bemacro.bottleneck.application.dto.AffectedItemDto;
 import com.bemacro.bottleneck.application.service.RuleEvaluationService;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.domain.entity.Commit;
-import com.bemacro.git.domain.entity.DevelopmentAnalysis;
 import com.bemacro.git.domain.entity.FileChange;
 import com.bemacro.git.domain.port.output.CommitRepository;
-import com.bemacro.git.domain.query.CommitFilterCriteria;
-import com.bemacro.git.infrastructure.adapter.bottleneck.provider.BottleneckAffectedItemsProvider;
-import com.bemacro.widget.model.response.TableWidgetData;
-import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Pageable;
+import com.bemacro.widget.application.dto.response.TableWidgetData;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 /**
  * Provider for LOW_OWNERSHIP bottleneck affected items.
  * Shows files with no clear owner (many contributors with low ownership each).
  */
 @Component
-@RequiredArgsConstructor
-public class LowOwnershipProvider implements BottleneckAffectedItemsProvider {
+public class LowOwnershipProvider extends AbstractFileRuleProvider {
 
     private static final String RULE_CODE = "LOW_OWNERSHIP";
-    private static final double DEFAULT_WARNING_THRESHOLD = 30.0; // Max ownership below 30%
-    private static final double DEFAULT_CRITICAL_THRESHOLD = 20.0; // Max ownership below 20%
+    // INVERTED thresholds — lower ownership is worse
+    private static final double DEFAULT_WARNING_THRESHOLD = 30.0;
+    private static final double DEFAULT_CRITICAL_THRESHOLD = 20.0;
 
-    private final DevelopmentAnalysisRepository analysisRepository;
-    private final CommitRepository commitRepository;
-    private final RuleEvaluationService ruleEvaluationService;
+    public LowOwnershipProvider(DevelopmentAnalysisRepository analysisRepository,
+                                CommitRepository commitRepository,
+                                RuleEvaluationService ruleEvaluationService) {
+        super(analysisRepository, commitRepository, ruleEvaluationService);
+    }
 
     @Override
     public String getRuleCode() {
@@ -42,16 +39,27 @@ public class LowOwnershipProvider implements BottleneckAffectedItemsProvider {
     }
 
     @Override
-    public List<AffectedItemDto> getAffectedItems(UUID analysisId, Instant rangeStart, Instant rangeEnd) {
-        DevelopmentAnalysis analysis = analysisRepository.findById(analysisId).orElse(null);
-        if (analysis == null) {
-            return List.of();
-        }
+    protected double getDefaultWarningThreshold() {
+        return DEFAULT_WARNING_THRESHOLD;
+    }
 
-        Thresholds thresholds = getThresholds(analysisId);
-        List<Commit> commits = getCommitsForAnalysis(analysis, rangeStart, rangeEnd);
+    @Override
+    protected double getDefaultCriticalThreshold() {
+        return DEFAULT_CRITICAL_THRESHOLD;
+    }
 
-        // Aggregate file ownership
+    @Override
+    public List<TableWidgetData.ColumnDef> getColumns() {
+        return List.of(
+                buildColumnDef("filePath", "File Path"),
+                buildColumnDef("contributorsCount", "Contributors"),
+                buildColumnDef("maxOwnership", "Max Ownership %"),
+                buildColumnDef("lastChangedDate", "Last Changed")
+        );
+    }
+
+    @Override
+    protected List<AffectedItemDto> evaluateAndCollect(List<Commit> commits, Thresholds thresholds) {
         Map<String, FileOwnership> fileOwnershipMap = new HashMap<>();
 
         for (Commit commit : commits) {
@@ -62,7 +70,7 @@ public class LowOwnershipProvider implements BottleneckAffectedItemsProvider {
                 String filePath = fileChange.getFilePath();
                 if (filePath == null) continue;
 
-                FileOwnership ownership = fileOwnershipMap.computeIfAbsent(filePath, k -> new FileOwnership(filePath));
+                FileOwnership ownership = fileOwnershipMap.computeIfAbsent(filePath, FileOwnership::new);
                 ownership.totalChanges++;
                 ownership.contributorChanges.merge(authorName, 1, Integer::sum);
                 if (commit.getAuthorDate() != null &&
@@ -73,60 +81,27 @@ public class LowOwnershipProvider implements BottleneckAffectedItemsProvider {
         }
 
         return fileOwnershipMap.values().stream()
-                .filter(ownership -> ownership.totalChanges >= 5) // At least 5 changes
-                .filter(ownership -> ownership.getTotalContributors() >= 3) // At least 3 contributors
-                .filter(ownership -> ownership.getMaxOwnershipPercentage() <= thresholds.warning)
+                .filter(ownership -> ownership.totalChanges >= 5)
+                .filter(ownership -> ownership.getTotalContributors() >= 3)
+                .filter(ownership -> ownership.getMaxOwnershipPercentage() <= thresholds.warning())
                 .sorted((a, b) -> Double.compare(a.getMaxOwnershipPercentage(), b.getMaxOwnershipPercentage()))
                 .limit(50)
                 .map(ownership -> toAffectedItem(ownership, thresholds))
                 .toList();
     }
 
-    @Override
-    public List<TableWidgetData.ColumnDef> getColumns() {
-        return List.of(
-                TableWidgetData.ColumnDef.builder()
-                        .title("File Path")
-                        .dataIndex("filePath")
-                        .key("filePath")
-                        .sorter(true)
-                        .build(),
-                TableWidgetData.ColumnDef.builder()
-                        .title("Contributors")
-                        .dataIndex("contributorsCount")
-                        .key("contributorsCount")
-                        .sorter(true)
-                        .build(),
-                TableWidgetData.ColumnDef.builder()
-                        .title("Max Ownership %")
-                        .dataIndex("maxOwnership")
-                        .key("maxOwnership")
-                        .sorter(true)
-                        .build(),
-                TableWidgetData.ColumnDef.builder()
-                        .title("Last Changed")
-                        .dataIndex("lastChangedDate")
-                        .key("lastChangedDate")
-                        .sorter(true)
-                        .build()
-        );
-    }
+    private AffectedItemDto toAffectedItem(FileOwnership ownership, Thresholds thresholds) {
+        double maxOwnership = ownership.getMaxOwnershipPercentage();
+        String severity = maxOwnership <= thresholds.critical() ? "CRITICAL" : "WARNING";
 
-    private record Thresholds(double warning, double critical) {}
+        Map<String, Object> metadata = new HashMap<>();
+        metadata.put("filePath", ownership.filePath);
+        metadata.put("contributorsCount", ownership.getTotalContributors());
+        metadata.put("contributors", List.copyOf(ownership.contributorChanges.keySet()));
+        metadata.put("maxOwnership", Math.round(maxOwnership * 10) / 10.0);
+        metadata.put("lastChangedDate", ownership.lastChangedDate != null ? ownership.lastChangedDate.toString() : null);
 
-    private Thresholds getThresholds(UUID analysisId) {
-        var ruleOpt = ruleEvaluationService.getAtomicRulesWithSelections("ANALYSIS", analysisId).stream()
-                .filter(r -> RULE_CODE.equals(r.getRule().getCode()))
-                .findFirst();
-
-        double warning = ruleOpt
-                .map(RuleEvaluationService.AtomicRuleWithSelection::getEffectiveWarningThreshold)
-                .orElse(DEFAULT_WARNING_THRESHOLD);
-        double critical = ruleOpt
-                .map(RuleEvaluationService.AtomicRuleWithSelection::getEffectiveCriticalThreshold)
-                .orElse(DEFAULT_CRITICAL_THRESHOLD);
-
-        return new Thresholds(warning, critical);
+        return buildFileAffectedItem(ownership.filePath, severity, metadata);
     }
 
     private static class FileOwnership {
@@ -150,48 +125,5 @@ public class LowOwnershipProvider implements BottleneckAffectedItemsProvider {
         int getTotalContributors() {
             return contributorChanges.size();
         }
-    }
-
-    private AffectedItemDto toAffectedItem(FileOwnership ownership, Thresholds thresholds) {
-        double maxOwnership = ownership.getMaxOwnershipPercentage();
-        String severity = maxOwnership <= thresholds.critical ? "CRITICAL" : "WARNING";
-
-        Map<String, Object> metadata = new HashMap<>();
-        metadata.put("filePath", ownership.filePath);
-        metadata.put("contributorsCount", ownership.getTotalContributors());
-        metadata.put("contributors", List.copyOf(ownership.contributorChanges.keySet())); // For tooltip display
-        metadata.put("maxOwnership", Math.round(maxOwnership * 10) / 10.0);
-        metadata.put("lastChangedDate", ownership.lastChangedDate != null ? ownership.lastChangedDate.toString() : null);
-
-        String displayName = ownership.filePath;
-        if (displayName.length() > 80) {
-            displayName = "..." + displayName.substring(displayName.length() - 77);
-        }
-
-        return AffectedItemDto.builder()
-                .id(ownership.filePath)
-                .displayName(displayName)
-                .subjectType("FILE")
-                .severity(severity)
-                .metadata(metadata)
-                .build();
-    }
-
-    private List<Commit> getCommitsForAnalysis(DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd) {
-        CommitFilterCriteria.CommitFilterCriteriaBuilder builder = CommitFilterCriteria.builder()
-                .developmentAnalysisId(analysis.getId())
-                .authorDateFrom(rangeStart)
-                .authorDateTo(rangeEnd);
-
-        String selectionMode = analysis.getSelectionMode();
-        if ("SINGLE_REPO".equals(selectionMode) ||
-                (selectionMode == null && analysis.getRepositoryFullName() != null
-                        && !"*".equals(analysis.getRepositoryFullName()))) {
-            builder.repositoryFullName(analysis.getRepositoryFullName());
-        } else if ("FILTER_BY_ORG".equals(selectionMode) && analysis.getOrganization() != null) {
-            builder.repositoryFullNamePrefix(analysis.getOrganization() + "/");
-        }
-
-        return commitRepository.find(builder.build(), Pageable.unpaged()).getContent();
     }
 }

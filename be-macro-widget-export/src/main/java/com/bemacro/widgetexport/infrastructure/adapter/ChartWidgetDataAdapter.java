@@ -1,11 +1,10 @@
 package com.bemacro.widgetexport.infrastructure.adapter;
 
-import com.bemacro.widget.model.response.ChartWidgetData;
-import com.bemacro.widget.model.response.WidgetData;
+import com.bemacro.widget.application.dto.response.ChartWidgetData;
+import com.bemacro.widget.application.dto.response.WidgetData;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
 @Component
 public class ChartWidgetDataAdapter implements WidgetDataTableAdapter {
@@ -60,7 +59,7 @@ public class ChartWidgetDataAdapter implements WidgetDataTableAdapter {
                         .title(formatTitle(key))
                         .type(inferType(key, chartData))
                         .build())
-                .collect(Collectors.toList());
+                .toList();
     }
 
     private String formatTitle(String key) {

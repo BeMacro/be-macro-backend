@@ -1,7 +1,7 @@
 package com.bemacro.git.presentation.controller;
 
 import com.bemacro.git.application.service.MetricsQueryService;
-import com.bemacro.widget.model.response.WidgetData;
+import com.bemacro.widget.application.dto.response.WidgetData;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;

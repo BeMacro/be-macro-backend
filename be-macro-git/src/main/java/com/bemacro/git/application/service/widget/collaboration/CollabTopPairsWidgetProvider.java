@@ -10,10 +10,9 @@ import com.bemacro.git.application.service.widget.collaboration.dto.CollabTopPai
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.entity.PullRequestReview;
 import com.bemacro.git.domain.port.output.CommitRepository;
-import com.bemacro.widget.design.WidgetStyleFactory;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
-import com.bemacro.widget.model.request.WidgetRequest;
+import com.bemacro.widget.application.dto.request.WidgetRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -169,14 +168,4 @@ public class CollabTopPairsWidgetProvider extends AbstractGitWidgetProvider<Coll
         return Math.round(value * 10) / 10.0;
     }
 
-    @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-                .type(getType().getFullType())
-                .title(GitWidgetType.COLLAB_TOP_PAIRS.getTitle())
-                .description(GitWidgetType.COLLAB_TOP_PAIRS.getDescription())
-                .visualizationType("LEADERBOARD")
-                .styleConfig(WidgetStyleFactory.topCollaboratorsStyle())
-                .build();
-    }
 }

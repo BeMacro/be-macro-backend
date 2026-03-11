@@ -15,7 +15,6 @@ import com.bemacro.git.infrastructure.adapter.persistence.entity.FileChangeJpaEn
 import org.springframework.stereotype.Component;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
 /**
  * Mapper for converting between domain and JPA entities.
@@ -145,7 +144,7 @@ public class CommitDataAccessMapper {
             return new ArrayList<>();
         return changedLines.stream()
                 .map(this::toChangedLineJson)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     private ChangedLineJson toChangedLineJson(ChangedLine line) {
@@ -173,7 +172,7 @@ public class CommitDataAccessMapper {
             return new ArrayList<>();
         return jsonList.stream()
                 .map(this::toChangedLine)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     private ChangedLine toChangedLine(ChangedLineJson json) {

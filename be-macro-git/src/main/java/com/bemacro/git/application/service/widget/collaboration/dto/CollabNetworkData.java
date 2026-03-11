@@ -1,6 +1,6 @@
 package com.bemacro.git.application.service.widget.collaboration.dto;
 
-import com.bemacro.widget.model.response.WidgetData;
+import com.bemacro.widget.application.dto.response.WidgetData;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;

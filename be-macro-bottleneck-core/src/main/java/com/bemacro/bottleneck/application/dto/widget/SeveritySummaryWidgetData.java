@@ -1,7 +1,7 @@
 package com.bemacro.bottleneck.application.dto.widget;
 
-import com.bemacro.widget.domain.TrendDirection;
-import com.bemacro.widget.model.response.WidgetData;
+import com.bemacro.widget.domain.valueobject.TrendDirection;
+import com.bemacro.widget.application.dto.response.WidgetData;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;

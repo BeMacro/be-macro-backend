@@ -11,6 +11,7 @@ import com.bemacro.git.infrastructure.adapter.persistence.repository.CommitJpaRe
 import com.bemacro.git.infrastructure.adapter.persistence.repository.DevelopmentAnalysisJpaRepository;
 import com.bemacro.git.infrastructure.adapter.persistence.repository.FileChangeJpaRepository;
 import com.bemacro.git.infrastructure.adapter.persistence.specification.CommitSpecificationFactory;
+import com.bemacro.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -21,7 +22,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.CollectionUtils;
+import org.apache.commons.collections4.CollectionUtils;
 
 import java.util.Collections;
 import java.util.List;
@@ -52,8 +53,7 @@ public class CommitRepositoryAdapter implements CommitRepository {
         UUID analysisId = commit.getDevelopmentAnalysisId();
         UUID datasourceId = analysisJpaRepository.findById(analysisId)
                 .map(analysis -> analysis.getDatasourceId())
-                .orElseThrow(() -> new IllegalStateException(
-                        "DevelopmentAnalysis not found: " + analysisId));
+                .orElseThrow(() -> new ResourceNotFoundException("DevelopmentAnalysis", analysisId));
 
         CommitJpaEntity commitEntity = mapper.toJpaEntity(commit, datasourceId);
         commitJpaRepository.save(commitEntity);
@@ -66,7 +66,7 @@ public class CommitRepositoryAdapter implements CommitRepository {
                         fileChange.setCommitSha(commitSha);
                         return mapper.toJpaEntity(fileChange);
                     })
-                    .collect(Collectors.toList());
+                    .toList();
             fileChangeJpaRepository.saveAll(fileChangeEntities);
         }
 
@@ -87,7 +87,7 @@ public class CommitRepositoryAdapter implements CommitRepository {
             UUID datasourceId = datasourceIdByAnalysisId.computeIfAbsent(analysisId,
                     id -> analysisJpaRepository.findById(id)
                             .map(analysis -> analysis.getDatasourceId())
-                            .orElseThrow(() -> new IllegalStateException("DevelopmentAnalysis not found: " + id)));
+                            .orElseThrow(() -> new ResourceNotFoundException("DevelopmentAnalysis", id)));
 
             commitEntities.add(mapper.toJpaEntity(commit, datasourceId));
 
@@ -115,7 +115,7 @@ public class CommitRepositoryAdapter implements CommitRepository {
                     List<FileChangeJpaEntity> fileChangeEntities = fileChangeJpaRepository.findByCommitSha(sha);
                     List<FileChange> fileChanges = fileChangeEntities.stream()
                             .map(mapper::toDomain)
-                            .collect(Collectors.toList());
+                            .toList();
                     return mapper.toDomain(entity, fileChanges);
                 });
     }
@@ -133,7 +133,7 @@ public class CommitRepositoryAdapter implements CommitRepository {
 
         List<String> commitShas = entitiesPage.getContent().stream()
                 .map(CommitJpaEntity::getSha)
-                .collect(Collectors.toList());
+                .toList();
 
         List<FileChangeJpaEntity> allFileChanges = fileChangeJpaRepository.findByCommitShaIn(commitShas);
         java.util.Map<String, List<FileChangeJpaEntity>> fileChangesBySha = allFileChanges.stream()
@@ -145,10 +145,10 @@ public class CommitRepositoryAdapter implements CommitRepository {
                             entity.getSha(), Collections.emptyList());
                     List<FileChange> domainFileChanges = fileChangeEntities.stream()
                             .map(mapper::toDomain)
-                            .collect(Collectors.toList());
+                            .toList();
                     return mapper.toDomain(entity, domainFileChanges);
                 })
-                .collect(Collectors.toList());
+                .toList();
 
         return new PageImpl<>(content, effectivePageable, entitiesPage.getTotalElements());
     }
@@ -222,7 +222,7 @@ public class CommitRepositoryAdapter implements CommitRepository {
         // Fetch file changes for all commits
         List<String> commitShas = entities.stream()
                 .map(CommitJpaEntity::getSha)
-                .collect(Collectors.toList());
+                .toList();
 
         List<FileChangeJpaEntity> allFileChanges = fileChangeJpaRepository.findByCommitShaIn(commitShas);
         java.util.Map<String, List<FileChangeJpaEntity>> fileChangesBySha = allFileChanges.stream()
@@ -234,9 +234,9 @@ public class CommitRepositoryAdapter implements CommitRepository {
                             entity.getSha(), Collections.emptyList());
                     List<FileChange> domainFileChanges = fileChangeEntities.stream()
                             .map(mapper::toDomain)
-                            .collect(Collectors.toList());
+                            .toList();
                     return mapper.toDomain(entity, domainFileChanges);
                 })
-                .collect(Collectors.toList());
+                .toList();
     }
 }

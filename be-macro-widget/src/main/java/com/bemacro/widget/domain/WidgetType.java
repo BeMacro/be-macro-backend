@@ -1,25 +1,42 @@
 package com.bemacro.widget.domain;
 
+import com.bemacro.widget.domain.valueobject.VisualizationType;
+
 /**
- * Interface for identifying widget types.
- * Modules should implement this interface using an Enum.
+ * Interface for widget types.
+ * Each module should define its own enum implementing this interface.
  */
 public interface WidgetType {
-
     /**
-     * @return The namespace of the widget (e.g., "GIT", "JIRA")
-     */
-    String getNamespace();
-
-    /**
-     * @return The specific name of the widget (e.g., "COMMIT_TRENDS")
+     * @return The technical name/code of the widget.
      */
     String getName();
 
     /**
-     * @return The full unique identifier (e.g., "GIT.COMMIT_TRENDS")
+     * @return The human-readable title of the widget.
      */
-    default String getFullType() {
-        return getNamespace() + "." + getName();
+    String getTitle();
+
+    /**
+     * @return A brief description of what the widget shows.
+     */
+    String getDescription();
+
+    /**
+     * @return The functional namespace (e.g. GIT, SPECIFICATION, BOTTLENECK).
+     */
+    String getNamespace();
+
+    /**
+     * @return The fully qualified type string (namespace.name).
+     */
+    String getFullType();
+
+    /**
+     * @return The default visualization type for this widget (e.g. CHART, TABLE,
+     *         SCORECARD).
+     */
+    default VisualizationType getVisualizationType() {
+        return null;
     }
 }

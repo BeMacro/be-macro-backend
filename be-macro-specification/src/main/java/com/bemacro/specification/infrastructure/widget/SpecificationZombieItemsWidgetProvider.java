@@ -8,16 +8,15 @@ import com.bemacro.specification.infrastructure.repository.SpecificationItemRepo
 import com.bemacro.specification.presentation.request.SpecificationWidgetRequest;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
-import com.bemacro.widget.model.response.TableWidgetData;
+import com.bemacro.widget.application.dto.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
-import java.util.stream.Collectors;
 
-import static com.bemacro.widget.model.response.TableWidgetData.ColumnDef;
+import static com.bemacro.widget.application.dto.response.TableWidgetData.ColumnDef;
 
 /**
  * Table widget showing zombie items: very old items with no recent activity
@@ -80,7 +79,7 @@ public class SpecificationZombieItemsWidgetProvider extends AbstractSpecificatio
                 .sorted(Comparator.comparing(
                         (SpecificationItem item) -> Duration.between(item.getCreatedAt(), now).toDays(),
                         Comparator.reverseOrder()))
-                .collect(Collectors.toList());
+                .toList();
 
         int totalCount = zombieItems.size();
 
@@ -102,7 +101,7 @@ public class SpecificationZombieItemsWidgetProvider extends AbstractSpecificatio
                     row.put("webUrl", item.getWebUrl());
                     return row;
                 })
-                .collect(Collectors.toList());
+                .toList();
 
         log.debug("ZombieItems: analysisId={}, zombieThreshold={}d, staleThreshold={}d, total={}, returned={}",
                 request.getAnalysisId(), zombieThresholdDays, staleThresholdDays, totalCount, rows.size());
@@ -111,16 +110,6 @@ public class SpecificationZombieItemsWidgetProvider extends AbstractSpecificatio
                 .rows(rows)
                 .total(totalCount)
                 .columns(getColumns())
-                .build();
-    }
-
-    @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-                .type(SpecificationWidgetType.ZOMBIE_ITEMS.getFullType())
-                .title(SpecificationWidgetType.ZOMBIE_ITEMS.getTitle())
-                .description(SpecificationWidgetType.ZOMBIE_ITEMS.getDescription())
-                .visualizationType("TABLE")
                 .build();
     }
 

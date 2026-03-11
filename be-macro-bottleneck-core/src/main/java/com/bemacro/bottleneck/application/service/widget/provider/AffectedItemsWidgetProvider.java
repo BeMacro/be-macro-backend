@@ -2,33 +2,30 @@ package com.bemacro.bottleneck.application.service.widget.provider;
 
 import com.bemacro.bottleneck.application.dto.AffectedItemDto;
 import com.bemacro.bottleneck.application.dto.widget.BottleneckWidgetRequest;
+import com.bemacro.bottleneck.application.port.input.BottleneckAffectedItemsProvider;
 import com.bemacro.bottleneck.application.port.output.BottleneckWidgetDataPort;
 import com.bemacro.bottleneck.domain.valueobject.BottleneckWidgetType;
-import com.bemacro.widget.domain.SortDirection;
-import com.bemacro.widget.domain.WidgetMetadata;
+import com.bemacro.widget.application.dto.response.TableWidgetData;
 import com.bemacro.widget.domain.WidgetType;
-import com.bemacro.widget.model.request.DateRange;
-import com.bemacro.widget.model.request.PageCriteria;
-import com.bemacro.widget.model.request.SearchAttribute;
-import com.bemacro.widget.model.request.SearchCriteria;
-import com.bemacro.widget.model.request.SortCriteria;
-import com.bemacro.widget.model.response.TableWidgetData;
+import com.bemacro.widget.application.service.BaseWidgetProvider;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
+import java.util.Optional;
 
-/**
- * Widget provider for affected items list.
- * Shows PRs/commits affected by a specific bottleneck type.
- * Used for lazy loading - called when user expands a bottleneck.
- */
+@Slf4j
 @Component
-public class AffectedItemsWidgetProvider extends AbstractBottleneckWidgetProvider<TableWidgetData> {
+public class AffectedItemsWidgetProvider extends BaseWidgetProvider<TableWidgetData, BottleneckWidgetRequest> {
+
+    private final List<BottleneckAffectedItemsProvider> providers;
+    private final List<BottleneckWidgetDataPort> dataPorts;
+
+    public AffectedItemsWidgetProvider(List<BottleneckAffectedItemsProvider> providers,
+                                       List<BottleneckWidgetDataPort> dataPorts) {
+        this.providers = providers;
+        this.dataPorts = dataPorts;
+    }
 
     @Override
     public WidgetType getType() {
@@ -36,130 +33,56 @@ public class AffectedItemsWidgetProvider extends AbstractBottleneckWidgetProvide
     }
 
     @Override
-    public TableWidgetData getData(BottleneckWidgetRequest request) {
-        validateRequest(request);
-
-        String typeCode = getRequiredFilter(request, "typeCode");
-        BottleneckWidgetDataPort port = getDataPort(request.getContextType());
-        DateRange dateRange = getDateRange(request);
-
-        List<AffectedItemDto> items = port.getAffectedItems(
-            request.getAnalysisId(),
-            typeCode,
-            dateRange.getStartDate(),
-            dateRange.getEndDate()
-        );
-
-        // Convert to rows - domain-agnostic transformation
-        List<Map<String, Object>> allRows = items.stream()
-            .map(this::toRow)
-            .collect(Collectors.toList());
-
-        // Apply search/filter
-        Stream<Map<String, Object>> filteredStream = applySearch(allRows.stream(), request.getSearch());
-
-        // Apply sorting
-        Stream<Map<String, Object>> sortedStream = applySort(filteredStream, request.getSort());
-
-        // Count total before pagination
-        List<Map<String, Object>> filteredRows = sortedStream.collect(Collectors.toList());
-        long total = filteredRows.size();
-
-        // Apply pagination
-        List<Map<String, Object>> paginatedRows = applyPagination(filteredRows, request.getPage());
-
-        // Get columns from module - allows each module to define its own columns
-        String subjectType = items.isEmpty() ? null : items.get(0).getSubjectType();
-        List<TableWidgetData.ColumnDef> columns = port.getColumnsForAffectedItems(subjectType, typeCode);
-
-        return TableWidgetData.builder()
-            .rows(paginatedRows)
-            .total(total)
-            .columns(columns)
-            .build();
-    }
-
-    private Stream<Map<String, Object>> applySearch(Stream<Map<String, Object>> stream, SearchCriteria search) {
-        if (search == null || search.getAttributes() == null || search.getAttributes().isEmpty()) {
-            return stream;
-        }
-        // Apply all search attributes (AND logic)
-        Stream<Map<String, Object>> result = stream;
-        for (SearchAttribute attr : search.getAttributes()) {
-            if (attr.getAttributeName() != null && attr.getSearchKey() != null) {
-                String searchKey = attr.getSearchKey().toLowerCase();
-                String attributeName = attr.getAttributeName();
-                result = result.filter(row -> {
-                    Object value = row.get(attributeName);
-                    if (value == null) return false;
-                    return value.toString().toLowerCase().contains(searchKey);
-                });
-            }
-        }
-        return result;
-    }
-
-    private Stream<Map<String, Object>> applySort(Stream<Map<String, Object>> stream, SortCriteria sort) {
-        if (sort == null || sort.getField() == null) {
-            // Default sort by date descending
-            return stream.sorted((a, b) -> {
-                Object dateA = a.get("createdAt");
-                Object dateB = b.get("createdAt");
-                if (dateA == null && dateB == null) return 0;
-                if (dateA == null) return 1;
-                if (dateB == null) return -1;
-                return dateB.toString().compareTo(dateA.toString());
-            });
-        }
-
-        String field = sort.getField();
-        boolean ascending = sort.getDirection() == SortDirection.ASC;
-
-        Comparator<Map<String, Object>> comparator = (a, b) -> {
-            Object valA = a.get(field);
-            Object valB = b.get(field);
-            if (valA == null && valB == null) return 0;
-            if (valA == null) return ascending ? -1 : 1;
-            if (valB == null) return ascending ? 1 : -1;
-            return valA.toString().compareToIgnoreCase(valB.toString());
-        };
-
-        return stream.sorted(ascending ? comparator : comparator.reversed());
-    }
-
-    // Pagination is now inherited from BaseWidgetProvider.applyPagination(List<I>, PageCriteria)
-
-    /**
-     * Convert AffectedItemDto to a row map.
-     * Domain-agnostic: copies all base fields and all metadata fields.
-     * Modules control what metadata they provide.
-     */
-    private Map<String, Object> toRow(AffectedItemDto item) {
-        Map<String, Object> row = new LinkedHashMap<>();
-
-        // Base fields (always present)
-        row.put("id", item.getId());
-        row.put("name", item.getDisplayName());
-        row.put("type", item.getSubjectType());
-        row.put("url", item.getUrl());
-
-        // Copy all metadata fields directly - modules control what's included
-        if (item.getMetadata() != null) {
-            row.putAll(item.getMetadata());
-        }
-
-        return row;
+    public Class<BottleneckWidgetRequest> getRequestClass() {
+        return BottleneckWidgetRequest.class;
     }
 
     @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-            .type(BottleneckWidgetType.BOTTLENECK_AFFECTED_ITEMS.getFullType())
-            .title(BottleneckWidgetType.BOTTLENECK_AFFECTED_ITEMS.getTitle())
-            .description(BottleneckWidgetType.BOTTLENECK_AFFECTED_ITEMS.getDescription())
-            .visualizationType("TABLE")
-            .supportedFilters(List.of("typeCode"))
-            .supportsPagination(true)
-            .build();
+    public TableWidgetData getData(BottleneckWidgetRequest request) {
+        validateRequest(request);
+        String ruleCode = getRequiredFilter(request, "ruleCode");
+
+        Optional<BottleneckAffectedItemsProvider> specializedProvider = providers.stream()
+                .filter(candidate -> candidate.getRuleCode().equals(ruleCode))
+                .findFirst();
+
+        if (specializedProvider.isPresent()) {
+            BottleneckAffectedItemsProvider provider = specializedProvider.get();
+            List<AffectedItemDto> affectedItems = provider.provide(
+                    request,
+                    toStartOfDayUtc(request.getDateRange().getStartDate()),
+                    toEndOfDayUtc(request.getDateRange().getEndDate()));
+
+            return TableWidgetData.builder()
+                    .rows(affectedItems.stream().map(AffectedItemDto::getMetadata).toList())
+                    .total(affectedItems.size())
+                    .columns(provider.getColumns())
+                    .build();
+        }
+
+        // Fallback to BottleneckWidgetDataPort
+        BottleneckWidgetDataPort dataPort = resolveDataPort(request.getContextType());
+        List<AffectedItemDto> affectedItems = dataPort.getAffectedItems(
+                request.getAnalysisId(),
+                ruleCode,
+                request.getDateRange().getStartDate(),
+                request.getDateRange().getEndDate());
+
+        List<TableWidgetData.ColumnDef> columns = dataPort.getColumnsForAffectedItems(
+                affectedItems.isEmpty() ? "UNKNOWN" : affectedItems.getFirst().getSubjectType(),
+                ruleCode);
+
+        return TableWidgetData.builder()
+                .rows(affectedItems.stream().map(AffectedItemDto::getMetadata).toList())
+                .total(affectedItems.size())
+                .columns(columns)
+                .build();
+    }
+
+    private BottleneckWidgetDataPort resolveDataPort(String contextType) {
+        return dataPorts.stream()
+                .filter(port -> port.getContextType().equals(contextType))
+                .findFirst()
+                .orElse(dataPorts.getFirst());
     }
 }

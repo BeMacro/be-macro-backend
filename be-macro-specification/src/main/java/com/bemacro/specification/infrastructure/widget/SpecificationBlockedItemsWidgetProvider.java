@@ -8,7 +8,7 @@ import com.bemacro.specification.infrastructure.repository.SpecificationItemRepo
 import com.bemacro.specification.presentation.request.SpecificationWidgetRequest;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
-import com.bemacro.widget.model.response.TableWidgetData;
+import com.bemacro.widget.application.dto.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -17,7 +17,7 @@ import java.time.Instant;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import static com.bemacro.widget.model.response.TableWidgetData.ColumnDef;
+import static com.bemacro.widget.application.dto.response.TableWidgetData.ColumnDef;
 
 /**
  * Table widget provider for blocked/waiting items.
@@ -60,7 +60,7 @@ public class SpecificationBlockedItemsWidgetProvider extends AbstractSpecificati
         List<SpecificationItem> blockedItems = items.stream()
                 .filter(item -> item.getState() != null
                         && waitStatuses.contains(item.getState().toLowerCase()))
-                .collect(Collectors.toList());
+                .toList();
 
         // Sort by updatedAt ASC (oldest blocked first)
         blockedItems.sort(Comparator.comparing(
@@ -89,7 +89,7 @@ public class SpecificationBlockedItemsWidgetProvider extends AbstractSpecificati
                     row.put("webUrl", item.getWebUrl());
                     return row;
                 })
-                .collect(Collectors.toList());
+                .toList();
 
         log.debug("BlockedItems: analysisId={}, waitStatuses={}, total={}, returned={}",
                 request.getAnalysisId(), waitStatuses.size(), totalCount, rows.size());
@@ -98,16 +98,6 @@ public class SpecificationBlockedItemsWidgetProvider extends AbstractSpecificati
                 .rows(rows)
                 .total(totalCount)
                 .columns(getColumns())
-                .build();
-    }
-
-    @Override
-    public WidgetMetadata getMetadata() {
-        return WidgetMetadata.builder()
-                .type(SpecificationWidgetType.BLOCKED_ITEMS.getFullType())
-                .title(SpecificationWidgetType.BLOCKED_ITEMS.getTitle())
-                .description(SpecificationWidgetType.BLOCKED_ITEMS.getDescription())
-                .visualizationType("TABLE")
                 .build();
     }
 

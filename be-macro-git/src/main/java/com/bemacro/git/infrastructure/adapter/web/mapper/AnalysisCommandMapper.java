@@ -10,7 +10,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.Collections;
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * Maps Web DTOs to Application Commands.
@@ -65,7 +64,7 @@ public class AnalysisCommandMapper {
         }
         return dtos.stream()
                 .map(this::toCommand)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     private BottleneckOverrideCommand toCommand(BottleneckRuleOverride dto) {

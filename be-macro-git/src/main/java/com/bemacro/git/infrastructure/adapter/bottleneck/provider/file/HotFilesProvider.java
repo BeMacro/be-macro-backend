@@ -1,17 +1,13 @@
 package com.bemacro.git.infrastructure.adapter.bottleneck.provider.file;
 
+import com.bemacro.git.infrastructure.adapter.bottleneck.provider.BottleneckProviderSupport.Thresholds;
 import com.bemacro.bottleneck.application.dto.AffectedItemDto;
 import com.bemacro.bottleneck.application.service.RuleEvaluationService;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.domain.entity.Commit;
-import com.bemacro.git.domain.entity.DevelopmentAnalysis;
 import com.bemacro.git.domain.entity.FileChange;
 import com.bemacro.git.domain.port.output.CommitRepository;
-import com.bemacro.git.domain.query.CommitFilterCriteria;
-import com.bemacro.git.infrastructure.adapter.bottleneck.provider.BottleneckAffectedItemsProvider;
-import com.bemacro.widget.model.response.TableWidgetData;
-import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Pageable;
+import com.bemacro.widget.application.dto.response.TableWidgetData;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
@@ -20,23 +16,23 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 
 /**
  * Provider for HOT_FILES bottleneck affected items.
  * Shows files that change very frequently (high churn).
  */
 @Component
-@RequiredArgsConstructor
-public class HotFilesProvider implements BottleneckAffectedItemsProvider {
+public class HotFilesProvider extends AbstractFileRuleProvider {
 
     private static final String RULE_CODE = "HOT_FILES";
-    private static final double DEFAULT_WARNING_THRESHOLD = 10.0; // 10 changes
-    private static final double DEFAULT_CRITICAL_THRESHOLD = 20.0; // 20 changes
+    private static final double DEFAULT_WARNING_THRESHOLD = 10.0;
+    private static final double DEFAULT_CRITICAL_THRESHOLD = 20.0;
 
-    private final DevelopmentAnalysisRepository analysisRepository;
-    private final CommitRepository commitRepository;
-    private final RuleEvaluationService ruleEvaluationService;
+    public HotFilesProvider(DevelopmentAnalysisRepository analysisRepository,
+                            CommitRepository commitRepository,
+                            RuleEvaluationService ruleEvaluationService) {
+        super(analysisRepository, commitRepository, ruleEvaluationService);
+    }
 
     @Override
     public String getRuleCode() {
@@ -44,16 +40,27 @@ public class HotFilesProvider implements BottleneckAffectedItemsProvider {
     }
 
     @Override
-    public List<AffectedItemDto> getAffectedItems(UUID analysisId, Instant rangeStart, Instant rangeEnd) {
-        DevelopmentAnalysis analysis = analysisRepository.findById(analysisId).orElse(null);
-        if (analysis == null) {
-            return List.of();
-        }
+    protected double getDefaultWarningThreshold() {
+        return DEFAULT_WARNING_THRESHOLD;
+    }
 
-        Thresholds thresholds = getThresholds(analysisId);
-        List<Commit> commits = getCommitsForAnalysis(analysis, rangeStart, rangeEnd);
+    @Override
+    protected double getDefaultCriticalThreshold() {
+        return DEFAULT_CRITICAL_THRESHOLD;
+    }
 
-        // Aggregate file changes
+    @Override
+    public List<TableWidgetData.ColumnDef> getColumns() {
+        return List.of(
+                buildColumnDef("filePath", "File Path"),
+                buildColumnDef("changeCount", "Change Count"),
+                buildColumnDef("lastChangedDate", "Last Changed"),
+                buildColumnDef("contributorsCount", "Contributors")
+        );
+    }
+
+    @Override
+    protected List<AffectedItemDto> evaluateAndCollect(List<Commit> commits, Thresholds thresholds) {
         Map<String, FileStats> fileStatsMap = new HashMap<>();
 
         for (Commit commit : commits) {
@@ -61,7 +68,7 @@ public class HotFilesProvider implements BottleneckAffectedItemsProvider {
                 String filePath = fileChange.getFilePath();
                 if (filePath == null) continue;
 
-                FileStats stats = fileStatsMap.computeIfAbsent(filePath, k -> new FileStats(filePath));
+                FileStats stats = fileStatsMap.computeIfAbsent(filePath, FileStats::new);
                 stats.changeCount++;
                 if (commit.getAuthorDate() != null &&
                         (stats.lastChangedDate == null || commit.getAuthorDate().isAfter(stats.lastChangedDate))) {
@@ -74,58 +81,24 @@ public class HotFilesProvider implements BottleneckAffectedItemsProvider {
         }
 
         return fileStatsMap.values().stream()
-                .filter(stats -> stats.changeCount >= thresholds.warning)
+                .filter(stats -> stats.changeCount >= thresholds.warning())
                 .sorted((a, b) -> Integer.compare(b.changeCount, a.changeCount))
                 .limit(50)
                 .map(stats -> toAffectedItem(stats, thresholds))
                 .toList();
     }
 
-    @Override
-    public List<TableWidgetData.ColumnDef> getColumns() {
-        return List.of(
-                TableWidgetData.ColumnDef.builder()
-                        .title("File Path")
-                        .dataIndex("filePath")
-                        .key("filePath")
-                        .sorter(true)
-                        .build(),
-                TableWidgetData.ColumnDef.builder()
-                        .title("Change Count")
-                        .dataIndex("changeCount")
-                        .key("changeCount")
-                        .sorter(true)
-                        .build(),
-                TableWidgetData.ColumnDef.builder()
-                        .title("Last Changed")
-                        .dataIndex("lastChangedDate")
-                        .key("lastChangedDate")
-                        .sorter(true)
-                        .build(),
-                TableWidgetData.ColumnDef.builder()
-                        .title("Contributors")
-                        .dataIndex("contributorsCount")
-                        .key("contributorsCount")
-                        .sorter(true)
-                        .build()
-        );
-    }
+    private AffectedItemDto toAffectedItem(FileStats stats, Thresholds thresholds) {
+        String severity = stats.changeCount >= thresholds.critical() ? "CRITICAL" : "WARNING";
 
-    private record Thresholds(double warning, double critical) {}
+        Map<String, Object> metadata = new HashMap<>();
+        metadata.put("filePath", stats.filePath);
+        metadata.put("changeCount", stats.changeCount);
+        metadata.put("lastChangedDate", stats.lastChangedDate != null ? stats.lastChangedDate.toString() : null);
+        metadata.put("contributorsCount", stats.contributors.size());
+        metadata.put("contributors", List.copyOf(stats.contributors));
 
-    private Thresholds getThresholds(UUID analysisId) {
-        var ruleOpt = ruleEvaluationService.getAtomicRulesWithSelections("ANALYSIS", analysisId).stream()
-                .filter(r -> RULE_CODE.equals(r.getRule().getCode()))
-                .findFirst();
-
-        double warning = ruleOpt
-                .map(RuleEvaluationService.AtomicRuleWithSelection::getEffectiveWarningThreshold)
-                .orElse(DEFAULT_WARNING_THRESHOLD);
-        double critical = ruleOpt
-                .map(RuleEvaluationService.AtomicRuleWithSelection::getEffectiveCriticalThreshold)
-                .orElse(DEFAULT_CRITICAL_THRESHOLD);
-
-        return new Thresholds(warning, critical);
+        return buildFileAffectedItem(stats.filePath, severity, metadata);
     }
 
     private static class FileStats {
@@ -137,47 +110,5 @@ public class HotFilesProvider implements BottleneckAffectedItemsProvider {
         FileStats(String filePath) {
             this.filePath = filePath;
         }
-    }
-
-    private AffectedItemDto toAffectedItem(FileStats stats, Thresholds thresholds) {
-        String severity = stats.changeCount >= thresholds.critical ? "CRITICAL" : "WARNING";
-
-        Map<String, Object> metadata = new HashMap<>();
-        metadata.put("filePath", stats.filePath);
-        metadata.put("changeCount", stats.changeCount);
-        metadata.put("lastChangedDate", stats.lastChangedDate != null ? stats.lastChangedDate.toString() : null);
-        metadata.put("contributorsCount", stats.contributors.size());
-        metadata.put("contributors", List.copyOf(stats.contributors)); // For tooltip display
-
-        String displayName = stats.filePath;
-        if (displayName.length() > 80) {
-            displayName = "..." + displayName.substring(displayName.length() - 77);
-        }
-
-        return AffectedItemDto.builder()
-                .id(stats.filePath)
-                .displayName(displayName)
-                .subjectType("FILE")
-                .severity(severity)
-                .metadata(metadata)
-                .build();
-    }
-
-    private List<Commit> getCommitsForAnalysis(DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd) {
-        CommitFilterCriteria.CommitFilterCriteriaBuilder builder = CommitFilterCriteria.builder()
-                .developmentAnalysisId(analysis.getId())
-                .authorDateFrom(rangeStart)
-                .authorDateTo(rangeEnd);
-
-        String selectionMode = analysis.getSelectionMode();
-        if ("SINGLE_REPO".equals(selectionMode) ||
-                (selectionMode == null && analysis.getRepositoryFullName() != null
-                        && !"*".equals(analysis.getRepositoryFullName()))) {
-            builder.repositoryFullName(analysis.getRepositoryFullName());
-        } else if ("FILTER_BY_ORG".equals(selectionMode) && analysis.getOrganization() != null) {
-            builder.repositoryFullNamePrefix(analysis.getOrganization() + "/");
-        }
-
-        return commitRepository.find(builder.build(), Pageable.unpaged()).getContent();
     }
 }

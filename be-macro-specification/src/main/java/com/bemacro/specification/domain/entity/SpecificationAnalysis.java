@@ -143,25 +143,46 @@ public class SpecificationAnalysis {
     private IssueTypeConfig issueTypeConfig = new IssueTypeConfig();
 
     // ═══════════════════════════════════════════════════════════════
-    // HELPER METHODS
+    // HELPER METHODS (cached to avoid repeated filtering in hot loops)
     // ═══════════════════════════════════════════════════════════════
 
+    @Transient
+    @Getter(AccessLevel.NONE)
+    private transient List<PhaseConfig> cachedBacklogPhases;
+
+    @Transient
+    @Getter(AccessLevel.NONE)
+    private transient List<PhaseConfig> cachedTodoPhases;
+
+    @Transient
+    @Getter(AccessLevel.NONE)
+    private transient List<PhaseConfig> cachedInProgressPhases;
+
     public List<PhaseConfig> getBacklogPhases() {
-        return phases.stream()
-            .filter(p -> p.getPhaseType() == PhaseType.BACKLOG)
-            .toList();
+        if (cachedBacklogPhases == null) {
+            cachedBacklogPhases = phases.stream()
+                .filter(p -> p.getPhaseType() == PhaseType.BACKLOG)
+                .toList();
+        }
+        return cachedBacklogPhases;
     }
 
     public List<PhaseConfig> getTodoPhases() {
-        return phases.stream()
-            .filter(p -> p.getPhaseType() == PhaseType.TODO)
-            .toList();
+        if (cachedTodoPhases == null) {
+            cachedTodoPhases = phases.stream()
+                .filter(p -> p.getPhaseType() == PhaseType.TODO)
+                .toList();
+        }
+        return cachedTodoPhases;
     }
 
     public List<PhaseConfig> getInProgressPhases() {
-        return phases.stream()
-            .filter(p -> p.getPhaseType() == PhaseType.IN_PROGRESS)
-            .toList();
+        if (cachedInProgressPhases == null) {
+            cachedInProgressPhases = phases.stream()
+                .filter(p -> p.getPhaseType() == PhaseType.IN_PROGRESS)
+                .toList();
+        }
+        return cachedInProgressPhases;
     }
 
     // ═══════════════════════════════════════════════════════════════

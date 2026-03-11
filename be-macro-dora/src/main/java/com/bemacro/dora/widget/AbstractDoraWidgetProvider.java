@@ -8,9 +8,13 @@ import com.bemacro.dora.domain.port.output.DoraAnalysisRepository;
 import com.bemacro.dora.domain.port.output.DoraMetricSnapshotRepository;
 import com.bemacro.dora.infrastructure.adapter.persistence.entity.DoraEnvironmentConfigJpaEntity;
 import com.bemacro.dora.infrastructure.adapter.persistence.repository.DoraEnvironmentConfigJpaRepository;
-import com.bemacro.widget.domain.WidgetMetadata;
-import com.bemacro.widget.model.response.WidgetData;
-import com.bemacro.widget.service.BaseWidgetProvider;
+import com.bemacro.dora.model.enums.DoraMetricLevel;
+import com.bemacro.exception.ResourceNotFoundException;
+import com.bemacro.widget.domain.valueobject.TrendDirection;
+import com.bemacro.widget.application.dto.response.ComparisonValue;
+import com.bemacro.widget.application.dto.response.ScorecardWidgetData;
+import com.bemacro.widget.application.dto.response.WidgetData;
+import com.bemacro.widget.application.service.BaseWidgetProvider;
 import lombok.extern.slf4j.Slf4j;
 
 import java.time.Instant;
@@ -48,16 +52,6 @@ public abstract class AbstractDoraWidgetProvider<T extends WidgetData>
         return DoraWidgetRequest.class;
     }
 
-    @Override
-    public WidgetMetadata getMetadata() {
-        DoraWidgetType type = (DoraWidgetType) getType();
-        return WidgetMetadata.builder()
-                .type(type.getFullType())
-                .title(type.getTitle())
-                .description(type.getDescription())
-                .build();
-    }
-
     // ==================== DORA Helper Methods ====================
 
     /**
@@ -65,7 +59,7 @@ public abstract class AbstractDoraWidgetProvider<T extends WidgetData>
      */
     protected DoraAnalysis getAnalysis(UUID analysisId) {
         return doraAnalysisRepository.findById(analysisId)
-                .orElseThrow(() -> new IllegalArgumentException("DORA Analysis not found: " + analysisId));
+                .orElseThrow(() -> new ResourceNotFoundException("DoraAnalysis", analysisId));
     }
 
     /**
@@ -134,5 +128,57 @@ public abstract class AbstractDoraWidgetProvider<T extends WidgetData>
                 .stream()
                 .map(DoraEnvironmentConfigJpaEntity::getEnvironmentName)
                 .toList();
+    }
+
+    // ==================== Scorecard Helper ====================
+
+    /**
+     * Builds a metric scorecard from the latest snapshot.
+     * Shared by all 4 DORA scorecard widgets (DF, LT, CFR, FDRT).
+     */
+    protected ScorecardWidgetData buildMetricScorecard(
+            UUID analysisId,
+            java.util.function.Function<DoraMetricSnapshot, Double> valueExtractor,
+            java.util.function.Function<DoraMetricSnapshot, DoraMetricLevel> levelExtractor,
+            String suffix) {
+        Optional<DoraMetricSnapshot> latestOpt = getLatestSnapshot(analysisId);
+        if (latestOpt.isEmpty()) {
+            log.info("No metric snapshot found for analysis {}", analysisId);
+            return buildEmptyScorecard(suffix);
+        }
+
+        DoraMetricSnapshot snapshot = latestOpt.get();
+        double currentValue = valueExtractor.apply(snapshot) != null
+                ? valueExtractor.apply(snapshot) : 0.0;
+        String levelDescription = levelExtractor.apply(snapshot) != null
+                ? levelExtractor.apply(snapshot).getDisplayName() : "N/A";
+
+        ComparisonValue comparison = ComparisonValue.builder()
+                .current(Math.round(currentValue * 100.0) / 100.0)
+                .previous(null)
+                .changePercentage(null)
+                .direction(TrendDirection.STABLE)
+                .build();
+
+        return ScorecardWidgetData.builder()
+                .value(comparison)
+                .suffix(suffix)
+                .description(levelDescription)
+                .build();
+    }
+
+    private ScorecardWidgetData buildEmptyScorecard(String suffix) {
+        ComparisonValue comparison = ComparisonValue.builder()
+                .current(0.0)
+                .previous(null)
+                .changePercentage(null)
+                .direction(TrendDirection.STABLE)
+                .build();
+
+        return ScorecardWidgetData.builder()
+                .value(comparison)
+                .suffix(suffix)
+                .description("No data available")
+                .build();
     }
 }
