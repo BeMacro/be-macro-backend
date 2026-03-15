@@ -1,17 +1,21 @@
 package com.bemacro.organization.presentation.controller;
 
 import com.bemacro.common.model.ApiResponse;
+import com.bemacro.common.model.PageResponse;
 import com.bemacro.organization.application.service.TeamService;
 import com.bemacro.organization.domain.entity.Team;
 import com.bemacro.organization.presentation.dto.CreateTeamRequest;
+import com.bemacro.organization.presentation.dto.TeamFilterRequest;
 import com.bemacro.organization.presentation.dto.TeamResponse;
 import com.bemacro.organization.presentation.dto.UpdateTeamRequest;
 import com.bemacro.organization.presentation.mapper.TeamMapper;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/teams")
@@ -28,41 +32,55 @@ public class TeamController {
     }
 
     @GetMapping("/{id}")
-    public ApiResponse<TeamResponse> getById(@PathVariable java.util.UUID id) {
+    public ApiResponse<TeamResponse> getById(@PathVariable UUID id) {
         Team team = teamService.findById(id);
         return ApiResponse.success(teamMapper.toResponse(team));
     }
 
     @GetMapping("/organization/{organizationId}")
-    public ApiResponse<List<TeamResponse>> getByOrganization(@PathVariable java.util.UUID organizationId) {
+    public ApiResponse<List<TeamResponse>> getByOrganization(@PathVariable UUID organizationId) {
         List<Team> teams = teamService.findByOrganizationId(organizationId);
         return ApiResponse.success(teamMapper.toResponseList(teams));
     }
 
     @GetMapping("/organization/{organizationId}/roots")
-    public ApiResponse<List<TeamResponse>> getRootTeams(@PathVariable java.util.UUID organizationId) {
+    public ApiResponse<List<TeamResponse>> getRootTeams(@PathVariable UUID organizationId) {
         List<Team> teams = teamService.findRootTeams(organizationId);
         return ApiResponse.success(teamMapper.toResponseList(teams));
     }
 
+    @GetMapping("/organization/{organizationId}/tree")
+    public ApiResponse<List<TeamResponse>> getTeamTree(@PathVariable UUID organizationId) {
+        List<Team> rootTeams = teamService.findTeamTree(organizationId);
+        return ApiResponse.success(teamMapper.toTreeResponseList(rootTeams));
+    }
+
+    @GetMapping("/organization/{organizationId}/search")
+    public ApiResponse<PageResponse<TeamResponse>> searchTeams(
+            @PathVariable UUID organizationId,
+            @Valid @ModelAttribute TeamFilterRequest filter) {
+        Page<Team> page = teamService.searchTeams(organizationId, filter.getSearch(),
+                filter.getLevelId(), filter.getIsExternal(), filter.toPageable("name"));
+        return ApiResponse.success(PageResponse.from(page, teamMapper::toResponse));
+    }
+
     @GetMapping("/{parentId}/children")
-    public ApiResponse<List<TeamResponse>> getChildren(@PathVariable java.util.UUID parentId) {
+    public ApiResponse<List<TeamResponse>> getChildren(@PathVariable UUID parentId) {
         List<Team> teams = teamService.findChildren(parentId);
         return ApiResponse.success(teamMapper.toResponseList(teams));
     }
 
     @PutMapping("/{id}")
     public ApiResponse<TeamResponse> update(
-        @PathVariable java.util.UUID id,
-        @Valid @RequestBody UpdateTeamRequest request
-    ) {
-        Team team = teamService.update(id, request.getName(), request.getSlug(), 
-            request.getIsExternal(), request.getVendorName());
+            @PathVariable UUID id,
+            @Valid @RequestBody UpdateTeamRequest request) {
+        Team team = teamService.update(id, request.getName(), request.getSlug(),
+                request.getIsExternal(), request.getVendorName());
         return ApiResponse.success(teamMapper.toResponse(team));
     }
 
     @DeleteMapping("/{id}")
-    public ApiResponse<Void> delete(@PathVariable java.util.UUID id) {
+    public ApiResponse<Void> delete(@PathVariable UUID id) {
         teamService.delete(id);
         return ApiResponse.success(null);
     }

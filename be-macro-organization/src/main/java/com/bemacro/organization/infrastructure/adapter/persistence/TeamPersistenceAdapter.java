@@ -1,9 +1,15 @@
 package com.bemacro.organization.infrastructure.adapter.persistence;
 
 import com.bemacro.organization.application.port.output.TeamRepository;
+import com.bemacro.organization.domain.entity.Organization;
+import com.bemacro.organization.domain.entity.OrganizationLevel;
 import com.bemacro.organization.domain.entity.Team;
 import com.bemacro.organization.domain.entity.TeamAncestor;
+import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -17,6 +23,22 @@ public class TeamPersistenceAdapter implements TeamRepository {
 
     private final TeamJpaRepository teamJpaRepository;
     private final TeamAncestorJpaRepository ancestorJpaRepository;
+    private final EntityManager entityManager;
+
+    @Override
+    public Organization getOrganizationReference(UUID id) {
+        return entityManager.getReference(Organization.class, id);
+    }
+
+    @Override
+    public OrganizationLevel getLevelReference(UUID id) {
+        return entityManager.getReference(OrganizationLevel.class, id);
+    }
+
+    @Override
+    public Team getTeamReference(UUID id) {
+        return entityManager.getReference(Team.class, id);
+    }
 
     @Override
     public Team save(Team team) {
@@ -61,6 +83,20 @@ public class TeamPersistenceAdapter implements TeamRepository {
     @Override
     public Set<UUID> findAncestorTeamIds(UUID teamId) {
         return teamJpaRepository.findAncestorTeamIds(teamId);
+    }
+
+    @Override
+    public List<Team> findByOrganizationIdWithLevel(UUID organizationId) {
+        return teamJpaRepository.findByOrganizationIdWithLevel(organizationId);
+    }
+
+    @Override
+    public Page<Team> findByOrganizationIdFiltered(UUID orgId, String search, UUID levelId, Boolean isExternal, Pageable pageable) {
+        Specification<Team> spec = Specification.where(TeamSpecification.withOrganizationId(orgId))
+                .and(TeamSpecification.withNameContaining(search))
+                .and(TeamSpecification.withLevelId(levelId))
+                .and(TeamSpecification.withIsExternal(isExternal));
+        return teamJpaRepository.findAll(spec, pageable);
     }
 
     @Override

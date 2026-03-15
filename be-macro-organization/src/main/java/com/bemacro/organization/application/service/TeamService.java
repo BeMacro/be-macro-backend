@@ -1,21 +1,19 @@
 package com.bemacro.organization.application.service;
 
 import com.bemacro.organization.application.port.output.TeamRepository;
-import com.bemacro.organization.domain.entity.Organization;
-import com.bemacro.organization.domain.entity.OrganizationLevel;
 import com.bemacro.organization.domain.entity.Team;
 import com.bemacro.organization.domain.entity.TeamAncestor;
 import com.bemacro.organization.domain.exception.TeamDeletionException;
 import com.bemacro.organization.domain.exception.TeamNotFoundException;
 import com.bemacro.organization.presentation.dto.CreateTeamRequest;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -31,13 +29,8 @@ public class TeamService {
         team.setIsExternal(request.isExternal() != null ? request.isExternal() : false);
         team.setVendorName(request.vendorName());
         
-        Organization organization = new Organization();
-        organization.setId(request.organizationId());
-        team.setOrganization(organization);
-        
-        OrganizationLevel level = new OrganizationLevel();
-        level.setId(request.levelId());
-        team.setLevel(level);
+        team.setOrganization(teamRepository.getOrganizationReference(request.organizationId()));
+        team.setLevel(teamRepository.getLevelReference(request.levelId()));
         
         if (request.parentTeamId() != null) {
             Team parentTeam = teamRepository.findById(request.parentTeamId())
@@ -72,11 +65,7 @@ public class TeamService {
             Set<UUID> parentAncestorIds = teamRepository.findAncestorTeamIds(team.getParentTeam().getId());
             
             List<Team> parentAncestors = parentAncestorIds.stream()
-                .map(id -> {
-                    Team t = new Team();
-                    t.setId(id);
-                    return t;
-                })
+                .map(teamRepository::getTeamReference)
                 .toList();
             
             for (Team ancestor : parentAncestors) {
@@ -128,14 +117,37 @@ public class TeamService {
         return teamRepository.save(team);
     }
 
+    @Transactional(readOnly = true)
+    public List<Team> findTeamTree(UUID organizationId) {
+        List<Team> allTeams = teamRepository.findByOrganizationIdWithLevel(organizationId);
+
+        Map<UUID, List<Team>> childrenByParentId = allTeams.stream()
+                .filter(team -> team.getParentTeam() != null)
+                .collect(Collectors.groupingBy(team -> team.getParentTeam().getId()));
+
+        for (Team team : allTeams) {
+            List<Team> children = childrenByParentId.getOrDefault(team.getId(), List.of());
+            team.setChildTeams(new LinkedHashSet<>(children));
+        }
+
+        return allTeams.stream()
+                .filter(team -> team.getParentTeam() == null)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public Page<Team> searchTeams(UUID organizationId, String search, UUID levelId, Boolean isExternal, Pageable pageable) {
+        return teamRepository.findByOrganizationIdFiltered(organizationId, search, levelId, isExternal, pageable);
+    }
+
     public void delete(UUID id) {
         Team team = findById(id);
-        
+
         long childCount = teamRepository.countByParentTeamId(id);
         if (childCount > 0) {
             throw new TeamDeletionException(id, (int) childCount);
         }
-        
+
         teamRepository.deleteById(id);
     }
 }
