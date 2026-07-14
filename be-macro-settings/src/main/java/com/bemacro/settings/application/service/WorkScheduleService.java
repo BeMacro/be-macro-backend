@@ -1,7 +1,7 @@
 package com.bemacro.settings.application.service;
 
+import com.bemacro.settings.application.port.output.WorkScheduleConfigRepository;
 import com.bemacro.settings.domain.entity.WorkScheduleConfig;
-import com.bemacro.settings.infrastructure.persistence.repository.WorkScheduleRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -16,7 +16,7 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class WorkScheduleService {
 
-    private final WorkScheduleRepository repository;
+    private final WorkScheduleConfigRepository repository;
 
     @Transactional(readOnly = true)
     public WorkScheduleConfig getWorkSchedule(String contextName) {

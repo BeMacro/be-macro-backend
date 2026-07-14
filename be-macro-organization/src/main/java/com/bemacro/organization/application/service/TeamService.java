@@ -1,5 +1,7 @@
 package com.bemacro.organization.application.service;
 
+import com.bemacro.common.model.PortPage;
+import com.bemacro.common.model.PortPageable;
 import com.bemacro.organization.application.port.output.TeamRepository;
 import com.bemacro.organization.domain.entity.Team;
 import com.bemacro.organization.domain.entity.TeamAncestor;
@@ -7,8 +9,6 @@ import com.bemacro.organization.domain.exception.TeamDeletionException;
 import com.bemacro.organization.domain.exception.TeamNotFoundException;
 import com.bemacro.organization.presentation.dto.CreateTeamRequest;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -136,7 +136,7 @@ public class TeamService {
     }
 
     @Transactional(readOnly = true)
-    public Page<Team> searchTeams(UUID organizationId, String search, UUID levelId, Boolean isExternal, Pageable pageable) {
+    public PortPage<Team> searchTeams(UUID organizationId, String search, UUID levelId, Boolean isExternal, PortPageable pageable) {
         return teamRepository.findByOrganizationIdFiltered(organizationId, search, levelId, isExternal, pageable);
     }
 

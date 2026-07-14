@@ -1,7 +1,7 @@
 package com.bemacro.datasource.model.dto.response;
 
-import com.bemacro.messaging.event.HistoryEventType;
-import com.bemacro.messaging.event.HistoryStatus;
+import com.bemacro.datasource.model.enums.HistoryEventType;
+import com.bemacro.datasource.model.enums.HistoryStatus;
 import lombok.Builder;
 import lombok.Value;
 

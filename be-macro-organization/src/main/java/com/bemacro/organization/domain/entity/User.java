@@ -1,51 +1,34 @@
 package com.bemacro.organization.domain.entity;
 
-import com.bemacro.domain.entity.BaseEntity;
 import com.bemacro.organization.domain.enums.EmploymentType;
 import com.bemacro.organization.domain.enums.Role;
 import com.bemacro.organization.domain.enums.UserStatus;
-import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
 import java.util.HashSet;
 import java.util.Set;
+import java.util.UUID;
 
-@Entity
-@Table(name = "users")
 @Getter
 @Setter
-public class User extends BaseEntity {
+public class User {
 
-    @Column(name = "email", nullable = false, unique = true)
+    private UUID id;
+
     private String email;
 
-    @Column(name = "full_name", nullable = false)
     private String fullName;
 
-    @Column(name = "avatar_url")
     private String avatarUrl;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "role", nullable = false)
     private Role role = Role.MEMBER;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "employment_type", nullable = false)
     private EmploymentType employmentType = EmploymentType.FULL_TIME;
 
-    @Column(name = "vendor_name")
     private String vendorName;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "status", nullable = false)
     private UserStatus status = UserStatus.ACTIVE;
 
-    @ElementCollection
-    @CollectionTable(
-        name = "user_identities",
-        joinColumns = @JoinColumn(name = "user_id")
-    )
-    @Column(name = "identity")
     private Set<String> identities = new HashSet<>();
 }

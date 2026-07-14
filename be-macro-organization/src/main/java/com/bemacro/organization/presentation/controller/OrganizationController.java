@@ -5,6 +5,7 @@ import com.bemacro.organization.domain.entity.Organization;
 import com.bemacro.organization.presentation.dto.CreateOrganizationRequest;
 import com.bemacro.organization.presentation.dto.OrganizationResponse;
 import com.bemacro.organization.presentation.mapper.OrganizationMapper;
+import com.bemacro.common.model.ApiResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -21,50 +22,49 @@ public class OrganizationController {
     private final OrganizationMapper organizationMapper;
 
     @PostMapping
-    public ResponseEntity<OrganizationResponse> create(@RequestBody CreateOrganizationRequest request) {
+    public ResponseEntity<ApiResponse<OrganizationResponse>> create(@RequestBody CreateOrganizationRequest request) {
         Organization organization = organizationService.create(request.name(), request.levelNames());
-        return ResponseEntity.status(HttpStatus.CREATED)
-            .body(organizationMapper.toResponse(organization));
+        return new ResponseEntity<>(ApiResponse.success(organizationMapper.toResponse(organization)), HttpStatus.CREATED);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<OrganizationResponse> getById(@PathVariable java.util.UUID id) {
+    public ApiResponse<OrganizationResponse> getById(@PathVariable java.util.UUID id) {
         Organization organization = organizationService.findById(id);
-        return ResponseEntity.ok(organizationMapper.toResponse(organization));
+        return ApiResponse.success(organizationMapper.toResponse(organization));
     }
 
     @GetMapping
-    public ResponseEntity<List<OrganizationResponse>> getAll() {
+    public ApiResponse<List<OrganizationResponse>> getAll() {
         List<Organization> organizations = organizationService.findAll();
-        return ResponseEntity.ok(organizationMapper.toResponseList(organizations));
+        return ApiResponse.success(organizationMapper.toResponseList(organizations));
     }
 
     @PostMapping("/{id}/levels")
-    public ResponseEntity<OrganizationResponse> addLevel(
+    public ApiResponse<OrganizationResponse> addLevel(
         @PathVariable java.util.UUID id,
         @RequestParam String levelName
     ) {
         Organization organization = organizationService.addLevel(id, levelName);
-        return ResponseEntity.ok(organizationMapper.toResponse(organization));
+        return ApiResponse.success(organizationMapper.toResponse(organization));
     }
 
     @PutMapping("/{id}/levels/{levelIndex}")
-    public ResponseEntity<OrganizationResponse> updateLevel(
+    public ApiResponse<OrganizationResponse> updateLevel(
         @PathVariable java.util.UUID id,
         @PathVariable int levelIndex,
         @RequestParam String newName
     ) {
         Organization organization = organizationService.updateLevel(id, levelIndex, newName);
-        return ResponseEntity.ok(organizationMapper.toResponse(organization));
+        return ApiResponse.success(organizationMapper.toResponse(organization));
     }
 
     @DeleteMapping("/{id}/levels/{levelIndex}")
-    public ResponseEntity<OrganizationResponse> deleteLevel(
+    public ApiResponse<OrganizationResponse> deleteLevel(
         @PathVariable java.util.UUID id,
         @PathVariable int levelIndex
     ) {
         Organization organization = organizationService.deleteLevel(id, levelIndex);
-        return ResponseEntity.ok(organizationMapper.toResponse(organization));
+        return ApiResponse.success(organizationMapper.toResponse(organization));
     }
 
     @DeleteMapping("/{id}")

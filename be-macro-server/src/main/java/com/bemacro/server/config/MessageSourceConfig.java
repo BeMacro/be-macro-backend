@@ -19,12 +19,16 @@ public class MessageSourceConfig {
             new ReloadableResourceBundleMessageSource();
         
         // Load messages from all modules
-        // Each module has its own named message bundle to avoid conflicts
+        // Each module has its own unique basename to avoid classpath conflicts.
+        // When adding a new module with i18n, add its basename here.
         messageSource.setBasenames(
-            "classpath:messages",                    // Default server messages
-            "classpath:bottleneck-messages",          // Bottleneck specific messages (git module)
-            "classpath:organization-messages",        // Organization module messages
-            "classpath:integration-messages"          // Integration module messages
+            "classpath:messages",                    // Server messages (default)
+            "classpath:exception-messages",           // be-macro-exception
+            "classpath:datasource-messages",          // be-macro-datasource
+            "classpath:specification-messages",       // be-macro-specification
+            "classpath:bottleneck-messages",          // be-macro-git (bottleneck rules)
+            "classpath:organization-messages",        // be-macro-organization
+            "classpath:integration-messages"          // be-macro-integration-core
         );
         
         messageSource.setDefaultEncoding("UTF-8");

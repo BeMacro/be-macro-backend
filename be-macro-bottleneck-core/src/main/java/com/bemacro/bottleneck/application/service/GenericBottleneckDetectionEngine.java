@@ -69,14 +69,12 @@ public class GenericBottleneckDetectionEngine {
         log.info("Running generic detection for context {} type {} range {} to {}",
                 contextId, contextType, rangeStart, rangeEnd);
 
-        // Get the appropriate metric port for this context type
         BottleneckMetricPort metricPort = metricPortMap.get(contextType);
         if (metricPort == null) {
             log.warn("No BottleneckMetricPort found for context type: {}", contextType);
             return List.of();
         }
 
-        // Get all enabled rules for this scope
         List<AtomicRuleWithSelection> rulesWithSelections =
                 ruleEvaluationService.getAtomicRulesWithSelections("ANALYSIS", contextId);
 
@@ -150,7 +148,6 @@ public class GenericBottleneckDetectionEngine {
         Double criticalThreshold = ruleWithSelection.getEffectiveCriticalThreshold();
         Double warningThreshold = ruleWithSelection.getEffectiveWarningThreshold();
 
-        // Check critical first
         if (criticalThreshold != null && rule.getDefaultOperator().evaluate(metricValue, criticalThreshold)) {
             return Severity.CRITICAL;
         }

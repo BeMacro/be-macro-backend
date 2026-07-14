@@ -1,11 +1,11 @@
 package com.bemacro.bottleneck.presentation.controller;
 
-import com.bemacro.bottleneck.presentation.dto.RuleOverrideResponse;
-import com.bemacro.bottleneck.presentation.dto.SaveRuleOverridesRequest;
-import com.bemacro.bottleneck.presentation.service.RuleApiService;
+import com.bemacro.bottleneck.application.dto.request.SaveRuleOverridesRequest;
+import com.bemacro.bottleneck.application.dto.response.RuleOverrideResponse;
+import com.bemacro.bottleneck.application.service.RuleApiService;
+import com.bemacro.common.model.ApiResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -23,14 +23,14 @@ public class RuleOverrideController {
     private final RuleApiService ruleApiService;
 
     @GetMapping
-    public ResponseEntity<List<RuleOverrideResponse>> getOverrides(@PathVariable UUID analysisId) {
-        return ResponseEntity.ok(ruleApiService.getOverrides(analysisId));
+    public ApiResponse<List<RuleOverrideResponse>> getOverrides(@PathVariable UUID analysisId) {
+        return ApiResponse.success(ruleApiService.getOverrides(analysisId));
     }
 
     @PutMapping
-    public ResponseEntity<List<RuleOverrideResponse>> saveOverrides(
+    public ApiResponse<List<RuleOverrideResponse>> saveOverrides(
             @PathVariable UUID analysisId,
             @Valid @RequestBody SaveRuleOverridesRequest request) {
-        return ResponseEntity.ok(ruleApiService.saveOverrides(analysisId, request));
+        return ApiResponse.success(ruleApiService.saveOverrides(analysisId, request));
     }
 }

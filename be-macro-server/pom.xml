@@ -19,21 +19,7 @@
             <version>${project.version}</version>
         </dependency>
         <dependency>
-            <groupId>com.bemacro</groupId>
-            <artifactId>be-macro-integration-scm</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>com.bemacro</groupId>
-            <artifactId>be-macro-integration-cicd</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>com.bemacro</groupId>
-            <artifactId>be-macro-integration-specification</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <dependency>
+
             <groupId>com.bemacro</groupId>
             <artifactId>be-macro-dora</artifactId>
             <version>${project.version}</version>
@@ -82,12 +68,6 @@
             <artifactId>be-macro-exception</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <dependency>
-            <groupId>com.bemacro</groupId>
-            <artifactId>be-macro-messaging</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-
         <!-- Spring Boot Starters -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -102,7 +82,7 @@
         <dependency>
             <groupId>org.eclipse.jgit</groupId>
             <artifactId>org.eclipse.jgit</artifactId>
-            <version>6.8.0.202311291450-r</version>
+            <version>7.7.0.202606012155-r</version>
         </dependency>
 
         <!-- Database (Runtime) -->

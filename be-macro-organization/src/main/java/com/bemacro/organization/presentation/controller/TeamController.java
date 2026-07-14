@@ -2,6 +2,7 @@ package com.bemacro.organization.presentation.controller;
 
 import com.bemacro.common.model.ApiResponse;
 import com.bemacro.common.model.PageResponse;
+import com.bemacro.common.model.PortPage;
 import com.bemacro.organization.application.service.TeamService;
 import com.bemacro.organization.domain.entity.Team;
 import com.bemacro.organization.presentation.dto.CreateTeamRequest;
@@ -11,7 +12,6 @@ import com.bemacro.organization.presentation.dto.UpdateTeamRequest;
 import com.bemacro.organization.presentation.mapper.TeamMapper;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -59,8 +59,8 @@ public class TeamController {
     public ApiResponse<PageResponse<TeamResponse>> searchTeams(
             @PathVariable UUID organizationId,
             @Valid @ModelAttribute TeamFilterRequest filter) {
-        Page<Team> page = teamService.searchTeams(organizationId, filter.getSearch(),
-                filter.getLevelId(), filter.getIsExternal(), filter.toPageable("name"));
+        PortPage<Team> page = teamService.searchTeams(organizationId, filter.getSearch(),
+                filter.getLevelId(), filter.getIsExternal(), filter.toPortPageable("name"));
         return ApiResponse.success(PageResponse.from(page, teamMapper::toResponse));
     }
 

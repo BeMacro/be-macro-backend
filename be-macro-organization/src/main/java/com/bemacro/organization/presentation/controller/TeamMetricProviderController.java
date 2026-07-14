@@ -5,6 +5,7 @@ import com.bemacro.organization.domain.entity.TeamMetricProvider;
 import com.bemacro.organization.domain.entity.TeamMetricSource;
 import com.bemacro.organization.presentation.dto.*;
 import com.bemacro.organization.presentation.mapper.TeamMetricProviderMapper;
+import com.bemacro.common.model.ApiResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,38 +23,37 @@ public class TeamMetricProviderController {
     private final TeamMetricProviderMapper mapper;
 
     @PostMapping
-    public ResponseEntity<TeamMetricProviderResponse> create(
+    public ResponseEntity<ApiResponse<TeamMetricProviderResponse>> create(
         @PathVariable UUID teamId,
         @RequestBody CreateTeamMetricProviderRequest request
     ) {
         TeamMetricProvider provider = service.create(teamId, request);
-        return ResponseEntity.status(HttpStatus.CREATED)
-            .body(mapper.toResponse(provider));
+        return new ResponseEntity<>(ApiResponse.success(mapper.toResponse(provider)), HttpStatus.CREATED);
     }
 
     @GetMapping
-    public ResponseEntity<List<TeamMetricProviderResponse>> getByTeam(@PathVariable UUID teamId) {
+    public ApiResponse<List<TeamMetricProviderResponse>> getByTeam(@PathVariable UUID teamId) {
         List<TeamMetricProvider> providers = service.findByTeamId(teamId);
-        return ResponseEntity.ok(mapper.toResponseList(providers));
+        return ApiResponse.success(mapper.toResponseList(providers));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<TeamMetricProviderResponse> getById(
+    public ApiResponse<TeamMetricProviderResponse> getById(
         @PathVariable UUID teamId,
         @PathVariable UUID id
     ) {
         TeamMetricProvider provider = service.findById(id);
-        return ResponseEntity.ok(mapper.toResponse(provider));
+        return ApiResponse.success(mapper.toResponse(provider));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<TeamMetricProviderResponse> update(
+    public ApiResponse<TeamMetricProviderResponse> update(
         @PathVariable UUID teamId,
         @PathVariable UUID id,
         @RequestBody UpdateTeamMetricProviderRequest request
     ) {
         TeamMetricProvider provider = service.update(id, request.name(), request.enabled());
-        return ResponseEntity.ok(mapper.toResponse(provider));
+        return ApiResponse.success(mapper.toResponse(provider));
     }
 
     @DeleteMapping("/{id}")
@@ -66,23 +66,22 @@ public class TeamMetricProviderController {
     }
 
     @PostMapping("/{id}/sources")
-    public ResponseEntity<TeamMetricSourceResponse> addSource(
+    public ResponseEntity<ApiResponse<TeamMetricSourceResponse>> addSource(
         @PathVariable UUID teamId,
         @PathVariable UUID id,
         @RequestBody AddMetricSourceRequest request
     ) {
         TeamMetricSource source = service.addSource(id, request);
-        return ResponseEntity.status(HttpStatus.CREATED)
-            .body(mapper.toSourceResponse(source));
+        return new ResponseEntity<>(ApiResponse.success(mapper.toSourceResponse(source)), HttpStatus.CREATED);
     }
 
     @GetMapping("/{id}/sources")
-    public ResponseEntity<List<TeamMetricSourceResponse>> getSources(
+    public ApiResponse<List<TeamMetricSourceResponse>> getSources(
         @PathVariable UUID teamId,
         @PathVariable UUID id
     ) {
         List<TeamMetricSource> sources = service.findSourcesByProviderId(id);
-        return ResponseEntity.ok(mapper.toSourceResponseList(sources));
+        return ApiResponse.success(mapper.toSourceResponseList(sources));
     }
 
     @DeleteMapping("/{id}/sources/{sourceId}")

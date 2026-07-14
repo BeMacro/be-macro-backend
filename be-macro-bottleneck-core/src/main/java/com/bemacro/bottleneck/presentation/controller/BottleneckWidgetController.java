@@ -6,6 +6,7 @@ import com.bemacro.exception.ValidationException;
 import com.bemacro.bottleneck.application.dto.widget.BottleneckWidgetRequest;
 import com.bemacro.bottleneck.application.port.output.BottleneckWidgetDataPort;
 import com.bemacro.bottleneck.domain.valueobject.BottleneckWidgetType;
+import com.bemacro.common.model.ApiResponse;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.application.dto.request.DateRange;
 import com.bemacro.widget.application.dto.response.WidgetData;
@@ -67,7 +68,6 @@ public class BottleneckWidgetController {
         // Auto-detect context type if not provided
         String resolvedContextType = contextType != null ? contextType : autoDetectContextType();
 
-        // Build filters
         Map<String, Object> filters = new HashMap<>();
         if (typeCode != null) {
             filters.put("ruleCode", typeCode);
@@ -76,7 +76,6 @@ public class BottleneckWidgetController {
             filters.put("severity", severity);
         }
 
-        // Build request
         BottleneckWidgetRequest request = BottleneckWidgetRequest.builder()
                 .bottleneckWidgetType(type)
                 .analysisId(analysisId)
@@ -93,9 +92,9 @@ public class BottleneckWidgetController {
      * Get metadata for all available bottleneck widgets.
      */
     @GetMapping
-    public ResponseEntity<List<WidgetMetadata>> getWidgetMetadata() {
+    public ApiResponse<List<WidgetMetadata>> getWidgetMetadata() {
         List<WidgetMetadata> metadata = widgetRegistry.getAvailableWidgets("BOTTLENECK");
-        return ResponseEntity.ok(metadata);
+        return ApiResponse.success(metadata);
     }
 
     private BottleneckWidgetType parseWidgetType(String widgetType) {
@@ -128,9 +127,6 @@ public class BottleneckWidgetController {
         LocalDate effectiveStart = startDate != null ? startDate : LocalDate.now().minusDays(30);
         LocalDate effectiveEnd = endDate != null ? endDate : LocalDate.now();
 
-        return DateRange.builder()
-                .startDate(effectiveStart)
-                .endDate(effectiveEnd)
-                .build();
+        return new DateRange(effectiveStart, effectiveEnd);
     }
 }

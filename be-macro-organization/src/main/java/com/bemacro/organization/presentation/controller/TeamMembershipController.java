@@ -6,6 +6,7 @@ import com.bemacro.organization.domain.enums.TeamRole;
 import com.bemacro.organization.presentation.dto.AddMemberRequest;
 import com.bemacro.organization.presentation.dto.TeamMembershipResponse;
 import com.bemacro.organization.presentation.mapper.TeamMapper;
+import com.bemacro.common.model.ApiResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -24,7 +25,7 @@ public class TeamMembershipController {
     private final TeamMapper teamMapper;
 
     @PostMapping("/teams/{teamId}/members")
-    public ResponseEntity<TeamMembershipResponse> addMember(
+    public ResponseEntity<ApiResponse<TeamMembershipResponse>> addMember(
         @PathVariable UUID teamId,
         @RequestBody AddMemberRequest request
     ) {
@@ -34,46 +35,45 @@ public class TeamMembershipController {
             request.role(), 
             request.isPrimary()
         );
-        return ResponseEntity.status(HttpStatus.CREATED)
-            .body(teamMapper.toMembershipResponse(membership));
+        return new ResponseEntity<>(ApiResponse.success(teamMapper.toMembershipResponse(membership)), HttpStatus.CREATED);
     }
 
     @GetMapping("/teams/{teamId}/members")
-    public ResponseEntity<List<TeamMembershipResponse>> getTeamMembers(@PathVariable UUID teamId) {
+    public ApiResponse<List<TeamMembershipResponse>> getTeamMembers(@PathVariable UUID teamId) {
         List<TeamMembership> memberships = membershipService.findByTeamId(teamId);
-        return ResponseEntity.ok(teamMapper.toMembershipResponseList(memberships));
+        return ApiResponse.success(teamMapper.toMembershipResponseList(memberships));
     }
 
     @GetMapping("/users/{userId}/teams")
-    public ResponseEntity<List<TeamMembershipResponse>> getUserTeams(@PathVariable UUID userId) {
+    public ApiResponse<List<TeamMembershipResponse>> getUserTeams(@PathVariable UUID userId) {
         List<TeamMembership> memberships = membershipService.findByUserId(userId);
-        return ResponseEntity.ok(teamMapper.toMembershipResponseList(memberships));
+        return ApiResponse.success(teamMapper.toMembershipResponseList(memberships));
     }
 
     @GetMapping("/teams/{teamId}/leads")
-    public ResponseEntity<List<TeamMembershipResponse>> getTeamLeads(@PathVariable UUID teamId) {
+    public ApiResponse<List<TeamMembershipResponse>> getTeamLeads(@PathVariable UUID teamId) {
         List<TeamMembership> memberships = membershipService.findLeads(teamId);
-        return ResponseEntity.ok(teamMapper.toMembershipResponseList(memberships));
+        return ApiResponse.success(teamMapper.toMembershipResponseList(memberships));
     }
 
     @PutMapping("/teams/{teamId}/members/{userId}/role")
-    public ResponseEntity<TeamMembershipResponse> updateRole(
+    public ApiResponse<TeamMembershipResponse> updateRole(
         @PathVariable UUID teamId,
         @PathVariable UUID userId,
         @RequestParam TeamRole role
     ) {
         TeamMembership membership = membershipService.updateRole(teamId, userId, role);
-        return ResponseEntity.ok(teamMapper.toMembershipResponse(membership));
+        return ApiResponse.success(teamMapper.toMembershipResponse(membership));
     }
 
     @PutMapping("/teams/{teamId}/members/{userId}/primary")
-    public ResponseEntity<TeamMembershipResponse> updatePrimary(
+    public ApiResponse<TeamMembershipResponse> updatePrimary(
         @PathVariable UUID teamId,
         @PathVariable UUID userId,
         @RequestParam Boolean isPrimary
     ) {
         TeamMembership membership = membershipService.updatePrimary(teamId, userId, isPrimary);
-        return ResponseEntity.ok(teamMapper.toMembershipResponse(membership));
+        return ApiResponse.success(teamMapper.toMembershipResponse(membership));
     }
 
     @DeleteMapping("/teams/{teamId}/members/{userId}")
@@ -86,8 +86,8 @@ public class TeamMembershipController {
     }
 
     @GetMapping("/users/{userId}/accessible-teams")
-    public ResponseEntity<Set<UUID>> getAccessibleTeams(@PathVariable UUID userId) {
+    public ApiResponse<Set<UUID>> getAccessibleTeams(@PathVariable UUID userId) {
         Set<UUID> teamIds = membershipService.getAccessibleTeamIds(userId);
-        return ResponseEntity.ok(teamIds);
+        return ApiResponse.success(teamIds);
     }
 }

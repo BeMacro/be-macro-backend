@@ -4,6 +4,7 @@ import com.bemacro.organization.application.port.output.OrganizationRepository;
 import com.bemacro.organization.application.port.output.TeamRepository;
 import com.bemacro.organization.domain.entity.Organization;
 import com.bemacro.organization.domain.entity.OrganizationLevel;
+import com.bemacro.exception.ResourceNotFoundException;
 import com.bemacro.organization.domain.exception.OrganizationDeletionException;
 import com.bemacro.organization.domain.exception.OrganizationLevelDeletionException;
 import com.bemacro.organization.domain.exception.OrganizationNotFoundException;
@@ -79,7 +80,7 @@ public class OrganizationService {
         OrganizationLevel levelToDelete = organization.getLevels().stream()
             .filter(l -> l.getLevelIndex() == levelIndex)
             .findFirst()
-            .orElseThrow(() -> new IllegalArgumentException("Level not found: " + levelIndex));
+            .orElseThrow(() -> new ResourceNotFoundException("OrganizationLevel", levelIndex));
         
         long teamCount = teamRepository.countByLevelId(levelToDelete.getId());
         if (teamCount > 0) {

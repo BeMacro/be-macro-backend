@@ -1,16 +1,14 @@
 package com.bemacro.bottleneck.infrastructure.adapter.persistence.repository;
 
-import com.bemacro.bottleneck.domain.entity.CompositeRule;
+import com.bemacro.bottleneck.infrastructure.adapter.persistence.entity.CompositeRuleJpaEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.UUID;
 
-@Repository
-public interface CompositeRuleJpaRepository extends JpaRepository<CompositeRule, UUID> {
+public interface CompositeRuleJpaRepository extends JpaRepository<CompositeRuleJpaEntity, UUID> {
 
-    List<CompositeRule> findByEnabled(boolean enabled);
+    List<CompositeRuleJpaEntity> findByEnabled(boolean enabled);
 
     boolean existsByName(String name);
 }

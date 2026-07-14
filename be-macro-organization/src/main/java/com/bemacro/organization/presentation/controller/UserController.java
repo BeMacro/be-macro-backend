@@ -6,6 +6,7 @@ import com.bemacro.organization.presentation.dto.CreateUserRequest;
 import com.bemacro.organization.presentation.dto.UpdateUserRequest;
 import com.bemacro.organization.presentation.dto.UserResponse;
 import com.bemacro.organization.presentation.mapper.UserMapper;
+import com.bemacro.common.model.ApiResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -23,43 +24,42 @@ public class UserController {
     private final UserMapper userMapper;
 
     @PostMapping
-    public ResponseEntity<UserResponse> create(@RequestBody CreateUserRequest request) {
+    public ResponseEntity<ApiResponse<UserResponse>> create(@RequestBody CreateUserRequest request) {
         User user = userService.create(request);
-        return ResponseEntity.status(HttpStatus.CREATED)
-            .body(userMapper.toResponse(user));
+        return new ResponseEntity<>(ApiResponse.success(userMapper.toResponse(user)), HttpStatus.CREATED);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<UserResponse> getById(@PathVariable UUID id) {
+    public ApiResponse<UserResponse> getById(@PathVariable UUID id) {
         User user = userService.findById(id);
-        return ResponseEntity.ok(userMapper.toResponse(user));
+        return ApiResponse.success(userMapper.toResponse(user));
     }
 
     @GetMapping("/email/{email}")
-    public ResponseEntity<UserResponse> getByEmail(@PathVariable String email) {
+    public ApiResponse<UserResponse> getByEmail(@PathVariable String email) {
         User user = userService.findByEmail(email);
-        return ResponseEntity.ok(userMapper.toResponse(user));
+        return ApiResponse.success(userMapper.toResponse(user));
     }
 
     @GetMapping("/identity/{identity}")
-    public ResponseEntity<UserResponse> getByIdentity(@PathVariable String identity) {
+    public ApiResponse<UserResponse> getByIdentity(@PathVariable String identity) {
         User user = userService.findByIdentity(identity);
-        return ResponseEntity.ok(userMapper.toResponse(user));
+        return ApiResponse.success(userMapper.toResponse(user));
     }
 
     @GetMapping
-    public ResponseEntity<List<UserResponse>> getAll() {
+    public ApiResponse<List<UserResponse>> getAll() {
         List<User> users = userService.findAll();
-        return ResponseEntity.ok(userMapper.toResponseList(users));
+        return ApiResponse.success(userMapper.toResponseList(users));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<UserResponse> update(
+    public ApiResponse<UserResponse> update(
         @PathVariable UUID id,
         @RequestBody UpdateUserRequest request
     ) {
         User user = userService.update(id, request);
-        return ResponseEntity.ok(userMapper.toResponse(user));
+        return ApiResponse.success(userMapper.toResponse(user));
     }
 
     @DeleteMapping("/{id}")

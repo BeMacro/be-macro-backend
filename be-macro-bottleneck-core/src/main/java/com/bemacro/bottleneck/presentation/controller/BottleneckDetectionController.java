@@ -3,6 +3,7 @@ package com.bemacro.bottleneck.presentation.controller;
 import com.bemacro.bottleneck.application.dto.BottleneckResultDto;
 import com.bemacro.bottleneck.application.service.BottleneckDetectionOrchestrationService;
 import com.bemacro.bottleneck.application.service.BottleneckResultPersistenceService;
+import com.bemacro.common.model.ApiResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -44,12 +45,12 @@ public class BottleneckDetectionController {
      * Get persisted results for the given context and date range (standard format).
      */
     @GetMapping("/results")
-    public ResponseEntity<List<BottleneckResultDto>> getResults(
+    public ApiResponse<List<BottleneckResultDto>> getResults(
             @RequestParam UUID contextId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant rangeStart,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant rangeEnd) {
         log.info("GET /bottleneck/detection/results contextId={} range={} to {}", contextId, rangeStart, rangeEnd);
         List<BottleneckResultDto> results = persistenceService.getResults(contextId, rangeStart, rangeEnd);
-        return ResponseEntity.ok(results);
+        return ApiResponse.success(results);
     }
 }

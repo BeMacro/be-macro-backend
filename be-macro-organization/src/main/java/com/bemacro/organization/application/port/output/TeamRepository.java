@@ -1,12 +1,11 @@
 package com.bemacro.organization.application.port.output;
 
+import com.bemacro.common.model.PortPage;
+import com.bemacro.common.model.PortPageable;
 import com.bemacro.organization.domain.entity.Organization;
 import com.bemacro.organization.domain.entity.OrganizationLevel;
 import com.bemacro.organization.domain.entity.Team;
 import com.bemacro.organization.domain.entity.TeamAncestor;
-
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 import java.util.Optional;
@@ -33,7 +32,7 @@ public interface TeamRepository {
 
     List<Team> findRootTeamsByOrganizationId(UUID orgId);
 
-    Page<Team> findByOrganizationIdFiltered(UUID orgId, String search, UUID levelId, Boolean isExternal, Pageable pageable);
+    PortPage<Team> findByOrganizationIdFiltered(UUID orgId, String search, UUID levelId, Boolean isExternal, PortPageable pageable);
 
     void deleteById(UUID id);
 

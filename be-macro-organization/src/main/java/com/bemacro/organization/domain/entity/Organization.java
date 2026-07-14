@@ -1,23 +1,19 @@
 package com.bemacro.organization.domain.entity;
 
-import com.bemacro.domain.entity.BaseEntity;
-import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
-@Entity
-@Table(name = "organizations")
 @Getter
 @Setter
-public class Organization extends BaseEntity {
+public class Organization {
 
-    @Column(name = "name", nullable = false)
+    private UUID id;
+
     private String name;
 
-    @OneToMany(mappedBy = "organization", cascade = CascadeType.ALL, orphanRemoval = true)
-    @OrderBy("levelIndex ASC")
     private List<OrganizationLevel> levels = new ArrayList<>();
 }
