@@ -1,16 +1,17 @@
 package com.bemacro.specification.application.service;
 
 import com.bemacro.domain.entity.WorkItemSource;
+import com.bemacro.exception.ResourceNotFoundException;
 import com.bemacro.specification.application.service.extractor.AzureWorkItemExtractor;
 import com.bemacro.specification.application.service.extractor.JiraWorkItemExtractor;
 import com.bemacro.specification.application.service.extractor.WorkItemExtractor;
 import com.bemacro.specification.domain.entity.PhaseConfig;
 import com.bemacro.specification.domain.entity.SpecificationAnalysis;
 import com.bemacro.specification.domain.entity.SpecificationItem;
-import com.bemacro.specification.infrastructure.repository.SpecificationAnalysisRepository;
-import com.bemacro.specification.infrastructure.repository.SpecificationItemRepository;
+import com.bemacro.specification.application.port.output.SpecificationAnalysisRepository;
+import com.bemacro.specification.application.port.output.SpecificationItemRepository;
+import com.bemacro.specification.application.port.output.WorkItemSourceRepository;
 import com.bemacro.specification.model.enums.AnalysisStatus;
-import com.bemacro.domain.repository.WorkItemSourceRepository;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -21,8 +22,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -49,7 +52,7 @@ public class WorkItemProcessorService {
         log.info("Starting processing for analysis: {}", analysisId);
 
         SpecificationAnalysis analysis = analysisRepository.findById(analysisId)
-                .orElseThrow(() -> new IllegalArgumentException("Analysis not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("SpecificationAnalysis", analysisId));
 
         try {
             List<WorkItemSource> sources = workItemSourceRepository.findByDatasourceId(analysis.getDatasourceId());
@@ -57,12 +60,23 @@ public class WorkItemProcessorService {
 
             itemRepository.deleteByAnalysisId(analysisId);
 
+            List<UUID> processedIds = new ArrayList<>();
             List<SpecificationItem> items = sources.stream()
-                    .map(source -> processItem(source, analysis))
-                    .filter(item -> item != null)
+                    .map(source -> {
+                        SpecificationItem item = processItem(source, analysis);
+                        if (item != null) {
+                            processedIds.add(source.getId());
+                        }
+                        return item;
+                    })
+                    .filter(Objects::nonNull)
                     .toList();
 
             itemRepository.saveAll(items);
+
+            if (!processedIds.isEmpty()) {
+                workItemSourceRepository.markAllClean(processedIds);
+            }
 
             analysis.setTotalIssues(items.size());
             analysis.setActiveIssues((int) items.stream().filter(i -> !"DONE".equals(i.getPhase())).count());

@@ -1,10 +1,10 @@
 package com.bemacro.specification.infrastructure.scheduler;
 
+import com.bemacro.scheduler.application.dto.SchedulerSettingsDto;
+import com.bemacro.scheduler.application.dto.UpdateSchedulerSettingsRequest;
 import com.bemacro.scheduler.application.port.output.SchedulerSettingsRepository;
-import com.bemacro.scheduler.presentation.dto.SchedulerSettingsDto;
-import com.bemacro.scheduler.presentation.request.UpdateSchedulerSettingsRequest;
+import com.bemacro.specification.application.port.output.GlobalSpecificationSchedulerSettingsRepository;
 import com.bemacro.specification.domain.entity.GlobalSpecificationSchedulerSettings;
-import com.bemacro.specification.infrastructure.repository.GlobalSpecificationSchedulerSettingsJpaRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -23,12 +23,12 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class SpecificationSchedulerSettingsRepository implements SchedulerSettingsRepository {
 
-    private final GlobalSpecificationSchedulerSettingsJpaRepository jpaRepository;
+    private final GlobalSpecificationSchedulerSettingsRepository repository;
 
     @Override
     @Transactional(readOnly = true)
     public Optional<SchedulerSettingsDto> find() {
-        return jpaRepository.findAll().stream()
+        return repository.findAll().stream()
                 .findFirst()
                 .map(this::toDto);
     }
@@ -36,7 +36,7 @@ public class SpecificationSchedulerSettingsRepository implements SchedulerSettin
     @Override
     @Transactional
     public SchedulerSettingsDto save(UpdateSchedulerSettingsRequest request) {
-        GlobalSpecificationSchedulerSettings settings = jpaRepository.findAll()
+        GlobalSpecificationSchedulerSettings settings = repository.findAll()
                 .stream()
                 .findFirst()
                 .orElseGet(() -> GlobalSpecificationSchedulerSettings.createDefault());
@@ -66,7 +66,7 @@ public class SpecificationSchedulerSettingsRepository implements SchedulerSettin
             settings.setRunIntervalMinutes(request.getRunIntervalMinutes());
         }
 
-        GlobalSpecificationSchedulerSettings saved = jpaRepository.save(settings);
+        GlobalSpecificationSchedulerSettings saved = repository.save(settings);
         return toDto(saved);
     }
 

@@ -2,7 +2,7 @@ package com.bemacro.specification.infrastructure.adapter.bottleneck;
 
 import com.bemacro.bottleneck.application.dto.BottleneckTypeDefinitionDto;
 import com.bemacro.bottleneck.application.port.input.BottleneckDefinitionProvider;
-import com.bemacro.specification.application.service.bottleneck.SpecificationBottleneckMessageResolver;
+import com.bemacro.exception.MessageResolver;
 import com.bemacro.specification.application.service.bottleneck.dto.SpecificationBottleneckType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -27,7 +27,7 @@ public class SpecificationBottleneckDefinitionProvider implements BottleneckDefi
     public static final String CATEGORY_SPEC_WORKLOAD = "SPEC_WORKLOAD";
     public static final String CATEGORY_SPEC_QUALITY = "SPEC_QUALITY";
 
-    private final SpecificationBottleneckMessageResolver messageResolver;
+    private final MessageResolver messageResolver;
 
     @Override
     public List<BottleneckTypeDefinitionDto> getDefinitions(Locale locale) {
@@ -41,9 +41,9 @@ public class SpecificationBottleneckDefinitionProvider implements BottleneckDefi
         return BottleneckTypeDefinitionDto.builder()
                 .typeCode(type.name())
                 .category(toCategory(type))
-                .title(messageResolver.getTitle(type, locale))
-                .description(messageResolver.getDescription(type, locale))
-                .suggestedAction(messageResolver.getSuggestedAction(type, locale))
+                .title(messageResolver.resolve(type.getTitleKey(), type.name(), locale))
+                .description(messageResolver.resolve(type.getDescriptionKey(), "", locale))
+                .suggestedAction(messageResolver.resolve("spec.bottleneck." + type.name() + ".suggestedAction", "", locale))
                 .subjectType("SPEC_ITEM")
                 .displayOrder(type.ordinal())
                 .build();

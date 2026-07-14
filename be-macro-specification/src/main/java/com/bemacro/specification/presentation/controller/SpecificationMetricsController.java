@@ -4,6 +4,7 @@ import com.bemacro.specification.application.service.SpecificationMetricsService
 import com.bemacro.specification.application.service.bottleneck.SpecificationBottleneckDetectionService;
 import com.bemacro.specification.application.service.bottleneck.SpecificationBottleneckDetectionService.SpecificationBottleneckResponse;
 import com.bemacro.specification.model.dto.SpecificationMetricsDto;
+import com.bemacro.common.model.ApiResponse;
 import com.bemacro.widget.application.dto.response.WidgetData;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
@@ -25,9 +26,9 @@ public class SpecificationMetricsController {
     private final SpecificationBottleneckDetectionService bottleneckDetectionService;
 
     @GetMapping
-    public ResponseEntity<SpecificationMetricsDto> getMetrics(@PathVariable UUID analysisId) {
+    public ApiResponse<SpecificationMetricsDto> getMetrics(@PathVariable UUID analysisId) {
         SpecificationMetricsDto metrics = metricsService.getMetrics(analysisId);
-        return ResponseEntity.ok(metrics);
+        return ApiResponse.success(metrics);
     }
 
     /**
@@ -67,8 +68,8 @@ public class SpecificationMetricsController {
      * Detects zombie items, stale items, ping-pong items, long cycle time, and more.
      */
     @GetMapping("/bottlenecks")
-    public ResponseEntity<SpecificationBottleneckResponse> getBottlenecks(
+    public ApiResponse<SpecificationBottleneckResponse> getBottlenecks(
             @PathVariable UUID analysisId) {
-        return ResponseEntity.ok(bottleneckDetectionService.detectBottlenecks(analysisId));
+        return ApiResponse.success(bottleneckDetectionService.detectBottlenecks(analysisId));
     }
 }

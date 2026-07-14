@@ -1,7 +1,6 @@
 package com.bemacro.specification.infrastructure.adapter.persistence.specification;
 
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
 import java.util.List;
@@ -12,7 +11,6 @@ import java.util.UUID;
  *
  * @author Ömer Karabas
  */
-@Repository
 public interface SpecificationBottleneckDetectionResultJpaRepository 
         extends JpaRepository<SpecificationBottleneckDetectionResultJpaEntity, UUID> {
 

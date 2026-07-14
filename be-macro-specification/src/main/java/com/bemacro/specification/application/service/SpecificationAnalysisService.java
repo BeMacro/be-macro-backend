@@ -3,18 +3,18 @@ package com.bemacro.specification.application.service;
 import com.bemacro.exception.Assert;
 import com.bemacro.exception.ErrorCode;
 import com.bemacro.specification.domain.entity.SpecificationAnalysis;
-import com.bemacro.specification.infrastructure.mapper.SpecificationAnalysisMapper;
-import com.bemacro.specification.infrastructure.repository.SpecificationAnalysisRepository;
-import com.bemacro.specification.infrastructure.repository.SpecificationItemRepository;
+import com.bemacro.specification.application.mapper.SpecificationAnalysisMapper;
+import com.bemacro.specification.application.port.output.SpecificationAnalysisRepository;
 import com.bemacro.specification.application.port.output.SpecificationBottleneckDetectionResultRepository;
+import com.bemacro.specification.application.port.output.SpecificationItemRepository;
 import com.bemacro.specification.model.dto.SpecificationAnalysisRequest;
 import com.bemacro.specification.model.dto.SpecificationAnalysisResponse;
 import com.bemacro.specification.model.enums.AnalysisPlatform;
 import com.bemacro.specification.model.enums.AnalysisStatus;
-import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -36,8 +36,6 @@ public class SpecificationAnalysisService {
     private final SpecificationItemRepository specificationItemRepository;
     private final SpecificationBottleneckDetectionResultRepository bottleneckResultRepository;
     private final SpecificationAnalysisMapper mapper;
-    private final WorkItemCollectorService collectorService;
-    private final WorkItemProcessorService processorService;
     private final SpecificationSyncService syncService;
 
     // ═══════════════════════════════════════════════════════════════
@@ -329,6 +327,7 @@ public class SpecificationAnalysisService {
     /**
      * Updates analysis after failed sync.
      */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void updateSyncFailure(UUID id, String errorMessage) {
         SpecificationAnalysis entity = findEntityById(id);
 

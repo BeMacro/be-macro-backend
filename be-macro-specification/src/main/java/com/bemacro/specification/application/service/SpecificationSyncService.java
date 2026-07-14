@@ -9,6 +9,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
 
+import static com.bemacro.exception.Assert.requirePresent;
+import com.bemacro.exception.ErrorCode;
+
 /**
  * Service to handle asynchronous synchronization of specification data.
  * Ensures proper transaction handling and isolation.
@@ -20,6 +23,7 @@ public class SpecificationSyncService {
 
     private final WorkItemCollectorService collectorService;
     private final WorkItemProcessorService processorService;
+    private final SpecificationAnalysisService analysisService;
 
     /**
      * Performs the actual sync operation (Collector + Processor).
@@ -34,6 +38,7 @@ public class SpecificationSyncService {
             log.info("Async sync completed for specification analysis: {}", analysisId);
         } catch (Exception e) {
             log.error("Async sync failed for specification analysis: {}", analysisId, e);
+            analysisService.updateSyncFailure(analysisId, e.getMessage());
         }
     }
 
@@ -49,6 +54,7 @@ public class SpecificationSyncService {
             log.info("Async reanalysis completed for specification analysis: {}", analysisId);
         } catch (Exception e) {
             log.error("Async reanalysis failed for specification analysis: {}", analysisId, e);
+            analysisService.updateSyncFailure(analysisId, e.getMessage());
         }
     }
 }

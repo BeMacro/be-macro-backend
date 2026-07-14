@@ -1,7 +1,7 @@
 package com.bemacro.specification.application.service;
 
 import com.bemacro.specification.domain.entity.SpecificationItem;
-import com.bemacro.specification.infrastructure.repository.SpecificationItemRepository;
+import com.bemacro.specification.application.port.output.SpecificationItemRepository;
 import com.bemacro.specification.model.dto.SpecificationMetricsDto;
 import com.bemacro.specification.presentation.request.SpecificationWidgetRequest;
 import com.bemacro.widget.domain.valueobject.SortDirection;

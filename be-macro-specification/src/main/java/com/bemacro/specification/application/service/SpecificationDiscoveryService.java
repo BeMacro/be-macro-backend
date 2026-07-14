@@ -6,12 +6,12 @@ import com.bemacro.datasource.application.port.output.DatasourceRepository;
 import com.bemacro.datasource.application.service.DatasourceService;
 import com.bemacro.datasource.domain.entity.Datasource;
 import com.bemacro.datasource.domain.exception.DatasourceNotFoundException;
-import com.bemacro.integration.core.application.port.output.IntegrationSpecificationPort;
-import com.bemacro.integration.core.presentation.model.specification.Board;
-import com.bemacro.integration.core.presentation.model.specification.BoardConfig;
-import com.bemacro.integration.core.presentation.model.specification.Project;
-import com.bemacro.integration.core.presentation.model.specification.Sprint;
-import com.bemacro.integration.core.presentation.model.specification.Team;
+import com.bemacro.specification.application.port.output.BoardIntegrationPort;
+import com.bemacro.specification.presentation.dto.board.Board;
+import com.bemacro.specification.presentation.dto.board.BoardConfig;
+import com.bemacro.specification.presentation.dto.board.Project;
+import com.bemacro.specification.presentation.dto.board.Sprint;
+import com.bemacro.specification.presentation.dto.board.Team;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -33,11 +33,11 @@ public class SpecificationDiscoveryService {
 
     private final DatasourceRepository datasourceRepository;
     private final DatasourceService datasourceService;
-    private final Map<String, IntegrationSpecificationPort> specificationAdapters;
+    private final Map<String, BoardIntegrationPort> specificationAdapters;
 
     public List<Project> listProjects(UUID datasourceId, String query) {
         Datasource datasource = getDatasource(datasourceId);
-        IntegrationSpecificationPort adapter = getSpecAdapter(datasource);
+        BoardIntegrationPort adapter = getSpecAdapter(datasource);
         String url = datasource.getUrl() != null ? datasource.getUrl().getValue() : null;
         String token = datasourceService.getToken(datasourceId);
         return adapter.listProjects(url, token, query);
@@ -45,7 +45,7 @@ public class SpecificationDiscoveryService {
 
     public List<Board> listBoards(UUID datasourceId, String query) {
         Datasource datasource = getDatasource(datasourceId);
-        IntegrationSpecificationPort adapter = getSpecAdapter(datasource);
+        BoardIntegrationPort adapter = getSpecAdapter(datasource);
         String url = datasource.getUrl() != null ? datasource.getUrl().getValue() : null;
         String token = datasourceService.getToken(datasourceId);
         return adapter.listBoards(url, token, query);
@@ -53,7 +53,7 @@ public class SpecificationDiscoveryService {
 
     public BoardConfig getBoardConfiguration(UUID datasourceId, String boardId) {
         Datasource datasource = getDatasource(datasourceId);
-        IntegrationSpecificationPort adapter = getSpecAdapter(datasource);
+        BoardIntegrationPort adapter = getSpecAdapter(datasource);
         String url = datasource.getUrl() != null ? datasource.getUrl().getValue() : null;
         String token = datasourceService.getToken(datasourceId);
         return adapter.getBoardConfiguration(url, token, boardId);
@@ -64,7 +64,7 @@ public class SpecificationDiscoveryService {
      */
     public List<Sprint> listSprints(UUID datasourceId, String boardId, String query) {
         Datasource datasource = getDatasource(datasourceId);
-        IntegrationSpecificationPort adapter = getSpecAdapter(datasource);
+        BoardIntegrationPort adapter = getSpecAdapter(datasource);
         String url = datasource.getUrl() != null ? datasource.getUrl().getValue() : null;
         String token = datasourceService.getToken(datasourceId);
         return adapter.listSprints(url, token, boardId, query);
@@ -80,7 +80,7 @@ public class SpecificationDiscoveryService {
      */
     public List<Team> listTeams(UUID datasourceId, String projectKey, String query) {
         Datasource datasource = getDatasource(datasourceId);
-        IntegrationSpecificationPort adapter = getSpecAdapter(datasource);
+        BoardIntegrationPort adapter = getSpecAdapter(datasource);
         String url = datasource.getUrl() != null ? datasource.getUrl().getValue() : null;
         String token = datasourceService.getToken(datasourceId);
         return adapter.listTeams(url, token, projectKey, query);
@@ -92,7 +92,7 @@ public class SpecificationDiscoveryService {
      */
     public List<String> listAreaPaths(UUID datasourceId, String projectKey) {
         Datasource datasource = getDatasource(datasourceId);
-        IntegrationSpecificationPort adapter = getSpecAdapter(datasource);
+        BoardIntegrationPort adapter = getSpecAdapter(datasource);
         String url = datasource.getUrl() != null ? datasource.getUrl().getValue() : null;
         String token = datasourceService.getToken(datasourceId);
         return adapter.listAreaPaths(url, token, projectKey);
@@ -103,9 +103,9 @@ public class SpecificationDiscoveryService {
                 .orElseThrow(() -> new DatasourceNotFoundException(id));
     }
 
-    private IntegrationSpecificationPort getSpecAdapter(Datasource datasource) {
+    private BoardIntegrationPort getSpecAdapter(Datasource datasource) {
         String adapterName = datasource.getScmType().getAdapterName();
-        IntegrationSpecificationPort adapter = specificationAdapters.get(adapterName);
+        BoardIntegrationPort adapter = specificationAdapters.get(adapterName);
         Assert.notNull(adapter, ErrorCode.BAD_REQUEST, "error.unsupportedIntegration",
                 datasource.getScmType());
         return adapter;

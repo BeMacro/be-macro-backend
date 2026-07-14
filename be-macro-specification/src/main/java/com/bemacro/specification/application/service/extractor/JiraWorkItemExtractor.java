@@ -1,7 +1,11 @@
 package com.bemacro.specification.application.service.extractor;
 
 import com.bemacro.common.util.TimeUtils;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
@@ -15,9 +19,12 @@ import java.util.Map;
  */
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class JiraWorkItemExtractor implements WorkItemExtractor {
 
     private static final String PROVIDER_NAME = "JIRA";
+
+    private final ObjectMapper objectMapper;
 
     @Override
     public String getProviderName() {
@@ -26,13 +33,15 @@ public class JiraWorkItemExtractor implements WorkItemExtractor {
 
     @Override
     public String extractKey(Map<String, Object> data, String fallbackKey) {
-        return (String) data.getOrDefault("key", fallbackKey);
+        JsonNode node = toJsonNode(data);
+        JsonNode key = node.path("key");
+        return key.isMissingNode() ? fallbackKey : textOrNull(key);
     }
 
     @Override
     public String extractProjectKey(Map<String, Object> data, String itemKey) {
         // Jira: Extract from key prefix (e.g., "PROJ-123" -> "PROJ")
-        if (itemKey != null && itemKey.contains("-")) {
+        if (StringUtils.isNotBlank(itemKey) && itemKey.contains("-")) {
             return itemKey.substring(0, itemKey.lastIndexOf('-'));
         }
         return null;
@@ -40,51 +49,47 @@ public class JiraWorkItemExtractor implements WorkItemExtractor {
 
     @Override
     public String extractTitle(Map<String, Object> data) {
-        Map<String, Object> fields = getFields(data);
-        if (fields != null && fields.containsKey("summary")) {
-            return (String) fields.get("summary");
+        JsonNode node = toJsonNode(data);
+        JsonNode fields = node.path("fields");
+        JsonNode summary = fields.path("summary");
+        if (!summary.isMissingNode() && !summary.isNull()) {
+            return summary.asText();
         }
-        return (String) data.getOrDefault("title", "Untitled");
+        return textOr(node.path("title"), "Untitled");
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     public String extractType(Map<String, Object> data) {
-        Map<String, Object> fields = getFields(data);
-        if (fields != null && fields.containsKey("issuetype")) {
-            Map<String, Object> typeObj = (Map<String, Object>) fields.get("issuetype");
-            if (typeObj != null) {
-                return (String) typeObj.get("name");
-            }
+        JsonNode node = toJsonNode(data);
+        JsonNode typeNode = node.path("fields").path("issuetype").path("name");
+        if (!typeNode.isMissingNode() && !typeNode.isNull()) {
+            return typeNode.asText();
         }
-        return (String) data.getOrDefault("type", "Unknown");
+        return textOr(node.path("type"), "Unknown");
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     public String extractState(Map<String, Object> data) {
-        Map<String, Object> fields = getFields(data);
-        if (fields != null && fields.containsKey("status")) {
-            Map<String, Object> statusObj = (Map<String, Object>) fields.get("status");
-            if (statusObj != null) {
-                return (String) statusObj.get("name");
-            }
+        JsonNode node = toJsonNode(data);
+        JsonNode statusName = node.path("fields").path("status").path("name");
+        if (!statusName.isMissingNode() && !statusName.isNull()) {
+            return statusName.asText();
         }
-        return (String) data.getOrDefault("state", "Unknown");
+        return textOr(node.path("state"), "Unknown");
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     public String extractAssignee(Map<String, Object> data) {
-        Map<String, Object> fields = getFields(data);
-        if (fields != null && fields.containsKey("assignee")) {
-            Object assigneeObj = fields.get("assignee");
-            if (assigneeObj instanceof Map) {
-                return (String) ((Map<?, ?>) assigneeObj).get("displayName");
+        JsonNode node = toJsonNode(data);
+        JsonNode assignee = node.path("fields").path("assignee");
+        if (!assignee.isMissingNode() && !assignee.isNull()) {
+            JsonNode displayName = assignee.path("displayName");
+            if (!displayName.isMissingNode() && !displayName.isNull()) {
+                return displayName.asText();
             }
-            return String.valueOf(assigneeObj);
+            return assignee.isTextual() ? assignee.asText() : assignee.toString();
         }
-        return (String) data.getOrDefault("assignee", null);
+        return textOrNull(node.path("assignee"));
     }
 
     @Override
@@ -97,34 +102,34 @@ public class JiraWorkItemExtractor implements WorkItemExtractor {
 
     @Override
     public String extractWebUrl(Map<String, Object> data) {
-        if (data.containsKey("self")) {
-            String self = (String) data.get("self");
-            if (self != null && self.contains("/rest/api/")) {
-                return self.replaceFirst("/rest/api/[^/]+/issue/", "/browse/");
-            }
+        JsonNode node = toJsonNode(data);
+        JsonNode self = node.path("self");
+        if (self.isTextual() && self.asText().contains("/rest/api/")) {
+            return self.asText().replaceFirst("/rest/api/[^/]+/issue/", "/browse/");
         }
-        return (String) data.getOrDefault("url", null);
+        return textOrNull(node.path("url"));
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     public String extractPriority(Map<String, Object> data) {
-        Map<String, Object> fields = getFields(data);
-        if (fields != null && fields.containsKey("priority")) {
-            Object priority = fields.get("priority");
-            if (priority instanceof Map) {
-                return (String) ((Map<?, ?>) priority).get("name");
+        JsonNode node = toJsonNode(data);
+        JsonNode priority = node.path("fields").path("priority");
+        if (!priority.isMissingNode() && !priority.isNull()) {
+            JsonNode name = priority.path("name");
+            if (!name.isMissingNode() && !name.isNull()) {
+                return name.asText();
             }
-            return String.valueOf(priority);
+            return priority.isTextual() ? priority.asText() : priority.toString();
         }
         return null;
     }
 
     @Override
     public Instant extractCreatedAt(Map<String, Object> data, Instant fallback) {
-        Map<String, Object> fields = getFields(data);
-        if (fields != null && fields.containsKey("created")) {
-            Instant instant = TimeUtils.parseInstant((String) fields.get("created"));
+        JsonNode node = toJsonNode(data);
+        JsonNode created = node.path("fields").path("created");
+        if (!created.isMissingNode() && !created.isNull()) {
+            Instant instant = TimeUtils.parseInstant(created.asText());
             if (instant != null) return instant;
         }
         return fallback;
@@ -132,127 +137,138 @@ public class JiraWorkItemExtractor implements WorkItemExtractor {
 
     @Override
     public Instant extractResolvedAt(Map<String, Object> data) {
-        Map<String, Object> fields = getFields(data);
-        if (fields != null) {
-            if (fields.containsKey("resolutiondate")) {
-                return TimeUtils.parseInstant((String) fields.get("resolutiondate"));
-            }
+        JsonNode node = toJsonNode(data);
+        JsonNode resolutionDate = node.path("fields").path("resolutiondate");
+        if (!resolutionDate.isMissingNode() && !resolutionDate.isNull()) {
+            return TimeUtils.parseInstant(resolutionDate.asText());
         }
         return null;
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     public String extractSprintId(Map<String, Object> data) {
-        Map<String, Object> fields = getFields(data);
-        if (fields != null && fields.containsKey("sprint")) {
-            Object sprint = fields.get("sprint");
-            if (sprint instanceof Map) {
-                Object id = ((Map<?, ?>) sprint).get("id");
-                return id != null ? String.valueOf(id) : null;
+        JsonNode node = toJsonNode(data);
+        JsonNode sprint = node.path("fields").path("sprint");
+        if (sprint.isObject()) {
+            JsonNode id = sprint.path("id");
+            if (!id.isMissingNode() && !id.isNull()) {
+                return id.asText();
             }
         }
         return null;
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     public String extractSprintName(Map<String, Object> data) {
-        Map<String, Object> fields = getFields(data);
-        if (fields != null && fields.containsKey("sprint")) {
-            Object sprint = fields.get("sprint");
-            if (sprint instanceof Map) {
-                return (String) ((Map<?, ?>) sprint).get("name");
+        JsonNode node = toJsonNode(data);
+        JsonNode sprint = node.path("fields").path("sprint");
+        if (sprint.isObject()) {
+            JsonNode name = sprint.path("name");
+            if (!name.isMissingNode() && !name.isNull()) {
+                return name.asText();
             }
         }
         return null;
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     public String extractReporter(Map<String, Object> data) {
-        Map<String, Object> fields = getFields(data);
-        if (fields != null && fields.containsKey("reporter")) {
-            Object reporterObj = fields.get("reporter");
-            if (reporterObj instanceof Map) {
-                return (String) ((Map<?, ?>) reporterObj).get("displayName");
+        JsonNode node = toJsonNode(data);
+        JsonNode reporter = node.path("fields").path("reporter");
+        if (!reporter.isMissingNode() && !reporter.isNull()) {
+            JsonNode displayName = reporter.path("displayName");
+            if (!displayName.isMissingNode() && !displayName.isNull()) {
+                return displayName.asText();
             }
-            if (reporterObj != null) {
-                return String.valueOf(reporterObj);
+            if (reporter.isTextual()) {
+                return reporter.asText();
             }
+            return reporter.isObject() ? null : reporter.toString();
         }
         return null;
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     public List<String> extractLabels(Map<String, Object> data) {
-        Map<String, Object> fields = getFields(data);
-        if (fields != null && fields.containsKey("labels")) {
-            Object labelsObj = fields.get("labels");
-            if (labelsObj instanceof List) {
-                return ((List<?>) labelsObj).stream()
-                        .filter(l -> l != null)
-                        .map(Object::toString)
-                        .toList();
+        JsonNode node = toJsonNode(data);
+        JsonNode labels = node.path("fields").path("labels");
+        if (labels.isArray()) {
+            List<String> result = new ArrayList<>(labels.size());
+            for (JsonNode label : labels) {
+                if (!label.isNull()) {
+                    result.add(label.asText());
+                }
             }
+            return result;
         }
         return List.of();
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     public List<StateTransition> extractStateHistory(Map<String, Object> data) {
         List<StateTransition> transitions = new ArrayList<>();
-
-        if (!data.containsKey("changelog")) {
+        JsonNode node = toJsonNode(data);
+        JsonNode changelog = node.path("changelog");
+        if (changelog.isMissingNode() || changelog.isNull()) {
             return transitions;
         }
 
-        try {
-            Map<String, Object> changelog = (Map<String, Object>) data.get("changelog");
-            if (changelog == null) return transitions;
+        JsonNode histories = changelog.path("histories");
+        if (!histories.isArray()) {
+            return transitions;
+        }
 
-            List<Map<String, Object>> histories = (List<Map<String, Object>>) changelog.get("histories");
-            if (histories == null) return transitions;
+        String workItemKey = textOr(node.path("key"), "unknown");
+        int parseFailures = 0;
+        for (JsonNode history : histories) {
+            Instant timestamp = TimeUtils.parseInstant(history.path("created").asText(null));
+            JsonNode items = history.path("items");
+            if (!items.isArray()) continue;
 
-            for (Map<String, Object> history : histories) {
-                Instant timestamp = TimeUtils.parseInstant((String) history.get("created"));
-                List<Map<String, Object>> items = (List<Map<String, Object>>) history.get("items");
-                if (items == null) continue;
-
-                for (Map<String, Object> item : items) {
-                    String field = (String) item.get("field");
-                    if ("status".equalsIgnoreCase(field)) {
-                        String fromState = (String) item.get("fromString");
-                        String toState = (String) item.get("toString");
-                        if (timestamp != null && toState != null) {
-                            transitions.add(new StateTransition(timestamp, fromState, toState));
-                        }
+            for (JsonNode item : items) {
+                try {
+                    String field = item.path("field").asText(null);
+                    if (!"status".equalsIgnoreCase(field)) {
+                        continue;
                     }
+                    String fromState = textOrNull(item.path("fromString"));
+                    String toState = textOrNull(item.path("toString"));
+                    if (timestamp != null && toState != null) {
+                        transitions.add(new StateTransition(timestamp, fromState, toState));
+                    }
+                } catch (Exception e) {
+                    parseFailures++;
+                    log.warn("Failed to parse Jira transition entry for work item {}", workItemKey, e);
                 }
             }
-        } catch (Exception e) {
-            log.warn("Failed to extract Jira state history", e);
+        }
+
+        if (parseFailures > 0) {
+            log.warn("Jira state history extraction completed with {} parse failures out of {} history entries for work item {}",
+                    parseFailures, histories.size(), workItemKey);
         }
 
         transitions.sort((a, b) -> a.timestamp().compareTo(b.timestamp()));
         return transitions;
     }
 
-    @SuppressWarnings("unchecked")
-    private Map<String, Object> getFields(Map<String, Object> data) {
-        if (data.containsKey("fields")) {
-            return (Map<String, Object>) data.get("fields");
-        }
-        return null;
-    }
-
     /**
      * Checks if the data appears to be from Jira.
      */
     public static boolean isJiraData(Map<String, Object> data) {
-        return data.containsKey("key") && data.containsKey("fields") && 
-               (data.containsKey("issuetype") || data.get("fields") instanceof Map);
+        return data.containsKey("key") && data.containsKey("fields")
+                && (data.containsKey("issuetype") || data.get("fields") instanceof Map<?, ?>);
+    }
+
+    private JsonNode toJsonNode(Map<String, Object> data) {
+        return objectMapper.valueToTree(data);
+    }
+
+    private static String textOrNull(JsonNode node) {
+        return (node == null || node.isMissingNode() || node.isNull()) ? null : node.asText();
+    }
+
+    private static String textOr(JsonNode node, String defaultValue) {
+        return (node == null || node.isMissingNode() || node.isNull()) ? defaultValue : node.asText();
     }
 }

@@ -1,13 +1,15 @@
 package com.bemacro.specification.application.service.bottleneck;
 
+import com.bemacro.exception.MessageResolver;
+import com.bemacro.exception.ResourceNotFoundException;
 import com.bemacro.specification.application.port.output.SpecificationBottleneckDetectionResultRepository;
 import com.bemacro.specification.application.service.bottleneck.dto.SpecificationBottleneckType;
 import com.bemacro.specification.domain.entity.PolicyConfig;
 import com.bemacro.specification.domain.entity.SpecificationAnalysis;
 import com.bemacro.specification.domain.entity.SpecificationBottleneckDetectionResult;
 import com.bemacro.specification.domain.entity.SpecificationItem;
-import com.bemacro.specification.infrastructure.repository.SpecificationAnalysisRepository;
-import com.bemacro.specification.infrastructure.repository.SpecificationItemRepository;
+import com.bemacro.specification.application.port.output.SpecificationAnalysisRepository;
+import com.bemacro.specification.application.port.output.SpecificationItemRepository;
 import lombok.Builder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -35,7 +37,7 @@ public class SpecificationBottleneckDetectionService {
 
     private final SpecificationAnalysisRepository analysisRepository;
     private final SpecificationItemRepository itemRepository;
-    private final SpecificationBottleneckMessageResolver messageResolver;
+    private final MessageResolver messageResolver;
     private final SpecificationBottleneckDetectionResultRepository resultRepository;
 
     /**
@@ -47,7 +49,7 @@ public class SpecificationBottleneckDetectionService {
     @Transactional(readOnly = true)
     public SpecificationBottleneckResponse detectBottlenecks(UUID analysisId) {
         SpecificationAnalysis analysis = analysisRepository.findById(analysisId)
-                .orElseThrow(() -> new IllegalArgumentException("Analysis not found: " + analysisId));
+                .orElseThrow(() -> new ResourceNotFoundException("SpecificationAnalysis", analysisId));
 
         List<SpecificationItem> items = itemRepository.findByAnalysisId(analysisId);
         PolicyConfig policy = analysis.getPolicyConfig();
@@ -176,8 +178,8 @@ public class SpecificationBottleneckDetectionService {
         if (inProgressCount > 10) { // Default threshold
             summaries.add(BottleneckSummary.builder()
                     .type(SpecificationBottleneckType.HIGH_WIP)
-                    .title(messageResolver.getTitle(SpecificationBottleneckType.HIGH_WIP))
-                    .description(messageResolver.getDescription(SpecificationBottleneckType.HIGH_WIP))
+                    .title(messageResolver.resolve(SpecificationBottleneckType.HIGH_WIP.getTitleKey(), "High WIP"))
+                    .description(messageResolver.resolve(SpecificationBottleneckType.HIGH_WIP.getDescriptionKey(), ""))
                     .value(inProgressCount)
                     .unit("items")
                     .build());
@@ -191,8 +193,8 @@ public class SpecificationBottleneckDetectionService {
             if (defectRate > 20) { // More than 20% defects
                 summaries.add(BottleneckSummary.builder()
                         .type(SpecificationBottleneckType.HIGH_DEFECT_RATE)
-                        .title(messageResolver.getTitle(SpecificationBottleneckType.HIGH_DEFECT_RATE))
-                        .description(messageResolver.getDescription(SpecificationBottleneckType.HIGH_DEFECT_RATE))
+                        .title(messageResolver.resolve(SpecificationBottleneckType.HIGH_DEFECT_RATE.getTitleKey(), "High Defect Rate"))
+                        .description(messageResolver.resolve(SpecificationBottleneckType.HIGH_DEFECT_RATE.getDescriptionKey(), ""))
                         .value((long) defectRate)
                         .unit("%")
                         .build());
@@ -230,8 +232,8 @@ public class SpecificationBottleneckDetectionService {
                 .itemPhase(item.getPhase())
                 .webUrl(item.getWebUrl())
                 .bottleneckType(type)
-                .title(messageResolver.getTitle(type))
-                .description(messageResolver.getDescription(type))
+                .title(messageResolver.resolve(type.getTitleKey(), type.name()))
+                .description(messageResolver.resolve(type.getDescriptionKey(), ""))
                 .value(value)
                 .unit(unit)
                 .build();

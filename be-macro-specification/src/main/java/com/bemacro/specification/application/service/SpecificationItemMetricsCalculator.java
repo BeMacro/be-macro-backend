@@ -5,7 +5,7 @@ import com.bemacro.specification.domain.entity.PhaseConfig;
 import com.bemacro.specification.domain.entity.SpecificationAnalysis;
 import lombok.Builder;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -19,7 +19,7 @@ import java.util.*;
  * @author Ömer Karabaş
  */
 @Slf4j
-@Service
+@Component
 public class SpecificationItemMetricsCalculator {
 
     /**
@@ -157,22 +157,18 @@ public class SpecificationItemMetricsCalculator {
         if (state == null)
             return "UNKNOWN";
 
-        // Check done statuses
         if (containsIgnoreCase(analysis.getDoneStatuses(), state)) {
             return "DONE";
         }
 
-        // Check in-progress phases
         if (isInPhases(analysis.getInProgressPhases(), state)) {
             return "IN_PROGRESS";
         }
 
-        // Check backlog phases
         if (isInPhases(analysis.getBacklogPhases(), state)) {
             return "BACKLOG";
         }
 
-        // Check todo phases
         if (isInPhases(analysis.getTodoPhases(), state)) {
             return "TODO";
         }

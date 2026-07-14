@@ -6,12 +6,12 @@ import com.bemacro.datasource.application.port.output.DatasourceRepository;
 import com.bemacro.datasource.application.service.DatasourceService;
 import com.bemacro.datasource.domain.entity.Datasource;
 import com.bemacro.domain.entity.WorkItemSource;
-import com.bemacro.integration.core.application.port.output.IntegrationSpecificationPort;
-import com.bemacro.integration.core.presentation.model.specification.WorkItem;
-import com.bemacro.integration.core.presentation.model.scm.WorkItemPayload;
+import com.bemacro.specification.application.port.output.BoardIntegrationPort;
+import com.bemacro.specification.application.port.output.WorkItemSourceRepository;
+import com.bemacro.specification.presentation.dto.board.WorkItem;
+import com.bemacro.specification.presentation.dto.WorkItemPayload;
 import com.bemacro.specification.domain.entity.SpecificationAnalysis;
-import com.bemacro.specification.infrastructure.repository.SpecificationAnalysisRepository;
-import com.bemacro.domain.repository.WorkItemSourceRepository;
+import com.bemacro.specification.application.port.output.SpecificationAnalysisRepository;
 import com.bemacro.specification.model.enums.AnalysisStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -39,7 +39,7 @@ public class WorkItemCollectorService {
     private final WorkItemSourceRepository workItemSourceRepository;
     private final DatasourceRepository datasourceRepository;
     private final DatasourceService datasourceService;
-    private final Map<String, IntegrationSpecificationPort> specificationAdapters;
+    private final Map<String, BoardIntegrationPort> specificationAdapters;
     private final WorkItemProcessorService processorService;
 
     @Transactional
@@ -55,7 +55,7 @@ public class WorkItemCollectorService {
                 datasourceRepository.findById(datasourceId),
                 ErrorCode.NOT_FOUND, "error.notFound");
 
-        IntegrationSpecificationPort adapter = getAdapter(datasource.getScmType().getAdapterName());
+        BoardIntegrationPort adapter = getAdapter(datasource.getScmType().getAdapterName());
         String url = datasource.getUrl() != null ? datasource.getUrl().getValue() : null;
         String token = datasourceService.getToken(datasourceId);
 
@@ -131,7 +131,7 @@ public class WorkItemCollectorService {
      * Supports Azure-specific options (team, areaPaths) when configured.
      */
     private List<WorkItem> fetchWorkItems(
-            IntegrationSpecificationPort adapter,
+            BoardIntegrationPort adapter,
             String url,
             String token,
             SpecificationAnalysis analysis,
@@ -174,8 +174,8 @@ public class WorkItemCollectorService {
         return options;
     }
 
-    private IntegrationSpecificationPort getAdapter(String adapterName) {
-        IntegrationSpecificationPort adapter = specificationAdapters.get(adapterName);
+    private BoardIntegrationPort getAdapter(String adapterName) {
+        BoardIntegrationPort adapter = specificationAdapters.get(adapterName);
         Assert.notNull(adapter, ErrorCode.BAD_REQUEST, "error.unsupportedIntegration", adapterName);
         return adapter;
     }

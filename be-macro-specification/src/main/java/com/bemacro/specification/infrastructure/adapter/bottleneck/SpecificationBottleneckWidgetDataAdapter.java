@@ -14,7 +14,7 @@ import com.bemacro.specification.application.service.bottleneck.SpecificationBot
 import com.bemacro.specification.application.service.bottleneck.dto.SpecificationBottleneckType;
 import com.bemacro.specification.domain.entity.SpecificationBottleneckDetectionResult;
 import com.bemacro.specification.domain.entity.SpecificationItem;
-import com.bemacro.specification.infrastructure.repository.SpecificationItemRepository;
+import com.bemacro.specification.application.port.output.SpecificationItemRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 

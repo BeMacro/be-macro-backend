@@ -2,7 +2,7 @@ package com.bemacro.specification.infrastructure.scheduler;
 
 import com.bemacro.specification.application.service.SpecificationAnalysisService;
 import com.bemacro.specification.domain.entity.SpecificationAnalysis;
-import com.bemacro.specification.infrastructure.repository.SpecificationAnalysisRepository;
+import com.bemacro.specification.application.port.output.SpecificationAnalysisRepository;
 import com.bemacro.scheduler.application.port.input.SchedulableAnalysisProvider;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

@@ -5,6 +5,7 @@ import com.bemacro.specification.model.dto.SpecificationAnalysisRequest;
 import com.bemacro.specification.model.dto.SpecificationAnalysisResponse;
 import com.bemacro.specification.model.enums.AnalysisPlatform;
 import com.bemacro.specification.model.enums.AnalysisStatus;
+import com.bemacro.common.model.ApiResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -29,24 +30,24 @@ public class SpecificationAnalysisController {
     // ═══════════════════════════════════════════════════════════════
 
     @PostMapping
-    public ResponseEntity<SpecificationAnalysisResponse> createAnalysis(
+    public ResponseEntity<ApiResponse<SpecificationAnalysisResponse>> createAnalysis(
             @Valid @RequestBody SpecificationAnalysisRequest request) {
         SpecificationAnalysisResponse response = service.createAnalysis(request);
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        return new ResponseEntity<>(ApiResponse.success(response), HttpStatus.CREATED);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<SpecificationAnalysisResponse> getAnalysis(@PathVariable UUID id) {
+    public ApiResponse<SpecificationAnalysisResponse> getAnalysis(@PathVariable UUID id) {
         SpecificationAnalysisResponse response = service.getAnalysis(id);
-        return ResponseEntity.ok(response);
+        return ApiResponse.success(response);
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<SpecificationAnalysisResponse> updateAnalysis(
+    public ApiResponse<SpecificationAnalysisResponse> updateAnalysis(
             @PathVariable UUID id,
             @Valid @RequestBody SpecificationAnalysisRequest request) {
         SpecificationAnalysisResponse response = service.updateAnalysis(id, request);
-        return ResponseEntity.ok(response);
+        return ApiResponse.success(response);
     }
 
     @DeleteMapping("/{id}")
@@ -60,30 +61,30 @@ public class SpecificationAnalysisController {
     // ═══════════════════════════════════════════════════════════════
 
     @GetMapping
-    public ResponseEntity<List<SpecificationAnalysisResponse>> getAllAnalyses() {
+    public ApiResponse<List<SpecificationAnalysisResponse>> getAllAnalyses() {
         List<SpecificationAnalysisResponse> responses = service.getAllAnalyses();
-        return ResponseEntity.ok(responses);
+        return ApiResponse.success(responses);
     }
 
     @GetMapping("/datasource/{datasourceId}")
-    public ResponseEntity<List<SpecificationAnalysisResponse>> getAnalysesByDatasource(
+    public ApiResponse<List<SpecificationAnalysisResponse>> getAnalysesByDatasource(
             @PathVariable UUID datasourceId) {
         List<SpecificationAnalysisResponse> responses = service.getAnalysesByDatasource(datasourceId);
-        return ResponseEntity.ok(responses);
+        return ApiResponse.success(responses);
     }
 
     @GetMapping("/status/{status}")
-    public ResponseEntity<List<SpecificationAnalysisResponse>> getAnalysesByStatus(
+    public ApiResponse<List<SpecificationAnalysisResponse>> getAnalysesByStatus(
             @PathVariable AnalysisStatus status) {
         List<SpecificationAnalysisResponse> responses = service.getAnalysesByStatus(status);
-        return ResponseEntity.ok(responses);
+        return ApiResponse.success(responses);
     }
 
     @GetMapping("/platform/{platform}")
-    public ResponseEntity<List<SpecificationAnalysisResponse>> getAnalysesByPlatform(
+    public ApiResponse<List<SpecificationAnalysisResponse>> getAnalysesByPlatform(
             @PathVariable AnalysisPlatform platform) {
         List<SpecificationAnalysisResponse> responses = service.getAnalysesByPlatform(platform);
-        return ResponseEntity.ok(responses);
+        return ApiResponse.success(responses);
     }
 
     // ═══════════════════════════════════════════════════════════════
@@ -91,32 +92,32 @@ public class SpecificationAnalysisController {
     // ═══════════════════════════════════════════════════════════════
 
     @PostMapping("/{id}/reset")
-    public ResponseEntity<SpecificationAnalysisResponse> resetAnalysis(@PathVariable UUID id) {
+    public ApiResponse<SpecificationAnalysisResponse> resetAnalysis(@PathVariable UUID id) {
         SpecificationAnalysisResponse response = service.resetAnalysis(id);
-        return ResponseEntity.ok(response);
+        return ApiResponse.success(response);
     }
 
     @PostMapping("/{id}/sync")
-    public ResponseEntity<SpecificationAnalysisService.TriggerResult> triggerSync(@PathVariable UUID id) {
+    public ApiResponse<SpecificationAnalysisService.TriggerResult> triggerSync(@PathVariable UUID id) {
         SpecificationAnalysisService.TriggerResult response = service.triggerSync(id);
-        return ResponseEntity.ok(response);
+        return ApiResponse.success(response);
     }
 
     @PostMapping("/{id}/reanalyze")
-    public ResponseEntity<SpecificationAnalysisService.TriggerResult> triggerReanalysis(@PathVariable UUID id) {
+    public ApiResponse<SpecificationAnalysisService.TriggerResult> triggerReanalysis(@PathVariable UUID id) {
         SpecificationAnalysisService.TriggerResult response = service.triggerReanalysis(id);
-        return ResponseEntity.ok(response);
+        return ApiResponse.success(response);
     }
 
     @PostMapping("/{id}/pause")
-    public ResponseEntity<SpecificationAnalysisResponse> pauseAnalysis(@PathVariable UUID id) {
+    public ApiResponse<SpecificationAnalysisResponse> pauseAnalysis(@PathVariable UUID id) {
         SpecificationAnalysisResponse response = service.pauseAnalysis(id);
-        return ResponseEntity.ok(response);
+        return ApiResponse.success(response);
     }
 
     @PostMapping("/{id}/resume")
-    public ResponseEntity<SpecificationAnalysisResponse> resumeAnalysis(@PathVariable UUID id) {
+    public ApiResponse<SpecificationAnalysisResponse> resumeAnalysis(@PathVariable UUID id) {
         SpecificationAnalysisResponse response = service.resumeAnalysis(id);
-        return ResponseEntity.ok(response);
+        return ApiResponse.success(response);
     }
 }
