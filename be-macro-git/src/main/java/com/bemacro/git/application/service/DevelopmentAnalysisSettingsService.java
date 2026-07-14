@@ -15,7 +15,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.util.UUID;
 
 /**
@@ -47,16 +46,16 @@ public class DevelopmentAnalysisSettingsService {
     }
 
     @Transactional(readOnly = true)
-    public ExclusionConfig getExclusionConfigForDatasource(UUID datasourceId) {
-        List<DevelopmentAnalysis> analyses = analysisRepository.findByDatasourceId(datasourceId);
-        if (!analyses.isEmpty()) {
-            ExclusionConfig config = analyses.get(0).getExclusionConfig();
-            if (config != null) {
-                return config;
-            }
+    public ExclusionConfig getExclusionConfigForAnalysis(UUID analysisId) {
+        DevelopmentAnalysis analysis = Assert.requirePresent(
+                analysisRepository.findById(analysisId),
+                GitErrorCode.ANALYSIS_NOT_FOUND, "git.error.analysisNotFound");
+        ExclusionConfig config = analysis.getExclusionConfig();
+        if (config != null) {
+            return config;
         }
         return globalRepository.find()
-                .orElseThrow(() -> new IllegalStateException("Global development settings not found."))
+                .orElseThrow(() -> new GitException(GitErrorCode.ANALYSIS_NOT_FOUND, "Global development settings not found"))
                 .toExclusionConfig();
     }
 

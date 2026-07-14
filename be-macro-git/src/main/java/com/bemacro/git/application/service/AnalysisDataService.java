@@ -9,8 +9,6 @@ import com.bemacro.git.domain.query.CommitFilterCriteria;
 import com.bemacro.git.domain.query.PullRequestFilterCriteria;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,28 +31,14 @@ public class AnalysisDataService {
     public List<Commit> getCommits(UUID analysisId) {
         DevelopmentAnalysis analysis = developmentAnalysisService.getById(analysisId);
         CommitFilterCriteria criteria = buildCommitCriteria(analysis);
-        return commitRepository.find(criteria, Pageable.unpaged()).getContent();
+        return commitRepository.findAll(criteria);
     }
 
     @Transactional(readOnly = true)
     public List<PullRequest> getPullRequests(UUID analysisId) {
         DevelopmentAnalysis analysis = developmentAnalysisService.getById(analysisId);
         PullRequestFilterCriteria criteria = buildPullRequestCriteria(analysis);
-        return pullRequestRepository.find(criteria, Pageable.unpaged()).getContent();
-    }
-
-    @Transactional(readOnly = true)
-    public Page<Commit> getCommits(UUID analysisId, Pageable pageable) {
-        DevelopmentAnalysis analysis = developmentAnalysisService.getById(analysisId);
-        CommitFilterCriteria criteria = buildCommitCriteria(analysis);
-        return commitRepository.find(criteria, pageable);
-    }
-
-    @Transactional(readOnly = true)
-    public Page<PullRequest> getPullRequests(UUID analysisId, Pageable pageable) {
-        DevelopmentAnalysis analysis = developmentAnalysisService.getById(analysisId);
-        PullRequestFilterCriteria criteria = buildPullRequestCriteria(analysis);
-        return pullRequestRepository.find(criteria, pageable);
+        return pullRequestRepository.findAll(criteria);
     }
 
     private CommitFilterCriteria buildCommitCriteria(DevelopmentAnalysis analysis) {

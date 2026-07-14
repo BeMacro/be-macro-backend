@@ -9,6 +9,8 @@ import org.eclipse.jgit.api.BlameCommand;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.errors.GitAPIException;
 import org.eclipse.jgit.blame.BlameResult;
+import org.eclipse.jgit.diff.Edit;
+import org.eclipse.jgit.diff.EditList;
 import org.eclipse.jgit.lib.ObjectId;
 import org.eclipse.jgit.lib.PersonIdent;
 import org.eclipse.jgit.lib.Repository;
@@ -42,26 +44,27 @@ public class BlameExtractor {
      * @param parentCommitSha parent commit SHA
      * @param filePath file path to analyze
      * @param changeType the type of change (ADD, DELETE, MODIFY)
+     * @param edits line-level diff edits between parent and current (nullable; used for MODIFY to map current→parent line indices)
+     * @param blameCache session-scoped blame result cache
      * @return list of changed lines with blame data
      */
     public List<ChangedLine> extractChangedLines(Git git,
-                                                  Repository repository,
-                                                  String currentCommitSha,
-                                                  String parentCommitSha,
-                                                  String filePath,
-                                                  String changeType) {
-        // Handle ADD: all lines are new
+                                                   Repository repository,
+                                                   String currentCommitSha,
+                                                   String parentCommitSha,
+                                                   String filePath,
+                                                   String changeType,
+                                                   EditList edits,
+                                                   BlameResultCache blameCache) {
         if (CHANGE_TYPE_ADD.equals(changeType)) {
-            return extractAddedFileLines(git, repository, currentCommitSha, filePath);
+            return extractAddedFileLines(git, repository, currentCommitSha, filePath, blameCache);
         }
-        
-        // Handle DELETE: all lines are removed
+
         if (CHANGE_TYPE_DELETE.equals(changeType)) {
-            return extractDeletedFileLines(git, repository, parentCommitSha, filePath);
+            return extractDeletedFileLines(git, repository, parentCommitSha, filePath, blameCache);
         }
-        
-        // Handle MODIFY: standard blame comparison
-        return extractModifiedFileLines(git, repository, currentCommitSha, parentCommitSha, filePath);
+
+        return extractModifiedFileLines(git, repository, currentCommitSha, parentCommitSha, filePath, edits, blameCache);
     }
 
     /**
@@ -70,10 +73,11 @@ public class BlameExtractor {
     private List<ChangedLine> extractAddedFileLines(Git git,
                                                      Repository repository,
                                                      String commitSha,
-                                                     String filePath) {
+                                                     String filePath,
+                                                     BlameResultCache blameCache) {
         List<ChangedLine> changedLines = new ArrayList<>();
         
-        BlameResult blameResult = performBlame(git, repository, commitSha, filePath);
+        BlameResult blameResult = performBlame(git, repository, commitSha, filePath, blameCache);
         if (blameResult == null || blameResult.getResultContents() == null) {
             throw new BlameException("Blame failed for added file: " + filePath);
         }
@@ -100,14 +104,15 @@ public class BlameExtractor {
     private List<ChangedLine> extractDeletedFileLines(Git git,
                                                        Repository repository,
                                                        String parentCommitSha,
-                                                       String filePath) {
+                                                       String filePath,
+                                                       BlameResultCache blameCache) {
         List<ChangedLine> changedLines = new ArrayList<>();
         
         if (parentCommitSha == null) {
             throw new BlameException("No parent commit for deleted file: " + filePath);
         }
         
-        BlameResult blameResult = performBlame(git, repository, parentCommitSha, filePath);
+        BlameResult blameResult = performBlame(git, repository, parentCommitSha, filePath, blameCache);
         if (blameResult == null || blameResult.getResultContents() == null) {
             throw new BlameException("Blame failed for deleted file: " + filePath);
         }
@@ -130,44 +135,53 @@ public class BlameExtractor {
 
     /**
      * Extracts modified lines by comparing current and parent blame.
+     * Uses the {@link EditList} to correctly map current line indices to
+     * parent line indices, accounting for insertions and deletions that
+     * shift line positions between the two versions.
      */
     private List<ChangedLine> extractModifiedFileLines(Git git,
                                                         Repository repository,
                                                         String currentCommitSha,
                                                         String parentCommitSha,
-                                                        String filePath) {
+                                                        String filePath,
+                                                        EditList edits,
+                                                        BlameResultCache blameCache) {
         List<ChangedLine> changedLines = new ArrayList<>();
-        
-        BlameResult currentBlame = performBlame(git, repository, currentCommitSha, filePath);
+
+        BlameResult currentBlame = performBlame(git, repository, currentCommitSha, filePath, blameCache);
         if (currentBlame == null || currentBlame.getResultContents() == null) {
             throw new BlameException("Blame failed for file: " + filePath);
         }
 
         BlameResult parentBlame = null;
         if (parentCommitSha != null) {
-            parentBlame = performBlame(git, repository, parentCommitSha, filePath);
+            parentBlame = performBlame(git, repository, parentCommitSha, filePath, blameCache);
         }
 
         int currentLineCount = currentBlame.getResultContents().size();
-        
+
         for (int i = 0; i < currentLineCount; i++) {
             RevCommit sourceCommit = currentBlame.getSourceCommit(i);
-            
-            // Only lines modified in current commit
+
             if (!sourceCommit.getName().equals(currentCommitSha)) {
                 continue;
             }
-            
-            LineBlameState currentState = buildBlameState(currentBlame, sourceCommit, i);
-            LineBlameState previousState = buildPreviousState(parentBlame, i);
 
-            // Explicit MODIFIED: this line was changed in current commit (file diff was MODIFY).
-            // If previousState is null (e.g. parent blame missing), type would default to NEW and we'd lose refactor.
+            LineBlameState currentState = buildBlameState(currentBlame, sourceCommit, i);
+            int parentIndex = mapCurrentToParent(i, edits);
+            LineBlameState previousState = parentIndex < 0
+                    ? null
+                    : buildPreviousState(parentBlame, parentIndex);
+
+            ChangeLineType lineType = parentIndex < 0
+                    ? ChangeLineType.NEW
+                    : ChangeLineType.MODIFIED;
+
             changedLines.add(ChangedLine.builder()
                     .lineNumber(i + 1)
                     .previousState(previousState)
                     .currentState(currentState)
-                    .type(ChangeLineType.MODIFIED)
+                    .type(lineType)
                     .build());
         }
 
@@ -176,12 +190,80 @@ public class BlameExtractor {
     }
 
     /**
+     * Maps a current (new) line index to the corresponding parent (old) line
+     * index using the {@link EditList} from the file diff.
+     *
+     * <p>The EditList describes insertions, deletions, and replacements between
+     * the parent and current version of a file. For each current line, this
+     * method determines which parent line it corresponds to:
+     * <ul>
+     *   <li>Lines inside a REPLACE edit: mapped to the corresponding parent
+     *       line (beginA + k), or -1 if the line is an extra insertion within
+     *       the replace (more new lines than old lines)</li>
+     *   <li>Lines inside an INSERT edit: no parent line (-1)</li>
+     *   <li>Lines outside any edit: mapped via an accumulated offset that
+     *       accounts for all edits above the current position</li>
+     * </ul>
+     *
+     * <p>If {@code edits} is null or empty, returns {@code currentLineIndex}
+     * unchanged (legacy same-index behavior). This preserves backward
+     * compatibility when the caller cannot supply an EditList.
+     *
+     * @param currentLineIndex 0-based line index in the current file
+     * @param edits            the EditList from the file diff; if null,
+     *                         returns currentLineIndex (legacy behavior)
+     * @return the 0-based parent line index, or -1 if the line has no parent
+     *         (was inserted, not a modification of an existing line)
+     */
+    int mapCurrentToParent(int currentLineIndex, EditList edits) {
+        if (edits == null || edits.isEmpty()) {
+            return currentLineIndex;
+        }
+
+        int offset = 0;
+
+        for (Edit edit : edits) {
+            int beginB = edit.getBeginB();
+            int endB = edit.getEndB();
+            int beginA = edit.getBeginA();
+            int endA = edit.getEndA();
+
+            if (currentLineIndex < beginB) {
+                return currentLineIndex + offset;
+            }
+
+            if (currentLineIndex >= beginB && currentLineIndex < endB) {
+                Edit.Type type = edit.getType();
+                if (type == Edit.Type.REPLACE) {
+                    int k = currentLineIndex - beginB;
+                    int parentLines = endA - beginA;
+                    if (k < parentLines) {
+                        return beginA + k;
+                    }
+                    return -1;
+                }
+                return -1;
+            }
+
+            offset += (endA - beginA) - (endB - beginB);
+        }
+
+        return currentLineIndex + offset;
+    }
+
+    /**
      * Performs Git blame on a file.
      */
     private BlameResult performBlame(Git git,
                                      Repository repository,
                                      String commitSha,
-                                     String filePath) {
+                                     String filePath,
+                                     BlameResultCache blameCache) {
+        BlameResult cached = blameCache.get(commitSha, filePath);
+        if (cached != null) {
+            return cached;
+        }
+
         try {
             ObjectId commitId = repository.resolve(commitSha);
             if (commitId == null) {
@@ -193,7 +275,9 @@ public class BlameExtractor {
                     .setFilePath(filePath)
                     .setStartCommit(commitId);
             
-            return blameCommand.call();
+            BlameResult result = blameCommand.call();
+            blameCache.put(commitSha, filePath, result);
+            return result;
 
         } catch (IOException | GitAPIException e) {
             log.error("Blame failed: file={}, commit={}", filePath, commitSha, e);

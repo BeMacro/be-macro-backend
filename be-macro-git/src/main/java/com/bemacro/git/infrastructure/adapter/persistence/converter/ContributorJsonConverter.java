@@ -1,11 +1,13 @@
 package com.bemacro.git.infrastructure.adapter.persistence.converter;
 
+import com.bemacro.git.domain.exception.GitException;
 import com.bemacro.git.infrastructure.adapter.persistence.entity.CommitJpaEntity.ContributorJson;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Converter;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 
 /**
  * JPA converter for Contributor JSONB storage.
@@ -27,20 +29,20 @@ public class ContributorJsonConverter implements AttributeConverter<ContributorJ
             return objectMapper.writeValueAsString(attribute);
         } catch (JsonProcessingException e) {
             log.error("Failed to convert Contributor to JSON", e);
-            throw new IllegalArgumentException("Failed to convert Contributor to JSON", e);
+            throw new GitException("Failed to convert Contributor to JSON", e);
         }
     }
 
     @Override
     public ContributorJson convertToEntityAttribute(String dbData) {
-        if (dbData == null || dbData.isBlank()) {
+        if (StringUtils.isBlank(dbData)) {
             return null;
         }
         try {
             return objectMapper.readValue(dbData, ContributorJson.class);
         } catch (JsonProcessingException e) {
             log.error("Failed to parse Contributor JSON", e);
-            throw new IllegalArgumentException("Failed to parse Contributor JSON", e);
+            throw new GitException("Failed to parse Contributor JSON", e);
         }
     }
 }

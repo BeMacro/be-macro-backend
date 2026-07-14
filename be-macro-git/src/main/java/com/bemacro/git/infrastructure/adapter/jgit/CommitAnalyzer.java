@@ -7,14 +7,22 @@ import com.bemacro.git.domain.exception.CommitNotFoundException;
 import com.bemacro.git.domain.valueobject.ChangedLine;
 import com.bemacro.git.domain.valueobject.CommitSha;
 import com.bemacro.git.domain.valueobject.Contributor;
+import com.bemacro.git.domain.valueobject.FileAnalysisFailure;
 import com.bemacro.git.domain.valueobject.constants.ChangeType;
+import com.bemacro.git.domain.valueobject.constants.FailureClassification;
 import com.bemacro.git.infrastructure.adapter.jgit.parser.BlameExtractor;
+import com.bemacro.git.infrastructure.adapter.jgit.parser.BlameResultCache;
+import com.bemacro.git.infrastructure.config.JGitConfiguration;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.diff.DiffEntry;
 import org.eclipse.jgit.diff.DiffFormatter;
+import org.eclipse.jgit.diff.EditList;
 import org.eclipse.jgit.diff.RawTextComparator;
+import org.eclipse.jgit.patch.FileHeader;
+import org.eclipse.jgit.lib.AbbreviatedObjectId;
+import org.eclipse.jgit.lib.Constants;
 import org.eclipse.jgit.lib.ObjectId;
 import org.eclipse.jgit.lib.ObjectReader;
 import org.eclipse.jgit.lib.PersonIdent;
@@ -44,6 +52,24 @@ import java.util.stream.Collectors;
 public class CommitAnalyzer {
 
     private final BlameExtractor blameExtractor;
+    private final JGitConfiguration jGitConfiguration;
+
+    /**
+     * Result of a full commit analysis: the parsed commit plus any file-level
+     * failures that occurred while building its file changes. A non-empty
+     * {@code fileFailures} list does NOT mean the commit itself failed — it means
+     * one or more file diffs could not be analyzed and were dropped from
+     * {@code commit.getFileChanges()}.
+     */
+    public record CommitAnalysisResult(Commit commit, List<FileAnalysisFailure> fileFailures) {
+    }
+
+    /**
+     * Result of analyzing all file changes for a commit: the successfully analyzed
+     * file changes, plus a record of every file (or diff-discovery step) that failed.
+     */
+    private record FileChangesResult(List<FileChange> fileChanges, List<FileAnalysisFailure> failures) {
+    }
 
     /**
      * Discovers all commits within a date range.
@@ -106,14 +132,16 @@ public class CommitAnalyzer {
      * @param commitSha          commit SHA to analyze
      * @param datasourceId       datasource this commit belongs to
      * @param analysisId         analysis this commit belongs to
-     * @return analyzed commit with metadata and file changes
+     * @param blameCache         session-scoped blame result cache
+     * @return analyzed commit with metadata and file changes, plus any file-level failures
      */
-    public Commit analyzeCommit(Repository repository,
+    public CommitAnalysisResult analyzeCommit(Repository repository,
             String repositoryFullName,
             String repositoryUrl,
             String commitSha,
             UUID datasourceId,
-            UUID analysisId) {
+            UUID analysisId,
+            BlameResultCache blameCache) {
 
         try (Git git = new Git(repository);
                 RevWalk revWalk = new RevWalk(repository)) {
@@ -126,13 +154,14 @@ public class CommitAnalyzer {
             RevCommit revCommit = revWalk.parseCommit(commitId);
 
             Commit commit = parseCommitMetadata(revCommit, repositoryFullName, repositoryUrl, datasourceId, analysisId);
-            List<FileChange> fileChanges = analyzeFileChanges(git, repository, commitSha);
+            FileChangesResult fileChangesResult = analyzeFileChanges(git, repository, commitSha, blameCache);
 
-            commit.setFileChanges(fileChanges);
+            commit.setFileChanges(fileChangesResult.fileChanges());
 
-            log.debug("Analyzed: sha={}, files={}", commitSha, fileChanges.size());
+            log.debug("Analyzed: sha={}, files={}, fileFailures={}", commitSha,
+                    fileChangesResult.fileChanges().size(), fileChangesResult.failures().size());
 
-            return commit;
+            return new CommitAnalysisResult(commit, fileChangesResult.failures());
 
         } catch (IOException e) {
             log.error("Commit analysis failed: {}", commitSha, e);
@@ -223,7 +252,10 @@ public class CommitAnalyzer {
      * For initial commits, we compare against an empty tree to get all files as
      * ADD.
      */
-    private List<FileChange> analyzeFileChanges(Git git, Repository repository, String commitSha) {
+    private FileChangesResult analyzeFileChanges(Git git, Repository repository, String commitSha,
+            BlameResultCache blameCache) {
+        List<FileAnalysisFailure> failures = new ArrayList<>();
+
         try (RevWalk revWalk = new RevWalk(repository)) {
 
             ObjectId commitId = repository.resolve(commitSha);
@@ -246,14 +278,22 @@ public class CommitAnalyzer {
             log.debug("Found {} file changes in commit {}", diffs.size(), commitSha);
 
             final String finalParentSha = parentCommitSha;
-            return diffs.stream()
-                    .map(diff -> analyzeFileDiff(git, repository, commitSha, finalParentSha, diff))
+            List<FileChange> fileChanges = diffs.stream()
+                    .map(diff -> analyzeFileDiff(git, repository, commitSha, finalParentSha, diff, failures,
+                            blameCache))
                     .filter(Objects::nonNull)
                     .collect(Collectors.toCollection(ArrayList::new));
 
+            return new FileChangesResult(fileChanges, failures);
+
         } catch (IOException e) {
-            log.error("Failed to analyze file changes: {}", commitSha, e);
-            return new ArrayList<>();
+            // Diff discovery itself failed (before any individual file could be identified).
+            // Previously this silently returned an empty list; now the failure is recorded
+            // so the caller can count it instead of losing it.
+            FailureClassification classification = GitFailureClassifier.classify(e);
+            log.error("Failed to analyze file changes: {} [{}]", commitSha, classification, e);
+            failures.add(new FileAnalysisFailure("<diff-discovery>", classification, e.getMessage()));
+            return new FileChangesResult(new ArrayList<>(), failures);
         }
     }
 
@@ -307,24 +347,63 @@ public class CommitAnalyzer {
     }
 
     /**
+     * Computes the {@link EditList} for a single file diff, describing
+     * line-level insertions, deletions, and replacements between parent and
+     * current versions. Used by {@link BlameExtractor} to correctly map
+     * current line indices to parent line indices.
+     *
+     * @return the EditList, or null if it cannot be computed
+     */
+    private EditList computeEditList(Repository repository, DiffEntry diff) {
+        try (DiffFormatter diffFormatter = new DiffFormatter(DisabledOutputStream.INSTANCE)) {
+            diffFormatter.setRepository(repository);
+            diffFormatter.setDiffComparator(RawTextComparator.DEFAULT);
+            FileHeader fileHeader = diffFormatter.toFileHeader(diff);
+            return fileHeader.toEditList();
+        } catch (IOException e) {
+            log.warn("Failed to compute EditList for file: {}", diff.getNewPath(), e);
+            return null;
+        }
+    }
+
+    /**
      * Analyzes a single file diff with blame extraction.
      */
     private FileChange analyzeFileDiff(Git git,
             Repository repository,
             String commitSha,
             String parentCommitSha,
-            DiffEntry diff) {
+            DiffEntry diff,
+            List<FileAnalysisFailure> failures,
+            BlameResultCache blameCache) {
         String filePath = getRelevantFilePath(diff);
         ChangeType changeType = mapChangeType(diff.getChangeType());
 
+        long maxFileSizeBytes = jGitConfiguration.getMaxFileSizeMB() * 1024L * 1024L;
+        if (isFileSizeExceedingLimit(repository, diff, maxFileSizeBytes, filePath, failures)) {
+            return FileChange.builder()
+                    .commitSha(commitSha)
+                    .filePath(filePath)
+                    .changeType(changeType)
+                    .changedLines(new ArrayList<>())
+                    .build();
+        }
+
         try {
+            EditList edits = null;
+            if (changeType != ChangeType.ADD && changeType != ChangeType.DELETE) {
+                edits = computeEditList(repository, diff);
+            }
+
             List<ChangedLine> changedLines = blameExtractor.extractChangedLines(
                     git,
                     repository,
                     commitSha,
                     parentCommitSha,
                     filePath,
-                    changeType.name());
+                    changeType.name(),
+                    edits,
+                    blameCache);
 
             return FileChange.builder()
                     .commitSha(commitSha)
@@ -334,8 +413,72 @@ public class CommitAnalyzer {
                     .build();
 
         } catch (Exception e) {
-            log.error("Failed to analyze file: {}", filePath, e);
+            // The file change is dropped here (unchanged behavior), but the failure
+            // is now recorded instead of silently vanishing — see FileAnalysisFailure.
+            FailureClassification classification = GitFailureClassifier.classify(e);
+            log.error("Failed to analyze file: {} [{}]", filePath, classification, e);
+            failures.add(new FileAnalysisFailure(filePath, classification, e.getMessage()));
             return null;
+        }
+    }
+
+    /**
+     * Checks whether the blob(s) referenced by the diff exceed the configured
+     * maximum file size. When exceeded, records a PERMANENT failure and returns
+     * true so the caller skips blame. Uses {@code getObjectSize} which is an
+     * O(1) metadata lookup and does NOT load blob content.
+     *
+     * Fail-open: if an object ID cannot be resolved (abbreviated/null), the size
+     * check is skipped and false is returned so blame proceeds normally.
+     */
+    private boolean isFileSizeExceedingLimit(Repository repository, DiffEntry diff, long maxFileSizeBytes,
+            String filePath, List<FileAnalysisFailure> failures) {
+        DiffEntry.ChangeType changeType = diff.getChangeType();
+
+        long checkedSize = -1;
+        if (changeType == DiffEntry.ChangeType.DELETE) {
+            checkedSize = resolveBlobSize(repository, diff.getOldId());
+        } else if (changeType == DiffEntry.ChangeType.ADD) {
+            checkedSize = resolveBlobSize(repository, diff.getNewId());
+        } else {
+            long oldSize = resolveBlobSize(repository, diff.getOldId());
+            long newSize = resolveBlobSize(repository, diff.getNewId());
+            checkedSize = Math.max(oldSize, newSize);
+        }
+
+        if (checkedSize < 0) {
+            return false;
+        }
+
+        if (checkedSize > maxFileSizeBytes) {
+            long sizeMb = checkedSize / (1024L * 1024L);
+            long limitMb = maxFileSizeBytes / (1024L * 1024L);
+            log.warn("Skipping blame for file {} (size {} MB exceeds limit {} MB)", filePath, sizeMb, limitMb);
+            failures.add(new FileAnalysisFailure(filePath, FailureClassification.PERMANENT,
+                    "File too large: " + sizeMb + " MB (limit " + limitMb + " MB)"));
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Resolves the blob size for an abbreviated object ID via an O(1) metadata
+     * lookup. Returns -1 when the ID is null/abbreviated (fail-open).
+     */
+    private long resolveBlobSize(Repository repository, AbbreviatedObjectId abbreviatedId) {
+        if (abbreviatedId == null) {
+            return -1;
+        }
+        ObjectId fullId = abbreviatedId.toObjectId();
+        if (fullId == null) {
+            return -1;
+        }
+        try (ObjectReader reader = repository.newObjectReader()) {
+            return reader.getObjectSize(fullId, Constants.OBJ_BLOB);
+        } catch (IOException e) {
+            log.debug("Could not resolve blob size for {}, skipping size check", fullId);
+            return -1;
         }
     }
 

@@ -6,7 +6,7 @@ import com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot;
 import lombok.Builder;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 
 /**
  * Work type metriklerini commit verisinden hesaplar (runtime).
@@ -18,7 +18,7 @@ import org.springframework.stereotype.Service;
  * @author Ömer Karabaş
  */
 @Slf4j
-@Service
+@Component
 public class CommitMetricsCalculator {
 
     /**

@@ -2,7 +2,6 @@ package com.bemacro.git.domain.query;
 
 import lombok.Builder;
 import lombok.Getter;
-import org.springframework.data.domain.Sort;
 
 import java.time.Instant;
 import java.util.Set;
@@ -93,17 +92,6 @@ public class CommitFilterCriteria {
 
     /** Sort direction: "ASC" or "DESC". */
     private final String sortDirection;
-
-    /**
-     * Builds a Sort from criteria sort fields, or null if not set.
-     */
-    public Sort toSort() {
-        if (sortBy == null || sortBy.isBlank()) {
-            return Sort.unsorted();
-        }
-        Sort.Direction direction = "DESC".equalsIgnoreCase(sortDirection) ? Sort.Direction.DESC : Sort.Direction.ASC;
-        return Sort.by(direction, sortBy);
-    }
 
     public static CommitFilterCriteria byAnalysis(UUID developmentAnalysisId) {
         return CommitFilterCriteria.builder()

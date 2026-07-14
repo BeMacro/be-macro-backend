@@ -2,10 +2,11 @@ package com.bemacro.git.application.service.bottleneck;
 
 import com.bemacro.bottleneck.application.service.BottleneckDetectionOrchestrationService;
 import com.bemacro.bottleneck.application.service.BottleneckResultPersistenceService;
+import com.bemacro.exception.ResourceNotFoundException;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
-import com.bemacro.git.application.service.bottleneck.dto.BottleneckResponse;
-import com.bemacro.git.application.service.bottleneck.dto.BottleneckSummary;
+import com.bemacro.git.application.dto.BottleneckResponse;
+import com.bemacro.git.application.dto.BottleneckSummary;
 import com.bemacro.git.domain.entity.DevelopmentAnalysis;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -40,7 +41,7 @@ public class BottleneckResultsService {
      */
     public LocalDate[] resolveDateRange(UUID analysisId) {
         DevelopmentAnalysis analysis = developmentAnalysisRepository.findById(analysisId)
-                .orElseThrow(() -> new IllegalArgumentException("Analysis not found: " + analysisId));
+                .orElseThrow(() -> new ResourceNotFoundException("DevelopmentAnalysis", analysisId));
         LocalDate end = LocalDate.now();
         LocalDate start;
         if (analysis.getSchedulerConfig() != null) {

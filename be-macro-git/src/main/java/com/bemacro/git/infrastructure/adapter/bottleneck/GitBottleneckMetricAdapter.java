@@ -6,11 +6,11 @@ import com.bemacro.bottleneck.application.port.input.BottleneckMetricPort;
 import com.bemacro.bottleneck.application.dto.AtomicRuleWithSelection;
 import com.bemacro.bottleneck.application.service.RuleEvaluationService;
 import com.bemacro.bottleneck.domain.entity.AtomicRule;
+import com.bemacro.exception.ResourceNotFoundException;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.service.CommitMetricsCalculator;
 import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
-import com.bemacro.git.application.service.i18n.BottleneckMessageResolver;
 import com.bemacro.git.domain.entity.Commit;
 import com.bemacro.git.domain.entity.DevelopmentAnalysis;
 import com.bemacro.git.domain.entity.PullRequest;
@@ -19,37 +19,41 @@ import com.bemacro.git.domain.query.CommitFilterCriteria;
 import com.bemacro.git.domain.query.PullRequestFilterCriteria;
 import com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot;
 import com.bemacro.git.domain.valueobject.metrics.PrSizeCategory;
-import com.bemacro.integration.core.presentation.model.PullRequestState;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 
-import java.time.*;
+import java.time.DayOfWeek;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Supplier;
 
 /**
  * Git module's implementation of BottleneckMetricPort.
  *
- * This adapter evaluates bottleneck rules using Git domain data (PRs, commits).
- * Each rule evaluation method calculates metrics and generates domain-specific root causes.
+ * Each rule is handled by a single evaluator which computes BOTH the
+ * {@link RuleEvaluationResult} and the affected item list in one pass,
+ * eliminating the previous duplication between evaluate-rule and
+ * get-affected-items logic. Evaluators are dispatched via a code-to-evaluator
+ * map instead of string switches.
  */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class GitBottleneckMetricAdapter implements BottleneckMetricPort {
 
-    private final DevelopmentAnalysisRepository analysisRepository;
-    private final PullRequestRepository pullRequestRepository;
-    private final CommitRepository commitRepository;
-    private final DevelopmentAnalysisSettingsService settingsService;
-    private final RuleEvaluationService ruleEvaluationService;
-    private final BottleneckMessageResolver messageResolver;
-    private final CommitMetricsCalculator commitMetricsCalculator;
-
     private static final String CONTEXT_TYPE = "DEVELOPMENT";
+
+    private static final int AFFECTED_ITEM_LIMIT = 50;
 
     // All supported rule codes for Git module
     private static final Set<String> SUPPORTED_RULES = Set.of(
@@ -70,6 +74,36 @@ public class GitBottleneckMetricAdapter implements BottleneckMetricPort {
             "KNOWLEDGE_ISLAND", "LOW_OWNERSHIP", "FORMER_CONTRIBUTOR"
     );
 
+    private final DevelopmentAnalysisRepository analysisRepository;
+    private final PullRequestRepository pullRequestRepository;
+    private final CommitRepository commitRepository;
+    private final DevelopmentAnalysisSettingsService settingsService;
+    private final RuleEvaluationService ruleEvaluationService;
+    private final CommitMetricsCalculator commitMetricsCalculator;
+
+    /**
+     * Dispatch table: each rule code maps to a single evaluator that produces
+     * both the evaluation result and the affected item list. Replaces the two
+     * parallel string switches that existed previously.
+     */
+    private final Map<String, BottleneckRuleEvaluator> evaluators = Map.ofEntries(
+            Map.entry("SLOW_PICKUP", this::evaluateSlowPickup),
+            Map.entry("LONG_REVIEW", this::evaluateLongReview),
+            Map.entry("OVERSIZED_PR", this::evaluateOversizedPr),
+            Map.entry("PING_PONG", this::evaluatePingPong),
+            Map.entry("STALE_PR", this::evaluateStalePr),
+            Map.entry("TOO_MANY_FILES", this::evaluateTooManyFiles),
+            Map.entry("SELF_MERGE", this::evaluateSelfMerge),
+            Map.entry("NO_REVIEWER", this::evaluateNoReviewer),
+            Map.entry("SINGLE_REVIEWER", this::evaluateSingleReviewer),
+            Map.entry("LARGE_COMMITS", this::evaluateLargeCommits),
+            Map.entry("HIGH_CHURN", this::evaluateHighChurn),
+            Map.entry("HOT_FILES", this::evaluateHotFiles),
+            Map.entry("POOR_COMMIT_MSG", this::evaluatePoorCommitMsg),
+            Map.entry("AFTER_HOURS", this::evaluateAfterHours),
+            Map.entry("WEEKEND_WORK", this::evaluateWeekendWork)
+    );
+
     @Override
     public String getContextType() {
         return CONTEXT_TYPE;
@@ -85,385 +119,535 @@ public class GitBottleneckMetricAdapter implements BottleneckMetricPort {
         String ruleCode = rule.getCode();
         log.debug("Evaluating rule {} for context {}", ruleCode, contextId);
 
-        // Get analysis and settings
-        DevelopmentAnalysis analysis = analysisRepository.findById(contextId)
-                .orElseThrow(() -> new IllegalArgumentException("Analysis not found: " + contextId));
+        BottleneckRuleEvaluator evaluator = evaluators.get(ruleCode);
+        if (evaluator == null) {
+            log.debug("Rule {} evaluation not yet implemented in adapter", ruleCode);
+            return RuleEvaluationResult.noBottleneck();
+        }
+
+        EvaluationContext ctx = prepareContext(contextId, ruleCode, rangeStart, rangeEnd, true);
+        if (ctx == null) {
+            return RuleEvaluationResult.noBottleneck();
+        }
+        return evaluator.evaluate(ctx).result();
+    }
+
+    @Override
+    public List<AffectedItemDto> getAffectedItems(UUID contextId, String ruleCode, Instant rangeStart, Instant rangeEnd) {
+        BottleneckRuleEvaluator evaluator = evaluators.get(ruleCode);
+        if (evaluator == null) {
+            return List.of();
+        }
+        EvaluationContext ctx = prepareContext(contextId, ruleCode, rangeStart, rangeEnd, false);
+        if (ctx == null) {
+            return List.of();
+        }
+        return evaluator.evaluate(ctx).affectedItems();
+    }
+
+    // ==================== Context Preparation ====================
+
+    /**
+     * Builds an {@link EvaluationContext} containing the analysis, effective
+     * settings, thresholds and lazily-fetched PR/commit data. Returns null
+     * when the analysis or rule selection cannot be resolved.
+     *
+     * @param requireAnalysisExists when true, a missing analysis throws
+     *                              {@link ResourceNotFoundException} (evaluateRule path);
+     *                              when false, missing analysis returns null (getAffectedItems path)
+     */
+    private EvaluationContext prepareContext(UUID contextId, String ruleCode, Instant rangeStart, Instant rangeEnd,
+            boolean requireAnalysisExists) {
+        DevelopmentAnalysis analysis = analysisRepository.findById(contextId).orElse(null);
+        if (analysis == null) {
+            if (requireAnalysisExists) {
+                throw new ResourceNotFoundException("DevelopmentAnalysis", contextId);
+            }
+            return null;
+        }
+
         DevelopmentAnalysisSettingsSnapshot settings = settingsService.getSettings(contextId);
 
-        // Get effective thresholds
         AtomicRuleWithSelection ruleWithSelection =
                 ruleEvaluationService.getAtomicRulesWithSelections("ANALYSIS", contextId).stream()
                         .filter(r -> r.getRule().getCode().equals(ruleCode))
                         .findFirst()
                         .orElse(null);
-
         if (ruleWithSelection == null) {
-            return RuleEvaluationResult.noBottleneck();
+            return null;
         }
 
         Double threshold = ruleWithSelection.getEffectiveThreshold();
         Double warningThreshold = ruleWithSelection.getEffectiveWarningThreshold();
         Double criticalThreshold = ruleWithSelection.getEffectiveCriticalThreshold();
 
-        // Get data based on rule type
-        return switch (ruleCode) {
-            // PR Bottlenecks
-            case "SLOW_PICKUP" -> evaluateSlowPickup(analysis, rangeStart, rangeEnd, threshold, criticalThreshold);
-            case "LONG_REVIEW" -> evaluateLongReview(analysis, rangeStart, rangeEnd, threshold, criticalThreshold);
-            case "OVERSIZED_PR" -> evaluateOversizedPr(analysis, rangeStart, rangeEnd, settings, threshold);
-            case "PING_PONG" -> evaluatePingPong(analysis, rangeStart, rangeEnd, warningThreshold, criticalThreshold);
-            case "STALE_PR" -> evaluateStalePr(analysis, rangeStart, rangeEnd, warningThreshold, criticalThreshold);
-            // PR Quality
-            case "TOO_MANY_FILES" -> evaluateTooManyFiles(analysis, rangeStart, rangeEnd, warningThreshold, criticalThreshold);
-            case "SELF_MERGE" -> evaluateSelfMerge(analysis, rangeStart, rangeEnd);
-            case "NO_REVIEWER" -> evaluateNoReviewer(analysis, rangeStart, rangeEnd);
-            case "SINGLE_REVIEWER" -> evaluateSingleReviewer(analysis, rangeStart, rangeEnd);
-            // Commit Bottlenecks
-            case "LARGE_COMMITS" -> evaluateLargeCommits(analysis, rangeStart, rangeEnd, settings, warningThreshold, criticalThreshold);
-            case "HIGH_CHURN" -> evaluateHighChurn(analysis, rangeStart, rangeEnd, settings, warningThreshold, criticalThreshold);
-            case "HOT_FILES" -> evaluateHotFiles(analysis, rangeStart, rangeEnd, warningThreshold);
-            case "POOR_COMMIT_MSG" -> evaluatePoorCommitMessages(analysis, rangeStart, rangeEnd, settings, warningThreshold, criticalThreshold);
-            // Developer Wellbeing
-            case "AFTER_HOURS" -> evaluateAfterHours(analysis, rangeStart, rangeEnd, warningThreshold, criticalThreshold);
-            case "WEEKEND_WORK" -> evaluateWeekendWork(analysis, rangeStart, rangeEnd, warningThreshold, criticalThreshold);
-            // Default - not yet implemented
-            default -> {
-                log.debug("Rule {} evaluation not yet implemented in adapter", ruleCode);
-                yield RuleEvaluationResult.noBottleneck();
-            }
-        };
+        Supplier<List<PullRequest>> prsSupplier =
+                memoize(() -> getPrsForAnalysis(analysis, rangeStart, rangeEnd));
+        Supplier<List<Commit>> commitsSupplier =
+                memoize(() -> getCommitsForAnalysis(analysis, rangeStart, rangeEnd));
+
+        return new EvaluationContext(settings, threshold, warningThreshold, criticalThreshold, prsSupplier, commitsSupplier);
     }
 
-    @Override
-    public List<AffectedItemDto> getAffectedItems(UUID contextId, String ruleCode, Instant rangeStart, Instant rangeEnd) {
-        DevelopmentAnalysis analysis = analysisRepository.findById(contextId)
-                .orElse(null);
-        if (analysis == null) {
-            return List.of();
+    // ==================== PR Bottleneck Evaluators ====================
+
+    private RuleEvaluation evaluateSlowPickup(EvaluationContext ctx) {
+        if (ctx.threshold() == null) {
+            return RuleEvaluation.none();
         }
-
-        DevelopmentAnalysisSettingsSnapshot settings = settingsService.getSettings(contextId);
-        AtomicRuleWithSelection ruleWithSelection =
-                ruleEvaluationService.getAtomicRulesWithSelections("ANALYSIS", contextId).stream()
-                        .filter(r -> r.getRule().getCode().equals(ruleCode))
-                        .findFirst()
-                        .orElse(null);
-
-        Double threshold = ruleWithSelection != null ? ruleWithSelection.getEffectiveThreshold() : null;
-        Double warningThreshold = ruleWithSelection != null ? ruleWithSelection.getEffectiveWarningThreshold() : null;
-
-        return switch (ruleCode) {
-            // PR Bottlenecks
-            case "SLOW_PICKUP" -> getAffectedPrsSlowPickup(analysis, rangeStart, rangeEnd, threshold);
-            case "LONG_REVIEW" -> getAffectedPrsLongReview(analysis, rangeStart, rangeEnd, threshold);
-            case "OVERSIZED_PR" -> getAffectedPrsOversized(analysis, rangeStart, rangeEnd);
-            case "PING_PONG" -> getAffectedPrsPingPong(analysis, rangeStart, rangeEnd, warningThreshold);
-            case "STALE_PR" -> getAffectedPrsStale(analysis, rangeStart, rangeEnd, warningThreshold);
-            case "TOO_MANY_FILES" -> getAffectedPrsTooManyFiles(analysis, rangeStart, rangeEnd, warningThreshold);
-            case "SELF_MERGE" -> getAffectedPrsSelfMerge(analysis, rangeStart, rangeEnd);
-            case "NO_REVIEWER" -> getAffectedPrsNoReviewer(analysis, rangeStart, rangeEnd);
-            case "SINGLE_REVIEWER" -> getAffectedPrsSingleReviewer(analysis, rangeStart, rangeEnd);
-            // Commit Bottlenecks
-            case "LARGE_COMMITS" -> getAffectedCommitsLarge(analysis, rangeStart, rangeEnd, settings, warningThreshold);
-            case "HIGH_CHURN" -> getAffectedCommitsHighChurn(analysis, rangeStart, rangeEnd, settings, warningThreshold);
-            case "HOT_FILES" -> getAffectedFilesHot(analysis, rangeStart, rangeEnd, warningThreshold);
-            case "POOR_COMMIT_MSG" -> getAffectedCommitsPoorMsg(analysis, rangeStart, rangeEnd, settings, warningThreshold);
-            case "AFTER_HOURS" -> getAffectedCommitsAfterHours(analysis, rangeStart, rangeEnd);
-            case "WEEKEND_WORK" -> getAffectedCommitsWeekend(analysis, rangeStart, rangeEnd);
-            default -> List.of();
-        };
-    }
-
-    // ==================== Affected Items Getters ====================
-
-    private List<AffectedItemDto> getAffectedPrsSlowPickup(DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd, Double threshold) {
-        if (threshold == null) return List.of();
-        return getPrsForAnalysis(analysis, rangeStart, rangeEnd).stream()
-                .filter(pr -> pr.hasComputedMetrics())
+        double threshold = ctx.threshold();
+        List<PullRequest> affected = ctx.prs().stream()
+                .filter(PullRequest::hasComputedMetrics)
                 .filter(pr -> {
                     Double pickupHours = pr.getComputedMetrics().timeToFirstReviewHours();
                     return pickupHours != null && pickupHours > threshold;
                 })
-                .map(this::toAffectedItemDto)
-                .limit(50)
                 .toList();
+        if (affected.isEmpty()) {
+            return RuleEvaluation.none();
+        }
+        double maxWait = affected.stream()
+                .mapToDouble(pr -> pr.getComputedMetrics().timeToFirstReviewHours())
+                .max().orElse(0);
+        String rootCause = String.format("%d PRs waited >%.0f hours for first review (max: %.1f hours)",
+                affected.size(), threshold, maxWait);
+        RuleEvaluationResult result = RuleEvaluationResult.builder()
+                .bottleneckDetected(true)
+                .metricValue(maxWait)
+                .rootCauseMessage(rootCause)
+                .affectedCount(affected.size())
+                .subjectType("PR")
+                .payload(Map.of("maxWaitHours", maxWait, "threshold", threshold))
+                .build();
+        return new RuleEvaluation(result, toPrAffectedItems(affected));
     }
 
-    private List<AffectedItemDto> getAffectedPrsLongReview(DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd, Double threshold) {
-        if (threshold == null) return List.of();
-        return getPrsForAnalysis(analysis, rangeStart, rangeEnd).stream()
-                .filter(pr -> pr.hasComputedMetrics())
+    private RuleEvaluation evaluateLongReview(EvaluationContext ctx) {
+        if (ctx.threshold() == null) {
+            return RuleEvaluation.none();
+        }
+        double threshold = ctx.threshold();
+        List<PullRequest> affected = ctx.prs().stream()
+                .filter(PullRequest::hasComputedMetrics)
                 .filter(pr -> {
                     Double totalHours = pr.getComputedMetrics().timeToMergeHours();
                     return totalHours != null && totalHours > threshold;
                 })
-                .map(this::toAffectedItemDto)
-                .limit(50)
                 .toList();
+        if (affected.isEmpty()) {
+            return RuleEvaluation.none();
+        }
+        double maxTime = affected.stream()
+                .mapToDouble(pr -> pr.getComputedMetrics().timeToMergeHours())
+                .max().orElse(0);
+        String rootCause = String.format("%d PRs took >%.0f hours to merge (max: %.1f hours)",
+                affected.size(), threshold, maxTime);
+        RuleEvaluationResult result = RuleEvaluationResult.builder()
+                .bottleneckDetected(true)
+                .metricValue(maxTime)
+                .rootCauseMessage(rootCause)
+                .affectedCount(affected.size())
+                .subjectType("PR")
+                .payload(Map.of("maxMergeHours", maxTime, "threshold", threshold))
+                .build();
+        return new RuleEvaluation(result, toPrAffectedItems(affected));
     }
 
-    private List<AffectedItemDto> getAffectedPrsOversized(DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd) {
-        return getPrsForAnalysis(analysis, rangeStart, rangeEnd).stream()
-                .filter(pr -> pr.hasComputedMetrics())
+    private RuleEvaluation evaluateOversizedPr(EvaluationContext ctx) {
+        List<PullRequest> affected = ctx.prs().stream()
+                .filter(PullRequest::hasComputedMetrics)
                 .filter(pr -> pr.getComputedMetrics().isOversized())
-                .map(this::toAffectedItemDto)
-                .limit(50)
                 .toList();
+        if (affected.isEmpty()) {
+            return RuleEvaluation.none();
+        }
+        int maxLines = affected.stream()
+                .mapToInt(pr -> pr.getComputedMetrics().totalLinesChanged())
+                .max().orElse(0);
+        long xlargeCount = affected.stream()
+                .filter(pr -> pr.getComputedMetrics().sizeCategory() == PrSizeCategory.XLARGE)
+                .count();
+        int thresholdLines = ctx.threshold() != null ? ctx.threshold().intValue() : 0;
+        String rootCause = String.format("%d PRs exceed %d lines (max: %d lines, %d XL)",
+                affected.size(), thresholdLines, maxLines, xlargeCount);
+        RuleEvaluationResult result = RuleEvaluationResult.builder()
+                .bottleneckDetected(true)
+                .metricValue(affected.size())
+                .rootCauseMessage(rootCause)
+                .affectedCount(affected.size())
+                .subjectType("PR")
+                .payload(Map.of("maxLines", maxLines, "xlargeCount", xlargeCount))
+                .build();
+        return new RuleEvaluation(result, toPrAffectedItems(affected));
     }
 
-    private List<AffectedItemDto> getAffectedPrsPingPong(DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd, Double threshold) {
-        if (threshold == null) return List.of();
-        return getPrsForAnalysis(analysis, rangeStart, rangeEnd).stream()
-                .filter(pr -> pr.hasComputedMetrics())
+    private RuleEvaluation evaluatePingPong(EvaluationContext ctx) {
+        if (ctx.warningThreshold() == null) {
+            return RuleEvaluation.none();
+        }
+        double threshold = ctx.warningThreshold();
+        List<PullRequest> affected = ctx.prs().stream()
+                .filter(PullRequest::hasComputedMetrics)
                 .filter(pr -> pr.getComputedMetrics().reviewRounds() >= threshold)
-                .map(this::toAffectedItemDto)
-                .limit(50)
                 .toList();
+        if (affected.isEmpty()) {
+            return RuleEvaluation.none();
+        }
+        int maxRounds = affected.stream()
+                .mapToInt(pr -> pr.getComputedMetrics().reviewRounds())
+                .max().orElse(0);
+        String rootCause = String.format("%d PRs have %.0f+ review rounds (max: %d rounds)",
+                affected.size(), threshold, maxRounds);
+        RuleEvaluationResult result = RuleEvaluationResult.builder()
+                .bottleneckDetected(true)
+                .metricValue(maxRounds)
+                .rootCauseMessage(rootCause)
+                .affectedCount(affected.size())
+                .subjectType("PR")
+                .payload(Map.of("maxRounds", maxRounds, "threshold", threshold))
+                .build();
+        return new RuleEvaluation(result, toPrAffectedItems(affected));
     }
 
-    private List<AffectedItemDto> getAffectedPrsStale(DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd, Double threshold) {
-        if (threshold == null) return List.of();
+    private RuleEvaluation evaluateStalePr(EvaluationContext ctx) {
+        if (ctx.warningThreshold() == null) {
+            return RuleEvaluation.none();
+        }
+        double warningDays = ctx.warningThreshold();
         Instant now = Instant.now();
-        return getPrsForAnalysis(analysis, rangeStart, rangeEnd).stream()
+        List<PullRequest> affected = ctx.prs().stream()
                 .filter(pr -> pr.getMergedAt() == null && pr.getClosedAt() == null)
                 .filter(pr -> {
                     Instant lastActivity = pr.getUpdatedAt() != null ? pr.getUpdatedAt() : pr.getCreatedAt();
                     long daysSinceActivity = ChronoUnit.DAYS.between(lastActivity, now);
-                    return daysSinceActivity >= threshold;
+                    return daysSinceActivity >= warningDays;
                 })
-                .map(this::toAffectedItemDto)
-                .limit(50)
                 .toList();
+        if (affected.isEmpty()) {
+            return RuleEvaluation.none();
+        }
+        long maxDays = affected.stream()
+                .mapToLong(pr -> {
+                    Instant lastActivity = pr.getUpdatedAt() != null ? pr.getUpdatedAt() : pr.getCreatedAt();
+                    return ChronoUnit.DAYS.between(lastActivity, now);
+                })
+                .max().orElse(0);
+        String rootCause = String.format("%d PRs with no activity for %.0f+ days (oldest: %d days)",
+                affected.size(), warningDays, maxDays);
+        RuleEvaluationResult result = RuleEvaluationResult.builder()
+                .bottleneckDetected(true)
+                .metricValue(maxDays)
+                .rootCauseMessage(rootCause)
+                .affectedCount(affected.size())
+                .subjectType("PR")
+                .payload(Map.of("maxDaysInactive", maxDays, "threshold", warningDays))
+                .build();
+        return new RuleEvaluation(result, toPrAffectedItems(affected));
     }
 
-    private List<AffectedItemDto> getAffectedPrsTooManyFiles(DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd, Double threshold) {
-        if (threshold == null) return List.of();
-        return getPrsForAnalysis(analysis, rangeStart, rangeEnd).stream()
-                .filter(pr -> pr.hasComputedMetrics())
+    // ==================== PR Quality Evaluators ====================
+
+    private RuleEvaluation evaluateTooManyFiles(EvaluationContext ctx) {
+        if (ctx.warningThreshold() == null) {
+            return RuleEvaluation.none();
+        }
+        double threshold = ctx.warningThreshold();
+        List<PullRequest> affected = ctx.prs().stream()
+                .filter(PullRequest::hasComputedMetrics)
                 .filter(pr -> pr.getComputedMetrics().filesChanged() >= threshold)
-                .map(this::toAffectedItemDto)
-                .limit(50)
                 .toList();
+        if (affected.isEmpty()) {
+            return RuleEvaluation.none();
+        }
+        int maxFiles = affected.stream()
+                .mapToInt(pr -> pr.getComputedMetrics().filesChanged())
+                .max().orElse(0);
+        String rootCause = String.format("%d PRs have %.0f+ files changed (max: %d files)",
+                affected.size(), threshold, maxFiles);
+        RuleEvaluationResult result = RuleEvaluationResult.builder()
+                .bottleneckDetected(true)
+                .metricValue(maxFiles)
+                .rootCauseMessage(rootCause)
+                .affectedCount(affected.size())
+                .subjectType("PR")
+                .payload(Map.of("maxFiles", maxFiles, "threshold", threshold))
+                .build();
+        return new RuleEvaluation(result, toPrAffectedItems(affected));
     }
 
-    private List<AffectedItemDto> getAffectedPrsSelfMerge(DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd) {
-        return getPrsForAnalysis(analysis, rangeStart, rangeEnd).stream()
+    private RuleEvaluation evaluateSelfMerge(EvaluationContext ctx) {
+        List<PullRequest> affected = ctx.prs().stream()
                 .filter(pr -> pr.getMergedAt() != null)
                 .filter(pr -> pr.getMergedBy() != null && pr.getAuthor() != null)
                 .filter(pr -> pr.getMergedBy().equals(pr.getAuthor().name()) ||
                         pr.getMergedBy().equals(pr.getAuthor().email()))
                 .filter(pr -> CollectionUtils.isEmpty(pr.getReviews()))
-                .map(this::toAffectedItemDto)
-                .limit(50)
                 .toList();
+        if (affected.isEmpty()) {
+            return RuleEvaluation.none();
+        }
+        String rootCause = String.format("%d PRs merged by author without review", affected.size());
+        RuleEvaluationResult result = RuleEvaluationResult.builder()
+                .bottleneckDetected(true)
+                .metricValue(affected.size())
+                .rootCauseMessage(rootCause)
+                .affectedCount(affected.size())
+                .subjectType("PR")
+                .build();
+        return new RuleEvaluation(result, toPrAffectedItems(affected));
     }
 
-    private List<AffectedItemDto> getAffectedPrsNoReviewer(DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd) {
-        return getPrsForAnalysis(analysis, rangeStart, rangeEnd).stream()
+    private RuleEvaluation evaluateNoReviewer(EvaluationContext ctx) {
+        List<PullRequest> affected = ctx.prs().stream()
                 .filter(pr -> pr.getMergedAt() != null)
                 .filter(pr -> CollectionUtils.isEmpty(pr.getReviews()))
                 .filter(pr -> pr.reviewerCount() == 0)
-                .map(this::toAffectedItemDto)
-                .limit(50)
                 .toList();
+        if (affected.isEmpty()) {
+            return RuleEvaluation.none();
+        }
+        String rootCause = String.format("%d PRs merged without any reviewer", affected.size());
+        RuleEvaluationResult result = RuleEvaluationResult.builder()
+                .bottleneckDetected(true)
+                .metricValue(affected.size())
+                .rootCauseMessage(rootCause)
+                .affectedCount(affected.size())
+                .subjectType("PR")
+                .build();
+        return new RuleEvaluation(result, toPrAffectedItems(affected));
     }
 
-    private List<AffectedItemDto> getAffectedPrsSingleReviewer(DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd) {
-        return getPrsForAnalysis(analysis, rangeStart, rangeEnd).stream()
+    private RuleEvaluation evaluateSingleReviewer(EvaluationContext ctx) {
+        List<PullRequest> affected = ctx.prs().stream()
                 .filter(pr -> pr.getMergedAt() != null)
                 .filter(pr -> CollectionUtils.isNotEmpty(pr.getReviews()))
                 .filter(pr -> pr.reviewerCount() == 1)
-                .map(this::toAffectedItemDto)
-                .limit(50)
                 .toList();
-    }
-
-    private List<AffectedItemDto> getAffectedCommitsLarge(DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd,
-            DevelopmentAnalysisSettingsSnapshot settings, Double threshold) {
-        if (threshold == null) return List.of();
-        return getCommitsForAnalysis(analysis, rangeStart, rangeEnd).stream()
-                .filter(c -> {
-                    var metrics = commitMetricsCalculator.calculate(c, settings);
-                    int totalLines = metrics.linesAdded() + metrics.linesDeleted();
-                    return totalLines >= threshold;
-                })
-                .sorted((a, b) -> {
-                    // Sort by total changes descending
-                    var metricsA = commitMetricsCalculator.calculate(a, settings);
-                    var metricsB = commitMetricsCalculator.calculate(b, settings);
-                    int totalA = metricsA.linesAdded() + metricsA.linesDeleted();
-                    int totalB = metricsB.linesAdded() + metricsB.linesDeleted();
-                    return Integer.compare(totalB, totalA);
-                })
-                .limit(50)
-                .map(c -> toCommitAffectedItem(c, settings))
-                .toList();
-    }
-
-    /**
-     * Creates a rich AffectedItemDto for commit-based bottlenecks.
-     * Includes all commit template fields plus line change metrics.
-     */
-    private AffectedItemDto toCommitAffectedItem(Commit commit, DevelopmentAnalysisSettingsSnapshot settings) {
-        var metrics = commitMetricsCalculator.calculate(commit, settings);
-
-        String sha = commit.getId() != null ? commit.getId().value() : null;
-        String shortSha = commit.shortSha();
-
-        // Parse organization and repository from repositoryFullName
-        String organization = null;
-        String repository = null;
-        if (commit.getRepositoryFullName() != null && commit.getRepositoryFullName().contains("/")) {
-            String[] parts = commit.getRepositoryFullName().split("/", 2);
-            organization = parts[0];
-            repository = parts[1];
+        if (affected.isEmpty()) {
+            return RuleEvaluation.none();
         }
-
-        Map<String, Object> metadata = new HashMap<>();
-        // Commit template fields
-        metadata.put("sha", sha);
-        metadata.put("shortSha", shortSha);
-        metadata.put("message", commit.getMessage());
-        metadata.put("author", commit.getAuthor() != null ? commit.getAuthor().name() : null);
-        metadata.put("date", commit.getAuthorDate() != null ? commit.getAuthorDate().toString() : null);
-        metadata.put("organization", organization);
-        metadata.put("repository", repository);
-
-        // LARGE_COMMITS specific fields
-        metadata.put("linesAdded", metrics.linesAdded());
-        metadata.put("linesDeleted", metrics.linesDeleted());
-        metadata.put("linesEdited", metrics.linesEdited());
-        metadata.put("netLines", metrics.linesAdded() - metrics.linesDeleted());
-        metadata.put("totalChanges", metrics.linesAdded() + metrics.linesDeleted() + metrics.linesEdited());
-
-        String displayName = commit.getMessage() != null
-                ? (commit.getMessage().length() > 80
-                        ? commit.getMessage().substring(0, 77) + "..."
-                        : commit.getMessage())
-                : (shortSha != null ? shortSha : "unknown");
-
-        return AffectedItemDto.builder()
-                .id(sha)
-                .displayName(displayName)
-                .url(commit.getWebUrl())
-                .subjectType("COMMIT")
-                .metadata(metadata)
+        String rootCause = String.format("%d PRs had only one reviewer", affected.size());
+        RuleEvaluationResult result = RuleEvaluationResult.builder()
+                .bottleneckDetected(true)
+                .metricValue(affected.size())
+                .rootCauseMessage(rootCause)
+                .affectedCount(affected.size())
+                .subjectType("PR")
                 .build();
+        return new RuleEvaluation(result, toPrAffectedItems(affected));
     }
 
-    private List<AffectedItemDto> getAffectedCommitsPoorMsg(DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd,
-            DevelopmentAnalysisSettingsSnapshot settings, Double minLength) {
-        if (minLength == null) return List.of();
-        return getCommitsForAnalysis(analysis, rangeStart, rangeEnd).stream()
+    // ==================== Commit Evaluators ====================
+
+    private RuleEvaluation evaluateLargeCommits(EvaluationContext ctx) {
+        if (ctx.warningThreshold() == null) {
+            return RuleEvaluation.none();
+        }
+        double warningLines = ctx.warningThreshold();
+
+        Map<Commit, Integer> totalByCommit = new LinkedHashMap<>();
+        for (Commit commit : ctx.commits()) {
+            var metrics = commitMetricsCalculator.calculate(commit, ctx.settings());
+            totalByCommit.put(commit, metrics.linesAdded() + metrics.linesDeleted());
+        }
+        List<Commit> affected = ctx.commits().stream()
+                .filter(c -> totalByCommit.get(c) >= warningLines)
+                .sorted((a, b) -> Integer.compare(totalByCommit.get(b), totalByCommit.get(a)))
+                .toList();
+        if (affected.isEmpty()) {
+            return RuleEvaluation.none();
+        }
+        int maxLines = affected.stream()
+                .mapToInt(totalByCommit::get)
+                .max().orElse(0);
+        String rootCause = String.format("%d commits with %.0f+ lines (max: %d lines)",
+                affected.size(), warningLines, maxLines);
+        RuleEvaluationResult result = RuleEvaluationResult.builder()
+                .bottleneckDetected(true)
+                .metricValue(maxLines)
+                .rootCauseMessage(rootCause)
+                .affectedCount(affected.size())
+                .subjectType("COMMIT")
+                .payload(Map.of("maxLines", maxLines, "threshold", warningLines))
+                .build();
+        List<AffectedItemDto> items = affected.stream()
+                .limit(AFFECTED_ITEM_LIMIT)
+                .map(c -> toCommitAffectedItem(c, ctx.settings()))
+                .toList();
+        return new RuleEvaluation(result, items);
+    }
+
+    private RuleEvaluation evaluateHighChurn(EvaluationContext ctx) {
+        // Threshold stored as a percentage (e.g. 30 means 30%) -> normalized to a 0..1 fraction.
+        double threshold = ctx.warningThreshold() != null ? ctx.warningThreshold() / 100.0 : 0.5;
+
+        Map<Commit, Double> churnByCommit = new LinkedHashMap<>();
+        for (Commit commit : ctx.commits()) {
+            var metrics = commitMetricsCalculator.calculate(commit, ctx.settings());
+            int totalLines = metrics.linesAdded() + metrics.linesDeleted();
+            churnByCommit.put(commit, totalLines > 0 ? (double) metrics.linesDeleted() / totalLines : 0.0);
+        }
+        List<Commit> affected = ctx.commits().stream()
+                .filter(c -> churnByCommit.get(c) >= threshold)
+                .toList();
+        if (affected.isEmpty()) {
+            return RuleEvaluation.none();
+        }
+        double maxChurn = affected.stream()
+                .mapToDouble(churnByCommit::get)
+                .max().orElse(0);
+        String rootCause = String.format("%d commits with >%.0f%% code churn (max: %.1f%%)",
+                affected.size(), threshold * 100, maxChurn * 100);
+        RuleEvaluationResult result = RuleEvaluationResult.builder()
+                .bottleneckDetected(true)
+                .metricValue(maxChurn * 100)
+                .rootCauseMessage(rootCause)
+                .affectedCount(affected.size())
+                .subjectType("COMMIT")
+                .payload(Map.of("maxChurnPercent", maxChurn * 100, "threshold", threshold * 100))
+                .build();
+        return new RuleEvaluation(result, toCommitAffectedItems(affected));
+    }
+
+    private RuleEvaluation evaluateHotFiles(EvaluationContext ctx) {
+        double threshold = ctx.warningThreshold() != null ? ctx.warningThreshold() : 5.0;
+
+        Map<String, List<Commit>> fileToCommits = new HashMap<>();
+        for (Commit commit : ctx.commits()) {
+            if (commit.getFileChanges() != null) {
+                for (var fileChange : commit.getFileChanges()) {
+                    fileToCommits.computeIfAbsent(fileChange.getFilePath(), k -> new ArrayList<>()).add(commit);
+                }
+            }
+        }
+        List<Map.Entry<String, List<Commit>>> hotEntries = fileToCommits.entrySet().stream()
+                .filter(e -> e.getValue().size() >= threshold)
+                .sorted((a, b) -> Integer.compare(b.getValue().size(), a.getValue().size()))
+                .toList();
+        if (hotEntries.isEmpty()) {
+            return RuleEvaluation.none();
+        }
+        int maxChanges = hotEntries.stream()
+                .mapToInt(e -> e.getValue().size())
+                .max().orElse(0);
+        String rootCause = String.format("%d files changed %.0f+ times (max: %d changes)",
+                hotEntries.size(), threshold, maxChanges);
+        RuleEvaluationResult result = RuleEvaluationResult.builder()
+                .bottleneckDetected(true)
+                .metricValue(hotEntries.size())
+                .rootCauseMessage(rootCause)
+                .affectedCount(hotEntries.size())
+                .subjectType("FILE")
+                .payload(Map.of("maxChanges", maxChanges, "threshold", threshold))
+                .build();
+        List<AffectedItemDto> items = hotEntries.stream()
+                .limit(AFFECTED_ITEM_LIMIT)
+                .map(e -> toFileAffectedItem(e.getKey(), e.getValue()))
+                .toList();
+        return new RuleEvaluation(result, items);
+    }
+
+    private RuleEvaluation evaluatePoorCommitMsg(EvaluationContext ctx) {
+        if (ctx.warningThreshold() == null) {
+            return RuleEvaluation.none();
+        }
+        double minLength = ctx.warningThreshold();
+        List<Commit> affected = ctx.commits().stream()
                 .filter(c -> c.getMessage() != null)
                 .filter(c -> c.getMessage().trim().length() < minLength)
-                .map(this::toAffectedItemDto)
-                .limit(50)
                 .toList();
+        if (affected.isEmpty()) {
+            return RuleEvaluation.none();
+        }
+        int shortestLength = affected.stream()
+                .mapToInt(c -> c.getMessage().trim().length())
+                .min().orElse(0);
+        String rootCause = String.format("%d commits with messages <%.0f characters (shortest: %d chars)",
+                affected.size(), minLength, shortestLength);
+        RuleEvaluationResult result = RuleEvaluationResult.builder()
+                .bottleneckDetected(true)
+                .metricValue(affected.size())
+                .rootCauseMessage(rootCause)
+                .affectedCount(affected.size())
+                .subjectType("COMMIT")
+                .payload(Map.of("shortestMessage", shortestLength, "threshold", minLength))
+                .build();
+        return new RuleEvaluation(result, toCommitAffectedItems(affected));
     }
 
-    private List<AffectedItemDto> getAffectedCommitsAfterHours(DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd) {
-        return getCommitsForAnalysis(analysis, rangeStart, rangeEnd).stream()
+    // ==================== Developer Wellbeing Evaluators ====================
+
+    private RuleEvaluation evaluateAfterHours(EvaluationContext ctx) {
+        List<Commit> commits = ctx.commits();
+        if (commits.isEmpty()) {
+            return RuleEvaluation.none();
+        }
+        List<Commit> affected = commits.stream()
                 .filter(c -> c.getAuthorDate() != null)
                 .filter(c -> {
                     int hour = c.getAuthorDate().atZone(ZoneId.systemDefault()).getHour();
                     return hour < 9 || hour >= 18;
                 })
-                .map(this::toAffectedItemDto)
-                .limit(50)
                 .toList();
+        List<AffectedItemDto> items = toCommitAffectedItems(affected);
+        double afterHoursPercent = (affected.size() * 100.0) / commits.size();
+        if (ctx.warningThreshold() == null || afterHoursPercent < ctx.warningThreshold()) {
+            return new RuleEvaluation(RuleEvaluationResult.noBottleneck(), items);
+        }
+        String rootCause = String.format("%.1f%% of commits made outside work hours (9am-6pm)", afterHoursPercent);
+        RuleEvaluationResult result = RuleEvaluationResult.builder()
+                .bottleneckDetected(true)
+                .metricValue(afterHoursPercent)
+                .rootCauseMessage(rootCause)
+                .affectedCount(affected.size())
+                .subjectType("COMMIT")
+                .payload(Map.of("afterHoursPercent", afterHoursPercent, "threshold", ctx.warningThreshold()))
+                .build();
+        return new RuleEvaluation(result, items);
     }
 
-    private List<AffectedItemDto> getAffectedCommitsWeekend(DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd) {
-        return getCommitsForAnalysis(analysis, rangeStart, rangeEnd).stream()
+    private RuleEvaluation evaluateWeekendWork(EvaluationContext ctx) {
+        List<Commit> commits = ctx.commits();
+        if (commits.isEmpty()) {
+            return RuleEvaluation.none();
+        }
+        List<Commit> affected = commits.stream()
                 .filter(c -> c.getAuthorDate() != null)
                 .filter(c -> {
                     DayOfWeek day = c.getAuthorDate().atZone(ZoneId.systemDefault()).getDayOfWeek();
                     return day == DayOfWeek.SATURDAY || day == DayOfWeek.SUNDAY;
                 })
-                .map(this::toAffectedItemDto)
-                .limit(50)
                 .toList();
-    }
-
-    private List<AffectedItemDto> getAffectedCommitsHighChurn(DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd,
-            DevelopmentAnalysisSettingsSnapshot settings, Double threshold) {
-        if (threshold == null) threshold = 0.5; // Default 50% churn rate
-
-        Double finalThreshold = threshold;
-        return getCommitsForAnalysis(analysis, rangeStart, rangeEnd).stream()
-                .filter(c -> {
-                    var metrics = commitMetricsCalculator.calculate(c, settings);
-                    int totalLines = metrics.linesAdded() + metrics.linesDeleted();
-                    if (totalLines == 0) return false;
-                    double churnRate = (double) metrics.linesDeleted() / totalLines;
-                    return churnRate >= finalThreshold;
-                })
-                .map(this::toAffectedItemDto)
-                .limit(50)
-                .toList();
-    }
-
-    private List<AffectedItemDto> getAffectedFilesHot(DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd, Double threshold) {
-        if (threshold == null) threshold = 5.0; // Default: files changed 5+ times
-
-        List<Commit> commits = getCommitsForAnalysis(analysis, rangeStart, rangeEnd);
-
-        // Group commits by file path
-        Map<String, List<Commit>> fileToCommits = new HashMap<>();
-        for (Commit commit : commits) {
-            if (commit.getFileChanges() != null) {
-                for (var fileChange : commit.getFileChanges()) {
-                    String path = fileChange.getFilePath();
-                    fileToCommits.computeIfAbsent(path, k -> new ArrayList<>()).add(commit);
-                }
-            }
+        List<AffectedItemDto> items = toCommitAffectedItems(affected);
+        double weekendPercent = (affected.size() * 100.0) / commits.size();
+        if (ctx.warningThreshold() == null || weekendPercent < ctx.warningThreshold()) {
+            return new RuleEvaluation(RuleEvaluationResult.noBottleneck(), items);
         }
+        String rootCause = String.format("%.1f%% of commits made on weekends", weekendPercent);
+        RuleEvaluationResult result = RuleEvaluationResult.builder()
+                .bottleneckDetected(true)
+                .metricValue(weekendPercent)
+                .rootCauseMessage(rootCause)
+                .affectedCount(affected.size())
+                .subjectType("COMMIT")
+                .payload(Map.of("weekendPercent", weekendPercent, "threshold", ctx.warningThreshold()))
+                .build();
+        return new RuleEvaluation(result, items);
+    }
 
-        // Find hot files and convert to DTOs
-        Double finalThreshold = threshold;
-        return fileToCommits.entrySet().stream()
-                .filter(e -> e.getValue().size() >= finalThreshold)
-                .sorted((a, b) -> Integer.compare(b.getValue().size(), a.getValue().size()))
-                .limit(50)
-                .map(e -> {
-                    List<Commit> fileCommits = e.getValue();
-                    int changeCount = fileCommits.size();
+    // ==================== Affected Item Mapping ====================
 
-                    // Find latest commit for this file
-                    Commit latestCommit = fileCommits.stream()
-                            .filter(c -> c.getAuthorDate() != null)
-                            .max(Comparator.comparing(Commit::getAuthorDate))
-                            .orElse(fileCommits.get(0));
+    private List<AffectedItemDto> toPrAffectedItems(List<PullRequest> prs) {
+        return prs.stream()
+                .limit(AFFECTED_ITEM_LIMIT)
+                .map(this::toAffectedItemDto)
+                .toList();
+    }
 
-                    Map<String, Object> metadata = new HashMap<>();
-                    metadata.put("changeCount", changeCount);
-                    metadata.put("filePath", e.getKey());
-
-                    if (latestCommit.getAuthor() != null) {
-                        metadata.put("author", latestCommit.getAuthor().name());
-                    }
-                    if (latestCommit.getAuthorDate() != null) {
-                        metadata.put("date", latestCommit.getAuthorDate().toString());
-                    }
-                    if (latestCommit.getId() != null) {
-                        metadata.put("sha", latestCommit.getId().value());
-                    }
-
-                    String fileName = e.getKey();
-                    int lastSlash = fileName.lastIndexOf('/');
-                    if (lastSlash >= 0) {
-                        fileName = fileName.substring(lastSlash + 1);
-                    }
-
-                    return AffectedItemDto.builder()
-                            .id(e.getKey())
-                            .displayName(fileName + " (" + changeCount + " changes)")
-                            .url(latestCommit.getWebUrl())
-                            .subjectType("FILE")
-                            .metadata(metadata)
-                            .build();
-                })
+    private List<AffectedItemDto> toCommitAffectedItems(List<Commit> commits) {
+        return commits.stream()
+                .limit(AFFECTED_ITEM_LIMIT)
+                .map(this::toAffectedItemDto)
                 .toList();
     }
 
@@ -514,539 +698,89 @@ public class GitBottleneckMetricAdapter implements BottleneckMetricPort {
                 .build();
     }
 
-    // ==================== PR Bottleneck Evaluators ====================
+    /**
+     * Creates a rich AffectedItemDto for commit-based bottlenecks.
+     * Includes all commit template fields plus line change metrics.
+     */
+    private AffectedItemDto toCommitAffectedItem(Commit commit, DevelopmentAnalysisSettingsSnapshot settings) {
+        var metrics = commitMetricsCalculator.calculate(commit, settings);
 
-    private RuleEvaluationResult evaluateSlowPickup(
-            DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd,
-            Double threshold, Double criticalThreshold) {
+        String sha = commit.getId() != null ? commit.getId().value() : null;
+        String shortSha = commit.shortSha();
 
-        List<PullRequest> prs = getPrsForAnalysis(analysis, rangeStart, rangeEnd);
-
-        List<PullRequest> affected = prs.stream()
-                .filter(pr -> pr.hasComputedMetrics())
-                .filter(pr -> {
-                    Double pickupHours = pr.getComputedMetrics().timeToFirstReviewHours();
-                    return pickupHours != null && pickupHours > threshold;
-                })
-                .toList();
-
-        if (affected.isEmpty()) {
-            return RuleEvaluationResult.noBottleneck();
+        String organization = null;
+        String repository = null;
+        if (commit.getRepositoryFullName() != null && commit.getRepositoryFullName().contains("/")) {
+            String[] parts = commit.getRepositoryFullName().split("/", 2);
+            organization = parts[0];
+            repository = parts[1];
         }
 
-        double maxWait = affected.stream()
-                .mapToDouble(pr -> pr.getComputedMetrics().timeToFirstReviewHours())
-                .max().orElse(0);
-
-        String rootCause = String.format("%d PRs waited >%.0f hours for first review (max: %.1f hours)",
-                affected.size(), threshold, maxWait);
-
-        return RuleEvaluationResult.builder()
-                .bottleneckDetected(true)
-                .metricValue(maxWait)
-                .rootCauseMessage(rootCause)
-                .affectedCount(affected.size())
-                .subjectType("PR")
-                .payload(Map.of("maxWaitHours", maxWait, "threshold", threshold))
-                .build();
-    }
-
-    private RuleEvaluationResult evaluateLongReview(
-            DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd,
-            Double threshold, Double criticalThreshold) {
-
-        List<PullRequest> prs = getPrsForAnalysis(analysis, rangeStart, rangeEnd);
-
-        List<PullRequest> affected = prs.stream()
-                .filter(pr -> pr.hasComputedMetrics())
-                .filter(pr -> {
-                    Double totalHours = pr.getComputedMetrics().timeToMergeHours();
-                    return totalHours != null && totalHours > threshold;
-                })
-                .toList();
-
-        if (affected.isEmpty()) {
-            return RuleEvaluationResult.noBottleneck();
-        }
-
-        double maxTime = affected.stream()
-                .mapToDouble(pr -> pr.getComputedMetrics().timeToMergeHours())
-                .max().orElse(0);
-
-        String rootCause = String.format("%d PRs took >%.0f hours to merge (max: %.1f hours)",
-                affected.size(), threshold, maxTime);
-
-        return RuleEvaluationResult.builder()
-                .bottleneckDetected(true)
-                .metricValue(maxTime)
-                .rootCauseMessage(rootCause)
-                .affectedCount(affected.size())
-                .subjectType("PR")
-                .payload(Map.of("maxMergeHours", maxTime, "threshold", threshold))
-                .build();
-    }
-
-    private RuleEvaluationResult evaluateOversizedPr(
-            DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd,
-            DevelopmentAnalysisSettingsSnapshot settings, Double threshold) {
-
-        List<PullRequest> prs = getPrsForAnalysis(analysis, rangeStart, rangeEnd);
-
-        List<PullRequest> affected = prs.stream()
-                .filter(pr -> pr.hasComputedMetrics())
-                .filter(pr -> pr.getComputedMetrics().isOversized())
-                .toList();
-
-        if (affected.isEmpty()) {
-            return RuleEvaluationResult.noBottleneck();
-        }
-
-        int maxLines = affected.stream()
-                .mapToInt(pr -> pr.getComputedMetrics().totalLinesChanged())
-                .max().orElse(0);
-
-        long xlargeCount = affected.stream()
-                .filter(pr -> pr.getComputedMetrics().sizeCategory() == PrSizeCategory.XLARGE)
-                .count();
-
-        String rootCause = String.format("%d PRs exceed %d lines (max: %d lines, %d XL)",
-                affected.size(), threshold.intValue(), maxLines, xlargeCount);
-
-        return RuleEvaluationResult.builder()
-                .bottleneckDetected(true)
-                .metricValue(affected.size())
-                .rootCauseMessage(rootCause)
-                .affectedCount(affected.size())
-                .subjectType("PR")
-                .payload(Map.of("maxLines", maxLines, "xlargeCount", xlargeCount))
-                .build();
-    }
-
-    private RuleEvaluationResult evaluatePingPong(
-            DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd,
-            Double warningThreshold, Double criticalThreshold) {
-
-        List<PullRequest> prs = getPrsForAnalysis(analysis, rangeStart, rangeEnd);
-
-        List<PullRequest> affected = prs.stream()
-                .filter(pr -> pr.hasComputedMetrics())
-                .filter(pr -> pr.getComputedMetrics().reviewRounds() >= warningThreshold)
-                .toList();
-
-        if (affected.isEmpty()) {
-            return RuleEvaluationResult.noBottleneck();
-        }
-
-        int maxRounds = affected.stream()
-                .mapToInt(pr -> pr.getComputedMetrics().reviewRounds())
-                .max().orElse(0);
-
-        String rootCause = String.format("%d PRs have %.0f+ review rounds (max: %d rounds)",
-                affected.size(), warningThreshold, maxRounds);
-
-        return RuleEvaluationResult.builder()
-                .bottleneckDetected(true)
-                .metricValue(maxRounds)
-                .rootCauseMessage(rootCause)
-                .affectedCount(affected.size())
-                .subjectType("PR")
-                .payload(Map.of("maxRounds", maxRounds, "threshold", warningThreshold))
-                .build();
-    }
-
-    private RuleEvaluationResult evaluateStalePr(
-            DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd,
-            Double warningDays, Double criticalDays) {
-
-        List<PullRequest> prs = getPrsForAnalysis(analysis, rangeStart, rangeEnd);
-        Instant now = Instant.now();
-
-        List<PullRequest> affected = prs.stream()
-                .filter(pr -> pr.getMergedAt() == null && pr.getClosedAt() == null)
-                .filter(pr -> {
-                    Instant lastActivity = pr.getUpdatedAt() != null ? pr.getUpdatedAt() : pr.getCreatedAt();
-                    long daysSinceActivity = ChronoUnit.DAYS.between(lastActivity, now);
-                    return daysSinceActivity >= warningDays;
-                })
-                .toList();
-
-        if (affected.isEmpty()) {
-            return RuleEvaluationResult.noBottleneck();
-        }
-
-        long maxDays = affected.stream()
-                .mapToLong(pr -> {
-                    Instant lastActivity = pr.getUpdatedAt() != null ? pr.getUpdatedAt() : pr.getCreatedAt();
-                    return ChronoUnit.DAYS.between(lastActivity, now);
-                })
-                .max().orElse(0);
-
-        String rootCause = String.format("%d PRs with no activity for %.0f+ days (oldest: %d days)",
-                affected.size(), warningDays, maxDays);
-
-        return RuleEvaluationResult.builder()
-                .bottleneckDetected(true)
-                .metricValue(maxDays)
-                .rootCauseMessage(rootCause)
-                .affectedCount(affected.size())
-                .subjectType("PR")
-                .payload(Map.of("maxDaysInactive", maxDays, "threshold", warningDays))
-                .build();
-    }
-
-    // ==================== PR Quality Evaluators ====================
-
-    private RuleEvaluationResult evaluateTooManyFiles(
-            DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd,
-            Double warningThreshold, Double criticalThreshold) {
-
-        List<PullRequest> prs = getPrsForAnalysis(analysis, rangeStart, rangeEnd);
-
-        List<PullRequest> affected = prs.stream()
-                .filter(pr -> pr.hasComputedMetrics())
-                .filter(pr -> pr.getComputedMetrics().filesChanged() >= warningThreshold)
-                .toList();
-
-        if (affected.isEmpty()) {
-            return RuleEvaluationResult.noBottleneck();
-        }
-
-        int maxFiles = affected.stream()
-                .mapToInt(pr -> pr.getComputedMetrics().filesChanged())
-                .max().orElse(0);
-
-        String rootCause = String.format("%d PRs have %.0f+ files changed (max: %d files)",
-                affected.size(), warningThreshold, maxFiles);
-
-        return RuleEvaluationResult.builder()
-                .bottleneckDetected(true)
-                .metricValue(maxFiles)
-                .rootCauseMessage(rootCause)
-                .affectedCount(affected.size())
-                .subjectType("PR")
-                .payload(Map.of("maxFiles", maxFiles, "threshold", warningThreshold))
-                .build();
-    }
-
-    private RuleEvaluationResult evaluateSelfMerge(
-            DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd) {
-
-        List<PullRequest> prs = getPrsForAnalysis(analysis, rangeStart, rangeEnd);
-
-        List<PullRequest> affected = prs.stream()
-                .filter(pr -> pr.getMergedAt() != null)
-                .filter(pr -> pr.getMergedBy() != null && pr.getAuthor() != null)
-                .filter(pr -> pr.getMergedBy().equals(pr.getAuthor().name()) ||
-                        pr.getMergedBy().equals(pr.getAuthor().email()))
-                .filter(pr -> CollectionUtils.isEmpty(pr.getReviews()))
-                .toList();
-
-        if (affected.isEmpty()) {
-            return RuleEvaluationResult.noBottleneck();
-        }
-
-        String rootCause = String.format("%d PRs merged by author without review", affected.size());
-
-        return RuleEvaluationResult.builder()
-                .bottleneckDetected(true)
-                .metricValue(affected.size())
-                .rootCauseMessage(rootCause)
-                .affectedCount(affected.size())
-                .subjectType("PR")
-                .build();
-    }
-
-    private RuleEvaluationResult evaluateNoReviewer(
-            DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd) {
-
-        List<PullRequest> prs = getPrsForAnalysis(analysis, rangeStart, rangeEnd);
-
-        List<PullRequest> affected = prs.stream()
-                .filter(pr -> pr.getMergedAt() != null)
-                .filter(pr -> CollectionUtils.isEmpty(pr.getReviews()))
-                .filter(pr -> pr.reviewerCount() == 0)
-                .toList();
-
-        if (affected.isEmpty()) {
-            return RuleEvaluationResult.noBottleneck();
-        }
-
-        String rootCause = String.format("%d PRs merged without any reviewer", affected.size());
-
-        return RuleEvaluationResult.builder()
-                .bottleneckDetected(true)
-                .metricValue(affected.size())
-                .rootCauseMessage(rootCause)
-                .affectedCount(affected.size())
-                .subjectType("PR")
-                .build();
-    }
-
-    private RuleEvaluationResult evaluateSingleReviewer(
-            DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd) {
-
-        List<PullRequest> prs = getPrsForAnalysis(analysis, rangeStart, rangeEnd);
-
-        List<PullRequest> affected = prs.stream()
-                .filter(pr -> pr.getMergedAt() != null)
-                .filter(pr -> CollectionUtils.isNotEmpty(pr.getReviews()))
-                .filter(pr -> pr.reviewerCount() == 1)
-                .toList();
-
-        if (affected.isEmpty()) {
-            return RuleEvaluationResult.noBottleneck();
-        }
-
-        String rootCause = String.format("%d PRs had only one reviewer", affected.size());
-
-        return RuleEvaluationResult.builder()
-                .bottleneckDetected(true)
-                .metricValue(affected.size())
-                .rootCauseMessage(rootCause)
-                .affectedCount(affected.size())
-                .subjectType("PR")
-                .build();
-    }
-
-    // ==================== Commit Evaluators ====================
-
-    private RuleEvaluationResult evaluateLargeCommits(
-            DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd,
-            DevelopmentAnalysisSettingsSnapshot settings, Double warningLines, Double criticalLines) {
-
-        List<Commit> commits = getCommitsForAnalysis(analysis, rangeStart, rangeEnd);
-
-        List<Commit> affected = commits.stream()
-                .filter(c -> {
-                    var metrics = commitMetricsCalculator.calculate(c, settings);
-                    int totalLines = metrics.linesAdded() + metrics.linesDeleted();
-                    return totalLines >= warningLines;
-                })
-                .toList();
-
-        if (affected.isEmpty()) {
-            return RuleEvaluationResult.noBottleneck();
-        }
-
-        int maxLines = affected.stream()
-                .mapToInt(c -> {
-                    var metrics = commitMetricsCalculator.calculate(c, settings);
-                    return metrics.linesAdded() + metrics.linesDeleted();
-                })
-                .max().orElse(0);
-
-        String rootCause = String.format("%d commits with %.0f+ lines (max: %d lines)",
-                affected.size(), warningLines, maxLines);
-
-        return RuleEvaluationResult.builder()
-                .bottleneckDetected(true)
-                .metricValue(maxLines)
-                .rootCauseMessage(rootCause)
-                .affectedCount(affected.size())
+        Map<String, Object> metadata = new HashMap<>();
+        metadata.put("sha", sha);
+        metadata.put("shortSha", shortSha);
+        metadata.put("message", commit.getMessage());
+        metadata.put("author", commit.getAuthor() != null ? commit.getAuthor().name() : null);
+        metadata.put("date", commit.getAuthorDate() != null ? commit.getAuthorDate().toString() : null);
+        metadata.put("organization", organization);
+        metadata.put("repository", repository);
+        metadata.put("linesAdded", metrics.linesAdded());
+        metadata.put("linesDeleted", metrics.linesDeleted());
+        metadata.put("linesEdited", metrics.linesEdited());
+        metadata.put("netLines", metrics.linesAdded() - metrics.linesDeleted());
+        metadata.put("totalChanges", metrics.linesAdded() + metrics.linesDeleted() + metrics.linesEdited());
+
+        String displayName = commit.getMessage() != null
+                ? (commit.getMessage().length() > 80
+                        ? commit.getMessage().substring(0, 77) + "..."
+                        : commit.getMessage())
+                : (shortSha != null ? shortSha : "unknown");
+
+        return AffectedItemDto.builder()
+                .id(sha)
+                .displayName(displayName)
+                .url(commit.getWebUrl())
                 .subjectType("COMMIT")
-                .payload(Map.of("maxLines", maxLines, "threshold", warningLines))
+                .metadata(metadata)
                 .build();
     }
 
-    private RuleEvaluationResult evaluateHighChurn(
-            DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd,
-            DevelopmentAnalysisSettingsSnapshot settings, Double warningPercent, Double criticalPercent) {
+    private AffectedItemDto toFileAffectedItem(String filePath, List<Commit> fileCommits) {
+        int changeCount = fileCommits.size();
+        Commit latestCommit = fileCommits.stream()
+                .filter(c -> c.getAuthorDate() != null)
+                .max(java.util.Comparator.comparing(Commit::getAuthorDate))
+                .orElse(fileCommits.getFirst());
 
-        List<Commit> commits = getCommitsForAnalysis(analysis, rangeStart, rangeEnd);
-
-        if (commits.isEmpty()) {
-            return RuleEvaluationResult.noBottleneck();
+        Map<String, Object> metadata = new HashMap<>();
+        metadata.put("changeCount", changeCount);
+        metadata.put("filePath", filePath);
+        if (latestCommit.getAuthor() != null) {
+            metadata.put("author", latestCommit.getAuthor().name());
+        }
+        if (latestCommit.getAuthorDate() != null) {
+            metadata.put("date", latestCommit.getAuthorDate().toString());
+        }
+        if (latestCommit.getId() != null) {
+            metadata.put("sha", latestCommit.getId().value());
         }
 
-        // Calculate churn rate for each commit (deleted lines / total lines)
-        double threshold = warningPercent != null ? warningPercent / 100.0 : 0.5; // Default 50%
-
-        List<Commit> affected = commits.stream()
-                .filter(c -> {
-                    var metrics = commitMetricsCalculator.calculate(c, settings);
-                    int totalLines = metrics.linesAdded() + metrics.linesDeleted();
-                    if (totalLines == 0) return false;
-                    double churnRate = (double) metrics.linesDeleted() / totalLines;
-                    return churnRate >= threshold;
-                })
-                .toList();
-
-        if (affected.isEmpty()) {
-            return RuleEvaluationResult.noBottleneck();
+        String fileName = filePath;
+        int lastSlash = fileName.lastIndexOf('/');
+        if (lastSlash >= 0) {
+            fileName = fileName.substring(lastSlash + 1);
         }
 
-        double maxChurn = affected.stream()
-                .mapToDouble(c -> {
-                    var metrics = commitMetricsCalculator.calculate(c, settings);
-                    int totalLines = metrics.linesAdded() + metrics.linesDeleted();
-                    return totalLines > 0 ? (double) metrics.linesDeleted() / totalLines : 0;
-                })
-                .max().orElse(0);
-
-        String rootCause = String.format("%d commits with >%.0f%% code churn (max: %.1f%%)",
-                affected.size(), threshold * 100, maxChurn * 100);
-
-        return RuleEvaluationResult.builder()
-                .bottleneckDetected(true)
-                .metricValue(maxChurn * 100)
-                .rootCauseMessage(rootCause)
-                .affectedCount(affected.size())
-                .subjectType("COMMIT")
-                .payload(Map.of("maxChurnPercent", maxChurn * 100, "threshold", threshold * 100))
-                .build();
-    }
-
-    private RuleEvaluationResult evaluateHotFiles(
-            DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd,
-            Double threshold) {
-
-        List<Commit> commits = getCommitsForAnalysis(analysis, rangeStart, rangeEnd);
-
-        Map<String, Integer> fileChangeCounts = new HashMap<>();
-        for (Commit commit : commits) {
-            if (commit.getFileChanges() != null) {
-                for (var fileChange : commit.getFileChanges()) {
-                    String path = fileChange.getFilePath();
-                    fileChangeCounts.merge(path, 1, Integer::sum);
-                }
-            }
-        }
-
-        List<String> hotFiles = fileChangeCounts.entrySet().stream()
-                .filter(e -> e.getValue() >= threshold)
-                .map(Map.Entry::getKey)
-                .toList();
-
-        if (hotFiles.isEmpty()) {
-            return RuleEvaluationResult.noBottleneck();
-        }
-
-        int maxChanges = fileChangeCounts.values().stream()
-                .filter(v -> v >= threshold)
-                .max(Integer::compareTo)
-                .orElse(0);
-
-        String rootCause = String.format("%d files changed %.0f+ times (max: %d changes)",
-                hotFiles.size(), threshold, maxChanges);
-
-        return RuleEvaluationResult.builder()
-                .bottleneckDetected(true)
-                .metricValue(hotFiles.size())
-                .rootCauseMessage(rootCause)
-                .affectedCount(hotFiles.size())
+        return AffectedItemDto.builder()
+                .id(filePath)
+                .displayName(fileName + " (" + changeCount + " changes)")
+                .url(latestCommit.getWebUrl())
                 .subjectType("FILE")
-                .payload(Map.of("maxChanges", maxChanges, "threshold", threshold))
+                .metadata(metadata)
                 .build();
     }
 
-    private RuleEvaluationResult evaluatePoorCommitMessages(
-            DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd,
-            DevelopmentAnalysisSettingsSnapshot settings, Double minLength, Double criticalLength) {
-
-        List<Commit> commits = getCommitsForAnalysis(analysis, rangeStart, rangeEnd);
-
-        List<Commit> affected = commits.stream()
-                .filter(c -> c.getMessage() != null)
-                .filter(c -> c.getMessage().trim().length() < minLength)
-                .toList();
-
-        if (affected.isEmpty()) {
-            return RuleEvaluationResult.noBottleneck();
-        }
-
-        int shortestLength = affected.stream()
-                .mapToInt(c -> c.getMessage().trim().length())
-                .min().orElse(0);
-
-        String rootCause = String.format("%d commits with messages <%.0f characters (shortest: %d chars)",
-                affected.size(), minLength, shortestLength);
-
-        return RuleEvaluationResult.builder()
-                .bottleneckDetected(true)
-                .metricValue(affected.size())
-                .rootCauseMessage(rootCause)
-                .affectedCount(affected.size())
-                .subjectType("COMMIT")
-                .payload(Map.of("shortestMessage", shortestLength, "threshold", minLength))
-                .build();
-    }
-
-    // ==================== Developer Wellbeing Evaluators ====================
-
-    private RuleEvaluationResult evaluateAfterHours(
-            DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd,
-            Double warningPercent, Double criticalPercent) {
-
-        List<Commit> commits = getCommitsForAnalysis(analysis, rangeStart, rangeEnd);
-
-        if (commits.isEmpty()) {
-            return RuleEvaluationResult.noBottleneck();
-        }
-
-        long afterHoursCount = commits.stream()
-                .filter(c -> c.getAuthorDate() != null)
-                .filter(c -> {
-                    int hour = c.getAuthorDate().atZone(ZoneId.systemDefault()).getHour();
-                    return hour < 9 || hour >= 18;
-                })
-                .count();
-
-        double afterHoursPercent = (afterHoursCount * 100.0) / commits.size();
-
-        if (afterHoursPercent < warningPercent) {
-            return RuleEvaluationResult.noBottleneck();
-        }
-
-        String rootCause = String.format("%.1f%% of commits made outside work hours (9am-6pm)",
-                afterHoursPercent);
-
-        return RuleEvaluationResult.builder()
-                .bottleneckDetected(true)
-                .metricValue(afterHoursPercent)
-                .rootCauseMessage(rootCause)
-                .affectedCount((int) afterHoursCount)
-                .subjectType("COMMIT")
-                .payload(Map.of("afterHoursPercent", afterHoursPercent, "threshold", warningPercent))
-                .build();
-    }
-
-    private RuleEvaluationResult evaluateWeekendWork(
-            DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd,
-            Double warningPercent, Double criticalPercent) {
-
-        List<Commit> commits = getCommitsForAnalysis(analysis, rangeStart, rangeEnd);
-
-        if (commits.isEmpty()) {
-            return RuleEvaluationResult.noBottleneck();
-        }
-
-        long weekendCount = commits.stream()
-                .filter(c -> c.getAuthorDate() != null)
-                .filter(c -> {
-                    DayOfWeek day = c.getAuthorDate().atZone(ZoneId.systemDefault()).getDayOfWeek();
-                    return day == DayOfWeek.SATURDAY || day == DayOfWeek.SUNDAY;
-                })
-                .count();
-
-        double weekendPercent = (weekendCount * 100.0) / commits.size();
-
-        if (weekendPercent < warningPercent) {
-            return RuleEvaluationResult.noBottleneck();
-        }
-
-        String rootCause = String.format("%.1f%% of commits made on weekends", weekendPercent);
-
-        return RuleEvaluationResult.builder()
-                .bottleneckDetected(true)
-                .metricValue(weekendPercent)
-                .rootCauseMessage(rootCause)
-                .affectedCount((int) weekendCount)
-                .subjectType("COMMIT")
-                .payload(Map.of("weekendPercent", weekendPercent, "threshold", warningPercent))
-                .build();
-    }
-
-    // ==================== Helper Methods ====================
+    // ==================== Data Fetching ====================
 
     private List<PullRequest> getPrsForAnalysis(DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd) {
         PullRequestFilterCriteria criteria = PullRequestFilterCriteria.builder()
@@ -1055,8 +789,7 @@ public class GitBottleneckMetricAdapter implements BottleneckMetricPort {
                 .createdAtTo(rangeEnd)
                 .targetRepoFullName(analysis.getRepositoryFullName())
                 .build();
-
-        return pullRequestRepository.find(criteria, Pageable.unpaged()).getContent();
+        return pullRequestRepository.findAll(criteria);
     }
 
     private List<Commit> getCommitsForAnalysis(DevelopmentAnalysis analysis, Instant rangeStart, Instant rangeEnd) {
@@ -1066,7 +799,91 @@ public class GitBottleneckMetricAdapter implements BottleneckMetricPort {
                 .authorDateTo(rangeEnd)
                 .repositoryFullName(analysis.getRepositoryFullName())
                 .build();
+        return commitRepository.findAll(criteria);
+    }
 
-        return commitRepository.find(criteria, Pageable.unpaged()).getContent();
+    /**
+     * Returns a memoizing supplier: the delegate is invoked at most once and the
+     * result cached. Evaluation within a single rule call is single-threaded.
+     */
+    private static <T> Supplier<T> memoize(Supplier<T> delegate) {
+        return new Supplier<>() {
+            private boolean loaded;
+            private T value;
+
+            @Override
+            public T get() {
+                if (!loaded) {
+                    value = delegate.get();
+                    loaded = true;
+                }
+                return value;
+            }
+        };
+    }
+
+    // ==================== Internal Types ====================
+
+    @FunctionalInterface
+    private interface BottleneckRuleEvaluator {
+        RuleEvaluation evaluate(EvaluationContext ctx);
+    }
+
+    /**
+     * Holds everything a rule evaluator needs: effective thresholds, settings,
+     * and lazily-fetched PR/commit data (each fetched at most once per call).
+     */
+    private static final class EvaluationContext {
+        private final DevelopmentAnalysisSettingsSnapshot settings;
+        private final Double threshold;
+        private final Double warningThreshold;
+        private final Double criticalThreshold;
+        private final Supplier<List<PullRequest>> prsSupplier;
+        private final Supplier<List<Commit>> commitsSupplier;
+
+        EvaluationContext(DevelopmentAnalysisSettingsSnapshot settings, Double threshold, Double warningThreshold,
+                Double criticalThreshold, Supplier<List<PullRequest>> prsSupplier, Supplier<List<Commit>> commitsSupplier) {
+            this.settings = settings;
+            this.threshold = threshold;
+            this.warningThreshold = warningThreshold;
+            this.criticalThreshold = criticalThreshold;
+            this.prsSupplier = prsSupplier;
+            this.commitsSupplier = commitsSupplier;
+        }
+
+        DevelopmentAnalysisSettingsSnapshot settings() {
+            return settings;
+        }
+
+        Double threshold() {
+            return threshold;
+        }
+
+        Double warningThreshold() {
+            return warningThreshold;
+        }
+
+        Double criticalThreshold() {
+            return criticalThreshold;
+        }
+
+        List<PullRequest> prs() {
+            return prsSupplier.get();
+        }
+
+        List<Commit> commits() {
+            return commitsSupplier.get();
+        }
+    }
+
+    /**
+     * Combined output of a rule evaluator: the evaluation result plus the
+     * affected item list. Both are computed in a single pass so that
+     * {@link #evaluateRule} and {@link #getAffectedItems} share one code path.
+     */
+    private record RuleEvaluation(RuleEvaluationResult result, List<AffectedItemDto> affectedItems) {
+        static RuleEvaluation none() {
+            return new RuleEvaluation(RuleEvaluationResult.noBottleneck(), List.of());
+        }
     }
 }

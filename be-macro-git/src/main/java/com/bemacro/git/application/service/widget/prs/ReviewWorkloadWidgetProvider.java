@@ -6,12 +6,12 @@ import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
 import com.bemacro.git.application.service.widget.AbstractGitWidgetProvider;
 import com.bemacro.git.application.service.widget.GitWidgetType;
-import com.bemacro.git.application.service.widget.prs.dto.ReviewWorkloadData;
-import com.bemacro.git.application.service.widget.prs.dto.ReviewWorkloadData.ReviewerStats;
+import com.bemacro.git.application.dto.ReviewWorkloadData;
+import com.bemacro.git.application.dto.ReviewWorkloadData.ReviewerStats;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.entity.PullRequestReview;
 import com.bemacro.git.domain.port.output.CommitRepository;
-import com.bemacro.integration.core.presentation.model.ReviewState;
+import com.bemacro.git.domain.valueobject.constants.ReviewState;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.application.dto.request.WidgetRequest;
@@ -49,7 +49,7 @@ public class ReviewWorkloadWidgetProvider extends AbstractGitWidgetProvider<Revi
 
     @Override
     public ReviewWorkloadData getData(WidgetRequest request) {
-        try {
+        return executeSafely(request, () -> {
             List<PullRequest> allPrs = fetchPullRequests(request);
 
             // Collect all reviews
@@ -90,7 +90,7 @@ public class ReviewWorkloadWidgetProvider extends AbstractGitWidgetProvider<Revi
 
             // Calculate top reviewer percentages
             double topReviewerPct = reviewerStatsList.isEmpty() ? 0 :
-                    reviewerStatsList.get(0).getReviewPercentage();
+                    reviewerStatsList.getFirst().getReviewPercentage();
 
             double top3Pct = reviewerStatsList.stream()
                     .limit(3)
@@ -110,20 +110,17 @@ public class ReviewWorkloadWidgetProvider extends AbstractGitWidgetProvider<Revi
                     .topReviewerPercentage(roundToOneDecimal(topReviewerPct))
                     .top3ReviewersPercentage(roundToOneDecimal(top3Pct))
                     .build();
-        } catch (Exception e) {
-            log.error("Error building Reviewer Workload widget for analysis {}", request.getAnalysisId(), e);
-            return ReviewWorkloadData.builder()
-                    .reviewers(List.of())
-                    .totalReviewers(0)
-                    .totalReviews(0)
-                    .giniCoefficient(0.0)
-                    .isWorkloadBalanced(true)
-                    .build();
-        }
+        }, () -> ReviewWorkloadData.builder()
+                .reviewers(List.of())
+                .totalReviewers(0)
+                .totalReviews(0)
+                .giniCoefficient(0.0)
+                .isWorkloadBalanced(true)
+                .build());
     }
 
     private ReviewerStats buildReviewerStats(String email, List<ReviewWithContext> reviews, int totalReviews) {
-        String name = reviews.get(0).review.getReviewer().name();
+        String name = reviews.getFirst().review.getReviewer().name();
 
         int reviewCount = reviews.size();
         double reviewPercentage = (reviewCount * 100.0) / totalReviews;
@@ -188,10 +185,6 @@ public class ReviewWorkloadWidgetProvider extends AbstractGitWidgetProvider<Revi
         }
 
         return (2.0 * weightedSum) / (n * sum) - (n + 1.0) / n;
-    }
-
-    private double roundToOneDecimal(double value) {
-        return Math.round(value * 10) / 10.0;
     }
 
     private double roundToTwoDecimals(double value) {

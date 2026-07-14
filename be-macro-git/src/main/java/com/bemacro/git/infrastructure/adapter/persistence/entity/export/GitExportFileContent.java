@@ -1,13 +1,13 @@
 package com.bemacro.git.infrastructure.adapter.persistence.entity.export;
 
-import com.bemacro.widgetexport.domain.entity.AbstractExportFileContent;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Index;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.SuperBuilder;
+
+import java.util.UUID;
 
 @Entity
 @Table(name = "git_export_file_contents", indexes = {
@@ -17,5 +17,17 @@ import lombok.experimental.SuperBuilder;
 @Setter
 @SuperBuilder
 @NoArgsConstructor
-public class GitExportFileContent extends AbstractExportFileContent {
+@AllArgsConstructor
+public class GitExportFileContent {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
+
+    @Column(name = "export_job_id", nullable = false, unique = true)
+    private UUID exportJobId;
+
+    @Lob
+    @Column(name = "file_data", nullable = false)
+    private byte[] fileData;
 }

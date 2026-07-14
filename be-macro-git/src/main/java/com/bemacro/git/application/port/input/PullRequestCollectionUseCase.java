@@ -15,8 +15,6 @@ public interface PullRequestCollectionUseCase {
 
     CollectResult collectPullRequests(CollectCommand command);
 
-    CollectResult reanalyze(UUID datasourceId);
-
     @Data
     @Builder
     class CollectCommand {

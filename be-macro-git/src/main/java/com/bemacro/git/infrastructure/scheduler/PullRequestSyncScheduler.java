@@ -1,8 +1,7 @@
 package com.bemacro.git.infrastructure.scheduler;
 
 import com.bemacro.git.application.port.input.PullRequestCollectionUseCase;
-import com.bemacro.git.application.port.output.DatasourceInfo;
-import com.bemacro.git.application.port.output.DatasourceProvider;
+import com.bemacro.datasource.application.port.output.DatasourceProvider;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;

@@ -6,11 +6,11 @@ import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
 import com.bemacro.git.application.service.widget.AbstractGitWidgetProvider;
 import com.bemacro.git.application.service.widget.GitWidgetType;
-import com.bemacro.git.application.service.widget.prs.dto.PrActivityTrendData;
-import com.bemacro.git.application.service.widget.prs.dto.PrActivityTrendData.ActivityDataPoint;
+import com.bemacro.git.application.dto.PrActivityTrendData;
+import com.bemacro.git.application.dto.PrActivityTrendData.ActivityDataPoint;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.port.output.CommitRepository;
-import com.bemacro.integration.core.presentation.model.PullRequestState;
+import com.bemacro.git.domain.valueobject.constants.PullRequestState;
 import com.bemacro.widget.domain.valueobject.TrendDirection;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
@@ -54,7 +54,7 @@ public class PrActivityTrendWidgetProvider extends AbstractGitWidgetProvider<PrA
 
     @Override
     public PrActivityTrendData getData(WidgetRequest request) {
-        try {
+        return executeSafely(request, () -> {
             List<PullRequest> allPrs = fetchPullRequests(request);
 
             if (allPrs.isEmpty()) {
@@ -68,8 +68,10 @@ public class PrActivityTrendWidgetProvider extends AbstractGitWidgetProvider<PrA
             }
 
             // Determine date range
-            LocalDate startDate = request.getDateRange().getStartDate();
-            LocalDate endDate = request.getDateRange().getEndDate();
+            LocalDate startDate = request.getDateRange() != null && request.getDateRange().getStartDate() != null
+                    ? request.getDateRange().getStartDate() : LocalDate.now().minusDays(30);
+            LocalDate endDate = request.getDateRange() != null && request.getDateRange().getEndDate() != null
+                    ? request.getDateRange().getEndDate() : LocalDate.now();
             long daysBetween = ChronoUnit.DAYS.between(startDate, endDate);
             boolean useWeekly = daysBetween > WEEKLY_THRESHOLD_DAYS;
             String granularity = useWeekly ? "WEEKLY" : "DAILY";
@@ -101,16 +103,13 @@ public class PrActivityTrendWidgetProvider extends AbstractGitWidgetProvider<PrA
                     .mergedTrend(TrendDirection.STABLE)
                     .granularity(granularity)
                     .build();
-        } catch (Exception e) {
-            log.error("Error building PR Activity Trend widget for analysis {}", request.getAnalysisId(), e);
-            return PrActivityTrendData.builder()
-                    .dataPoints(List.of())
-                    .totalOpened(0)
-                    .totalMerged(0)
-                    .totalClosed(0)
-                    .granularity("DAILY")
-                    .build();
-        }
+        }, () -> PrActivityTrendData.builder()
+                .dataPoints(List.of())
+                .totalOpened(0)
+                .totalMerged(0)
+                .totalClosed(0)
+                .granularity("DAILY")
+                .build());
     }
 
     private List<ActivityDataPoint> buildDailyDataPoints(List<PullRequest> prs, LocalDate startDate, LocalDate endDate) {
@@ -227,10 +226,6 @@ public class PrActivityTrendWidgetProvider extends AbstractGitWidgetProvider<PrA
         }
 
         return dataPoints;
-    }
-
-    private double roundToOneDecimal(double value) {
-        return Math.round(value * 10) / 10.0;
     }
 
     @Override

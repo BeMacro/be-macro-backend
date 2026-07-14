@@ -1,5 +1,6 @@
 package com.bemacro.git.application.service;
 
+import com.bemacro.exception.ResourceNotFoundException;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.application.port.output.PrBottleneckRepository;
 import com.bemacro.git.application.port.output.PullRequestCommitRepository;
@@ -47,7 +48,7 @@ public class PrBottleneckAggregationService {
     @Transactional
     public void calculatePrBottlenecks(UUID prId, com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot settings) {
         PullRequest pr = pullRequestRepository.findById(prId)
-                .orElseThrow(() -> new IllegalArgumentException("PR not found: " + prId));
+                .orElseThrow(() -> new ResourceNotFoundException("PullRequest", prId));
 
         // Get PR's commits from relationship table (NO re-calculation!)
         List<PullRequestCommit> prCommits = prCommitRepository.findByPrIdOrderByOrderIndexAsc(prId);

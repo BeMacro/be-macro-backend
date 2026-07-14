@@ -12,142 +12,76 @@ import com.bemacro.git.infrastructure.adapter.persistence.entity.CommitJpaEntity
 import com.bemacro.git.infrastructure.adapter.persistence.entity.FileChangeJpaEntity;
 import com.bemacro.git.infrastructure.adapter.persistence.entity.FileChangeJpaEntity.ChangedLineJson;
 import com.bemacro.git.infrastructure.adapter.persistence.entity.FileChangeJpaEntity.LineBlameStateJson;
-import org.springframework.stereotype.Component;
+import org.mapstruct.AfterMapping;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.MappingTarget;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 
-/**
- * Mapper for converting between domain and JPA entities.
- *
- * @author Ömer Karabaş
- */
-@Component
-public class CommitDataAccessMapper {
+@Mapper(componentModel = "spring")
+public interface CommitDataAccessMapper {
 
     // ==================== COMMIT MAPPINGS ====================
 
-    public CommitJpaEntity toJpaEntity(Commit commit, UUID datasourceId) {
-        return CommitJpaEntity.builder()
-                .sha(commit.getId().value())
-                .developmentAnalysisId(commit.getDevelopmentAnalysisId())
-                .datasourceId(datasourceId)
-                .repositoryFullName(commit.getRepositoryFullName())
-                .message(commit.getMessage())
-                .author(toContributorJson(commit.getAuthor()))
-                .committer(toContributorJson(commit.getCommitter()))
-                .authorDate(commit.getAuthorDate())
-                .committerDate(commit.getCommitterDate())
-                .parentShas(commit.getParentShas().toArray(new String[0]))
-                .isMergeCommit(commit.isMergeCommit())
-                .isRevertCommit(commit.isRevertCommit())
-                .revertedCommitSha(commit.getRevertedCommitSha())
-                .isReverted(commit.isReverted())
-                .revertedByCommitSha(commit.getRevertedByCommitSha())
-                .branchName(commit.getBranchName())
-                .webUrl(commit.getWebUrl())
-                .platform(commit.getPlatform())
-                .rawJson(commit.getRawJson())
-                // Computed metrics
-                .workTypeNewWorkLines(commit.getWorkTypeNewWorkLines())
-                .workTypeRefactorLines(commit.getWorkTypeRefactorLines())
-                .workTypeChurnLines(commit.getWorkTypeChurnLines())
-                .workTypeHelpOthersLines(commit.getWorkTypeHelpOthersLines())
-                .workTypeDeletedLines(commit.getWorkTypeDeletedLines())
-                .contributionScore(commit.getContributionScore())
-                .computedTotalAdditions(commit.getComputedTotalAdditions())
-                .computedTotalDeletions(commit.getComputedTotalDeletions())
-                .computedFilesChanged(commit.getComputedFilesChanged())
-                .configHash(commit.getConfigHash())
-                .metricsCalculatedAt(commit.getMetricsCalculatedAt())
-                .build();
-    }
+    @Mapping(target = "sha", expression = "java(commit.getId().value())")
+    @Mapping(target = "author", expression = "java(toContributorJson(commit.getAuthor()))")
+    @Mapping(target = "committer", expression = "java(toContributorJson(commit.getCommitter()))")
+    @Mapping(target = "parentShas", expression = "java(commit.getParentShas().toArray(new String[0]))")
+    CommitJpaEntity toJpaEntity(Commit commit, UUID datasourceId);
 
-    public Commit toDomain(CommitJpaEntity entity, List<FileChange> fileChanges) {
-        Commit commit = Commit.builder()
-                .developmentAnalysisId(entity.getDevelopmentAnalysisId())
-                .repositoryFullName(entity.getRepositoryFullName())
-                .message(entity.getMessage())
-                .author(toContributor(entity.getAuthor()))
-                .committer(toContributor(entity.getCommitter()))
-                .authorDate(entity.getAuthorDate())
-                .committerDate(entity.getCommitterDate())
-                .parentShas(entity.getParentShas() != null ? new HashSet<>(Arrays.asList(entity.getParentShas()))
-                        : new HashSet<>())
-                .isMergeCommit(entity.isMergeCommit())
-                .isRevertCommit(entity.isRevertCommit())
-                .revertedCommitSha(entity.getRevertedCommitSha())
-                .isReverted(entity.isReverted())
-                .revertedByCommitSha(entity.getRevertedByCommitSha())
-                .branchName(entity.getBranchName())
-                .webUrl(entity.getWebUrl())
-                .platform(entity.getPlatform())
-                .rawJson(entity.getRawJson())
-                .fileChanges(fileChanges != null ? fileChanges : new ArrayList<>())
-                // Computed metrics
-                .workTypeNewWorkLines(entity.getWorkTypeNewWorkLines())
-                .workTypeRefactorLines(entity.getWorkTypeRefactorLines())
-                .workTypeChurnLines(entity.getWorkTypeChurnLines())
-                .workTypeHelpOthersLines(entity.getWorkTypeHelpOthersLines())
-                .workTypeDeletedLines(entity.getWorkTypeDeletedLines())
-                .contributionScore(entity.getContributionScore())
-                .computedTotalAdditions(entity.getComputedTotalAdditions())
-                .computedTotalDeletions(entity.getComputedTotalDeletions())
-                .computedFilesChanged(entity.getComputedFilesChanged())
-                .configHash(entity.getConfigHash())
-                .metricsCalculatedAt(entity.getMetricsCalculatedAt())
-                .build();
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "parentShas",
+            expression = "java(entity.getParentShas() != null "
+                    + "? new java.util.HashSet<>(java.util.Arrays.asList(entity.getParentShas())) "
+                    + ": new java.util.HashSet<>())")
+    @Mapping(target = "fileChanges",
+            expression = "java(fileChanges != null ? fileChanges : new java.util.ArrayList<>())")
+    @Mapping(target = "author", expression = "java(toContributor(entity.getAuthor()))")
+    @Mapping(target = "committer", expression = "java(toContributor(entity.getCommitter()))")
+    Commit toDomain(CommitJpaEntity entity, List<FileChange> fileChanges);
 
+    @AfterMapping
+    default void setCommitId(CommitJpaEntity entity, @MappingTarget Commit commit) {
         commit.setId(CommitSha.of(entity.getSha()));
-        return commit;
     }
 
     // ==================== FILE CHANGE MAPPINGS ====================
 
-    public FileChangeJpaEntity toJpaEntity(FileChange fileChange) {
-        return FileChangeJpaEntity.builder()
-                .id(fileChange.getId() != null ? fileChange.getId() : UUID.randomUUID())
-                .commitSha(fileChange.getCommitSha())
-                .filePath(fileChange.getFilePath())
-                .changeType(fileChange.getChangeType())
-                .oldFilePath(fileChange.getOldFilePath())
-                .changedLines(toChangedLineJsonList(fileChange.getChangedLines()))
-                .build();
-    }
+    @Mapping(target = "id",
+            expression = "java(fileChange.getId() != null ? fileChange.getId() : java.util.UUID.randomUUID())")
+    @Mapping(target = "changedLines", expression = "java(toChangedLineJsonList(fileChange.getChangedLines()))")
+    FileChangeJpaEntity toJpaEntity(FileChange fileChange);
 
-    public FileChange toDomain(FileChangeJpaEntity entity) {
-        return FileChange.builder()
-                .id(entity.getId())
-                .commitSha(entity.getCommitSha())
-                .filePath(entity.getFilePath())
-                .changeType(entity.getChangeType())
-                .oldFilePath(entity.getOldFilePath())
-                .changedLines(toChangedLineList(entity.getChangedLines()))
-                .build();
-    }
+    @Mapping(target = "changedLines", expression = "java(toChangedLineList(entity.getChangedLines()))")
+    FileChange toDomain(FileChangeJpaEntity entity);
 
-    // ==================== HELPER METHODS ====================
+    // ==================== NESTED CONVERSIONS ====================
 
-    private ContributorJson toContributorJson(Contributor contributor) {
-        if (contributor == null)
+    default ContributorJson toContributorJson(Contributor contributor) {
+        if (contributor == null) {
             return null;
+        }
         return new ContributorJson(contributor.name(), contributor.email());
     }
 
-    private Contributor toContributor(ContributorJson json) {
-        if (json == null)
+    default Contributor toContributor(ContributorJson json) {
+        if (json == null) {
             return null;
+        }
         return new Contributor(json.getName(), json.getEmail());
     }
 
-    private List<ChangedLineJson> toChangedLineJsonList(List<ChangedLine> changedLines) {
-        if (changedLines == null)
+    default List<ChangedLineJson> toChangedLineJsonList(List<ChangedLine> changedLines) {
+        if (changedLines == null) {
             return new ArrayList<>();
-        return changedLines.stream()
-                .map(this::toChangedLineJson)
-                .toList();
+        }
+        return changedLines.stream().map(this::toChangedLineJson).toList();
     }
 
-    private ChangedLineJson toChangedLineJson(ChangedLine line) {
+    default ChangedLineJson toChangedLineJson(ChangedLine line) {
         return ChangedLineJson.builder()
                 .lineNumber(line.lineNumber())
                 .type(line.type().name())
@@ -156,9 +90,10 @@ public class CommitDataAccessMapper {
                 .build();
     }
 
-    private LineBlameStateJson toLineBlameStateJson(LineBlameState state) {
-        if (state == null)
+    default LineBlameStateJson toLineBlameStateJson(LineBlameState state) {
+        if (state == null) {
             return null;
+        }
         return LineBlameStateJson.builder()
                 .content(state.content())
                 .authorEmail(state.authorEmail())
@@ -167,15 +102,14 @@ public class CommitDataAccessMapper {
                 .build();
     }
 
-    private List<ChangedLine> toChangedLineList(List<ChangedLineJson> jsonList) {
-        if (jsonList == null)
+    default List<ChangedLine> toChangedLineList(List<ChangedLineJson> jsonList) {
+        if (jsonList == null) {
             return new ArrayList<>();
-        return jsonList.stream()
-                .map(this::toChangedLine)
-                .toList();
+        }
+        return jsonList.stream().map(this::toChangedLine).toList();
     }
 
-    private ChangedLine toChangedLine(ChangedLineJson json) {
+    default ChangedLine toChangedLine(ChangedLineJson json) {
         return ChangedLine.builder()
                 .lineNumber(json.getLineNumber())
                 .type(ChangeLineType.valueOf(json.getType()))
@@ -184,9 +118,10 @@ public class CommitDataAccessMapper {
                 .build();
     }
 
-    private LineBlameState toLineBlameState(LineBlameStateJson json) {
-        if (json == null)
+    default LineBlameState toLineBlameState(LineBlameStateJson json) {
+        if (json == null) {
             return null;
+        }
         return new LineBlameState(
                 json.getContent(),
                 json.getAuthorEmail(),

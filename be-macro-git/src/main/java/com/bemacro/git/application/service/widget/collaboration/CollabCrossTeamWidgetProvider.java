@@ -5,7 +5,7 @@ import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
 import com.bemacro.git.application.service.widget.AbstractGitWidgetProvider;
 import com.bemacro.git.application.service.widget.GitWidgetType;
-import com.bemacro.git.application.service.widget.collaboration.dto.CollabCrossTeamData;
+import com.bemacro.git.application.dto.CollabCrossTeamData;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.entity.PullRequestReview;
 import com.bemacro.git.domain.port.output.CommitRepository;
@@ -44,7 +44,7 @@ public class CollabCrossTeamWidgetProvider extends AbstractGitWidgetProvider<Col
 
     @Override
     public CollabCrossTeamData getData(WidgetRequest request) {
-        try {
+        return executeSafely(request, () -> {
             List<PullRequest> allPrs = fetchPullRequests(request);
 
             if (allPrs.isEmpty()) {
@@ -116,14 +116,11 @@ public class CollabCrossTeamWidgetProvider extends AbstractGitWidgetProvider<Col
                     .healthStatus(healthStatus)
                     .uniqueTeamsCount(allTeams.size())
                     .build();
-        } catch (Exception e) {
-            log.error("Error building Cross-Team Reviews widget for analysis {}", request.getAnalysisId(), e);
-            return CollabCrossTeamData.builder()
+        }, () -> CollabCrossTeamData.builder()
                     .totalPrsWithReview(0)
                     .healthStatus("UNKNOWN")
                     .benchmarkCrossTeamRate(BENCHMARK_CROSS_TEAM_RATE)
-                    .build();
-        }
+                    .build());
     }
 
     /**
@@ -163,10 +160,6 @@ public class CollabCrossTeamWidgetProvider extends AbstractGitWidgetProvider<Col
         }
         // Critical: < 10%
         return "CRITICAL";
-    }
-
-    private double roundToOneDecimal(double value) {
-        return Math.round(value * 10) / 10.0;
     }
 
 }

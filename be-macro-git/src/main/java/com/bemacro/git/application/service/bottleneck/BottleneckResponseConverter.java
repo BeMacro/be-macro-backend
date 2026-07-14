@@ -5,8 +5,8 @@ import com.bemacro.bottleneck.application.dto.BottleneckResultDto;
 import com.bemacro.bottleneck.application.port.input.BottleneckMetricPort;
 import com.bemacro.bottleneck.application.dto.widget.FormulaDisplayData;
 import com.bemacro.bottleneck.domain.valueobject.Severity;
-import com.bemacro.git.application.service.bottleneck.dto.*;
-import com.bemacro.git.application.service.i18n.BottleneckMessageResolver;
+import com.bemacro.exception.MessageResolver;
+import com.bemacro.git.application.dto.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -25,7 +25,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class BottleneckResponseConverter {
 
-    private final BottleneckMessageResolver messageResolver;
+    private final MessageResolver messageResolver;
     private final List<BottleneckMetricPort> metricPorts;
 
     /**
@@ -108,15 +108,10 @@ public class BottleneckResponseConverter {
     }
 
     private List<AffectedItem> fetchAffectedItems(BottleneckMetricPort port, UUID contextId, String ruleCode, Instant rangeStart, Instant rangeEnd) {
-        try {
-            List<AffectedItemDto> items = port.getAffectedItems(contextId, ruleCode, rangeStart, rangeEnd);
-            return items.stream()
-                    .map(this::toAffectedItem)
-                    .toList();
-        } catch (Exception e) {
-            log.warn("Failed to fetch affected items for rule {}: {}", ruleCode, e.getMessage());
-            return List.of();
-        }
+        List<AffectedItemDto> items = port.getAffectedItems(contextId, ruleCode, rangeStart, rangeEnd);
+        return items.stream()
+                .map(this::toAffectedItem)
+                .toList();
     }
 
     private AffectedItem toAffectedItem(AffectedItemDto dto) {
@@ -132,11 +127,11 @@ public class BottleneckResponseConverter {
 
     private Instant parseInstant(Object value) {
         if (value == null) return null;
-        if (value instanceof Instant) return (Instant) value;
-        if (value instanceof String) {
+        if (value instanceof Instant instant) return instant;
+        if (value instanceof String str) {
             try {
-                return Instant.parse((String) value);
-            } catch (Exception e) {
+                return Instant.parse(str);
+            } catch (java.time.format.DateTimeParseException e) {
                 return null;
             }
         }
@@ -160,8 +155,8 @@ public class BottleneckResponseConverter {
             severity = Severity.INFO; // fallback
         }
 
-        String title = messageResolver.getTitle(type);
-        String suggestedAction = messageResolver.getSuggestedAction(type, java.util.Locale.getDefault());
+        String title = messageResolver.resolve(type.getTitleKey(), type.name());
+        String suggestedAction = messageResolver.resolve("bottleneck." + type.name() + ".suggestedAction", "", java.util.Locale.getDefault());
 
         // Build formula from payload
         FormulaDisplayData formula = buildFormula(dto.getRuleCode(), dto.getPayload());
@@ -223,7 +218,7 @@ public class BottleneckResponseConverter {
     private Double extractDouble(Map<String, Object> payload, String key) {
         Object value = payload.get(key);
         if (value == null) return null;
-        if (value instanceof Number) return ((Number) value).doubleValue();
+        if (value instanceof Number number) return number.doubleValue();
         try {
             return Double.parseDouble(value.toString());
         } catch (NumberFormatException e) {
@@ -294,8 +289,8 @@ public class BottleneckResponseConverter {
 
         for (BottleneckType type : BottleneckType.values()) {
             if (type.isPrBottleneck() && !detectedPrTypes.contains(type)) {
-                String baseTitle = messageResolver.getTitle(type);
-                String description = messageResolver.getDescription(type);
+                String baseTitle = messageResolver.resolve(type.getTitleKey(), type.name());
+                String description = messageResolver.resolve(type.getDescriptionKey(), "");
                 okStatuses.add(OkStatus.builder()
                         .type(type)
                         .title("No " + baseTitle + " detected")
@@ -311,8 +306,8 @@ public class BottleneckResponseConverter {
 
         for (BottleneckType type : BottleneckType.values()) {
             if (type.isCommitBottleneck() && !detectedCommitTypes.contains(type)) {
-                String baseTitle = messageResolver.getTitle(type);
-                String description = messageResolver.getDescription(type);
+                String baseTitle = messageResolver.resolve(type.getTitleKey(), type.name());
+                String description = messageResolver.resolve(type.getDescriptionKey(), "");
                 okStatuses.add(OkStatus.builder()
                         .type(type)
                         .title("No " + baseTitle + " detected")

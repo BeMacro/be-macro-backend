@@ -1,5 +1,8 @@
 package com.bemacro.git.infrastructure.adapter.persistence.adapter;
 
+import com.bemacro.common.model.PortPage;
+import com.bemacro.common.model.PortPageable;
+import com.bemacro.common.model.SortDirection;
 import com.bemacro.git.domain.entity.Commit;
 import com.bemacro.git.domain.entity.FileChange;
 import com.bemacro.git.domain.port.output.CommitRepository;
@@ -122,13 +125,21 @@ public class CommitRepositoryAdapter implements CommitRepository {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<Commit> find(CommitFilterCriteria criteria, Pageable pageable) {
+    public PortPage<Commit> find(CommitFilterCriteria criteria, PortPageable portPageable) {
         Specification<CommitJpaEntity> spec = CommitSpecificationFactory.toSpecification(criteria);
-        Pageable effectivePageable = effectivePageable(criteria, pageable);
+        Pageable effectivePageable = toSpringPageable(criteria, portPageable);
         Page<CommitJpaEntity> entitiesPage = commitJpaRepository.findAll(spec, effectivePageable);
 
         if (entitiesPage.isEmpty()) {
-            return Page.empty(effectivePageable);
+            return PortPage.<Commit>builder()
+                    .content(Collections.emptyList())
+                    .page(effectivePageable.getPageNumber())
+                    .size(effectivePageable.getPageSize())
+                    .totalElements(0)
+                    .totalPages(0)
+                    .hasNext(false)
+                    .hasPrevious(false)
+                    .build();
         }
 
         List<String> commitShas = entitiesPage.getContent().stream()
@@ -150,20 +161,53 @@ public class CommitRepositoryAdapter implements CommitRepository {
                 })
                 .toList();
 
-        return new PageImpl<>(content, effectivePageable, entitiesPage.getTotalElements());
+        return PortPage.from(new PageImpl<>(content, effectivePageable, entitiesPage.getTotalElements()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Commit> findAll(CommitFilterCriteria criteria) {
+        return find(criteria, PortPageable.unpaged()).getContent();
     }
 
     /**
-     * Applies criteria sort when present; otherwise returns the given pageable unchanged.
+     * Builds a Spring Pageable from the port pageable, applying criteria sort when present.
+     * Criteria sort takes precedence over port pageable sort (preserves original behavior).
      */
-    private static Pageable effectivePageable(CommitFilterCriteria criteria, Pageable pageable) {
-        if (Objects.isNull(criteria)) {
-            return pageable;
+    private static Pageable toSpringPageable(CommitFilterCriteria criteria, PortPageable portPageable) {
+        Sort criteriaSort = criteriaToSpringSort(criteria);
+        if (criteriaSort != null && criteriaSort.isSorted()) {
+            return PageRequest.of(portPageable.getPage(), portPageable.getSize(), criteriaSort);
         }
-        Sort criteriaSort = criteria.toSort();
-        return criteriaSort.isSorted()
-                ? PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), criteriaSort)
-                : pageable;
+        Sort portSort = portPageableToSpringSort(portPageable);
+        if (portSort != null && portSort.isSorted()) {
+            return PageRequest.of(portPageable.getPage(), portPageable.getSize(), portSort);
+        }
+        return PageRequest.of(portPageable.getPage(), portPageable.getSize());
+    }
+
+    /**
+     * Builds Spring Sort from criteria sort fields, or null if not set.
+     */
+    private static Sort criteriaToSpringSort(CommitFilterCriteria criteria) {
+        if (Objects.isNull(criteria) || criteria.getSortBy() == null || criteria.getSortBy().isBlank()) {
+            return null;
+        }
+        Sort.Direction direction = "DESC".equalsIgnoreCase(criteria.getSortDirection())
+                ? Sort.Direction.DESC : Sort.Direction.ASC;
+        return Sort.by(direction, criteria.getSortBy());
+    }
+
+    /**
+     * Converts PortPageable sort to Spring Sort, or null if unsorted.
+     */
+    private static Sort portPageableToSpringSort(PortPageable portPageable) {
+        if (portPageable == null || !portPageable.isSorted()) {
+            return null;
+        }
+        Sort.Direction direction = portPageable.getSortDirection() == SortDirection.DESC
+                ? Sort.Direction.DESC : Sort.Direction.ASC;
+        return Sort.by(direction, portPageable.getSortField());
     }
 
     @Override

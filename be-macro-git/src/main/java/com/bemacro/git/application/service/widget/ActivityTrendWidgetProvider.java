@@ -43,8 +43,12 @@ public class ActivityTrendWidgetProvider extends AbstractGitWidgetProvider<Chart
         List<Commit> commits = fetchCommits(request);
         List<PullRequest> prs = fetchPullRequests(request);
 
-        LocalDate start = request.getDateRange().getStartDate();
-        LocalDate end = request.getDateRange().getEndDate();
+        LocalDate start = request.getDateRange() != null && request.getDateRange().getStartDate() != null
+                ? request.getDateRange().getStartDate()
+                : LocalDate.now().minusDays(30);
+        LocalDate end = request.getDateRange() != null && request.getDateRange().getEndDate() != null
+                ? request.getDateRange().getEndDate()
+                : LocalDate.now();
 
         // Group by Date
         Map<LocalDate, Long> commitsByDate = commits.stream()
@@ -88,7 +92,7 @@ public class ActivityTrendWidgetProvider extends AbstractGitWidgetProvider<Chart
             Map<String, Object> openedPoint = new HashMap<>();
             openedPoint.put(ChartDataField.DATE.getKey(), dateStr);
             openedPoint.put(ChartDataField.TYPE.getKey(), TableColumnKey.PRS_OPENED.getLabel());
-            mergedPoint.put(ChartDataField.VALUE.getKey(), prsOpenedByDate.getOrDefault(date, 0L));
+            openedPoint.put(ChartDataField.VALUE.getKey(), prsOpenedByDate.getOrDefault(date, 0L));
             data.add(openedPoint);
         }
 

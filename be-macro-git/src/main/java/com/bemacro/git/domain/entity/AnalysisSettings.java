@@ -5,9 +5,6 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Embeddable;
-
 /**
  * DevelopmentAnalysis için metrik ayarları (tüm alanlar null ise global'dan devralınır).
  * <p>
@@ -16,7 +13,6 @@ import jakarta.persistence.Embeddable;
  * 21 gün dışında: yeni satır → NEW_WORK, mevcut satır değişikliği → REFACTOR.
  * Bkz. docs/WORK_TYPE_CLASSIFICATION.md
  */
-@Embeddable
 @Data
 @Builder
 @NoArgsConstructor
@@ -30,7 +26,6 @@ public class AnalysisSettings {
      * İçinde: aynı yazar → Churn, farklı yazar → Help Others. Dışında: yeni satır → New Work, mevcut satır → Refactor.
      * Varsayılan: 21 (global ayarlardan).
      */
-    @Column(name = "churn_threshold_days")
     private Integer churnThresholdDays;
 
     // ============ WORK TYPE MULTIPLIERS ============
@@ -40,7 +35,6 @@ public class AnalysisSettings {
      * Fresh code contribution weight.
      * Default: 1.0 (from global settings)
      */
-    @Column(name = "new_work_multiplier")
     private Double newWorkMultiplier;
 
     /**
@@ -48,7 +42,6 @@ public class AnalysisSettings {
      * Code modified beyond churn threshold (legacy improvement).
      * Default: 0.8 (from global settings)
      */
-    @Column(name = "refactor_multiplier")
     private Double refactorMultiplier;
 
     /**
@@ -57,7 +50,6 @@ public class AnalysisSettings {
      * Lower value = less impact.
      * Default: 0.7 (from global settings)
      */
-    @Column(name = "churn_multiplier")
     private Double churnMultiplier;
 
     /**
@@ -65,7 +57,6 @@ public class AnalysisSettings {
      * Code modified within threshold by different author (collaboration).
      * Default: 1.1 (from global settings) - slightly higher as it shows teamwork
      */
-    @Column(name = "help_others_multiplier")
     private Double helpOthersMultiplier;
 
     // ============ LINE WEIGHT MULTIPLIERS ============
@@ -75,7 +66,6 @@ public class AnalysisSettings {
      * Weight for added lines.
      * Default: 1.0 (from global settings)
      */
-    @Column(name = "addition_multiplier")
     private Double additionMultiplier;
 
     /**
@@ -83,7 +73,6 @@ public class AnalysisSettings {
      * Weight for deleted lines (usually lower).
      * Default: 0.5 (from global settings)
      */
-    @Column(name = "deletion_multiplier")
     private Double deletionMultiplier;
 
     // ============ PR SIZE THRESHOLDS ============
@@ -93,7 +82,6 @@ public class AnalysisSettings {
      * PRs with fewer lines than this are "small".
      * Default: 50 lines (from global settings)
      */
-    @Column(name = "small_pr_lines")
     private Integer smallPrLines;
 
     /**
@@ -101,7 +89,6 @@ public class AnalysisSettings {
      * PRs between small and this value are "medium".
      * Default: 200 lines (from global settings)
      */
-    @Column(name = "medium_pr_max_lines")
     private Integer mediumPrMaxLines;
 
     /**
@@ -109,7 +96,6 @@ public class AnalysisSettings {
      * PRs with more lines than this are flagged as "large".
      * Default: 400 lines (from global settings)
      */
-    @Column(name = "large_pr_lines")
     private Integer largePrLines;
 
     // ============ PR TIME TARGETS ============
@@ -119,7 +105,6 @@ public class AnalysisSettings {
      * Expected time for first review on PR.
      * Default: 4 hours (from global settings)
      */
-    @Column(name = "first_review_target_hours")
     private Integer firstReviewTargetHours;
 
     /**
@@ -127,7 +112,6 @@ public class AnalysisSettings {
      * Expected time from PR open to merge.
      * Default: 24 hours (from global settings)
      */
-    @Column(name = "merge_time_target_hours")
     private Integer mergeTimeTargetHours;
 
     // ============ PR FILTERS ============
@@ -136,22 +120,18 @@ public class AnalysisSettings {
      * Include draft PRs in analysis.
      * Default: false (from global settings)
      */
-    @Column(name = "include_draft_prs")
     private Boolean includeDraftPrs;
 
     /**
      * Include closed (not merged) PRs in analysis.
      * Default: true (from global settings)
      */
-    @Column(name = "include_closed_prs")
     private Boolean includeClosedPrs;
 
     // ============ ANALYSIS LIMITS (analiz başlarken set edilir) ============
 
-    @Column(name = "max_commits_per_run")
     private Integer maxCommitsPerRun;
 
-    @Column(name = "batch_size")
     private Integer batchSize;
 
     // ============ UTILITY METHODS ============

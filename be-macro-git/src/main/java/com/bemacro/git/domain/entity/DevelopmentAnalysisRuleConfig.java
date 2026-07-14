@@ -1,7 +1,10 @@
 package com.bemacro.git.domain.entity;
 
-import jakarta.persistence.*;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.util.UUID;
 
@@ -9,8 +12,6 @@ import java.util.UUID;
  * Configuration overrides for bottleneck rules specific to a Development Analysis.
  * Stores only values that are overridden.
  */
-@Entity
-@Table(name = "development_analysis_rule_configs")
 @Getter
 @Setter
 @Builder
@@ -18,26 +19,35 @@ import java.util.UUID;
 @AllArgsConstructor
 public class DevelopmentAnalysisRuleConfig {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "analysis_id", nullable = false)
+    /**
+     * The analysis this rule config belongs to.
+     */
     private DevelopmentAnalysis developmentAnalysis;
 
-    @Column(name = "rule_code", nullable = false, length = 50)
+    /**
+     * Rule code (e.g., "HIGH_CYCLE_TIME", "LOW_REVIEW_COVERAGE").
+     */
     private String ruleCode;
 
-    @Column
+    /**
+     * Whether this rule is enabled for this analysis.
+     */
     private Boolean enabled;
 
-    @Column
+    /**
+     * Threshold value for the rule.
+     */
     private Double threshold;
 
-    @Column(name = "warning_threshold")
+    /**
+     * Warning threshold value.
+     */
     private Double warningThreshold;
 
-    @Column(name = "critical_threshold")
+    /**
+     * Critical threshold value.
+     */
     private Double criticalThreshold;
 }

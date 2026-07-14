@@ -43,7 +43,27 @@ public enum GitWidgetType implements WidgetType {
     COLLAB_NETWORK_SUMMARY("COLLAB_NETWORK_SUMMARY", "Collaboration Network", "Collaboration network summary.", VisualizationType.CHART),
     COLLAB_TOP_PAIRS("COLLAB_TOP_PAIRS", "Top Collaborating Pairs", "Most frequent collaborating pairs.", VisualizationType.TABLE),
     COLLAB_KNOWLEDGE_DISTRIBUTION("COLLAB_KNOWLEDGE_DISTRIBUTION", "Knowledge Distribution", "Knowledge distribution across team.", VisualizationType.CHART),
-    COLLAB_CROSS_TEAM_RATE("COLLAB_CROSS_TEAM_RATE", "Cross-Team Review Rate", "Cross-team review rate.", VisualizationType.SCORECARD);
+    COLLAB_CROSS_TEAM_RATE("COLLAB_CROSS_TEAM_RATE", "Cross-Team Review Rate", "Cross-team review rate.", VisualizationType.SCORECARD),
+
+    // Commit widgets — new
+    COMMIT_SIZE_DISTRIBUTION("COMMIT_SIZE_DISTRIBUTION", "Commit Size Distribution",
+            "Distribution of commit sizes by lines changed.", VisualizationType.CHART),
+    CHURN_RATE_TREND("CHURN_RATE_TREND", "Churn Rate Trend",
+            "Churn percentage trend over time.", VisualizationType.CHART),
+    WORK_TYPE_INVESTMENT_TREND("WORK_TYPE_INVESTMENT_TREND", "Work Type Investment Trend",
+            "Stacked area showing work type ratio changes over time.", VisualizationType.CHART),
+    FILE_HOTSPOT_RISK("FILE_HOTSPOT_RISK", "File Hotspot Risk",
+            "High-change files with ownership risk scoring.", VisualizationType.TABLE),
+
+    // PR widgets — new
+    OPEN_PR_AGING("OPEN_PR_AGING", "Open PR Aging",
+            "Age distribution of currently open pull requests.", VisualizationType.CHART),
+    PR_THROUGHPUT("PR_THROUGHPUT", "PR Throughput",
+            "Merged PRs per developer per week.", VisualizationType.SCORECARD),
+    FIRST_TIME_PASS_RATE("FIRST_TIME_PASS_RATE", "First Time Pass Rate",
+            "Percentage of PRs merged without changes requested.", VisualizationType.SCORECARD),
+    MENTORSHIP_PATTERNS("MENTORSHIP_PATTERNS", "Mentorship Patterns",
+            "Detects senior-to-junior review patterns.", VisualizationType.TABLE);
 
     private final String name;
     private final String title;

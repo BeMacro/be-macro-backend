@@ -6,7 +6,7 @@ import com.bemacro.bottleneck.application.dto.BottleneckTypeDefinitionDto;
 import com.bemacro.bottleneck.application.port.output.BottleneckWidgetDataPort;
 import com.bemacro.bottleneck.domain.definition.AtomicRuleDefinition;
 import com.bemacro.git.application.port.output.BottleneckDetectionResultRepository;
-import com.bemacro.git.application.service.bottleneck.dto.BottleneckType;
+import com.bemacro.git.application.dto.BottleneckType;
 import com.bemacro.git.domain.entity.BottleneckDetectionResult;
 import com.bemacro.git.infrastructure.adapter.bottleneck.provider.GitBottleneckProvider;
 import com.bemacro.widget.application.dto.response.TableWidgetData;

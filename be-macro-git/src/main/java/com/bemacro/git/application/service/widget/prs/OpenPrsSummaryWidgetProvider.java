@@ -6,10 +6,10 @@ import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
 import com.bemacro.git.application.service.widget.AbstractGitWidgetProvider;
 import com.bemacro.git.application.service.widget.GitWidgetType;
-import com.bemacro.git.application.service.widget.prs.dto.OpenPrsSummaryData;
+import com.bemacro.git.application.dto.OpenPrsSummaryData;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.port.output.CommitRepository;
-import com.bemacro.integration.core.presentation.model.PullRequestState;
+import com.bemacro.git.domain.valueobject.constants.PullRequestState;
 import com.bemacro.widget.domain.valueobject.TrendDirection;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
@@ -48,14 +48,9 @@ public class OpenPrsSummaryWidgetProvider extends AbstractGitWidgetProvider<Open
 
     @Override
     public OpenPrsSummaryData getData(WidgetRequest request) {
-        try {
-            List<PullRequest> allPrs = fetchPullRequests(request);
+        return executeSafely(request, () -> {
+            List<PullRequest> openPrs = fetchPullRequestsByState(request, PullRequestState.OPEN);
             Instant now = Instant.now();
-
-            // Filter to open PRs only
-            List<PullRequest> openPrs = allPrs.stream()
-                    .filter(pr -> pr.getState() == PullRequestState.OPEN)
-                    .toList();
 
             int openPrCount = openPrs.size();
 
@@ -111,14 +106,11 @@ public class OpenPrsSummaryWidgetProvider extends AbstractGitWidgetProvider<Open
             builder.trend(TrendDirection.STABLE);
 
             return builder.build();
-        } catch (Exception e) {
-            log.error("Error building Open PRs Summary widget for analysis {}", request.getAnalysisId(), e);
-            return OpenPrsSummaryData.builder()
-                    .openPrCount(0)
-                    .avgAgeHours(0)
-                    .healthStatus("UNKNOWN")
-                    .build();
-        }
+        }, () -> OpenPrsSummaryData.builder()
+                .openPrCount(0)
+                .avgAgeHours(0)
+                .healthStatus("UNKNOWN")
+                .build());
     }
 
     private String determineHealthStatus(int openPrCount, double avgAgeHours, long stalePrCount) {
@@ -148,9 +140,7 @@ public class OpenPrsSummaryWidgetProvider extends AbstractGitWidgetProvider<Open
     @Override
     public TableWidgetData getDetailData(WidgetRequest request) {
         Instant now = Instant.now();
-        List<PullRequest> openPrs = fetchPullRequests(request).stream()
-                .filter(pr -> pr.getState() == PullRequestState.OPEN)
-                .toList();
+        List<PullRequest> openPrs = fetchPullRequestsByState(request, PullRequestState.OPEN);
 
         return buildPrDetailTable(openPrs, request, List.of(
                 PrColumnKey.NUMBER.toColumnDef(), PrColumnKey.TITLE.toColumnDef(), CommitColumnKey.AUTHOR.toColumnDef(),

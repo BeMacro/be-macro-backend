@@ -2,7 +2,7 @@ package com.bemacro.git.infrastructure.adapter.persistence.specification;
 
 import com.bemacro.git.domain.constant.CommitField;
 import com.bemacro.git.domain.constant.ExcludedCommitField;
-import com.bemacro.git.domain.entity.ExcludedCommit;
+import com.bemacro.git.infrastructure.adapter.persistence.entity.ExcludedCommitJpaEntity;
 import com.bemacro.git.domain.query.CommitFilterCriteria;
 import com.bemacro.git.infrastructure.adapter.persistence.entity.CommitJpaEntity;
 import com.bemacro.query.predicate.CorrelationPair;
@@ -115,13 +115,13 @@ public final class CommitSpecificationFactory {
                     criteria.getDevelopmentAnalysisIds());
             if (Boolean.TRUE.equals(criteria.getExcludeExcludedCommits())) {
                 predicates.add(ExistsSubqueryPredicate.notExists(
-                        ExcludedCommit.class,
+                        ExcludedCommitJpaEntity.class,
                         List.of(CorrelationPair.of(CommitField.SHA.getCode(),
                                 ExcludedCommitField.COMMIT_SHA.getCode())),
                         subqueryWhere));
             } else if (Boolean.TRUE.equals(criteria.getIncludeOnlyExcludedCommits())) {
                 predicates.add(ExistsSubqueryPredicate.exists(
-                        ExcludedCommit.class,
+                        ExcludedCommitJpaEntity.class,
                         List.of(CorrelationPair.of(CommitField.SHA.getCode(),
                                 ExcludedCommitField.COMMIT_SHA.getCode())),
                         subqueryWhere));
@@ -131,7 +131,7 @@ public final class CommitSpecificationFactory {
         // Base spec from be-macro-query (includes subquery predicate)
         Predicate rootPredicate = predicates.isEmpty()
                 ? null
-                : (predicates.size() == 1 ? predicates.get(0) : LogicalPredicate.and(predicates));
+                : (predicates.size() == 1 ? predicates.getFirst() : LogicalPredicate.and(predicates));
         JpaSpecification<CommitJpaEntity> baseSpec = CONVERTER.toSpecification(rootPredicate);
 
         // --- Extension: JSONB author email (not yet in be-macro-query) ---
@@ -153,19 +153,17 @@ public final class CommitSpecificationFactory {
     /**
      * Author emails IN – JSONB (author->>'email'); not supported by be-macro-query
      * path, so Jakarta extension.
+     * Uses jsonb_object_field_text to match the expression index
+     * idx_commit_author_email ((author->>'email')).
      */
     private static JpaSpecification<CommitJpaEntity> authorEmailsSpec(Set<String> authorEmails) {
         if (CollectionUtils.isEmpty(authorEmails)) {
             return null;
         }
         return (JpaSpecification<CommitJpaEntity>) (root, query, cb) -> {
-            try {
-                var emailPath = cb.function("jsonb_extract_path_text", String.class,
-                        root.get(CommitField.AUTHOR_JSON.getCode()), cb.literal("email"));
-                return emailPath.in(authorEmails);
-            } catch (Exception e) {
-                return cb.conjunction();
-            }
+            var emailPath = cb.function("jsonb_object_field_text", String.class,
+                    root.get(CommitField.AUTHOR_JSON.getCode()), cb.literal("email"));
+            return emailPath.in(authorEmails);
         };
     }
 }

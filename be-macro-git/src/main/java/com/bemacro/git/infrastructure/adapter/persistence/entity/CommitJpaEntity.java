@@ -111,7 +111,8 @@ public class CommitJpaEntity {
     @JdbcTypeCode(SqlTypes.JSON)
     private String rawJson;
 
-    @Column(name = "created_at")
+    // TODO: Consider extending BaseEntity for consistent audit fields
+@Column(name = "created_at")
     private Instant createdAt;
 
     @Column(name = "updated_at")

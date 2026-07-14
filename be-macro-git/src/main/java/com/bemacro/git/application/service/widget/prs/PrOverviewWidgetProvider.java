@@ -11,7 +11,7 @@ import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot;
 import com.bemacro.git.domain.valueobject.metrics.WorkTypeBreakdown;
-import com.bemacro.integration.core.presentation.model.PullRequestState;
+import com.bemacro.git.domain.valueobject.constants.PullRequestState;
 import com.bemacro.widget.domain.valueobject.TrendDirection;
 
 import com.bemacro.widget.domain.WidgetType;
@@ -49,16 +49,13 @@ public class PrOverviewWidgetProvider extends AbstractGitWidgetProvider<Scorecar
 
     @Override
     public ScorecardWidgetData getData(WidgetRequest request) {
-        List<PullRequest> prs = fetchPullRequests(request);
+        List<PullRequest> prs = fetchPullRequestsByState(request, PullRequestState.MERGED);
         DevelopmentAnalysisSettingsSnapshot settings = getSettings(request);
 
-        long mergedCount = prs.stream()
-                .filter(pr -> pr.getState() == PullRequestState.MERGED)
-                .count();
+        long mergedCount = prs.size();
 
         // Calculate total impact score from merged PRs
         double totalImpactScore = prs.stream()
-                .filter(pr -> pr.getState() == PullRequestState.MERGED)
                 .mapToDouble(pr -> {
                     PrMetricsCalculator.PrWorkTypeMetrics metrics =
                             prMetricsCalculator.calculate(pr, settings);
@@ -91,9 +88,7 @@ public class PrOverviewWidgetProvider extends AbstractGitWidgetProvider<Scorecar
 
     @Override
     public TableWidgetData getDetailData(WidgetRequest request) {
-        List<PullRequest> prs = fetchPullRequests(request).stream()
-                .filter(pr -> pr.getState() == PullRequestState.MERGED)
-                .toList();
+        List<PullRequest> prs = fetchPullRequestsByState(request, PullRequestState.MERGED);
 
         return buildPrDetailTable(prs, request, List.of(
                 PrColumnKey.NUMBER.toColumnDef(), PrColumnKey.TITLE.toColumnDef(), CommitColumnKey.AUTHOR.toColumnDef(),

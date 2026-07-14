@@ -96,7 +96,7 @@ public abstract class AbstractPrRuleProvider implements GitBottleneckProvider {
                 .targetRepoFullName(analysis.getRepositoryFullName())
                 .build();
 
-        return pullRequestRepository.find(criteria, org.springframework.data.domain.Pageable.unpaged()).getContent();
+        return pullRequestRepository.findAll(criteria);
     }
 
     protected AffectedItemDto buildPrAffectedItem(PullRequest pr, String severity, Map<String, Object> ruleMetadata) {

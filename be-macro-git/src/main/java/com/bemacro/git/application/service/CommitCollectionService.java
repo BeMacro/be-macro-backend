@@ -1,26 +1,29 @@
 package com.bemacro.git.application.service;
 
+import com.bemacro.git.application.dto.BlameCacheStats;
+import com.bemacro.git.application.dto.CommitAnalysisResult;
 import com.bemacro.git.application.port.input.CommitCollectionUseCase;
+import com.bemacro.git.application.port.output.GitAnalysisConfigPort;
+import com.bemacro.git.application.port.output.GitFailureClassifierPort;
+import com.bemacro.git.application.port.output.GitSessionPort;
 import com.bemacro.git.domain.exception.GitErrorCode;
 import com.bemacro.git.domain.exception.GitException;
-import com.bemacro.git.application.port.output.DatasourcePort;
+import com.bemacro.datasource.application.port.output.DatasourceQueryPort;
+import com.bemacro.datasource.application.port.output.HistoryPort;
 import com.bemacro.git.domain.entity.Commit;
 import com.bemacro.git.domain.entity.ExclusionConfig;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.query.CommitFilterCriteria;
-import com.bemacro.git.infrastructure.adapter.jgit.CommitAnalyzer;
-import com.bemacro.git.infrastructure.adapter.jgit.RepositorySession;
-import com.bemacro.messaging.event.DatasourceHistoryEvent;
-import com.bemacro.messaging.event.HistoryEventType;
-import com.bemacro.messaging.event.HistoryStatus;
+import com.bemacro.git.domain.valueobject.FileAnalysisFailure;
+import com.bemacro.git.domain.valueobject.constants.FailureClassification;
+import com.bemacro.datasource.model.enums.HistoryEventType;
+import com.bemacro.datasource.model.enums.HistoryStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.apache.commons.collections4.CollectionUtils;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -48,18 +51,20 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class CommitCollectionService implements CommitCollectionUseCase {
 
-        private final DatasourcePort datasourcePort;
+        private final DatasourceQueryPort datasourceQueryPort;
         private final CommitRepository commitRepository;
-        private final ApplicationEventPublisher eventPublisher;
+        private final HistoryPort historyPort;
 
-        // JGit components
-        private final RepositorySession repositorySession;
-        private final CommitAnalyzer commitAnalyzer;
+        private final GitSessionPort gitSessionPort;
+        private final GitFailureClassifierPort gitFailureClassifierPort;
+        private final GitAnalysisConfigPort gitAnalysisConfigPort;
         private final DevelopmentAnalysisSettingsService developmentAnalysisSettingsService;
+
+        private static final int MAX_SAMPLE_FAILURES = 20;
 
         @Override
         @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
-        public List<Commit> collectCommits(CollectCommitsCommand command) {
+        public CommitCollectionResult collectCommits(CollectCommitsCommand command) {
                 log.info("Collecting commits via JGit for datasource: {}, dateRange: {} to {}",
                                 command.datasourceId(), command.startDate(), command.endDate());
 
@@ -69,12 +74,12 @@ public class CommitCollectionService implements CommitCollectionUseCase {
                 try {
                         String token = Objects.nonNull(command.authToken())
                                         ? command.authToken()
-                                        : datasourcePort.getToken(command.datasourceId());
+                                        : datasourceQueryPort.getToken(command.datasourceId());
                         String repositoryUrl = command.repositoryUrl();
 
                         // 2. Get effective exclusion settings
                         ExclusionConfig exclusionConfig = developmentAnalysisSettingsService
-                                        .getExclusionConfigForDatasource(command.datasourceId());
+                                        .getExclusionConfigForAnalysis(command.analysisId());
 
                         log.info("Loaded exclusion config - Merge: {}, Bot: {}",
                                         exclusionConfig.getExcludeMergeCommits(),
@@ -88,14 +93,12 @@ public class CommitCollectionService implements CommitCollectionUseCase {
                                         command.datasourceId());
 
                         // 4. Clone repository and analyze commits
-                        try (var session = repositorySession.create(repositoryUrl, token)) {
+                        try (var session = gitSessionPort.openSession(repositoryUrl, token)) {
 
                                 log.info("Repository cloned in {} ms", session.cloneDurationMs());
 
                                 // 4a. Discover all commits in date range (BRANCH AGNOSTIC)
-                                // CommitAnalyzer uses ListMode.ALL to mark all branches
-                                List<String> discoveredShas = commitAnalyzer.discoverCommitsByDateRange(
-                                                session.repository(),
+                                List<String> discoveredShas = session.discoverCommitsByDateRange(
                                                 command.startDate(),
                                                 command.endDate());
 
@@ -111,28 +114,33 @@ public class CommitCollectionService implements CommitCollectionUseCase {
 
                                 if (newCommitShas.isEmpty()) {
                                         log.info("No new commits to process");
-                                        publishHistoryEvent(command.datasourceId(), HistoryEventType.COMMIT_SYNC,
+                                        historyPort.recordEvent(command.datasourceId(), HistoryEventType.COMMIT_SYNC,
                                                         HistoryStatus.SUCCESS,
                                                         "No new commits to collect",
                                                         startTime);
-                                        return collectedCommits;
+                                        return new CommitCollectionResult(collectedCommits,
+                                                        discoveredShas.size(), 0, 0, 0, 0, 0, 0, List.of());
                                 }
 
                                 // 4c. Analyze each commit with blame data
                                 List<Commit> commitsToSave = new ArrayList<>();
+                                List<FileAnalysisFailure> allFailures = new ArrayList<>();
                                 int processedCount = 0;
                                 int excludedCount = 0;
-                                int errorCount = 0;
+                                int commitErrorCount = 0;
+                                int fileErrorCount = 0;
 
                                 for (String sha : newCommitShas) {
                                         try {
-                                                Commit commit = commitAnalyzer.analyzeCommit(
-                                                                session.repository(),
+                                                CommitAnalysisResult analysisResult = session.analyzeCommit(
                                                                 command.repositoryFullName(),
                                                                 repositoryUrl,
                                                                 sha,
                                                                 command.datasourceId(),
                                                                 command.analysisId());
+                                                Commit commit = analysisResult.commit();
+                                                fileErrorCount += analysisResult.fileFailures().size();
+                                                allFailures.addAll(analysisResult.fileFailures());
 
                                                 // Apply exclusion filters
                                                 if (shouldExcludeCommit(commit, exclusionConfig)) {
@@ -156,11 +164,11 @@ public class CommitCollectionService implements CommitCollectionUseCase {
                                         } catch (Exception e) {
                                                 // IMPORTANT: Even if file analysis fails, try to save commit metadata
                                                 // This ensures we don't lose commits due to blame/diff errors
-                                                log.warn("Failed to fully analyze commit {}: {}. Attempting to save with empty file changes.",
-                                                                sha, e.getMessage());
+                                                FailureClassification classification = gitFailureClassifierPort.classify(e);
+                                                log.warn("Failed to fully analyze commit {} [{}]: {}. Attempting to save with empty file changes.",
+                                                                sha, classification, e.getMessage());
                                                 try {
-                                                        Commit partialCommit = commitAnalyzer.analyzeCommitMetadataOnly(
-                                                                        session.repository(),
+                                                        Commit partialCommit = session.analyzeCommitMetadataOnly(
                                                                         command.repositoryFullName(),
                                                                         repositoryUrl,
                                                                         sha,
@@ -176,37 +184,80 @@ public class CommitCollectionService implements CommitCollectionUseCase {
                                                                 excludedCount++;
                                                         }
                                                 } catch (Exception inner) {
-                                                        log.error("Failed to save even commit metadata for {}: {}", sha,
-                                                                        inner.getMessage());
-                                                        errorCount++;
+                                                        FailureClassification innerClassification = gitFailureClassifierPort
+                                                                        .classify(inner);
+                                                        log.error("Failed to save even commit metadata for {} [{}]: {}",
+                                                                        sha, innerClassification, inner.getMessage());
+                                                        commitErrorCount++;
+                                                        allFailures.add(new FileAnalysisFailure(sha, innerClassification,
+                                                                        inner.getMessage()));
                                                 }
                                         }
                                 }
 
-                                log.info("Commits prepared for save: {} (Excluded: {}, Errors: {})",
-                                                commitsToSave.size(), excludedCount, errorCount);
+                                log.info("Blame cache stats: hits={}, misses={}, entries={}",
+                                                session.blameCacheStats().hits(), session.blameCacheStats().misses(), session.blameCacheStats().size());
+
+                                log.info("Commits prepared for save: {} (Excluded: {}, CommitErrors: {}, FileErrors: {})",
+                                                commitsToSave.size(), excludedCount, commitErrorCount, fileErrorCount);
                                 // 5. Save commits in batches
                                 if (!commitsToSave.isEmpty()) {
                                         collectedCommits = commitRepository.saveAll(commitsToSave);
                                         log.info("Saved {} commits to database", collectedCommits.size());
                                 }
 
-                                // 6. Publish success event with summary
+                                long permanentFailureCount = allFailures.stream()
+                                                .filter(failure -> failure.classification() == FailureClassification.PERMANENT)
+                                                .count();
+                                long transientFailureCount = allFailures.size() - permanentFailureCount;
+
+                                double commitErrorRatio = newCommitShas.isEmpty()
+                                                ? 0.0
+                                                : (double) commitErrorCount / newCommitShas.size();
+                                double threshold = gitAnalysisConfigPort.getProperties().analysisFailureRatioThreshold();
+                                boolean thresholdExceeded = commitErrorRatio > threshold;
+
+                                List<String> sampleFailures = allFailures.stream()
+                                                .limit(MAX_SAMPLE_FAILURES)
+                                                .map(failure -> String.format("%s [%s]: %s", failure.filePath(),
+                                                                failure.classification(), failure.message()))
+                                                .toList();
+
+                                // 6. Publish outcome event with summary.
+                                // A commit-error ratio above the configured threshold is NOT reported as
+                                // success: publishing SUCCESS regardless of errorCount was the exact
+                                // silent-failure bug this policy closes (see analysis-report.md Faz B).
                                 String summary = String.format(
-                                                "Collected %d commits via JGit (discovered: %d, excluded: %d, errors: %d)",
+                                                "Collected %d commits via JGit (discovered: %d, excluded: %d, commitErrors: %d, fileErrors: %d, permanent: %d, transient: %d)",
                                                 collectedCommits.size(), discoveredShas.size(), excludedCount,
-                                                errorCount);
+                                                commitErrorCount, fileErrorCount, permanentFailureCount,
+                                                transientFailureCount);
 
-                                publishHistoryEvent(command.datasourceId(), HistoryEventType.COMMIT_SYNC,
-                                                HistoryStatus.SUCCESS, summary, startTime);
+                                if (thresholdExceeded) {
+                                        log.warn("Commit failure ratio {}% exceeded threshold {}% for datasource {} ({}/{} commits failed)",
+                                                        String.format("%.1f", commitErrorRatio * 100),
+                                                        String.format("%.1f", threshold * 100),
+                                                        command.datasourceId(), commitErrorCount, newCommitShas.size());
+                                        historyPort.recordEvent(command.datasourceId(), HistoryEventType.COMMIT_SYNC,
+                                                        HistoryStatus.FAILURE, summary, startTime);
+                                } else {
+                                        if (commitErrorCount > 0 || fileErrorCount > 0) {
+                                                log.warn("Commit collection completed with errors below threshold for datasource {}: {}",
+                                                                command.datasourceId(), summary);
+                                        }
+                                        historyPort.recordEvent(command.datasourceId(), HistoryEventType.COMMIT_SYNC,
+                                                        HistoryStatus.SUCCESS, summary, startTime);
+                                }
+
+                                return new CommitCollectionResult(collectedCommits, discoveredShas.size(),
+                                                newCommitShas.size(), excludedCount, commitErrorCount, fileErrorCount,
+                                                (int) permanentFailureCount, (int) transientFailureCount, sampleFailures);
                         }
-
-                        return collectedCommits;
 
                 } catch (Exception e) {
                         log.error("Failed to collect commits for datasource: {}", command.datasourceId(), e);
 
-                        publishHistoryEvent(command.datasourceId(), HistoryEventType.COMMIT_SYNC,
+                        historyPort.recordEvent(command.datasourceId(), HistoryEventType.COMMIT_SYNC,
                                         HistoryStatus.FAILURE,
                                         "Failed to collect commits: " + e.getMessage(),
                                         startTime);
@@ -259,21 +310,5 @@ public class CommitCollectionService implements CommitCollectionUseCase {
                 }
 
                 commit.setFileChanges(filteredChanges);
-        }
-
-        private void publishHistoryEvent(UUID datasourceId, HistoryEventType eventType,
-                        HistoryStatus status, String message, Instant startTime) {
-                long durationMs = Duration.between(startTime, Instant.now()).toMillis();
-
-                DatasourceHistoryEvent event = DatasourceHistoryEvent.builder()
-                                .datasourceId(datasourceId)
-                                .eventType(eventType)
-                                .status(status)
-                                .message(message)
-                                .durationMs(durationMs)
-                                .occurredAt(Instant.now())
-                                .build();
-
-                eventPublisher.publishEvent(event);
         }
 }

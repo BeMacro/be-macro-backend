@@ -50,7 +50,7 @@ public final class PullRequestSpecificationFactory {
         }
 
         Predicate root = predicates.size() == 1
-                ? predicates.get(0)
+                ? predicates.getFirst()
                 : LogicalPredicate.and(predicates);
         return CONVERTER.toSpecification(root);
     }

@@ -27,7 +27,6 @@ public class GlobalSettingsSchedulerRunIntervalProvider implements SchedulerRunI
             SchedulerSettings s = developmentSettingsUseCase.getGlobalSettings().getSchedulerSettings();
             if (s != null) {
                 if (s.getRunIntervalMinutes() != null) return Math.max(1, s.getRunIntervalMinutes());
-                if (s.getSchedulerCheckIntervalMinutes() != null) return Math.max(1, s.getSchedulerCheckIntervalMinutes());
             }
         } catch (Exception e) {
             log.debug("Could not read global scheduler run interval, using default: {}", e.getMessage());

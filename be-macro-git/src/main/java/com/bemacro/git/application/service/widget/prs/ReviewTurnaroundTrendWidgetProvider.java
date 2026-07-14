@@ -6,12 +6,12 @@ import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
 import com.bemacro.git.application.service.widget.AbstractGitWidgetProvider;
 import com.bemacro.git.application.service.widget.GitWidgetType;
-import com.bemacro.git.application.service.widget.prs.dto.ReviewTurnaroundTrendData;
-import com.bemacro.git.application.service.widget.prs.dto.ReviewTurnaroundTrendData.TurnaroundDataPoint;
+import com.bemacro.git.application.dto.ReviewTurnaroundTrendData;
+import com.bemacro.git.application.dto.ReviewTurnaroundTrendData.TurnaroundDataPoint;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.valueobject.metrics.CycleTimeBreakdown;
-import com.bemacro.integration.core.presentation.model.PullRequestState;
+import com.bemacro.git.domain.valueobject.constants.PullRequestState;
 import com.bemacro.widget.domain.valueobject.TrendDirection;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
@@ -57,12 +57,8 @@ public class ReviewTurnaroundTrendWidgetProvider extends AbstractGitWidgetProvid
 
     @Override
     public ReviewTurnaroundTrendData getData(WidgetRequest request) {
-        try {
-            List<PullRequest> allPrs = fetchPullRequests(request);
-
-            // Filter to merged PRs with computed metrics (they have cycle time data)
-            List<PullRequest> mergedPrs = allPrs.stream()
-                    .filter(pr -> pr.getState() == PullRequestState.MERGED)
+        return executeSafely(request, () -> {
+            List<PullRequest> mergedPrs = fetchPullRequestsByState(request, PullRequestState.MERGED).stream()
                     .filter(PullRequest::hasComputedMetrics)
                     .filter(pr -> pr.getComputedMetrics().cycleTimeBreakdown() != null)
                     .toList();
@@ -78,8 +74,10 @@ public class ReviewTurnaroundTrendWidgetProvider extends AbstractGitWidgetProvid
             }
 
             // Determine granularity
-            LocalDate startDate = request.getDateRange().getStartDate();
-            LocalDate endDate = request.getDateRange().getEndDate();
+            LocalDate startDate = request.getDateRange() != null && request.getDateRange().getStartDate() != null
+                    ? request.getDateRange().getStartDate() : LocalDate.now().minusDays(30);
+            LocalDate endDate = request.getDateRange() != null && request.getDateRange().getEndDate() != null
+                    ? request.getDateRange().getEndDate() : LocalDate.now();
             long daysBetween = ChronoUnit.DAYS.between(startDate, endDate);
             boolean useWeekly = daysBetween > WEEKLY_THRESHOLD_DAYS;
             String granularity = useWeekly ? "WEEKLY" : "DAILY";
@@ -90,11 +88,11 @@ public class ReviewTurnaroundTrendWidgetProvider extends AbstractGitWidgetProvid
                     : buildDailyDataPoints(mergedPrs, startDate, endDate);
 
             // Calculate overall averages
-            List<Double> allPickupHours = extractPickupHours(mergedPrs);
-            List<Double> allReviewHours = extractReviewHours(mergedPrs);
+            List<Double> allPickupHours = extractCycleTimeMetric(mergedPrs, CycleTimeBreakdown::pickupHours);
+            List<Double> allReviewHours = extractCycleTimeMetric(mergedPrs, CycleTimeBreakdown::reviewHours);
 
-            double overallAvgPickup = average(allPickupHours);
-            double overallAvgReview = average(allReviewHours);
+            double overallAvgPickup = stats.calculateMean(allPickupHours);
+            double overallAvgReview = stats.calculateMean(allReviewHours);
             double overallAvgTotal = overallAvgPickup + overallAvgReview;
 
             // Calculate P90
@@ -119,16 +117,13 @@ public class ReviewTurnaroundTrendWidgetProvider extends AbstractGitWidgetProvid
                     .granularity(granularity)
                     .totalPrs(mergedPrs.size())
                     .build();
-        } catch (Exception e) {
-            log.error("Error building Review Turnaround Trend widget for analysis {}", request.getAnalysisId(), e);
-            return ReviewTurnaroundTrendData.builder()
-                    .dataPoints(List.of())
-                    .totalPrs(0)
-                    .benchmarkPickupHours(BENCHMARK_PICKUP_HOURS)
-                    .benchmarkReviewHours(BENCHMARK_REVIEW_HOURS)
-                    .granularity("DAILY")
-                    .build();
-        }
+        }, () -> ReviewTurnaroundTrendData.builder()
+                .dataPoints(List.of())
+                .totalPrs(0)
+                .benchmarkPickupHours(BENCHMARK_PICKUP_HOURS)
+                .benchmarkReviewHours(BENCHMARK_REVIEW_HOURS)
+                .granularity("DAILY")
+                .build());
     }
 
     private List<TurnaroundDataPoint> buildDailyDataPoints(List<PullRequest> prs, LocalDate startDate, LocalDate endDate) {
@@ -143,8 +138,8 @@ public class ReviewTurnaroundTrendWidgetProvider extends AbstractGitWidgetProvid
         while (!current.isAfter(endDate)) {
             List<PullRequest> dayPrs = prsByDate.getOrDefault(current, List.of());
 
-            double avgPickup = average(extractPickupHours(dayPrs));
-            double avgReview = average(extractReviewHours(dayPrs));
+            double avgPickup = stats.calculateMean(extractCycleTimeMetric(dayPrs, CycleTimeBreakdown::pickupHours));
+            double avgReview = stats.calculateMean(extractCycleTimeMetric(dayPrs, CycleTimeBreakdown::reviewHours));
 
             dataPoints.add(TurnaroundDataPoint.builder()
                     .periodLabel(current.format(DAY_FORMATTER))
@@ -178,8 +173,8 @@ public class ReviewTurnaroundTrendWidgetProvider extends AbstractGitWidgetProvid
         while (!weekStart.isAfter(endDate)) {
             List<PullRequest> weekPrs = prsByWeek.getOrDefault(weekStart, List.of());
 
-            double avgPickup = average(extractPickupHours(weekPrs));
-            double avgReview = average(extractReviewHours(weekPrs));
+            double avgPickup = stats.calculateMean(extractCycleTimeMetric(weekPrs, CycleTimeBreakdown::pickupHours));
+            double avgReview = stats.calculateMean(extractCycleTimeMetric(weekPrs, CycleTimeBreakdown::reviewHours));
 
             dataPoints.add(TurnaroundDataPoint.builder()
                     .periodLabel("W" + weekNum)
@@ -194,37 +189,6 @@ public class ReviewTurnaroundTrendWidgetProvider extends AbstractGitWidgetProvid
         }
 
         return dataPoints;
-    }
-
-    private List<Double> extractPickupHours(List<PullRequest> prs) {
-        return prs.stream()
-                .map(pr -> pr.getComputedMetrics().cycleTimeBreakdown())
-                .filter(Objects::nonNull)
-                .map(CycleTimeBreakdown::pickupHours)
-                .filter(Objects::nonNull)
-                .toList();
-    }
-
-    private List<Double> extractReviewHours(List<PullRequest> prs) {
-        return prs.stream()
-                .map(pr -> pr.getComputedMetrics().cycleTimeBreakdown())
-                .filter(Objects::nonNull)
-                .map(CycleTimeBreakdown::reviewHours)
-                .filter(Objects::nonNull)
-                .toList();
-    }
-
-    private double average(List<Double> values) {
-        if (values.isEmpty()) return 0.0;
-        return values.stream().mapToDouble(Double::doubleValue).average().orElse(0.0);
-    }
-
-    private Double percentile(List<Double> values, int percentile) {
-        if (values.isEmpty()) return null;
-        List<Double> sorted = values.stream().sorted().toList();
-        int index = (int) Math.ceil(percentile / 100.0 * sorted.size()) - 1;
-        index = Math.max(0, Math.min(index, sorted.size() - 1));
-        return sorted.get(index);
     }
 
     private TrendDirection calculateTrend(List<TurnaroundDataPoint> dataPoints, boolean isPickup) {
@@ -255,15 +219,6 @@ public class ReviewTurnaroundTrendWidgetProvider extends AbstractGitWidgetProvid
         if (changePercent < -10) return TrendDirection.DECREASED;  // Improving (getting faster)
         if (changePercent > 10) return TrendDirection.INCREASED;   // Declining (getting slower)
         return TrendDirection.STABLE;
-    }
-
-    private double roundToOneDecimal(double value) {
-        return Math.round(value * 10) / 10.0;
-    }
-
-    private Double roundToOneDecimal(Double value) {
-        if (value == null) return null;
-        return Math.round(value * 10) / 10.0;
     }
 
     @Override

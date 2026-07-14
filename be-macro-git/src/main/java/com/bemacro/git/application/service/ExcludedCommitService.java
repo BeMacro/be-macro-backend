@@ -1,7 +1,8 @@
 package com.bemacro.git.application.service;
 
+import com.bemacro.exception.ResourceNotFoundException;
+import com.bemacro.git.application.port.output.ExcludedCommitRepositoryPort;
 import com.bemacro.git.domain.entity.ExcludedCommit;
-import com.bemacro.git.infrastructure.adapter.persistence.ExcludedCommitRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -21,7 +22,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ExcludedCommitService {
 
-    private final ExcludedCommitRepository excludedCommitRepository;
+    private final ExcludedCommitRepositoryPort excludedCommitRepository;
 
     /**
      * Exclude a commit from an analysis.
@@ -36,7 +37,7 @@ public class ExcludedCommitService {
         
         if (existing.isPresent()) {
             log.debug("Commit {} is already excluded from analysis {}", commitSha, analysisId);
-            return existing.get();
+            return existing.orElseThrow(() -> new ResourceNotFoundException("ExcludedCommit", commitSha));
         }
 
         ExcludedCommit exclusion = ExcludedCommit.builder()

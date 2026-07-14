@@ -8,8 +8,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import jakarta.persistence.*;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -21,8 +22,6 @@ import java.util.UUID;
  *
  * @author Omer Karabas
  */
-@Entity
-@Table(name = "development_analyses")
 @Getter
 @Setter
 @Builder
@@ -30,51 +29,41 @@ import java.util.UUID;
 @AllArgsConstructor
 public class DevelopmentAnalysis {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
     /**
      * Reference to datasource (power source for credentials/connection).
      */
-    @Column(name = "datasource_id", nullable = false)
     private UUID datasourceId;
 
     /**
      * Display name for this analysis (user-defined).
      */
-    @Column(name = "name", nullable = false)
     private String name;
 
     /**
      * Optional description.
      */
-    @Column(name = "description")
     private String description;
 
     /**
      * SCM platform type.
      */
-    @Enumerated(EnumType.STRING)
-    @Column(name = "platform", nullable = false)
     private SCMPlatform platform;
 
     /**
      * Organization/Workspace/Group name (display convenience field).
      */
-    @Column(name = "organization")
     private String organization;
 
     /**
      * Repository full name (e.g., "owner/repo"). Each analysis = 1 repository.
      */
-    @Column(name = "repository_full_name")
     private String repositoryFullName;
 
     /**
      * Repository clone URL.
      */
-    @Column(name = "repository_url")
     private String repositoryUrl;
 
     /**
@@ -82,14 +71,11 @@ public class DevelopmentAnalysis {
      * Each item: { "name", "avatarUrl" (null for personal), "personal" }.
      * Populated at creation from SCM (org list / owner type).
      */
-    @Column(name = "source_displays", length = 4096)
     private String sourceDisplays;
 
     /**
      * Current analysis status.
      */
-    @Enumerated(EnumType.STRING)
-    @Column(name = "status", nullable = false)
     @Builder.Default
     private AnalysisStatus status = AnalysisStatus.PENDING;
 
@@ -97,75 +83,68 @@ public class DevelopmentAnalysis {
      * Embedded analysis settings (metric multipliers, thresholds, PR settings).
      * Null values inherit from GlobalAnalysisSettings.
      */
-    @Embedded
     private AnalysisSettings settings;
 
     /**
      * Embedded exclusion configuration (file filters, path exclusions).
      * Null values inherit from GlobalAnalysisSettings.
      */
-    @Embedded
     private ExclusionConfig exclusionConfig;
 
     /**
      * Embedded scheduler configuration.
      */
-    @Embedded
     private SchedulerConfig schedulerConfig;
 
     /**
      * Last successful sync timestamp.
      */
-    @Column(name = "last_sync_at")
     private Instant lastSyncAt;
 
     /**
      * Last reanalysis timestamp.
      */
-    @Column(name = "last_reanalysis_at")
     private Instant lastReanalysisAt;
 
     /**
      * Next scheduled sync timestamp.
      */
-    @Column(name = "next_sync_at")
     private Instant nextSyncAt;
 
     /**
      * Total commits analyzed.
      */
-    @Column(name = "total_commits")
     @Builder.Default
     private Integer totalCommits = 0;
 
     /**
      * Total PRs analyzed.
      */
-    @Column(name = "total_pull_requests")
     @Builder.Default
     private Integer totalPullRequests = 0;
 
     /**
      * Last error message if any.
      */
-    @Column(name = "last_error")
     private String lastError;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
     @Builder.Default
     private Instant createdAt = Instant.now();
 
-    @Column(name = "updated_at", nullable = false)
     @Builder.Default
     private Instant updatedAt = Instant.now();
 
-    @Column(name = "created_by")
     private String createdBy;
+
+    /**
+     * Rule configurations specific to this analysis (overrides global settings).
+     */
+    @Builder.Default
+    private List<DevelopmentAnalysisRuleConfig> ruleConfigs = new ArrayList<>();
 
     // ============ LIFECYCLE METHODS ============
 
-    @PreUpdate
-    protected void onUpdate() {
+    public void onUpdate() {
         this.updatedAt = Instant.now();
     }
 

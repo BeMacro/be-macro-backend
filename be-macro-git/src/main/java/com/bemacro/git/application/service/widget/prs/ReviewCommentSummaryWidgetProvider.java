@@ -6,7 +6,7 @@ import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
 import com.bemacro.git.application.service.widget.AbstractGitWidgetProvider;
 import com.bemacro.git.application.service.widget.GitWidgetType;
-import com.bemacro.git.application.service.widget.prs.dto.ReviewCommentSummaryData;
+import com.bemacro.git.application.dto.ReviewCommentSummaryData;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.entity.PullRequestReview;
 import com.bemacro.git.domain.port.output.CommitRepository;
@@ -50,7 +50,7 @@ public class ReviewCommentSummaryWidgetProvider extends AbstractGitWidgetProvide
 
     @Override
     public ReviewCommentSummaryData getData(WidgetRequest request) {
-        try {
+        return executeSafely(request, () -> {
             List<PullRequest> allPrs = fetchPullRequests(request);
 
             if (allPrs.isEmpty()) {
@@ -103,14 +103,11 @@ public class ReviewCommentSummaryWidgetProvider extends AbstractGitWidgetProvide
                     .healthStatus(healthStatus)
                     .benchmarkCommentsPerPr(BENCHMARK_COMMENTS_PER_PR)
                     .build();
-        } catch (Exception e) {
-            log.error("Error building Review Comment Summary widget for analysis {}", request.getAnalysisId(), e);
-            return ReviewCommentSummaryData.builder()
-                    .totalComments(0)
-                    .healthStatus("UNKNOWN")
-                    .benchmarkCommentsPerPr(BENCHMARK_COMMENTS_PER_PR)
-                    .build();
-        }
+        }, () -> ReviewCommentSummaryData.builder()
+                .totalComments(0)
+                .healthStatus("UNKNOWN")
+                .benchmarkCommentsPerPr(BENCHMARK_COMMENTS_PER_PR)
+                .build());
     }
 
     private List<Integer> buildCommentTrend(List<PullRequest> prs, WidgetRequest request) {
@@ -169,10 +166,6 @@ public class ReviewCommentSummaryWidgetProvider extends AbstractGitWidgetProvide
         }
         // Critical: Very few comments or mostly empty
         return "CRITICAL";
-    }
-
-    private double roundToOneDecimal(double value) {
-        return Math.round(value * 10) / 10.0;
     }
 
     @Override

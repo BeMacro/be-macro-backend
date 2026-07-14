@@ -2,8 +2,8 @@ package com.bemacro.git.infrastructure.adapter.bottleneck;
 
 import com.bemacro.bottleneck.application.dto.BottleneckTypeDefinitionDto;
 import com.bemacro.bottleneck.application.port.input.BottleneckDefinitionProvider;
-import com.bemacro.git.application.service.bottleneck.dto.BottleneckType;
-import com.bemacro.git.application.service.i18n.BottleneckMessageResolver;
+import com.bemacro.exception.MessageResolver;
+import com.bemacro.git.application.dto.BottleneckType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -27,7 +27,7 @@ public class GitBottleneckDefinitionProvider implements BottleneckDefinitionProv
     public static final String CATEGORY_WELLBEING = "WELLBEING";
     public static final String CATEGORY_KNOWLEDGE_RISK = "KNOWLEDGE_RISK";
 
-    private final BottleneckMessageResolver messageResolver;
+    private final MessageResolver messageResolver;
 
     @Override
     public List<BottleneckTypeDefinitionDto> getDefinitions(Locale locale) {
@@ -42,9 +42,9 @@ public class GitBottleneckDefinitionProvider implements BottleneckDefinitionProv
                 .typeCode(type.name())
                 .baseType(type.isPrBottleneck() ? "PR" : "COMMIT")
                 .category(toCategory(type))
-                .title(messageResolver.getTitle(type, locale))
-                .description(messageResolver.getDescription(type, locale))
-                .suggestedAction(messageResolver.getSuggestedAction(type, locale))
+                .title(messageResolver.resolve(type.getTitleKey(), type.name(), locale))
+                .description(messageResolver.resolve(type.getDescriptionKey(), "", locale))
+                .suggestedAction(messageResolver.resolve("bottleneck." + type.name() + ".suggestedAction", "", locale))
                 .subjectType(toSubjectType(type))
                 .displayOrder(type.ordinal())
                 .build();

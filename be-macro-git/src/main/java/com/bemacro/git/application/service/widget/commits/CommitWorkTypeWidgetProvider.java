@@ -16,11 +16,10 @@ import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.application.dto.request.WidgetRequest;
 import com.bemacro.widget.application.dto.response.ChartWidgetData;
 import com.bemacro.widget.application.dto.response.TableWidgetData;
+import com.bemacro.common.model.PortPage;
+import com.bemacro.common.model.PortPageable;
+import com.bemacro.common.model.SortDirection;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
@@ -80,8 +79,8 @@ public class CommitWorkTypeWidgetProvider extends AbstractGitWidgetProvider<Char
         }
 
         while (hasMore) {
-            Pageable pageable = PageRequest.of(pageNumber, pageSize, Sort.by(Sort.Direction.DESC, "authorDate"));
-            Page<Commit> page = commitRepository.find(criteria, pageable);
+            PortPageable portPageable = PortPageable.of(pageNumber, pageSize, "authorDate", SortDirection.DESC);
+            PortPage<Commit> page = commitRepository.find(criteria, portPageable);
 
             List<Commit> commits = page.getContent();
             if (commits.isEmpty()) {

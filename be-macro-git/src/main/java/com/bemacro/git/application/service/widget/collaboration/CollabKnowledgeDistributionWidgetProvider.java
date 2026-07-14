@@ -5,8 +5,8 @@ import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
 import com.bemacro.git.application.service.widget.AbstractGitWidgetProvider;
 import com.bemacro.git.application.service.widget.GitWidgetType;
-import com.bemacro.git.application.service.widget.collaboration.dto.CollabKnowledgeDistributionData;
-import com.bemacro.git.application.service.widget.collaboration.dto.CollabKnowledgeDistributionData.RiskFile;
+import com.bemacro.git.application.dto.CollabKnowledgeDistributionData;
+import com.bemacro.git.application.dto.CollabKnowledgeDistributionData.RiskFile;
 import com.bemacro.git.domain.entity.Commit;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.widget.domain.WidgetMetadata;
@@ -46,7 +46,7 @@ public class CollabKnowledgeDistributionWidgetProvider extends AbstractGitWidget
 
     @Override
     public CollabKnowledgeDistributionData getData(WidgetRequest request) {
-        try {
+        return executeSafely(request, () -> {
             List<Commit> commits = fetchCommits(request);
 
             if (commits.isEmpty()) {
@@ -160,7 +160,7 @@ public class CollabKnowledgeDistributionWidgetProvider extends AbstractGitWidget
                     .toList();
 
             double topContributorPct = !sortedCommitCounts.isEmpty()
-                    ? (sortedCommitCounts.get(0) * 100.0) / totalCommits
+                    ? (sortedCommitCounts.getFirst() * 100.0) / totalCommits
                     : 0;
 
             double top3Pct = sortedCommitCounts.stream()
@@ -186,15 +186,12 @@ public class CollabKnowledgeDistributionWidgetProvider extends AbstractGitWidget
                     .healthStatus(healthStatus)
                     .benchmarkAvgContributors(BENCHMARK_AVG_CONTRIBUTORS)
                     .build();
-        } catch (Exception e) {
-            log.error("Error building Knowledge Distribution widget for analysis {}", request.getAnalysisId(), e);
-            return CollabKnowledgeDistributionData.builder()
+        }, () -> CollabKnowledgeDistributionData.builder()
                     .overallScore(0)
                     .healthStatus("UNKNOWN")
                     .riskFiles(List.of())
                     .benchmarkAvgContributors(BENCHMARK_AVG_CONTRIBUTORS)
-                    .build();
-        }
+                    .build());
     }
 
     private List<String> getFilesFromCommit(Commit commit) {
@@ -214,7 +211,7 @@ public class CollabKnowledgeDistributionWidgetProvider extends AbstractGitWidget
                 .toList();
 
         double topContributorPct = !sortedCommitCounts.isEmpty()
-                ? (sortedCommitCounts.get(0) * 100.0) / totalCommits
+                ? (sortedCommitCounts.getFirst() * 100.0) / totalCommits
                 : 0;
 
         double top3Pct = sortedCommitCounts.stream()
@@ -274,10 +271,6 @@ public class CollabKnowledgeDistributionWidgetProvider extends AbstractGitWidget
         if (path == null) return "";
         if (path.length() <= 50) return path;
         return "..." + path.substring(path.length() - 47);
-    }
-
-    private double roundToOneDecimal(double value) {
-        return Math.round(value * 10) / 10.0;
     }
 
 }

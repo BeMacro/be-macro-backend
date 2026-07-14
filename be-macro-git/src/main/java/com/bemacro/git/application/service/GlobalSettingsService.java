@@ -1,11 +1,13 @@
 package com.bemacro.git.application.service;
 
+import com.bemacro.exception.Assert;
+import com.bemacro.exception.ErrorCode;
 import com.bemacro.git.application.port.input.DevelopmentSettingsUseCase;
 import com.bemacro.git.application.port.output.GlobalDevelopmentAnalysisSettingsRepository;
 import com.bemacro.git.domain.entity.GlobalDevelopmentAnalysisSettings;
+import com.bemacro.scheduler.application.dto.SchedulerSettingsDto;
+import com.bemacro.scheduler.application.dto.UpdateSchedulerSettingsRequest;
 import com.bemacro.scheduler.application.port.output.SchedulerSettingsRepository;
-import com.bemacro.scheduler.presentation.dto.SchedulerSettingsDto;
-import com.bemacro.scheduler.presentation.request.UpdateSchedulerSettingsRequest;
 import com.bemacro.settings.model.command.UpdateGlobalDevelopmentSettingsCommand;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -29,8 +31,7 @@ public class GlobalSettingsService implements DevelopmentSettingsUseCase {
     @Override
     @Transactional(readOnly = true)
     public GlobalDevelopmentAnalysisSettings getGlobalSettings() {
-        return repository.find()
-                .orElseThrow(() -> new IllegalStateException("Global development settings not found. Bootstrap should have initialized them."));
+        return Assert.requirePresent(repository.find(), ErrorCode.NOT_FOUND, "error.globalSettingsNotFound");
     }
 
     @Override
@@ -134,8 +135,7 @@ public class GlobalSettingsService implements DevelopmentSettingsUseCase {
     @Override
     @Transactional(readOnly = true)
     public SchedulerSettingsDto getSchedulerSettings() {
-        return schedulerSettingsRepository.find()
-                .orElseThrow(() -> new IllegalStateException("Global development settings not found. Bootstrap should have initialized them."));
+        return Assert.requirePresent(schedulerSettingsRepository.find(), ErrorCode.NOT_FOUND, "error.globalSettingsNotFound");
     }
 
     @Override

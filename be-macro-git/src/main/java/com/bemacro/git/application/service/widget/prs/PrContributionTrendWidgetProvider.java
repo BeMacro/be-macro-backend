@@ -56,20 +56,16 @@ public class PrContributionTrendWidgetProvider extends AbstractGitWidgetProvider
 
     @Override
     public ChartWidgetData getData(WidgetRequest request) {
-        try {
+        return executeSafely(request, () -> {
             return getDataInternal(request);
-        } catch (Exception e) {
-            log.error("PR Contribution Trend widget failed for analysis {}: {}",
-                    request.getAnalysisId(), e.getMessage(), e);
-            return ChartWidgetData.builder()
-                    .data(List.of())
-                    .xField(ChartDataField.DATE.getKey())
-                    .yField(ChartDataField.VALUE.getKey())
-                    .seriesField(ChartDataField.TYPE.getKey())
-                    .meta(Map.of(ChartDataField.VALUE.getKey(), Map.of("alias", ALIAS_IMPACT_SCORE)))
-                    .tooltip(Map.of("showMarkers", false))
-                    .build();
-        }
+        }, () -> ChartWidgetData.builder()
+                .data(List.of())
+                .xField(ChartDataField.DATE.getKey())
+                .yField(ChartDataField.VALUE.getKey())
+                .seriesField(ChartDataField.TYPE.getKey())
+                .meta(Map.of(ChartDataField.VALUE.getKey(), Map.of("alias", ALIAS_IMPACT_SCORE)))
+                .tooltip(Map.of("showMarkers", false))
+                .build());
     }
 
     private ChartWidgetData getDataInternal(WidgetRequest request) {

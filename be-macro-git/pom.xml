@@ -28,11 +28,7 @@
         </dependency>
         <dependency>
             <groupId>com.bemacro</groupId>
-            <artifactId>be-macro-integration-core</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.bemacro</groupId>
-            <artifactId>be-macro-messaging</artifactId>
+            <artifactId>be-macro-http</artifactId>
         </dependency>
         <dependency>
             <groupId>com.bemacro</groupId>
@@ -68,12 +64,29 @@
             <groupId>com.bemacro</groupId>
             <artifactId>be-macro-widget-export</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.bemacro</groupId>
+            <artifactId>be-macro-organization</artifactId>
+            <version>0.0.1-SNAPSHOT</version>
+        </dependency>
+        <dependency>
+            <groupId>com.bemacro</groupId>
+            <artifactId>be-macro-datasource</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         
         <!-- JGit -->
         <dependency>
             <groupId>org.eclipse.jgit</groupId>
             <artifactId>org.eclipse.jgit</artifactId>
-            <version>6.8.0.202311291450-r</version>
+            <version>7.7.0.202606012155-r</version>
+        </dependency>
+
+        <!-- Resilience4j (SCM provider circuit breakers) -->
+        <dependency>
+            <groupId>io.github.resilience4j</groupId>
+            <artifactId>resilience4j-spring-boot3</artifactId>
+            <version>${resilience4j.version}</version>
         </dependency>
         
         <!-- Spring Data JPA -->
@@ -111,6 +124,11 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.tngtech.archunit</groupId>
+            <artifactId>archunit-junit5</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>

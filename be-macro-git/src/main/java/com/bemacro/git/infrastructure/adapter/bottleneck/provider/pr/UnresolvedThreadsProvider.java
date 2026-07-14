@@ -6,7 +6,7 @@ import com.bemacro.bottleneck.application.service.RuleEvaluationService;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.domain.entity.PullRequest;
-import com.bemacro.integration.core.presentation.model.ReviewState;
+import com.bemacro.git.domain.valueobject.constants.ReviewState;
 import com.bemacro.widget.application.dto.response.TableWidgetData;
 import org.springframework.stereotype.Component;
 

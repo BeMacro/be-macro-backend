@@ -1,33 +1,37 @@
 package com.bemacro.git.application.service;
 
+import com.bemacro.exception.ResourceNotFoundException;
 import com.bemacro.git.application.port.input.PullRequestCollectionUseCase;
+import com.bemacro.datasource.application.port.output.DatasourceQueryPort;
+import com.bemacro.datasource.application.port.output.HistoryPort;
 import com.bemacro.git.application.port.output.*;
 import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
+import com.bemacro.git.application.service.ScmPlatformKeys;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.entity.PullRequestCommit;
 import com.bemacro.git.domain.entity.PullRequestReview;
 import com.bemacro.git.domain.valueobject.Contributor;
-import com.bemacro.integration.core.presentation.model.PullRequestResponse;
-import com.bemacro.integration.core.presentation.model.ReviewState;
-import com.bemacro.integration.core.presentation.model.PullRequestState;
-import com.bemacro.messaging.event.HistoryEventType;
-import com.bemacro.messaging.event.HistoryStatus;
-import com.bemacro.messaging.event.DatasourceHistoryEvent;
+import com.bemacro.git.presentation.dto.scm.PullRequestResponse;
+import com.bemacro.git.domain.valueobject.constants.ReviewState;
+import com.bemacro.git.domain.valueobject.constants.PullRequestState;
+import com.bemacro.exception.Assert;
+import com.bemacro.exception.ErrorCode;
+import com.bemacro.datasource.model.enums.HistoryEventType;
+import com.bemacro.datasource.model.enums.HistoryStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Service for collecting pull requests from SCM platforms.
@@ -38,10 +42,10 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class PullRequestCollectionService implements PullRequestCollectionUseCase {
 
-        private final DatasourcePort datasourcePort;
-        private final ScmIntegrationPort scmIntegrationPort;
+        private final DatasourceQueryPort datasourceQueryPort;
+        private final java.util.Map<String, ScmIntegrationPort> scmAdapters;
         private final PullRequestRepository pullRequestRepository;
-        private final ApplicationEventPublisher eventPublisher;
+        private final HistoryPort historyPort;
         private final PullRequestCommitRepository pullRequestCommitRepository;
         private final CommitRepository commitRepository;
         private final PrBottleneckAggregationService prBottleneckAggregationService;
@@ -58,16 +62,19 @@ public class PullRequestCollectionService implements PullRequestCollectionUseCas
 
                 try {
                         // Get platform type and token through port
-                        var scmType = datasourcePort.getScmType(command.getDatasourceId());
+                        var scmType = datasourceQueryPort.getScmType(command.getDatasourceId());
                         String token = command.getCredentialsKey() != null ? command.getCredentialsKey()
-                                        : datasourcePort.getToken(command.getDatasourceId());
+                                        : datasourceQueryPort.getToken(command.getDatasourceId());
 
                         String owner = command.getOwner();
                         String repo = command.getRepo();
 
                         // Fetch PRs through SCM integration port
-                        List<PullRequestResponse> prResponses = scmIntegrationPort.fetchPullRequests(
-                                        token, scmType.name(), owner, repo, "all");
+                        String platformKey = ScmPlatformKeys.toAdapterKey(scmType);
+                        ScmIntegrationPort scmAdapter = scmAdapters.get(platformKey);
+                        Assert.notNull(scmAdapter, ErrorCode.BAD_REQUEST, "error.scmAdapterNotFound");
+                        List<PullRequestResponse> prResponses = scmAdapter.fetchPullRequests(
+                                        token, owner, repo, "all");
 
                         // Convert and save to database
                         int newCount = 0;
@@ -81,6 +88,8 @@ public class PullRequestCollectionService implements PullRequestCollectionUseCas
                         // Get effective settings once for all PRs
                         var effectiveSettings = developmentAnalysisSettingsService.getSettings(analysisId);
 
+                        AtomicInteger bottleneckFailures = new AtomicInteger(0);
+
                         for (PullRequestResponse pr : prResponses) {
                                 var existingOpt = pullRequestRepository.findByDevelopmentAnalysisIdAndExternalId(
                                                 analysisId, pr.externalId());
@@ -88,7 +97,7 @@ public class PullRequestCollectionService implements PullRequestCollectionUseCas
                                 PullRequest pullRequest;
                                 boolean isNew = false;
                                 if (existingOpt.isPresent()) {
-                                        pullRequest = existingOpt.get();
+                                        pullRequest = existingOpt.orElseThrow(() -> new ResourceNotFoundException("PullRequest", pr.externalId()));
                                         updateFromResponse(pullRequest, pr);
                                         updatedCount++;
                                 } else {
@@ -122,6 +131,7 @@ public class PullRequestCollectionService implements PullRequestCollectionUseCas
                                                         effectiveSettings
                                                 );
                                         } catch (Exception e) {
+                                                bottleneckFailures.incrementAndGet();
                                                 log.warn("Failed to calculate bottlenecks for PR {}: {}",
                                                         savedPr.getId(), e.getMessage());
                                         }
@@ -131,17 +141,22 @@ public class PullRequestCollectionService implements PullRequestCollectionUseCas
                                 savedPrs.add(pullRequestRepository.save(savedPr));
                         }
 
-                        log.info("Collected {} PRs ({} new, {} updated) for {}/{}",
+log.info("Collected {} PRs ({} new, {} updated) for {}/{}",
                                         savedPrs.size(), newCount, updatedCount, owner, repo);
 
-                        // Publish success event
-                        publishHistoryEvent(command.getDatasourceId(), HistoryEventType.PR_SYNC,
-                                        HistoryStatus.SUCCESS,
-                                        String.format("Collected %d PRs (%d new, %d updated) from %s/%s",
-                                                        savedPrs.size(), newCount, updatedCount, owner, repo),
-                                        startTime);
+                                if (bottleneckFailures.get() > 0) {
+                                        log.error("PullRequestCollectionService: {} PR(s) had bottleneck calculation failures for datasource {} (bottlenecks may be silently absent)",
+                                                bottleneckFailures.get(), command.getDatasourceId());
+                                }
 
-                        return CollectResult.builder()
+                                // Record success event
+                                historyPort.recordEvent(command.getDatasourceId(), HistoryEventType.PR_SYNC,
+                                                HistoryStatus.SUCCESS,
+                                                String.format("Collected %d PRs (%d new, %d updated) from %s/%s",
+                                                                savedPrs.size(), newCount, updatedCount, owner, repo),
+                                                startTime);
+
+                                return CollectResult.builder()
                                         .success(true)
                                         .newPullRequests(newCount)
                                         .updatedPullRequests(updatedCount)
@@ -153,8 +168,7 @@ public class PullRequestCollectionService implements PullRequestCollectionUseCas
                 } catch (Exception e) {
                         log.error("Failed to collect pull requests for datasource: {}", command.getDatasourceId(), e);
 
-                        // Publish failure event
-                        publishHistoryEvent(command.getDatasourceId(), HistoryEventType.PR_SYNC,
+                        historyPort.recordEvent(command.getDatasourceId(), HistoryEventType.PR_SYNC,
                                         HistoryStatus.FAILURE,
                                         "Failed to collect PRs: " + e.getMessage(),
                                         startTime);
@@ -165,17 +179,6 @@ public class PullRequestCollectionService implements PullRequestCollectionUseCas
                                         .syncedAt(Instant.now())
                                         .build();
                 }
-        }
-
-        @Override
-        @Transactional
-        public CollectResult reanalyze(UUID datasourceId) {
-                log.info("Reanalyzing pull requests for datasource: {}", datasourceId);
-                // Re-fetch and update all PRs - placeholder implementation
-                return CollectResult.builder()
-                                .success(true)
-                                .syncedAt(Instant.now())
-                                .build();
         }
 
         private PullRequest createFromResponse(PullRequestResponse pr, UUID developmentAnalysisId,
@@ -288,21 +291,5 @@ public class PullRequestCollectionService implements PullRequestCollectionUseCas
                         pullRequestCommitRepository.saveAll(relationships);
                         log.debug("Saved {} PR-Commit relationships for PR {}", relationships.size(), pr.getId());
                 }
-        }
-
-        private void publishHistoryEvent(UUID datasourceId, HistoryEventType eventType,
-                        HistoryStatus status, String message, Instant startTime) {
-                long durationMs = Duration.between(startTime, Instant.now()).toMillis();
-
-                DatasourceHistoryEvent event = DatasourceHistoryEvent.builder()
-                                .datasourceId(datasourceId)
-                                .eventType(eventType)
-                                .status(status)
-                                .message(message)
-                                .durationMs(durationMs)
-                                .occurredAt(Instant.now())
-                                .build();
-
-                eventPublisher.publishEvent(event);
         }
 }

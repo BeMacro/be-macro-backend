@@ -35,7 +35,7 @@ public class GetMetricsRequest extends WidgetRequest {
         if (startDate == null || endDate == null) {
             return null;
         }
-        return DateRange.builder().startDate(startDate).endDate(endDate).build();
+        return new DateRange(startDate, endDate);
     }
 
     @Override

@@ -5,9 +5,9 @@ import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
 import com.bemacro.git.application.service.widget.AbstractGitWidgetProvider;
 import com.bemacro.git.application.service.widget.GitWidgetType;
-import com.bemacro.git.application.service.widget.collaboration.dto.CollabNetworkData;
-import com.bemacro.git.application.service.widget.collaboration.dto.CollabNetworkData.NetworkEdge;
-import com.bemacro.git.application.service.widget.collaboration.dto.CollabNetworkData.NetworkNode;
+import com.bemacro.git.application.dto.CollabNetworkData;
+import com.bemacro.git.application.dto.CollabNetworkData.NetworkEdge;
+import com.bemacro.git.application.dto.CollabNetworkData.NetworkNode;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.entity.PullRequestReview;
 import com.bemacro.git.domain.port.output.CommitRepository;
@@ -44,7 +44,7 @@ public class CollabNetworkWidgetProvider extends AbstractGitWidgetProvider<Colla
 
     @Override
     public CollabNetworkData getData(WidgetRequest request) {
-        try {
+        return executeSafely(request, () -> {
             List<PullRequest> allPrs = fetchPullRequests(request);
 
             if (allPrs.isEmpty()) {
@@ -182,17 +182,14 @@ public class CollabNetworkWidgetProvider extends AbstractGitWidgetProvider<Colla
                     .isolatedCount(isolatedCount)
                     .hasSiloRisk(density < SILO_RISK_THRESHOLD)
                     .build();
-        } catch (Exception e) {
-            log.error("Error building Collaboration Network widget for analysis {}", request.getAnalysisId(), e);
-            return CollabNetworkData.builder()
+        }, () -> CollabNetworkData.builder()
                     .nodes(List.of())
                     .edges(List.of())
                     .totalCollaborations(0)
                     .uniqueContributors(0)
                     .networkDensity(0)
                     .hasSiloRisk(true)
-                    .build();
-        }
+                    .build());
     }
 
     private double roundToTwoDecimals(double value) {

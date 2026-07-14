@@ -1,9 +1,9 @@
 package com.bemacro.git.domain.port.output;
 
+import com.bemacro.common.model.PortPage;
+import com.bemacro.common.model.PortPageable;
 import com.bemacro.git.domain.entity.Commit;
 import com.bemacro.git.domain.query.CommitFilterCriteria;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 import java.util.Optional;
@@ -34,7 +34,12 @@ public interface CommitRepository {
     /**
      * Finds commits by filter criteria with pagination.
      */
-    Page<Commit> find(CommitFilterCriteria criteria, Pageable pageable);
+    PortPage<Commit> find(CommitFilterCriteria criteria, PortPageable pageable);
+
+    /**
+     * Finds all commits matching the filter criteria without pagination.
+     */
+    List<Commit> findAll(CommitFilterCriteria criteria);
 
     /**
      * Counts commits matching the filter criteria.

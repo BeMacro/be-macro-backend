@@ -1,5 +1,8 @@
 package com.bemacro.git.infrastructure.adapter.persistence.adapter.export;
 
+import com.bemacro.common.model.PortPage;
+import com.bemacro.common.model.PortPageable;
+import com.bemacro.common.model.SortDirection;
 import com.bemacro.git.infrastructure.adapter.persistence.entity.export.GitExportFileContent;
 import com.bemacro.git.infrastructure.adapter.persistence.entity.export.GitExportHistory;
 import com.bemacro.git.infrastructure.adapter.persistence.entity.export.GitExportJob;
@@ -13,9 +16,9 @@ import com.bemacro.widgetexport.domain.model.ExportHistoryInfo;
 import com.bemacro.widgetexport.domain.model.ExportJobInfo;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -144,9 +147,20 @@ public class GitExportPersistenceAdapter implements ExportPersistencePort {
     }
 
     @Override
-    public Page<ExportHistoryInfo> getHistory(String createdBy, Pageable pageable) {
-        return historyRepository.findByCreatedBy(createdBy, pageable)
-                .map(this::toHistoryInfo);
+    public PortPage<ExportHistoryInfo> getHistory(String createdBy, PortPageable portPageable) {
+        Pageable springPageable = toSpringPageable(portPageable);
+        return PortPage.from(historyRepository.findByCreatedBy(createdBy, springPageable)
+                .map(this::toHistoryInfo));
+    }
+
+    private static Pageable toSpringPageable(PortPageable portPageable) {
+        if (portPageable == null || !portPageable.isSorted()) {
+            return PageRequest.of(portPageable.getPage(), portPageable.getSize());
+        }
+        Sort.Direction direction = portPageable.getSortDirection() == SortDirection.DESC
+                ? Sort.Direction.DESC : Sort.Direction.ASC;
+        return PageRequest.of(portPageable.getPage(), portPageable.getSize(),
+                Sort.by(direction, portPageable.getSortField()));
     }
 
     // === Pin ===

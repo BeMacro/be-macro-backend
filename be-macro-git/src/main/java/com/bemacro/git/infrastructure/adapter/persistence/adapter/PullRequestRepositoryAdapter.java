@@ -1,5 +1,8 @@
 package com.bemacro.git.infrastructure.adapter.persistence.adapter;
 
+import com.bemacro.common.model.PortPage;
+import com.bemacro.common.model.PortPageable;
+import com.bemacro.common.model.SortDirection;
 import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.entity.PullRequestReview;
@@ -16,13 +19,18 @@ import com.bemacro.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 import org.apache.commons.collections4.CollectionUtils;
 
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
@@ -76,13 +84,50 @@ public class PullRequestRepositoryAdapter implements PullRequestRepository {
     }
 
     @Override
-    public Page<PullRequest> find(PullRequestFilterCriteria criteria, Pageable pageable) {
+    public PortPage<PullRequest> find(PullRequestFilterCriteria criteria, PortPageable portPageable) {
         JpaSpecification<PullRequestJpaEntity> spec = PullRequestSpecificationFactory.toSpecification(criteria);
-        Page<PullRequestJpaEntity> entitiesPage = pullRequestJpaRepository.findAll(spec, pageable);
-        List<PullRequest> content = entitiesPage.getContent().stream()
-                .map(this::mapToDomainWithReviews)
+        Pageable springPageable = toSpringPageable(portPageable);
+        Page<PullRequestJpaEntity> entitiesPage = pullRequestJpaRepository.findAll(spec, springPageable);
+
+        if (entitiesPage.isEmpty()) {
+            return PortPage.<PullRequest>builder()
+                    .content(Collections.emptyList())
+                    .page(springPageable.getPageNumber())
+                    .size(springPageable.getPageSize())
+                    .totalElements(0)
+                    .totalPages(0)
+                    .hasNext(false)
+                    .hasPrevious(false)
+                    .build();
+        }
+
+        List<UUID> prIds = entitiesPage.getContent().stream()
+                .map(PullRequestJpaEntity::getId)
                 .toList();
-        return new PageImpl<>(content, pageable, entitiesPage.getTotalElements());
+        Map<UUID, List<PullRequestReviewJpaEntity>> reviewsByPrId = batchLoadReviews(prIds);
+
+        List<PullRequest> content = entitiesPage.getContent().stream()
+                .map(entity -> mapToDomainWithReviews(entity,
+                        reviewsByPrId.getOrDefault(entity.getId(), Collections.emptyList())))
+                .toList();
+        return PortPage.from(new PageImpl<>(content, springPageable, entitiesPage.getTotalElements()));
+    }
+
+    @Override
+    public List<PullRequest> findAll(PullRequestFilterCriteria criteria) {
+        return find(criteria, PortPageable.unpaged()).getContent();
+    }
+
+    private static Pageable toSpringPageable(PortPageable portPageable) {
+        if (portPageable == null) {
+            return PageRequest.of(0, 20);
+        }
+        if (!portPageable.isSorted()) {
+            return PageRequest.of(portPageable.getPage(), portPageable.getSize());
+        }
+        Sort.Direction direction = portPageable.getSortDirection() == SortDirection.DESC
+                ? Sort.Direction.DESC : Sort.Direction.ASC;
+        return PageRequest.of(portPageable.getPage(), portPageable.getSize(), Sort.by(direction, portPageable.getSortField()));
     }
 
     @Override
@@ -113,12 +158,25 @@ public class PullRequestRepositoryAdapter implements PullRequestRepository {
     }
 
     private PullRequest mapToDomainWithReviews(PullRequestJpaEntity entity) {
-        PullRequest domain = mapper.toDomain(entity);
         List<PullRequestReviewJpaEntity> reviewEntities = reviewJpaRepository.findByPullRequestId(entity.getId());
+        return mapToDomainWithReviews(entity, reviewEntities);
+    }
+
+    private PullRequest mapToDomainWithReviews(PullRequestJpaEntity entity,
+            List<PullRequestReviewJpaEntity> reviewEntities) {
+        PullRequest domain = mapper.toDomain(entity);
         List<PullRequestReview> reviews = reviewEntities.stream()
                 .map(mapper::toDomain)
                 .toList();
         domain.setReviews(reviews);
         return domain;
+    }
+
+    private Map<UUID, List<PullRequestReviewJpaEntity>> batchLoadReviews(List<UUID> prIds) {
+        if (CollectionUtils.isEmpty(prIds)) {
+            return Collections.emptyMap();
+        }
+        return reviewJpaRepository.findByPullRequestIdIn(prIds).stream()
+                .collect(Collectors.groupingBy(PullRequestReviewJpaEntity::getPullRequestId));
     }
 }

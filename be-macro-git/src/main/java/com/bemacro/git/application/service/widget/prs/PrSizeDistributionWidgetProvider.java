@@ -6,7 +6,7 @@ import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
 import com.bemacro.git.application.service.widget.AbstractGitWidgetProvider;
 import com.bemacro.git.application.service.widget.GitWidgetType;
-import com.bemacro.git.application.service.widget.prs.dto.PrSizeDistributionData;
+import com.bemacro.git.application.dto.PrSizeDistributionData;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.valueobject.metrics.PrSizeCategory;
@@ -48,7 +48,7 @@ public class PrSizeDistributionWidgetProvider extends AbstractGitWidgetProvider<
 
     @Override
     public PrSizeDistributionData getData(WidgetRequest request) {
-        try {
+        return executeSafely(request, () -> {
             List<PullRequest> allPrs = fetchPullRequests(request);
 
             if (allPrs.isEmpty()) {
@@ -97,14 +97,11 @@ public class PrSizeDistributionWidgetProvider extends AbstractGitWidgetProvider<
                     .healthStatus(healthStatus)
                     .benchmarkOversizedThreshold(BENCHMARK_OVERSIZED_THRESHOLD)
                     .build();
-        } catch (Exception e) {
-            log.error("Error building PR Size Distribution widget for analysis {}", request.getAnalysisId(), e);
-            return PrSizeDistributionData.builder()
-                    .totalPrCount(0)
-                    .healthStatus("UNKNOWN")
-                    .benchmarkOversizedThreshold(BENCHMARK_OVERSIZED_THRESHOLD)
-                    .build();
-        }
+        }, () -> PrSizeDistributionData.builder()
+                .totalPrCount(0)
+                .healthStatus("UNKNOWN")
+                .benchmarkOversizedThreshold(BENCHMARK_OVERSIZED_THRESHOLD)
+                .build());
     }
 
     private PrSizeCategory getSizeCategory(PullRequest pr) {
@@ -122,10 +119,6 @@ public class PrSizeDistributionWidgetProvider extends AbstractGitWidgetProvider<
     private double calculatePercentage(int count, int total) {
         if (total == 0) return 0.0;
         return (count * 100.0) / total;
-    }
-
-    private double roundToOneDecimal(double value) {
-        return Math.round(value * 10) / 10.0;
     }
 
     private String determineHealthStatus(double oversizedPercentage) {

@@ -6,7 +6,7 @@ import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
 import com.bemacro.git.application.service.widget.AbstractGitWidgetProvider;
 import com.bemacro.git.application.service.widget.GitWidgetType;
-import com.bemacro.git.application.service.widget.prs.dto.ReviewFirstPassData;
+import com.bemacro.git.application.dto.ReviewFirstPassData;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.widget.domain.valueobject.TrendDirection;
@@ -47,7 +47,7 @@ public class ReviewFirstPassWidgetProvider extends AbstractGitWidgetProvider<Rev
 
     @Override
     public ReviewFirstPassData getData(WidgetRequest request) {
-        try {
+        return executeSafely(request, () -> {
             List<PullRequest> allPrs = fetchPullRequests(request);
 
             if (allPrs.isEmpty()) {
@@ -100,14 +100,11 @@ public class ReviewFirstPassWidgetProvider extends AbstractGitWidgetProvider<Rev
                     .healthStatus(healthStatus)
                     .benchmarkFirstPassRate(BENCHMARK_FIRST_PASS_RATE)
                     .build();
-        } catch (Exception e) {
-            log.error("Error building First Pass Approval widget for analysis {}", request.getAnalysisId(), e);
-            return ReviewFirstPassData.builder()
-                    .totalPrsReviewed(0)
-                    .healthStatus("UNKNOWN")
-                    .benchmarkFirstPassRate(BENCHMARK_FIRST_PASS_RATE)
-                    .build();
-        }
+        }, () -> ReviewFirstPassData.builder()
+                .totalPrsReviewed(0)
+                .healthStatus("UNKNOWN")
+                .benchmarkFirstPassRate(BENCHMARK_FIRST_PASS_RATE)
+                .build());
     }
 
     private String determineHealthStatus(double firstPassRate) {
@@ -121,10 +118,6 @@ public class ReviewFirstPassWidgetProvider extends AbstractGitWidgetProvider<Rev
         }
         // Critical: < 60%
         return "CRITICAL";
-    }
-
-    private double roundToOneDecimal(double value) {
-        return Math.round(value * 10) / 10.0;
     }
 
     @Override

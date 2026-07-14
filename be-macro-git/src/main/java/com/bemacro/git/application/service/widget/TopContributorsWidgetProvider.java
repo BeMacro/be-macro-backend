@@ -69,7 +69,7 @@ public class TopContributorsWidgetProvider extends AbstractGitWidgetProvider<Tab
                 .map(entry -> {
                     String email = entry.getKey();
                     List<Commit> authorCommits = entry.getValue();
-                    String name = authorCommits.get(0).getAuthor().name(); // Use name from first commit
+                    String name = authorCommits.getFirst().getAuthor().name(); // Use name from first commit
 
                     int commitCount = authorCommits.size();
                     int prCount = prsByAuthor.getOrDefault(email, 0L).intValue();

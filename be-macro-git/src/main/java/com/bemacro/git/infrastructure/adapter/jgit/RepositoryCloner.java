@@ -4,6 +4,7 @@ import com.bemacro.git.domain.exception.RepositoryCloneException;
 import com.bemacro.git.infrastructure.config.JGitConfiguration;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 import org.eclipse.jgit.api.CloneCommand;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.errors.GitAPIException;
@@ -14,7 +15,9 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -49,7 +52,8 @@ public class RepositoryCloner {
                     .setURI(repositoryUrl)
                     .setDirectory(targetDir)
                     .setCloneAllBranches(true)
-                    .setNoCheckout(config.isNoCheckout());
+                    .setNoCheckout(config.isNoCheckout())
+                    .setTimeout(config.getCloneTimeoutSeconds());
             
             // Add authentication if token provided
             if (authToken != null && !authToken.isBlank()) {
@@ -71,8 +75,14 @@ public class RepositoryCloner {
         }
     }
 
+    private static final long DELETE_RETRY_DELAY_MS = 250L;
+
     /**
      * Deletes a cloned repository from the filesystem.
+     * Retries once after a short delay on partial failure (e.g. a file briefly
+     * locked by an antivirus scan or a lingering file handle); if paths still
+     * remain after the retry, they are reported at ERROR level so disk
+     * leakage is visible instead of accumulating silently.
      *
      * @param repositoryPath path to the repository
      */
@@ -80,21 +90,56 @@ public class RepositoryCloner {
         if (repositoryPath == null) {
             return;
         }
-        
+
         Path path = Path.of(repositoryPath);
         if (!Files.exists(path)) {
             return;
         }
-        
+
         log.info("Deleting repository: {}", repositoryPath);
-        
-        try (Stream<Path> walk = Files.walk(path)) {
-            walk.sorted(Comparator.reverseOrder())
-                    .map(Path::toFile)
-                    .forEach(File::delete);
+
+        List<Path> remainingPaths = deleteRecursively(path);
+        if (CollectionUtils.isNotEmpty(remainingPaths)) {
+            log.warn("Repository deletion incomplete ({} path(s) remaining), retrying once: {}",
+                    remainingPaths.size(), repositoryPath);
+            waitBeforeRetry();
+            remainingPaths = deleteRecursively(path);
+        }
+
+        if (CollectionUtils.isNotEmpty(remainingPaths)) {
+            log.error("Repository deletion failed after retry — {} path(s) remain on disk and require manual cleanup: {}",
+                    remainingPaths.size(), remainingPaths);
+        } else {
             log.debug("Repository deleted: {}", repositoryPath);
+        }
+    }
+
+    /**
+     * Deletes the given directory tree, returning any paths that could not be deleted.
+     */
+    private List<Path> deleteRecursively(Path root) {
+        List<Path> failedPaths = new ArrayList<>();
+        try (Stream<Path> walk = Files.walk(root)) {
+            walk.sorted(Comparator.reverseOrder())
+                    .forEach(candidate -> {
+                        try {
+                            Files.deleteIfExists(candidate);
+                        } catch (IOException e) {
+                            failedPaths.add(candidate);
+                        }
+                    });
         } catch (IOException e) {
-            log.error("Failed to delete repository: {}", repositoryPath, e);
+            log.error("Failed to walk repository directory for deletion: {}", root, e);
+            failedPaths.add(root);
+        }
+        return failedPaths;
+    }
+
+    private void waitBeforeRetry() {
+        try {
+            Thread.sleep(DELETE_RETRY_DELAY_MS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         }
     }
 

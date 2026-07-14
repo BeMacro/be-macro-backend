@@ -11,10 +11,9 @@ import com.bemacro.git.domain.entity.PullRequestReview;
 import com.bemacro.git.domain.query.PullRequestFilterCriteria;
 import com.bemacro.bottleneck.application.dto.widget.BottleneckWidgetRequest;
 import com.bemacro.git.infrastructure.adapter.bottleneck.provider.GitBottleneckProvider;
-import com.bemacro.integration.core.presentation.model.ReviewState;
+import com.bemacro.git.domain.valueobject.constants.ReviewState;
 import com.bemacro.widget.application.dto.response.TableWidgetData;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
@@ -191,6 +190,6 @@ public class ReviewerOverloadProvider implements GitBottleneckProvider {
                 .createdAtTo(rangeEnd)
                 .build();
 
-        return pullRequestRepository.find(criteria, Pageable.unpaged()).getContent();
+        return pullRequestRepository.findAll(criteria);
     }
 }

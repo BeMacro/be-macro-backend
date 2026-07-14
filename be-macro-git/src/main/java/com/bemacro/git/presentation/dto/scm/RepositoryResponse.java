@@ -1,0 +1,14 @@
+package com.bemacro.git.presentation.dto.scm;
+
+import lombok.Builder;
+
+@Builder
+public record RepositoryResponse(
+        String id,
+        String name,
+        String fullName,
+        String description,
+        boolean isPrivate,
+        String defaultBranch,
+        String cloneUrl) {
+}

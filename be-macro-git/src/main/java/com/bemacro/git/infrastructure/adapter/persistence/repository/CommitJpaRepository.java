@@ -6,7 +6,6 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -18,7 +17,6 @@ import java.util.UUID;
  * and {@link com.bemacro.git.infrastructure.adapter.persistence.specification.CommitSpecificationFactory}).
  * Only bulk delete and SHA projection kept as JPQL for efficiency.
  */
-@Repository
 public interface CommitJpaRepository extends JpaRepository<CommitJpaEntity, String>, JpaSpecificationExecutor<CommitJpaEntity>, CommitJpaRepositoryCustom {
 
     @Modifying

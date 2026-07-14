@@ -5,8 +5,8 @@ import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
 import com.bemacro.git.application.service.widget.AbstractGitWidgetProvider;
 import com.bemacro.git.application.service.widget.GitWidgetType;
-import com.bemacro.git.application.service.widget.collaboration.dto.CollabTopPairsData;
-import com.bemacro.git.application.service.widget.collaboration.dto.CollabTopPairsData.CollaborationPair;
+import com.bemacro.git.application.dto.CollabTopPairsData;
+import com.bemacro.git.application.dto.CollabTopPairsData.CollaborationPair;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.entity.PullRequestReview;
 import com.bemacro.git.domain.port.output.CommitRepository;
@@ -45,7 +45,7 @@ public class CollabTopPairsWidgetProvider extends AbstractGitWidgetProvider<Coll
 
     @Override
     public CollabTopPairsData getData(WidgetRequest request) {
-        try {
+        return executeSafely(request, () -> {
             List<PullRequest> allPrs = fetchPullRequests(request);
 
             if (allPrs.isEmpty()) {
@@ -153,19 +153,12 @@ public class CollabTopPairsWidgetProvider extends AbstractGitWidgetProvider<Coll
                     .totalCollaborations(totalCollaborations)
                     .mutualCollaborationRate(roundToOneDecimal(mutualRate))
                     .build();
-        } catch (Exception e) {
-            log.error("Error building Top Collaborators widget for analysis {}", request.getAnalysisId(), e);
-            return CollabTopPairsData.builder()
+        }, () -> CollabTopPairsData.builder()
                     .collaborationPairs(List.of())
                     .totalUniquePairs(0)
                     .totalCollaborations(0)
                     .mutualCollaborationRate(0)
-                    .build();
-        }
-    }
-
-    private double roundToOneDecimal(double value) {
-        return Math.round(value * 10) / 10.0;
+                    .build());
     }
 
 }

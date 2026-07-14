@@ -67,7 +67,7 @@ public final class BottleneckProviderSupport {
                 .repositoryFullName(analysis.getRepositoryFullName())
                 .build();
 
-        return commitRepository.find(criteria, org.springframework.data.domain.Pageable.unpaged()).getContent();
+        return commitRepository.findAll(criteria);
     }
 
     /**

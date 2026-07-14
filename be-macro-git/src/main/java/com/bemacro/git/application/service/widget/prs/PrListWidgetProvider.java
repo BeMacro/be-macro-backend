@@ -12,7 +12,7 @@ import com.bemacro.git.domain.valueobject.constants.TableColumnKey;
 import com.bemacro.git.domain.valueobject.constants.WorkType;
 import com.bemacro.git.domain.valueobject.metrics.PrSizeCategory;
 import com.bemacro.git.domain.valueobject.metrics.WorkTypeBreakdown;
-import com.bemacro.integration.core.presentation.model.PullRequestState;
+import com.bemacro.git.domain.valueobject.constants.PullRequestState;
 import com.bemacro.widget.domain.valueobject.SortDirection;
 
 import com.bemacro.widget.domain.WidgetType;
@@ -21,15 +21,20 @@ import com.bemacro.widget.application.dto.request.WidgetRequest;
 import com.bemacro.widget.application.dto.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
+
+import static java.util.Map.entry;
 
 @Slf4j
 @Component
@@ -54,16 +59,11 @@ public class PrListWidgetProvider extends AbstractGitWidgetProvider<TableWidgetD
 
     @Override
     public TableWidgetData getData(WidgetRequest request) {
-        try {
-            return getDataInternal(request);
-        } catch (Exception e) {
-            log.error("Error building PR list widget for analysis {}", request.getAnalysisId(), e);
-            return TableWidgetData.builder()
-                    .rows(List.of())
-                    .total(0)
-                    .columns(getColumns())
-                    .build();
-        }
+        return executeSafely(request, () -> getDataInternal(request), () -> TableWidgetData.builder()
+                .rows(List.of())
+                .total(0)
+                .columns(getColumns())
+                .build());
     }
 
     private TableWidgetData getDataInternal(WidgetRequest request) {
@@ -91,195 +91,166 @@ public class PrListWidgetProvider extends AbstractGitWidgetProvider<TableWidgetD
     }
 
     private List<PullRequest> applyFilters(List<PullRequest> prs, WidgetRequest request) {
-        if (request.getFilters() == null || request.getFilters().isEmpty()) {
+        Map<String, Object> filters = request.getFilters();
+        if (MapUtils.isEmpty(filters)) {
             return prs;
         }
 
-        Map<String, Object> filters = request.getFilters();
+        List<Predicate<PullRequest>> predicates = new ArrayList<>();
 
-        // Filter: ids (from other widgets like work type breakdown)
+        // id set filter (from other widgets like work type breakdown)
         Set<String> prIdSet = extractIdsFilter(filters);
         if (CollectionUtils.isNotEmpty(prIdSet)) {
-            prs = prs.stream()
-                    .filter(pr -> pr.getId() != null && prIdSet.contains(pr.getId().toString()))
-                    .toList();
+            predicates.add(pr -> pr.getId() != null && prIdSet.contains(pr.getId().toString()));
         }
 
-        // Filter: workType (dominant work type from pre-computed metrics)
+        // workType: dominant work type from pre-computed metrics
         String workTypeFilter = extractWorkTypeFilter(filters);
         if (StringUtils.isNotBlank(workTypeFilter)) {
-            prs = prs.stream()
-                    .filter(pr -> {
-                        if (!pr.hasComputedMetrics()) return false;
-                        WorkTypeBreakdown breakdown = pr.getComputedMetrics().aggregatedWorkType();
-                        if (breakdown == null) return false;
-                        WorkType dominant = breakdown.dominantWorkType();
-                        return dominant.name().equalsIgnoreCase(workTypeFilter)
-                                || dominant.getLabel().equalsIgnoreCase(workTypeFilter);
-                    })
-                    .toList();
+            predicates.add(pr -> {
+                if (!pr.hasComputedMetrics()) return false;
+                WorkTypeBreakdown breakdown = pr.getComputedMetrics().aggregatedWorkType();
+                if (breakdown == null) return false;
+                WorkType dominant = breakdown.dominantWorkType();
+                return dominant.name().equalsIgnoreCase(workTypeFilter)
+                        || dominant.getLabel().equalsIgnoreCase(workTypeFilter);
+            });
         }
 
-        // Filter: size (PR size category from pre-computed metrics)
+        // size: PR size category from pre-computed metrics
         String sizeFilter = extractStringFilter(filters, "size");
         if (StringUtils.isNotBlank(sizeFilter)) {
-            prs = prs.stream()
-                    .filter(pr -> {
-                        if (!pr.hasComputedMetrics()) return false;
-                        PrSizeCategory sizeCategory = pr.getComputedMetrics().sizeCategory();
-                        return sizeCategory != null && sizeCategory.name().equalsIgnoreCase(sizeFilter);
-                    })
-                    .toList();
+            predicates.add(pr -> pr.hasComputedMetrics()
+                    && pr.getComputedMetrics().sizeCategory() != null
+                    && pr.getComputedMetrics().sizeCategory().name().equalsIgnoreCase(sizeFilter));
         }
 
-        // Filter: state (MERGED, OPEN, CLOSED)
+        // state (MERGED, OPEN, CLOSED)
         String stateFilter = extractStringFilter(filters, "state");
         if (StringUtils.isNotBlank(stateFilter)) {
-            prs = prs.stream()
-                    .filter(pr -> {
-                        try {
-                            PullRequestState targetState = PullRequestState.valueOf(stateFilter.toUpperCase());
-                            return pr.getState() == targetState;
-                        } catch (IllegalArgumentException e) {
-                            return false;
-                        }
-                    })
-                    .toList();
+            try {
+                PullRequestState targetState = PullRequestState.valueOf(stateFilter.toUpperCase());
+                predicates.add(pr -> pr.getState() == targetState);
+            } catch (IllegalArgumentException e) {
+                // invalid state filter — matches nothing
+                predicates.add(pr -> false);
+            }
         }
 
-        // Filter: firstPassApproval (boolean)
+        // firstPassApproval (boolean, from computed metrics)
         Boolean firstPassApprovalFilter = extractBooleanFilter(filters, "firstPassApproval");
         if (firstPassApprovalFilter != null) {
-            prs = prs.stream()
-                    .filter(pr -> {
-                        if (!pr.hasComputedMetrics()) return false;
-                        return pr.getComputedMetrics().firstPassApproval() == firstPassApprovalFilter;
-                    })
-                    .toList();
+            predicates.add(pr -> pr.hasComputedMetrics()
+                    && pr.getComputedMetrics().firstPassApproval() == firstPassApprovalFilter);
         }
 
-        // Filter: minCycleTime / maxCycleTime (hours)
+        // minCycleTime / maxCycleTime (hours, from computed metrics)
         Double minCycleTime = extractDoubleFilter(filters, "minCycleTime");
         Double maxCycleTime = extractDoubleFilter(filters, "maxCycleTime");
         if (minCycleTime != null || maxCycleTime != null) {
-            prs = prs.stream()
-                    .filter(pr -> {
-                        if (!pr.hasComputedMetrics()) return false;
-                        Double cycleTime = pr.getComputedMetrics().timeToMergeHours();
-                        if (cycleTime == null) return false;
-                        if (minCycleTime != null && cycleTime < minCycleTime) return false;
-                        if (maxCycleTime != null && cycleTime > maxCycleTime) return false;
-                        return true;
-                    })
-                    .toList();
+            predicates.add(pr -> {
+                if (!pr.hasComputedMetrics()) return false;
+                Double cycleTime = pr.getComputedMetrics().timeToMergeHours();
+                if (cycleTime == null) return false;
+                if (minCycleTime != null && cycleTime < minCycleTime) return false;
+                if (maxCycleTime != null && cycleTime > maxCycleTime) return false;
+                return true;
+            });
         }
 
-        // Filter: isDraft (boolean)
+        // isDraft (boolean)
         Boolean isDraftFilter = extractBooleanFilter(filters, "isDraft");
         if (isDraftFilter != null) {
-            prs = prs.stream()
-                    .filter(pr -> pr.isDraft() == isDraftFilter)
-                    .toList();
+            predicates.add(pr -> pr.isDraft() == isDraftFilter);
         }
 
-        // Filter: isQuickFix (boolean)
+        // isQuickFix (boolean, may be null when not yet classified)
         Boolean isQuickFixFilter = extractBooleanFilter(filters, "isQuickFix");
         if (isQuickFixFilter != null) {
-            prs = prs.stream()
-                    .filter(pr -> {
-                        Boolean quickFix = pr.getIsQuickFix();
-                        return quickFix != null && quickFix == isQuickFixFilter;
-                    })
-                    .toList();
+            predicates.add(pr -> {
+                Boolean quickFix = pr.getIsQuickFix();
+                return quickFix != null && quickFix == isQuickFixFilter;
+            });
         }
 
-        // Filter: hasBottlenecks (boolean)
+        // hasBottlenecks (boolean)
         Boolean hasBottlenecksFilter = extractBooleanFilter(filters, "hasBottlenecks");
         if (hasBottlenecksFilter != null) {
-            prs = prs.stream()
-                    .filter(pr -> {
-                        boolean hasBottlenecks = CollectionUtils.isNotEmpty(pr.getBottlenecks());
-                        return hasBottlenecks == hasBottlenecksFilter;
-                    })
-                    .toList();
+            predicates.add(pr -> CollectionUtils.isNotEmpty(pr.getBottlenecks()) == hasBottlenecksFilter);
         }
 
-        return prs;
+        if (predicates.isEmpty()) {
+            return prs;
+        }
+
+        Predicate<PullRequest> combined = predicates.stream().reduce(pr -> true, Predicate::and);
+        return prs.stream().filter(combined).toList();
     }
+
+    // Aliases for sort fields that share a comparator under different names.
+    private static final Map<String, String> SORT_ALIASES = Map.of(
+            "pickupTime", "timeToFirstReview",
+            "commits", "commitCount");
+
+    // Registry of sort field -> comparator. PRs without computed metrics sort to the
+    // bottom (negative values / 0) for metric-backed fields, matching original behavior.
+    private static final Map<String, Comparator<PullRequest>> SORTS = Map.ofEntries(
+            entry("createdAt", Comparator.comparing(PullRequest::getCreatedAt,
+                    Comparator.nullsLast(Comparator.naturalOrder()))),
+            entry("mergedAt", Comparator.comparing(PullRequest::getMergedAt,
+                    Comparator.nullsLast(Comparator.naturalOrder()))),
+            entry("number", Comparator.comparingInt(PullRequest::getNumber)),
+            entry("title", Comparator.comparing(PullRequest::getTitle,
+                    Comparator.nullsLast(Comparator.naturalOrder()))),
+            entry("author", Comparator.comparing(pr -> {
+                if (pr.getAuthor() == null) return "";
+                return pr.getAuthor().name() != null ? pr.getAuthor().name() : pr.getAuthor().email();
+            }, Comparator.nullsLast(Comparator.naturalOrder()))),
+            entry("timeToMerge", Comparator.comparing(pr -> {
+                Long hours = pr.timeToMergeHours();
+                return hours != null ? hours : -1L;
+            })),
+            entry("reviewRounds", Comparator.comparingInt(PullRequest::countReviewRounds)),
+            entry("cycleTime", Comparator.comparingDouble(pr -> {
+                if (!pr.hasComputedMetrics()) return -1.0;
+                Double cycleTime = pr.getComputedMetrics().timeToMergeHours();
+                return cycleTime != null ? cycleTime : -1.0;
+            })),
+            entry("timeToFirstReview", Comparator.comparingDouble(pr -> {
+                if (!pr.hasComputedMetrics()) return -1.0;
+                Double pickupTime = pr.getComputedMetrics().timeToFirstReviewHours();
+                return pickupTime != null ? pickupTime : -1.0;
+            })),
+            entry("contributionScore", Comparator.comparingDouble(pr -> {
+                if (!pr.hasComputedMetrics()) return -1.0;
+                return pr.getComputedMetrics().contributionScore();
+            })),
+            entry("size", Comparator.comparingInt(pr -> {
+                if (!pr.hasComputedMetrics()) return 0;
+                PrSizeCategory size = pr.getComputedMetrics().sizeCategory();
+                return size != null ? size.ordinal() : 0;
+            })),
+            entry("filesChanged", Comparator.comparingInt(pr -> {
+                if (!pr.hasComputedMetrics()) return 0;
+                return pr.getComputedMetrics().filesChanged();
+            })),
+            entry("commitCount", Comparator.comparingInt(pr -> {
+                if (!pr.hasComputedMetrics()) return 0;
+                return pr.getComputedMetrics().commitCount();
+            })));
 
     private Comparator<PullRequest> buildComparator(SortCriteria sort) {
         // Default sort: createdAt DESC
-        Comparator<PullRequest> comparator = Comparator
-                .comparing(PullRequest::getCreatedAt, Comparator.nullsLast(Comparator.naturalOrder()))
-                .reversed();
-
-        if (sort != null && sort.getField() != null) {
-            String field = sort.getField();
-
-            if ("cycleTime".equals(field) || TableColumnKey.CYCLE_TIME.getKey().equals(field)) {
-                comparator = Comparator.comparing(pr -> {
-                    if (!pr.hasComputedMetrics()) return -1.0;
-                    Double cycleTime = pr.getComputedMetrics().timeToMergeHours();
-                    return cycleTime != null ? cycleTime : -1.0;
-                });
-            } else if ("timeToMerge".equals(field) || TableColumnKey.TIME_TO_MERGE.getKey().equals(field)) {
-                comparator = Comparator.comparing(pr -> {
-                    Long hours = pr.timeToMergeHours();
-                    return hours != null ? hours : -1L;
-                });
-            } else if ("timeToFirstReview".equals(field) || "pickupTime".equals(field)) {
-                comparator = Comparator.comparing(pr -> {
-                    if (!pr.hasComputedMetrics()) return -1.0;
-                    Double pickupTime = pr.getComputedMetrics().timeToFirstReviewHours();
-                    return pickupTime != null ? pickupTime : -1.0;
-                });
-            } else if ("contributionScore".equals(field) || TableColumnKey.CONTRIBUTION_SCORE.getKey().equals(field)) {
-                comparator = Comparator.comparingDouble(pr -> {
-                    if (!pr.hasComputedMetrics()) return -1.0;
-                    return pr.getComputedMetrics().contributionScore();
-                });
-            } else if ("size".equals(field) || TableColumnKey.SIZE.getKey().equals(field)) {
-                comparator = Comparator.comparing(pr -> {
-                    if (!pr.hasComputedMetrics()) return 0;
-                    PrSizeCategory size = pr.getComputedMetrics().sizeCategory();
-                    return size != null ? size.ordinal() : 0;
-                });
-            } else if ("reviewRounds".equals(field) || TableColumnKey.REVIEW_ROUNDS.getKey().equals(field)) {
-                comparator = Comparator.comparingInt(PullRequest::countReviewRounds);
-            } else if ("filesChanged".equals(field)) {
-                comparator = Comparator.comparingInt(pr -> {
-                    if (!pr.hasComputedMetrics()) return 0;
-                    return pr.getComputedMetrics().filesChanged();
-                });
-            } else if ("commitCount".equals(field) || "commits".equals(field)) {
-                comparator = Comparator.comparingInt(pr -> {
-                    if (!pr.hasComputedMetrics()) return 0;
-                    return pr.getComputedMetrics().commitCount();
-                });
-            } else if ("createdAt".equals(field) || TableColumnKey.CREATED_AT.getKey().equals(field)) {
-                comparator = Comparator.comparing(PullRequest::getCreatedAt,
-                        Comparator.nullsLast(Comparator.naturalOrder()));
-            } else if ("mergedAt".equals(field) || TableColumnKey.MERGED_AT.getKey().equals(field)) {
-                comparator = Comparator.comparing(PullRequest::getMergedAt,
-                        Comparator.nullsLast(Comparator.naturalOrder()));
-            } else if ("number".equals(field) || TableColumnKey.NUMBER.getKey().equals(field)) {
-                comparator = Comparator.comparingInt(PullRequest::getNumber);
-            } else if ("title".equals(field) || TableColumnKey.TITLE.getKey().equals(field)) {
-                comparator = Comparator.comparing(PullRequest::getTitle,
-                        Comparator.nullsLast(Comparator.naturalOrder()));
-            } else if ("author".equals(field) || TableColumnKey.AUTHOR.getKey().equals(field)) {
-                comparator = Comparator.comparing(pr -> {
-                    if (pr.getAuthor() == null) return "";
-                    return pr.getAuthor().name() != null ? pr.getAuthor().name() : pr.getAuthor().email();
-                }, Comparator.nullsLast(Comparator.naturalOrder()));
-            }
-
-            // Apply sort direction
-            if (sort.getDirection() == SortDirection.DESC) {
-                comparator = comparator.reversed();
-            }
+        if (sort == null || sort.getField() == null) {
+            return SORTS.get("createdAt").reversed();
         }
 
+        String field = SORT_ALIASES.getOrDefault(sort.getField(), sort.getField());
+        Comparator<PullRequest> comparator = SORTS.getOrDefault(field, SORTS.get("createdAt"));
+
+        if (sort.getDirection() == SortDirection.DESC) {
+            comparator = comparator.reversed();
+        }
         return comparator;
     }
 
@@ -323,14 +294,14 @@ public class PrListWidgetProvider extends AbstractGitWidgetProvider<TableWidgetD
     private Boolean extractBooleanFilter(Map<String, Object> filters, String key) {
         Object filterVal = filters.get(key);
         if (filterVal == null) return null;
-        if (filterVal instanceof Boolean) return (Boolean) filterVal;
+        if (filterVal instanceof Boolean bool) return bool;
         return Boolean.parseBoolean(filterVal.toString());
     }
 
     private Double extractDoubleFilter(Map<String, Object> filters, String key) {
         Object filterVal = filters.get(key);
         if (filterVal == null) return null;
-        if (filterVal instanceof Number) return ((Number) filterVal).doubleValue();
+        if (filterVal instanceof Number number) return number.doubleValue();
         try {
             return Double.parseDouble(filterVal.toString());
         } catch (NumberFormatException e) {

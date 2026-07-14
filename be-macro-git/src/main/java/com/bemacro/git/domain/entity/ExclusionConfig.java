@@ -5,9 +5,6 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Embeddable;
-
 /**
  * Embeddable configuration for file and commit exclusions in
  * DevelopmentAnalysis.
@@ -15,7 +12,6 @@ import jakarta.persistence.Embeddable;
  *
  * @author Omer Karabas
  */
-@Embeddable
 @Data
 @Builder
 @NoArgsConstructor
@@ -29,7 +25,6 @@ public class ExclusionConfig {
      * Example: ".min.js,.lock,.svg,.png,.jpg,.gif,.ico,.woff,.woff2,.ttf,.eot"
      * Default: common binary and generated file extensions
      */
-    @Column(name = "excluded_extensions", length = 1000)
     private String excludedExtensions;
 
     // ============ PATH EXCLUSIONS ============
@@ -39,7 +34,6 @@ public class ExclusionConfig {
      * Example: "node_modules/,vendor/,dist/,build/,.git/,__pycache__/"
      * Default: common dependency and build directories
      */
-    @Column(name = "excluded_paths", length = 2000)
     private String excludedPaths;
 
     // ============ FILE SIZE LIMITS ============
@@ -49,7 +43,6 @@ public class ExclusionConfig {
      * Files larger than this are excluded.
      * Default: 1024 KB (1 MB)
      */
-    @Column(name = "max_file_size_kb")
     private Integer maxFileSizeKb;
 
     /**
@@ -57,7 +50,6 @@ public class ExclusionConfig {
      * Files with more lines are excluded.
      * Default: 10000 lines
      */
-    @Column(name = "max_lines_per_file")
     private Integer maxLinesPerFile;
 
     // ============ COMMIT EXCLUSIONS ============
@@ -66,14 +58,12 @@ public class ExclusionConfig {
      * Exclude merge commits from analysis.
      * Default: true (merge commits often duplicate work)
      */
-    @Column(name = "exclude_merge_commits")
     private Boolean excludeMergeCommits;
 
     /**
      * Exclude bot/automated commits from analysis.
      * Default: true
      */
-    @Column(name = "exclude_bot_commits")
     private Boolean excludeBotCommits;
 
     /**
@@ -82,7 +72,6 @@ public class ExclusionConfig {
      * Example: "dependabot,renovate,github-actions,semantic-release"
      * Default: common CI/CD bot patterns
      */
-    @Column(name = "bot_patterns", length = 500)
     private String botPatterns;
 
     // ============ UTILITY METHODS ============

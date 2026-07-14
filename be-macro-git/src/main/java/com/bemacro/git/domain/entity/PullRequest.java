@@ -1,7 +1,7 @@
 package com.bemacro.git.domain.entity;
 
-import com.bemacro.integration.core.presentation.model.PullRequestState;
-import com.bemacro.integration.core.presentation.model.ReviewState;
+import com.bemacro.git.domain.valueobject.constants.PullRequestState;
+import com.bemacro.git.domain.valueobject.constants.ReviewState;
 import com.bemacro.git.domain.valueobject.Contributor;
 import com.bemacro.git.domain.valueobject.metrics.ComputedPrMetrics;
 import lombok.AllArgsConstructor;

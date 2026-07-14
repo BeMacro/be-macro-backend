@@ -1,5 +1,7 @@
 package com.bemacro.git.infrastructure.config;
 
+import com.bemacro.git.application.dto.GitAnalysisProperties;
+import com.bemacro.git.application.port.output.GitAnalysisConfigPort;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -17,7 +19,7 @@ import org.springframework.context.annotation.Configuration;
 @Setter
 @Configuration
 @ConfigurationProperties(prefix = "jgit")
-public class JGitConfiguration {
+public class JGitConfiguration implements GitAnalysisConfigPort {
 
     // ==========================================
     // CLONE CONFIGURATION
@@ -30,13 +32,9 @@ public class JGitConfiguration {
     private String baseClonePath = System.getProperty("java.io.tmpdir") + "/git-repositories";
 
     /**
-     * Connection timeout in seconds.
-     * Default: 60 seconds
-     */
-    private int connectionTimeoutSeconds = 60;
-
-    /**
-     * Clone timeout in seconds.
+     * Clone timeout in seconds. Applied to {@code CloneCommand.setTimeout()} —
+     * JGit's {@code TransportCommand} exposes a single overall transport timeout,
+     * there is no distinct connect-vs-read split at this API level.
      * Default: 300 seconds (5 minutes)
      */
     private int cloneTimeoutSeconds = 300;
@@ -60,15 +58,10 @@ public class JGitConfiguration {
 
     /**
      * Number of parallel threads for commit analysis.
+     * Reserved for Faz C (bounded parallel commit analysis) — not yet wired.
      * Default: 16
      */
     private int parallelThreads = 16;
-
-    /**
-     * Batch size for progressive commit processing.
-     * Default: 100 commits per batch
-     */
-    private int batchSize = 100;
 
     /**
      * Churn threshold in days.
@@ -90,4 +83,26 @@ public class JGitConfiguration {
      * Default: 10 MB
      */
     private int maxFileSizeMB = 10;
+
+    /**
+     * Maximum number of BlameResult entries cached per commit collection run.
+     * The cache is session-scoped (created and discarded per run) and bounded
+     * to prevent unbounded memory growth. When full, new blame results still
+     * execute but are not cached.
+     * Default: 10000
+     */
+    private int maxBlameCacheEntries = 10000;
+
+    /**
+     * Commit-level failure ratio (0.0-1.0) above which a commit collection run is
+     * marked FAILED instead of publishing a false success signal. Below this ratio,
+     * the run still succeeds but failures are visible via WARN logs and counters.
+     * Default: 0.10 (10%)
+     */
+    private double analysisFailureRatioThreshold = 0.10;
+
+    @Override
+    public GitAnalysisProperties getProperties() {
+        return new GitAnalysisProperties(analysisFailureRatioThreshold);
+    }
 }

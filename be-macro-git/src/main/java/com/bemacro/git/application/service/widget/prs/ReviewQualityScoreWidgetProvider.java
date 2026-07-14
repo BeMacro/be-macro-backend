@@ -6,12 +6,12 @@ import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
 import com.bemacro.git.application.service.widget.AbstractGitWidgetProvider;
 import com.bemacro.git.application.service.widget.GitWidgetType;
-import com.bemacro.git.application.service.widget.prs.dto.ReviewQualityScoreData;
+import com.bemacro.git.application.dto.ReviewQualityScoreData;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.entity.PullRequestReview;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.valueobject.metrics.CycleTimeBreakdown;
-import com.bemacro.integration.core.presentation.model.PullRequestState;
+import com.bemacro.git.domain.valueobject.constants.PullRequestState;
 import com.bemacro.widget.domain.valueobject.TrendDirection;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
@@ -66,7 +66,7 @@ public class ReviewQualityScoreWidgetProvider extends AbstractGitWidgetProvider<
 
     @Override
     public ReviewQualityScoreData getData(WidgetRequest request) {
-        try {
+        return executeSafely(request, () -> {
             List<PullRequest> allPrs = fetchPullRequests(request);
 
             if (allPrs.isEmpty()) {
@@ -124,14 +124,11 @@ public class ReviewQualityScoreWidgetProvider extends AbstractGitWidgetProvider<
                     .avgCommentsPerPr(roundToOneDecimal(avgCommentsPerPr))
                     .totalPrs(allPrs.size())
                     .build();
-        } catch (Exception e) {
-            log.error("Error building Review Quality Score widget for analysis {}", request.getAnalysisId(), e);
-            return ReviewQualityScoreData.builder()
-                    .overallScore(0)
-                    .healthStatus("UNKNOWN")
-                    .totalPrs(0)
-                    .build();
-        }
+        }, () -> ReviewQualityScoreData.builder()
+                .overallScore(0)
+                .healthStatus("UNKNOWN")
+                .totalPrs(0)
+                .build());
     }
 
     // ========== Metric Calculations ==========
@@ -271,10 +268,6 @@ public class ReviewQualityScoreWidgetProvider extends AbstractGitWidgetProvider<
         if (overallScore >= 85) return "EXCELLENT";
         if (overallScore >= 70) return "GOOD";
         return "NEEDS_WORK";
-    }
-
-    private double roundToOneDecimal(double value) {
-        return Math.round(value * 10) / 10.0;
     }
 
     @Override

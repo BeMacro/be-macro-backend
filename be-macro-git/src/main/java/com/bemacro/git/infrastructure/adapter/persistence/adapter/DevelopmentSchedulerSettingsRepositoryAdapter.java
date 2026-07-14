@@ -1,12 +1,14 @@
 package com.bemacro.git.infrastructure.adapter.persistence.adapter;
 
+import com.bemacro.exception.Assert;
+import com.bemacro.exception.ErrorCode;
 import com.bemacro.git.application.port.output.GlobalDevelopmentAnalysisSettingsRepository;
 import com.bemacro.git.domain.entity.GlobalDevelopmentAnalysisSettings;
 import com.bemacro.git.domain.entity.settings.SchedulerSettings;
-import com.bemacro.git.infrastructure.adapter.web.mapper.SchedulerSettingsMapper;
+import com.bemacro.git.presentation.mapper.SchedulerSettingsMapper;
+import com.bemacro.scheduler.application.dto.SchedulerSettingsDto;
+import com.bemacro.scheduler.application.dto.UpdateSchedulerSettingsRequest;
 import com.bemacro.scheduler.application.port.output.SchedulerSettingsRepository;
-import com.bemacro.scheduler.presentation.dto.SchedulerSettingsDto;
-import com.bemacro.scheduler.presentation.request.UpdateSchedulerSettingsRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Primary;
@@ -49,8 +51,8 @@ public class DevelopmentSchedulerSettingsRepositoryAdapter implements SchedulerS
     @Override
     @Transactional
     public SchedulerSettingsDto save(UpdateSchedulerSettingsRequest request) {
-        GlobalDevelopmentAnalysisSettings global = repository.find()
-                .orElseThrow(() -> new IllegalStateException("Global development settings not found. Bootstrap should have initialized them."));
+        GlobalDevelopmentAnalysisSettings global = Assert.requirePresent(
+                repository.find(), ErrorCode.NOT_FOUND, "error.globalSettingsNotFound");
         if (global.getSchedulerSettings() == null) {
             global.setSchedulerSettings(new SchedulerSettings());
         }

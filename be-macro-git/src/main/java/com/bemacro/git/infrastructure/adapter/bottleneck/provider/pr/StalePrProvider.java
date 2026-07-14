@@ -1,5 +1,6 @@
 package com.bemacro.git.infrastructure.adapter.bottleneck.provider.pr;
 
+import com.bemacro.exception.ErrorCode;
 import com.bemacro.git.infrastructure.adapter.bottleneck.provider.BottleneckProviderSupport.Thresholds;
 import com.bemacro.bottleneck.application.dto.AffectedItemDto;
 import com.bemacro.bottleneck.application.service.RuleEvaluationService;
@@ -7,6 +8,7 @@ import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.domain.entity.DevelopmentAnalysis;
 import com.bemacro.git.domain.entity.PullRequest;
+import com.bemacro.git.domain.exception.GitException;
 import com.bemacro.widget.application.dto.response.TableWidgetData;
 import org.springframework.stereotype.Component;
 
@@ -77,7 +79,7 @@ public class StalePrProvider extends AbstractPrRuleProvider {
     @Override
     protected List<AffectedItemDto> evaluateAndCollect(List<PullRequest> prs, Thresholds thresholds) {
         // Not used — getAffectedItems is overridden to inject Instant.now()
-        throw new UnsupportedOperationException("StalePrProvider overrides getAffectedItems directly");
+        throw new GitException(ErrorCode.NOT_IMPLEMENTED, "error.stalePrProviderDirectEvaluateAndCollectNotSupported");
     }
 
     @Override

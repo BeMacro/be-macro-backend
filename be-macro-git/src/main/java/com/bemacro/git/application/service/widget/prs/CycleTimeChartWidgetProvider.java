@@ -6,11 +6,11 @@ import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
 import com.bemacro.git.application.service.widget.AbstractGitWidgetProvider;
 import com.bemacro.git.application.service.widget.GitWidgetType;
-import com.bemacro.git.application.service.widget.prs.dto.CycleTimeChartData;
+import com.bemacro.git.application.dto.CycleTimeChartData;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.domain.valueobject.metrics.CycleTimeBreakdown;
-import com.bemacro.integration.core.presentation.model.PullRequestState;
+import com.bemacro.git.domain.valueobject.constants.PullRequestState;
 import com.bemacro.widget.domain.valueobject.TrendDirection;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.domain.WidgetType;
@@ -48,12 +48,8 @@ public class CycleTimeChartWidgetProvider extends AbstractGitWidgetProvider<Cycl
 
     @Override
     public CycleTimeChartData getData(WidgetRequest request) {
-        try {
-            List<PullRequest> allPrs = fetchPullRequests(request);
-
-            // Filter to merged PRs only (cycle time is only meaningful for merged PRs)
-            List<PullRequest> mergedPrs = allPrs.stream()
-                    .filter(pr -> pr.getState() == PullRequestState.MERGED)
+        return executeSafely(request, () -> {
+            List<PullRequest> mergedPrs = fetchPullRequestsByState(request, PullRequestState.MERGED).stream()
                     .filter(PullRequest::hasComputedMetrics)
                     .toList();
 
@@ -67,16 +63,16 @@ public class CycleTimeChartWidgetProvider extends AbstractGitWidgetProvider<Cycl
             }
 
             // Extract cycle times
-            List<Double> pickupHours = extractPickupHours(mergedPrs);
-            List<Double> reviewHours = extractReviewHours(mergedPrs);
-            List<Double> mergeHours = extractMergeHours(mergedPrs);
-            List<Double> totalHours = extractTotalHours(mergedPrs);
+            List<Double> pickupHours = extractCycleTimeMetric(mergedPrs, CycleTimeBreakdown::pickupHours);
+            List<Double> reviewHours = extractCycleTimeMetric(mergedPrs, CycleTimeBreakdown::reviewHours);
+            List<Double> mergeHours = extractCycleTimeMetric(mergedPrs, CycleTimeBreakdown::mergeHours);
+            List<Double> totalHours = extractCycleTimeMetric(mergedPrs, CycleTimeBreakdown::totalHours);
 
             // Calculate averages
-            double avgPickup = average(pickupHours);
-            double avgReview = average(reviewHours);
-            double avgMerge = average(mergeHours);
-            double avgTotal = average(totalHours);
+            double avgPickup = stats.calculateMean(pickupHours);
+            double avgReview = stats.calculateMean(reviewHours);
+            double avgMerge = stats.calculateMean(mergeHours);
+            double avgTotal = stats.calculateMean(totalHours);
 
             // Calculate medians
             Double medianPickup = median(pickupHours);
@@ -121,87 +117,12 @@ public class CycleTimeChartWidgetProvider extends AbstractGitWidgetProvider<Cycl
                     .eliteBenchmarkHours(ELITE_BENCHMARK_HOURS)
                     .goodBenchmarkHours(GOOD_BENCHMARK_HOURS)
                     .build();
-        } catch (Exception e) {
-            log.error("Error building Cycle Time Chart widget for analysis {}", request.getAnalysisId(), e);
-            return CycleTimeChartData.builder()
-                    .prCount(0)
-                    .healthStatus("UNKNOWN")
-                    .eliteBenchmarkHours(ELITE_BENCHMARK_HOURS)
-                    .goodBenchmarkHours(GOOD_BENCHMARK_HOURS)
-                    .build();
-        }
-    }
-
-    private List<Double> extractPickupHours(List<PullRequest> prs) {
-        return prs.stream()
-                .map(pr -> pr.getComputedMetrics().cycleTimeBreakdown())
-                .filter(Objects::nonNull)
-                .map(CycleTimeBreakdown::pickupHours)
-                .filter(Objects::nonNull)
-                .toList();
-    }
-
-    private List<Double> extractReviewHours(List<PullRequest> prs) {
-        return prs.stream()
-                .map(pr -> pr.getComputedMetrics().cycleTimeBreakdown())
-                .filter(Objects::nonNull)
-                .map(CycleTimeBreakdown::reviewHours)
-                .filter(Objects::nonNull)
-                .toList();
-    }
-
-    private List<Double> extractMergeHours(List<PullRequest> prs) {
-        return prs.stream()
-                .map(pr -> pr.getComputedMetrics().cycleTimeBreakdown())
-                .filter(Objects::nonNull)
-                .map(CycleTimeBreakdown::mergeHours)
-                .filter(Objects::nonNull)
-                .toList();
-    }
-
-    private List<Double> extractTotalHours(List<PullRequest> prs) {
-        return prs.stream()
-                .map(pr -> pr.getComputedMetrics().cycleTimeBreakdown())
-                .filter(Objects::nonNull)
-                .map(CycleTimeBreakdown::totalHours)
-                .filter(Objects::nonNull)
-                .toList();
-    }
-
-    private double average(List<Double> values) {
-        if (values.isEmpty()) return 0.0;
-        return values.stream()
-                .mapToDouble(Double::doubleValue)
-                .average()
-                .orElse(0.0);
-    }
-
-    private Double median(List<Double> values) {
-        if (values.isEmpty()) return null;
-        List<Double> sorted = values.stream().sorted().toList();
-        int size = sorted.size();
-        if (size % 2 == 0) {
-            return (sorted.get(size / 2 - 1) + sorted.get(size / 2)) / 2.0;
-        } else {
-            return sorted.get(size / 2);
-        }
-    }
-
-    private Double percentile(List<Double> values, int percentile) {
-        if (values.isEmpty()) return null;
-        List<Double> sorted = values.stream().sorted().toList();
-        int index = (int) Math.ceil(percentile / 100.0 * sorted.size()) - 1;
-        index = Math.max(0, Math.min(index, sorted.size() - 1));
-        return sorted.get(index);
-    }
-
-    private double roundToOneDecimal(double value) {
-        return Math.round(value * 10) / 10.0;
-    }
-
-    private Double roundToOneDecimal(Double value) {
-        if (value == null) return null;
-        return Math.round(value * 10) / 10.0;
+        }, () -> CycleTimeChartData.builder()
+                .prCount(0)
+                .healthStatus("UNKNOWN")
+                .eliteBenchmarkHours(ELITE_BENCHMARK_HOURS)
+                .goodBenchmarkHours(GOOD_BENCHMARK_HOURS)
+                .build());
     }
 
     private String determineHealthStatus(double avgTotalHours) {
@@ -224,8 +145,7 @@ public class CycleTimeChartWidgetProvider extends AbstractGitWidgetProvider<Cycl
 
     @Override
     public TableWidgetData getDetailData(WidgetRequest request) {
-        List<PullRequest> prs = fetchPullRequests(request).stream()
-                .filter(pr -> pr.getState() == PullRequestState.MERGED)
+        List<PullRequest> prs = fetchPullRequestsByState(request, PullRequestState.MERGED).stream()
                 .filter(PullRequest::hasComputedMetrics)
                 .toList();
 

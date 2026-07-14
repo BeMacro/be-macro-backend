@@ -4,13 +4,11 @@ import com.bemacro.git.infrastructure.adapter.persistence.entity.BottleneckDetec
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-@Repository
 public interface BottleneckDetectionResultJpaRepository extends JpaRepository<BottleneckDetectionResultJpaEntity, UUID> {
 
     void deleteByDevelopmentAnalysisIdAndDateRangeStartAndDateRangeEnd(
@@ -28,13 +26,6 @@ public interface BottleneckDetectionResultJpaRepository extends JpaRepository<Bo
             @Param("analysisId") UUID developmentAnalysisId,
             @Param("rangeStart") Instant rangeStart,
             @Param("rangeEnd") Instant rangeEnd);
-
-    /**
-     * @deprecated Use findByDevelopmentAnalysisIdAndDateRangeOverlap instead for flexible range queries
-     */
-    @Deprecated
-    List<BottleneckDetectionResultJpaEntity> findByDevelopmentAnalysisIdAndDateRangeStartAndDateRangeEnd(
-            UUID developmentAnalysisId, Instant dateRangeStart, Instant dateRangeEnd);
 
     void deleteByDevelopmentAnalysisId(UUID developmentAnalysisId);
 }

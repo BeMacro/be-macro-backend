@@ -5,8 +5,6 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Embeddable;
 import java.time.LocalDate;
 
 /**
@@ -15,7 +13,6 @@ import java.time.LocalDate;
  *
  * @author Omer Karabas
  */
-@Embeddable
 @Data
 @Builder
 @NoArgsConstructor
@@ -28,7 +25,6 @@ public class SchedulerConfig {
      * Whether scheduler is enabled for this analysis.
      * Default: true (from global settings)
      */
-    @Column(name = "scheduler_enabled")
     private Boolean schedulerEnabled;
 
     /**
@@ -36,7 +32,6 @@ public class SchedulerConfig {
      * How often to check for new commits/PRs.
      * Default: 15 minutes (from global settings)
      */
-    @Column(name = "fetch_interval_minutes")
     private Integer fetchIntervalMinutes;
 
     /**
@@ -44,7 +39,6 @@ public class SchedulerConfig {
      * How often to recalculate metrics.
      * Default: 24 hours (from global settings)
      */
-    @Column(name = "reanalysis_interval_hours")
     private Integer reanalysisIntervalHours;
 
     // ============ ANALYSIS TIMEFRAME ============
@@ -54,7 +48,6 @@ public class SchedulerConfig {
      * How far back to fetch on first sync.
      * Default: 730 days / 2 years (from global settings)
      */
-    @Column(name = "initial_sync_days")
     private Integer initialSyncDays;
 
     /**
@@ -62,8 +55,7 @@ public class SchedulerConfig {
      * If set, overrides initialSyncDays.
      * Use this for precise date control.
      */
-    @Column(name = "analysis_start_date")
-    private LocalDate analysisStartDate;
+    private java.time.LocalDate analysisStartDate;
 
     // ============ ACTIVITY & HEALTH ============
 
@@ -72,7 +64,6 @@ public class SchedulerConfig {
      * Repository is marked inactive if no commits within this period.
      * Default: 30 days (from global settings)
      */
-    @Column(name = "inactive_threshold_days")
     private Integer inactiveThresholdDays;
 
     // ============ RETRY SETTINGS ============
@@ -81,14 +72,12 @@ public class SchedulerConfig {
      * Maximum retries on failure.
      * Default: 3 (from global settings)
      */
-    @Column(name = "max_retries")
     private Integer maxRetries;
 
     /**
      * Retry delay in milliseconds.
      * Default: 60000 / 1 minute (from global settings)
      */
-    @Column(name = "retry_delay_ms")
     private Long retryDelayMs;
 
     // ============ UTILITY METHODS ============
@@ -143,11 +132,11 @@ public class SchedulerConfig {
      * If analysisStartDate is set, returns that.
      * Otherwise calculates from initialSyncDays.
      */
-    public LocalDate getEffectiveStartDate() {
+    public java.time.LocalDate getEffectiveStartDate() {
         if (analysisStartDate != null) {
             return analysisStartDate;
         }
         int days = initialSyncDays != null ? initialSyncDays : 3650;
-        return LocalDate.now().minusDays(days);
+        return java.time.LocalDate.now().minusDays(days);
     }
 }

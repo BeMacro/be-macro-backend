@@ -14,7 +14,7 @@ import com.bemacro.widget.application.dto.response.TableWidgetData;
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.domain.valueobject.SortDirection;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
@@ -26,7 +26,7 @@ import java.util.*;
 /**
  * Provider for Commit List widget.
  */
-@Service
+@Component
 public class CommitListWidgetProvider extends AbstractGitWidgetProvider<TableWidgetData> {
 
     private final CommitMetricsCalculator commitMetricsCalculator;

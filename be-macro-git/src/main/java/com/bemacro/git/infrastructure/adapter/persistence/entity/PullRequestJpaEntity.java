@@ -2,7 +2,7 @@ package com.bemacro.git.infrastructure.adapter.persistence.entity;
 
 import com.bemacro.git.infrastructure.adapter.persistence.converter.ContributorJsonConverter;
 import com.bemacro.git.infrastructure.adapter.persistence.entity.CommitJpaEntity.ContributorJson;
-import com.bemacro.integration.core.presentation.model.PullRequestState;
+import com.bemacro.git.domain.valueobject.constants.PullRequestState;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.JdbcTypeCode;
@@ -83,7 +83,8 @@ public class PullRequestJpaEntity {
     @Column(name = "reverted_ref")
     private String revertedRef;
 
-    @Column(name = "created_at", nullable = false)
+    // TODO: Consider extending BaseEntity for consistent audit fields
+@Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
     @Column(name = "updated_at")

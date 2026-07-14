@@ -1,5 +1,6 @@
 package com.bemacro.git.infrastructure.adapter.persistence.converter;
 
+import com.bemacro.git.domain.exception.GitException;
 import com.bemacro.git.infrastructure.adapter.persistence.entity.FileChangeJpaEntity.ChangedLineJson;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -35,7 +36,7 @@ public class ChangedLineListJsonConverter implements AttributeConverter<List<Cha
             return objectMapper.writeValueAsString(attribute);
         } catch (JsonProcessingException e) {
             log.error("Failed to convert ChangedLine list to JSON", e);
-            throw new IllegalArgumentException("Failed to convert ChangedLine list to JSON", e);
+            throw new GitException("Failed to convert ChangedLine list to JSON", e);
         }
     }
 
@@ -48,7 +49,7 @@ public class ChangedLineListJsonConverter implements AttributeConverter<List<Cha
             return objectMapper.readValue(dbData, new TypeReference<List<ChangedLineJson>>() {});
         } catch (JsonProcessingException e) {
             log.error("Failed to parse ChangedLine list JSON", e);
-            throw new IllegalArgumentException("Failed to parse ChangedLine list JSON", e);
+            throw new GitException("Failed to parse ChangedLine list JSON", e);
         }
     }
 }

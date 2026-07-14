@@ -8,10 +8,13 @@ import com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot;
 import com.bemacro.git.domain.valueobject.metrics.WorkTypeBreakdown;
 import lombok.Builder;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
+import org.springframework.dao.DataAccessException;
+import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Service for calculating work type metrics for Pull Requests based on their commits.
@@ -28,7 +31,7 @@ import java.util.UUID;
  * @author Ömer Karabaş
  */
 @Slf4j
-@Service
+@Component
 public class PrMetricsCalculator {
 
     private final CommitMetricsCalculator commitMetricsCalculator;
@@ -63,19 +66,26 @@ public class PrMetricsCalculator {
             return PrWorkTypeMetrics.empty();
         }
 
-        // Fetch all commits
-        List<Commit> commits = relationships.stream()
-                .map(rel -> {
-                    try {
-                        return commitRepository.findBySha(rel.getCommitSha()).orElse(null);
-                    } catch (Exception e) {
-                        log.warn("Failed to fetch commit {} for PR {}: {}",
-                                rel.getCommitSha(), prId, e.getMessage());
-                        return null;
-                    }
-                })
-                .filter(c -> c != null)
-                .toList();
+        // Fetch all commits, counting lookup failures so they are surfaced (not silently swallowed)
+        AtomicInteger commitLookupFailures = new AtomicInteger(0);
+        List<Commit> commits = new ArrayList<>();
+        for (com.bemacro.git.domain.entity.PullRequestCommit rel : relationships) {
+            try {
+                Commit commit = commitRepository.findBySha(rel.getCommitSha()).orElse(null);
+                if (commit != null) {
+                    commits.add(commit);
+                }
+            } catch (DataAccessException e) {
+                commitLookupFailures.incrementAndGet();
+                log.warn("Failed to fetch commit {} for PR {}: {}",
+                        rel.getCommitSha(), prId, e.getMessage());
+            }
+        }
+
+        if (commitLookupFailures.get() > 0) {
+            log.error("PrMetricsCalculator: {} commit(s) failed lookup for PR {} (metrics may be under-calculated)",
+                    commitLookupFailures.get(), prId);
+        }
 
         if (commits.isEmpty()) {
             log.debug("No valid commits found for PR {}", prId);

@@ -1,9 +1,9 @@
 package com.bemacro.git.application.port.output;
 
+import com.bemacro.common.model.PortPage;
+import com.bemacro.common.model.PortPageable;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.query.PullRequestFilterCriteria;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 import java.util.Optional;
@@ -25,7 +25,12 @@ public interface PullRequestRepository {
     /**
      * Finds pull requests by filter criteria with pagination.
      */
-    Page<PullRequest> find(PullRequestFilterCriteria criteria, Pageable pageable);
+    PortPage<PullRequest> find(PullRequestFilterCriteria criteria, PortPageable pageable);
+
+    /**
+     * Finds all pull requests matching the filter criteria without pagination.
+     */
+    List<PullRequest> findAll(PullRequestFilterCriteria criteria);
 
     /**
      * Counts pull requests matching the filter criteria.
