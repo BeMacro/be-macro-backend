@@ -33,11 +33,16 @@
         </dependency>
         <dependency>
             <groupId>com.bemacro</groupId>
-            <artifactId>be-macro-integration-core</artifactId>
+            <artifactId>be-macro-http</artifactId>
         </dependency>
         <dependency>
             <groupId>com.bemacro</groupId>
             <artifactId>be-macro-datasource-model</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.bemacro</groupId>
+            <artifactId>be-macro-datasource</artifactId>
+            <version>${project.version}</version>
         </dependency>
         <dependency>
             <groupId>com.bemacro</groupId>
@@ -55,11 +60,6 @@
             <groupId>com.bemacro</groupId>
             <artifactId>be-macro-query</artifactId>
         </dependency>
-        <dependency>
-            <groupId>com.bemacro</groupId>
-            <artifactId>be-macro-messaging</artifactId>
-        </dependency>
-
         <!-- Spring -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -74,6 +74,17 @@
         <dependency>
             <groupId>org.mapstruct</groupId>
             <artifactId>mapstruct</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-collections4</artifactId>
+            <version>4.4</version>
         </dependency>
     </dependencies>
 </project>

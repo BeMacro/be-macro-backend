@@ -1,18 +1,15 @@
 package com.bemacro.dora.application.service;
 
+import com.bemacro.dora.application.dto.CreateDoraAnalysisRequest;
+import com.bemacro.dora.application.dto.UpdateDoraAnalysisRequest;
+import com.bemacro.dora.application.port.output.DoraAnalysisDevelopmentLinkRepository;
+import com.bemacro.dora.application.port.output.DoraEnvironmentConfigRepository;
 import com.bemacro.dora.domain.entity.DoraAnalysis;
 import com.bemacro.dora.domain.entity.DoraAnalysisDevelopmentLink;
 import com.bemacro.dora.domain.entity.DoraEnvironmentConfig;
+import com.bemacro.dora.domain.port.output.DeploymentRepository;
 import com.bemacro.dora.domain.port.output.DoraAnalysisRepository;
 import com.bemacro.dora.domain.port.output.DoraMetricSnapshotRepository;
-import com.bemacro.dora.infrastructure.adapter.persistence.entity.DoraAnalysisDevelopmentLinkJpaEntity;
-import com.bemacro.dora.infrastructure.adapter.persistence.entity.DoraEnvironmentConfigJpaEntity;
-import com.bemacro.dora.infrastructure.adapter.persistence.mapper.DoraAnalysisDataAccessMapper;
-import com.bemacro.dora.infrastructure.adapter.persistence.repository.DeploymentJpaRepository;
-import com.bemacro.dora.infrastructure.adapter.persistence.repository.DoraAnalysisDevelopmentLinkJpaRepository;
-import com.bemacro.dora.infrastructure.adapter.persistence.repository.DoraEnvironmentConfigJpaRepository;
-import com.bemacro.dora.infrastructure.adapter.web.dto.CreateDoraAnalysisRequest;
-import com.bemacro.dora.infrastructure.adapter.web.dto.UpdateDoraAnalysisRequest;
 import com.bemacro.dora.model.enums.DoraAnalysisStatus;
 import com.bemacro.exception.BusinessException;
 import com.bemacro.exception.ErrorCode;
@@ -35,10 +32,9 @@ public class DoraAnalysisService {
 
     private final DoraAnalysisRepository analysisRepository;
     private final DoraMetricSnapshotRepository snapshotRepository;
-    private final DeploymentJpaRepository deploymentRepository;
-    private final DoraAnalysisDevelopmentLinkJpaRepository linkRepository;
-    private final DoraEnvironmentConfigJpaRepository envConfigRepository;
-    private final DoraAnalysisDataAccessMapper mapper;
+    private final DeploymentRepository deploymentRepository;
+    private final DoraAnalysisDevelopmentLinkRepository linkRepository;
+    private final DoraEnvironmentConfigRepository envConfigRepository;
     private final DeploymentCollectionService deploymentCollectionService;
     private final DoraMetricsCalculationService metricsCalculationService;
 
@@ -64,7 +60,7 @@ public class DoraAnalysisService {
         // Create development analysis links
         if (request.developmentAnalysisIds() != null) {
             for (UUID devAnalysisId : request.developmentAnalysisIds()) {
-                linkRepository.save(DoraAnalysisDevelopmentLinkJpaEntity.builder()
+                linkRepository.save(DoraAnalysisDevelopmentLink.builder()
                         .doraAnalysisId(analysis.getId())
                         .developmentAnalysisId(devAnalysisId)
                         .build());
@@ -74,7 +70,7 @@ public class DoraAnalysisService {
         // Create environment configs
         if (request.environments() != null) {
             for (var envReq : request.environments()) {
-                envConfigRepository.save(DoraEnvironmentConfigJpaEntity.builder()
+                envConfigRepository.save(DoraEnvironmentConfig.builder()
                         .doraAnalysisId(analysis.getId())
                         .environmentName(envReq.environmentName())
                         .environmentType(envReq.environmentType())
@@ -111,7 +107,7 @@ public class DoraAnalysisService {
         if (request.developmentAnalysisIds() != null) {
             linkRepository.deleteByDoraAnalysisId(id);
             for (UUID devId : request.developmentAnalysisIds()) {
-                linkRepository.save(DoraAnalysisDevelopmentLinkJpaEntity.builder()
+                linkRepository.save(DoraAnalysisDevelopmentLink.builder()
                         .doraAnalysisId(id)
                         .developmentAnalysisId(devId)
                         .build());
@@ -201,9 +197,7 @@ public class DoraAnalysisService {
     }
 
     public List<DoraEnvironmentConfig> getEnvironmentConfigs(UUID analysisId) {
-        return envConfigRepository.findByDoraAnalysisId(analysisId).stream()
-                .map(mapper::toEnvConfigDomain)
-                .toList();
+        return envConfigRepository.findByDoraAnalysisId(analysisId);
     }
 
     @Transactional
@@ -211,7 +205,7 @@ public class DoraAnalysisService {
         envConfigRepository.deleteByDoraAnalysisId(analysisId);
         for (DoraEnvironmentConfig config : configs) {
             config.setDoraAnalysisId(analysisId);
-            envConfigRepository.save(mapper.toEnvConfigJpaEntity(config));
+            envConfigRepository.save(config);
         }
     }
 }

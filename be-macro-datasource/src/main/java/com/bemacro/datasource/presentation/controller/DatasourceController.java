@@ -6,7 +6,7 @@ import com.bemacro.datasource.application.service.DatasourceService;
 import com.bemacro.datasource.model.dto.request.CreateDatasourceRequest;
 import com.bemacro.datasource.model.dto.response.DatasourceResponse;
 import com.bemacro.datasource.model.enums.IntegrationCategory;
-import com.bemacro.integration.core.presentation.model.TestConnectionResponse;
+import com.bemacro.http.model.TestConnectionResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

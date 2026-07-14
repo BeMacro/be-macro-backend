@@ -1,17 +1,17 @@
 package com.bemacro.datasource.application.service;
 
 import com.bemacro.common.model.PageResponse;
+import com.bemacro.common.model.PortPage;
 import com.bemacro.datasource.application.port.output.DatasourceHistoryRepository;
 import com.bemacro.datasource.domain.entity.DatasourceHistory;
 import com.bemacro.datasource.model.dto.request.HistoryFilterRequest;
 import com.bemacro.datasource.model.dto.response.DatasourceStatsResponse;
 import com.bemacro.datasource.model.dto.response.HistoryResponse;
 import com.bemacro.datasource.model.dto.response.TimelineResponse;
-import com.bemacro.messaging.event.HistoryStatus;
-import com.bemacro.messaging.event.HistoryEventType;
+import com.bemacro.datasource.model.enums.HistoryStatus;
+import com.bemacro.datasource.model.enums.HistoryEventType;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -41,8 +41,8 @@ public class DatasourceHistoryService {
         @Transactional(readOnly = true)
         public PageResponse<HistoryResponse> getHistory(UUID datasourceId, HistoryFilterRequest filter) {
                 // Delegate query construction to the Port Adapter
-                Page<DatasourceHistory> page = historyRepository.findHistory(datasourceId, filter,
-                                filter.toPageable("occurredAt"));
+                PortPage<DatasourceHistory> page = historyRepository.findHistory(datasourceId, filter,
+                                filter.toPortPageable("occurredAt"));
 
                 return PageResponse.from(page, this::toResponse);
         }

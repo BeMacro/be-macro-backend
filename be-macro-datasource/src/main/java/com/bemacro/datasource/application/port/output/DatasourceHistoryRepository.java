@@ -1,10 +1,10 @@
 package com.bemacro.datasource.application.port.output;
 
+import com.bemacro.common.model.PortPage;
+import com.bemacro.common.model.PortPageable;
 import com.bemacro.datasource.domain.entity.DatasourceHistory;
 import com.bemacro.datasource.model.dto.request.HistoryFilterRequest;
-import com.bemacro.messaging.event.HistoryStatus;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
+import com.bemacro.datasource.model.enums.HistoryStatus;
 
 import java.time.Instant;
 import java.util.List;
@@ -19,7 +19,7 @@ public interface DatasourceHistoryRepository {
         /**
          * Finds history records based on dynamic filter.
          */
-        Page<DatasourceHistory> findHistory(UUID datasourceId, HistoryFilterRequest filter, Pageable pageable);
+        PortPage<DatasourceHistory> findHistory(UUID datasourceId, HistoryFilterRequest filter, PortPageable pageable);
 
         /**
          * Counts runs since timestamp.

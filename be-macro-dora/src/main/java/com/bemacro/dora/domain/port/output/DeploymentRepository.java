@@ -21,4 +21,6 @@ public interface DeploymentRepository {
     List<Deployment> findByAnalysisIdAndStatus(UUID analysisId, DeploymentStatus status);
     long countByAnalysisId(UUID analysisId);
     Optional<Deployment> findNextSuccessfulDeployment(UUID analysisId, String environment, Instant after);
+
+    void deleteByDoraAnalysisId(UUID doraAnalysisId);
 }

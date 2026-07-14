@@ -1,9 +1,9 @@
 package com.bemacro.datasource.infrastructure.adapter.git;
 
+import com.bemacro.datasource.application.dto.DatasourceInfo;
+import com.bemacro.datasource.application.port.output.DatasourceProvider;
 import com.bemacro.datasource.application.port.output.DatasourceRepository;
 import com.bemacro.datasource.domain.entity.Datasource;
-import com.bemacro.git.application.port.output.DatasourceInfo;
-import com.bemacro.git.application.port.output.DatasourceProvider;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -49,8 +49,8 @@ public class DatasourceProviderAdapter implements DatasourceProvider {
                     owner = parts[0];
                     repo = parts[1];
                 }
-            } catch (Exception e) {
-                // Log or ignore, return partially filled info
+            } catch (IllegalArgumentException e) {
+                // Ignore, return partially filled info
             }
         }
 

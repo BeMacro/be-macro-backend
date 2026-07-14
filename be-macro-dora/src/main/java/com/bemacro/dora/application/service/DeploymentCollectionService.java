@@ -1,64 +1,78 @@
 package com.bemacro.dora.application.service;
 
 import com.bemacro.dora.application.port.output.CicdIntegrationPort;
+import com.bemacro.dora.application.port.output.DeploymentSyncStateRepository;
 import com.bemacro.dora.domain.entity.Deployment;
+import com.bemacro.dora.domain.entity.DeploymentSyncState;
 import com.bemacro.dora.domain.entity.DoraAnalysis;
 import com.bemacro.dora.domain.port.output.DeploymentRepository;
 import com.bemacro.dora.domain.port.output.DoraAnalysisRepository;
-import com.bemacro.dora.infrastructure.adapter.persistence.repository.DeploymentSyncStateJpaRepository;
 import com.bemacro.dora.model.enums.DeploymentStatus;
-import com.bemacro.integration.core.presentation.model.cicd.DeploymentResponse;
+import com.bemacro.dora.presentation.dto.cicd.DeploymentResponse;
+import com.bemacro.exception.Assert;
+import com.bemacro.exception.ErrorCode;
+import com.bemacro.datasource.application.port.output.DatasourceQueryPort;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
-/**
- * Collects deployments from CI/CD platforms and persists them.
- */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class DeploymentCollectionService {
 
-    private final CicdIntegrationPort cicdIntegrationPort;
+    private final Map<String, CicdIntegrationPort> cicdProviders;
+    private final DatasourceQueryPort datasourceQueryPort;
     private final DeploymentRepository deploymentRepository;
     private final DoraAnalysisRepository analysisRepository;
-    private final DeploymentSyncStateJpaRepository syncStateRepository;
+    private final DeploymentSyncStateRepository syncStateRepository;
+    private final @Lazy DeploymentCollectionService self;
 
-    @Transactional
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public int collectDeployments(UUID analysisId) {
-        DoraAnalysis analysis = analysisRepository.findById(analysisId)
-                .orElseThrow(() -> new IllegalArgumentException("DORA analysis not found: " + analysisId));
+        DoraAnalysis analysis = Assert.requirePresent(
+                analysisRepository.findById(analysisId),
+                ErrorCode.NOT_FOUND,
+                "error.doraAnalysisNotFound",
+                analysisId);
 
-        // Get or create sync state
         var syncStateOpt = syncStateRepository.findByDoraAnalysisId(analysisId);
         Instant since = syncStateOpt
-                .map(syncState -> syncState.getLastDeploymentAt())
+                .map(DeploymentSyncState::getLastDeploymentAt)
                 .orElse(null);
 
         log.info("Collecting deployments for analysis {} (since: {})", analysisId, since);
 
-        // Mark sync state as running
-        var syncStateJpa = syncStateOpt.orElse(
-                com.bemacro.dora.infrastructure.adapter.persistence.entity.DeploymentSyncStateJpaEntity.builder()
+        var syncState = syncStateOpt.orElse(
+                DeploymentSyncState.builder()
                         .doraAnalysisId(analysisId)
                         .status("RUNNING")
                         .build()
         );
-        syncStateJpa.setStatus("RUNNING");
-        syncStateRepository.save(syncStateJpa);
+        syncState.setStatus("RUNNING");
+        syncStateRepository.save(syncState);
 
         try {
-            // Fetch from CI/CD platform
-            List<DeploymentResponse> responses = cicdIntegrationPort.fetchDeployments(
-                    analysis.getCicdDatasourceId(),
+            UUID cicdDatasourceId = analysis.getCicdDatasourceId();
+            String platformKey = analysis.getCicdPlatform().name().toLowerCase();
+            CicdIntegrationPort provider = cicdProviders.get(platformKey);
+            Assert.notNull(provider, ErrorCode.NOT_FOUND, "error.cicdProviderNotFound", platformKey);
+
+            String token = datasourceQueryPort.getToken(cicdDatasourceId);
+            String url = datasourceQueryPort.getUrl(cicdDatasourceId);
+
+            List<DeploymentResponse> responses = provider.fetchDeployments(
+                    token, url,
                     analysis.getProjectIdentifier(),
-                    null, // all environments
+                    null,
                     since,
                     Instant.now()
             );
@@ -67,7 +81,6 @@ public class DeploymentCollectionService {
             Instant latestDeploymentAt = since;
 
             for (DeploymentResponse response : responses) {
-                // Upsert: check if deployment already exists
                 var existing = deploymentRepository.findByAnalysisIdAndExternalId(analysisId, response.externalId());
 
                 Deployment deployment = Deployment.builder()
@@ -83,10 +96,10 @@ public class DeploymentCollectionService {
                         .triggeredBy(response.triggeredBy())
                         .build();
 
-                if (existing.isPresent()) {
-                    deployment.setId(existing.get().getId());
-                    deployment.setCreatedAt(existing.get().getCreatedAt());
-                }
+                existing.ifPresent(e -> {
+                    deployment.setId(e.getId());
+                    deployment.setCreatedAt(e.getCreatedAt());
+                });
 
                 deploymentRepository.save(deployment);
                 syncCount++;
@@ -96,15 +109,13 @@ public class DeploymentCollectionService {
                 }
             }
 
-            // Update sync state
-            syncStateJpa.setStatus("IDLE");
-            syncStateJpa.setLastSyncAt(Instant.now());
-            syncStateJpa.setLastDeploymentAt(latestDeploymentAt);
-            syncStateJpa.setLastSyncCount(syncCount);
-            syncStateJpa.setLastError(null);
-            syncStateRepository.save(syncStateJpa);
+            syncState.setStatus("IDLE");
+            syncState.setLastSyncAt(Instant.now());
+            syncState.setLastDeploymentAt(latestDeploymentAt);
+            syncState.setLastSyncCount(syncCount);
+            syncState.setLastError(null);
+            syncStateRepository.save(syncState);
 
-            // Update analysis total
             long total = deploymentRepository.countByAnalysisId(analysisId);
             analysis.setTotalDeployments(total);
             analysisRepository.save(analysis);
@@ -114,10 +125,24 @@ public class DeploymentCollectionService {
 
         } catch (Exception e) {
             log.error("Failed to collect deployments for analysis {}", analysisId, e);
-            syncStateJpa.setStatus("FAILED");
-            syncStateJpa.setLastError(e.getMessage());
-            syncStateRepository.save(syncStateJpa);
+            self.markSyncFailed(analysisId, e.getMessage());
             throw e;
+        }
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void markSyncFailed(UUID analysisId, String errorMessage) {
+        try {
+            var syncStateOpt = syncStateRepository.findByDoraAnalysisId(analysisId);
+            if (syncStateOpt.isPresent()) {
+                var syncState = syncStateOpt.get();
+                syncState.setStatus("FAILED");
+                syncState.setLastError(errorMessage != null ? errorMessage : "Unknown error");
+                syncStateRepository.save(syncState);
+                log.info("Marked deployment sync state as FAILED for analysis {}", analysisId);
+            }
+        } catch (Exception ex) {
+            log.error("Failed to mark sync state as FAILED for analysis {}", analysisId, ex);
         }
     }
 

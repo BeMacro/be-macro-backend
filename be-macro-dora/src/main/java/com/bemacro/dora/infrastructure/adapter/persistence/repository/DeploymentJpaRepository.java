@@ -3,14 +3,12 @@ package com.bemacro.dora.infrastructure.adapter.persistence.repository;
 import com.bemacro.dora.infrastructure.adapter.persistence.entity.DeploymentJpaEntity;
 import com.bemacro.dora.model.enums.DeploymentStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-@Repository
 public interface DeploymentJpaRepository extends JpaRepository<DeploymentJpaEntity, UUID> {
 
     Optional<DeploymentJpaEntity> findByDoraAnalysisIdAndExternalId(UUID doraAnalysisId, String externalId);

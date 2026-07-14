@@ -31,8 +31,7 @@ public class DatasourceControllerAdvice extends BaseControllerAdvice {
         log.error("DatasourceException occurred: {}", e.getMessage());
 
         Object[] args = null;
-        if (e instanceof DatasourceInUseException) {
-            DatasourceInUseException inUseEx = (DatasourceInUseException) e;
+        if (e instanceof DatasourceInUseException inUseEx) {
             String items = String.join(", ", inUseEx.getDependentItemNames());
             args = new Object[] { items };
         } else {

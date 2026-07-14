@@ -2,7 +2,7 @@ package com.bemacro.datasource.infrastructure.adapter.messaging;
 
 import com.bemacro.datasource.application.port.output.DatasourceRelationRepository;
 import com.bemacro.datasource.domain.entity.DatasourceRelation;
-import com.bemacro.messaging.event.analysis.AnalysisCreatedEvent;
+import com.bemacro.datasource.model.event.analysis.AnalysisCreatedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;

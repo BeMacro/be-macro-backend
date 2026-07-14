@@ -6,17 +6,17 @@ import com.bemacro.datasource.domain.entity.DatasourceHistory;
 import com.bemacro.datasource.domain.exception.DatasourceErrorCode;
 import com.bemacro.datasource.domain.exception.DatasourceException;
 import com.bemacro.datasource.domain.exception.DatasourceNotFoundException;
-import com.bemacro.datasource.infrastructure.adapter.integration.IntegrationAdapterRegistry;
+import com.bemacro.datasource.application.port.output.IntegrationAdapterLookupPort;
+import com.bemacro.datasource.application.port.output.IntegrationPort;
 import com.bemacro.datasource.model.dto.request.CreateDatasourceRequest;
 import com.bemacro.datasource.model.enums.DatasourceStatus;
 import com.bemacro.exception.Assert;
 import com.bemacro.exception.BusinessException;
 import com.bemacro.exception.ErrorCode;
-import com.bemacro.integration.core.application.port.output.IntegrationPort;
-import com.bemacro.integration.core.presentation.model.TestConnectionRequest;
-import com.bemacro.integration.core.presentation.model.TestConnectionResponse;
-import com.bemacro.messaging.event.HistoryEventType;
-import com.bemacro.messaging.event.HistoryStatus;
+import com.bemacro.http.model.TestConnectionRequest;
+import com.bemacro.http.model.TestConnectionResponse;
+import com.bemacro.datasource.model.enums.HistoryEventType;
+import com.bemacro.datasource.model.enums.HistoryStatus;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -44,7 +44,7 @@ public class DatasourceConnectionService {
 
     private final DatasourceRepository datasourceRepository;
     private final DatasourceHistoryService historyService;
-    private final IntegrationAdapterRegistry adapterRegistry;
+    private final IntegrationAdapterLookupPort adapterRegistry;
     private final ObjectMapper objectMapper;
 
     @Value("${bemacro.datasource.inactive-threshold:5}")
@@ -179,18 +179,8 @@ public class DatasourceConnectionService {
     }
 
     private Datasource findById(UUID id) {
-        return Assert.requirePresent(
-                datasourceRepository.findById(id),
-                DatasourceErrorCode.DATASOURCE_NOT_FOUND,
-                "error.datasourceNotFound",
-                (code, msg, params) -> {
-                    UUID datasourceId = params != null && params.length > 0 && params[0] instanceof UUID 
-                            ? (UUID) params[0] 
-                            : id;
-                    return new DatasourceNotFoundException(datasourceId);
-                },
-                id
-        );
+        return datasourceRepository.findById(id)
+                .orElseThrow(() -> new DatasourceNotFoundException(id));
     }
 
     private Map<String, String> parseCredentials(String credentialsJson) {

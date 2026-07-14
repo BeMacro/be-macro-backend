@@ -47,12 +47,10 @@ public class RecoveryTimeCalculator {
             var nextSuccess = deploymentRepository.findNextSuccessfulDeployment(
                     analysisId, failed.getEnvironment(), failed.getCompletedAt());
 
-            if (nextSuccess.isPresent() && nextSuccess.get().getCompletedAt() != null) {
-                double minutes = Duration.between(failed.getCompletedAt(), nextSuccess.get().getCompletedAt()).toMinutes();
-                if (minutes >= 0) {
-                    recoveryTimes.add(minutes);
-                }
-            }
+            nextSuccess.filter(next -> next.getCompletedAt() != null)
+                .map(next -> (double) Duration.between(failed.getCompletedAt(), next.getCompletedAt()).toMinutes())
+                .filter(minutes -> minutes >= 0)
+                .ifPresent(recoveryTimes::add);
         }
 
         if (recoveryTimes.isEmpty()) {

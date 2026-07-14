@@ -1,17 +1,22 @@
 package com.bemacro.datasource.infrastructure.adapter.persistence;
 
 import com.bemacro.common.filter.SpecificationBuilder;
+import com.bemacro.common.model.PortPage;
+import com.bemacro.common.model.PortPageable;
+import com.bemacro.common.model.SortDirection;
 import com.bemacro.datasource.application.port.output.DatasourceHistoryRepository;
 import com.bemacro.datasource.domain.entity.DatasourceHistory;
+import com.bemacro.datasource.infrastructure.adapter.persistence.entity.DatasourceHistoryJpaEntity;
+import com.bemacro.datasource.infrastructure.adapter.persistence.mapper.DatasourceHistoryDataAccessMapper;
 import com.bemacro.datasource.infrastructure.adapter.persistence.repository.DatasourceHistoryJpaRepository;
 import com.bemacro.datasource.model.dto.request.HistoryFilterRequest;
 import com.bemacro.datasource.model.enums.HistoryCategory;
-import com.bemacro.messaging.event.HistoryEventType;
-import com.bemacro.messaging.event.HistoryStatus;
+import com.bemacro.datasource.model.enums.HistoryEventType;
+import com.bemacro.datasource.model.enums.HistoryStatus;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
 
@@ -21,22 +26,19 @@ import java.util.UUID;
 
 import static com.bemacro.datasource.infrastructure.adapter.persistence.DatasourceHistorySpecifications.*;
 
-/**
- * Adapter implementation for DatasourceHistoryRepository port.
- * Handles mapping between Domain/Application requests and JPA specifications.
- */
 @Component
 @RequiredArgsConstructor
 public class DatasourceHistoryPersistenceAdapter implements DatasourceHistoryRepository {
 
     private final DatasourceHistoryJpaRepository jpaRepository;
+    private final DatasourceHistoryDataAccessMapper mapper;
 
     @Override
-    public Page<DatasourceHistory> findHistory(UUID datasourceId, HistoryFilterRequest filter, Pageable pageable) {
+    public PortPage<DatasourceHistory> findHistory(UUID datasourceId, HistoryFilterRequest filter, PortPageable portPageable) {
         List<HistoryEventType> eventTypes = getEventTypesByCategory(filter.getCategory());
 
         // Building specification entirely within infrastructure layer
-        Specification<DatasourceHistory> spec = SpecificationBuilder.<DatasourceHistory>of()
+        Specification<DatasourceHistoryJpaEntity> spec = SpecificationBuilder.<DatasourceHistoryJpaEntity>of()
                 .and(hasDatasourceId(datasourceId))
                 .and(hasEventTypeIn(eventTypes))
                 .and(hasStatus(filter.getStatus()))
@@ -46,7 +48,18 @@ public class DatasourceHistoryPersistenceAdapter implements DatasourceHistoryRep
                 .and(durationBetween(filter.getMinDuration(), filter.getMaxDuration()))
                 .build();
 
-        return jpaRepository.findAll(spec, pageable);
+        Pageable springPageable = toSpringPageable(portPageable);
+        return PortPage.from(jpaRepository.findAll(spec, springPageable).map(mapper::toDomain));
+    }
+
+    private static Pageable toSpringPageable(PortPageable portPageable) {
+        if (portPageable == null || !portPageable.isSorted()) {
+            return PageRequest.of(portPageable.getPage(), portPageable.getSize());
+        }
+        Sort.Direction direction = portPageable.getSortDirection() == SortDirection.DESC
+                ? Sort.Direction.DESC : Sort.Direction.ASC;
+        return PageRequest.of(portPageable.getPage(), portPageable.getSize(),
+                Sort.by(direction, portPageable.getSortField()));
     }
 
     @Override
@@ -66,13 +79,13 @@ public class DatasourceHistoryPersistenceAdapter implements DatasourceHistoryRep
 
     @Override
     public List<DatasourceHistory> getTimelineEvents(UUID datasourceId) {
-        return jpaRepository.findAllByDatasourceIdForTimeline(datasourceId);
+        return jpaRepository.findAllByDatasourceIdForTimeline(datasourceId).stream().map(mapper::toDomain).toList();
     }
 
     @Override
     public List<DatasourceHistory> getLastConnectionTests(UUID datasourceId, int limit) {
         Pageable pageable = PageRequest.of(0, limit);
-        return jpaRepository.findLastConnectionTests(datasourceId, pageable);
+        return jpaRepository.findLastConnectionTests(datasourceId, pageable).stream().map(mapper::toDomain).toList();
     }
 
     @Override
@@ -82,11 +95,12 @@ public class DatasourceHistoryPersistenceAdapter implements DatasourceHistoryRep
 
     @Override
     public DatasourceHistory save(DatasourceHistory history) {
-        return jpaRepository.save(history);
+        DatasourceHistoryJpaEntity jpaEntity = mapper.toJpaEntity(history);
+        DatasourceHistoryJpaEntity saved = jpaRepository.save(jpaEntity);
+        return mapper.toDomain(saved);
     }
 
-    // Helper logic moved from Service to Adapter (as it relates to query
-    // construction)
+    // Helper logic moved from Service to Adapter (as it relates to query construction)
     private List<HistoryEventType> getEventTypesByCategory(HistoryCategory category) {
         if (category == null || category == HistoryCategory.ALL) {
             return null;

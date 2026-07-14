@@ -2,13 +2,12 @@ package com.bemacro.dora.application.service;
 
 import com.bemacro.dora.domain.entity.Deployment;
 import com.bemacro.dora.domain.entity.DoraAnalysis;
-import com.bemacro.dora.domain.entity.DoraEnvironmentConfig;
 import com.bemacro.dora.domain.entity.DoraMetricSnapshot;
 import com.bemacro.dora.domain.port.output.DeploymentRepository;
 import com.bemacro.dora.domain.port.output.DoraMetricSnapshotRepository;
 import com.bemacro.dora.domain.valueobject.*;
-import com.bemacro.dora.infrastructure.adapter.persistence.repository.DoraAnalysisDevelopmentLinkJpaRepository;
-import com.bemacro.dora.infrastructure.adapter.persistence.repository.DoraEnvironmentConfigJpaRepository;
+import com.bemacro.dora.application.port.output.DoraAnalysisDevelopmentLinkRepository;
+import com.bemacro.dora.application.port.output.DoraEnvironmentConfigRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -29,8 +28,8 @@ public class DoraMetricsCalculationService {
 
     private final DeploymentRepository deploymentRepository;
     private final DoraMetricSnapshotRepository snapshotRepository;
-    private final DoraEnvironmentConfigJpaRepository envConfigRepository;
-    private final DoraAnalysisDevelopmentLinkJpaRepository linkRepository;
+    private final DoraEnvironmentConfigRepository envConfigRepository;
+    private final DoraAnalysisDevelopmentLinkRepository linkRepository;
     private final DeploymentFrequencyCalculator dfCalculator;
     private final LeadTimeCalculator ltCalculator;
     private final ChangeFailureRateCalculator cfrCalculator;

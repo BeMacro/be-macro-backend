@@ -1,18 +1,17 @@
 package com.bemacro.datasource.infrastructure.adapter.integration;
 
+import com.bemacro.datasource.application.port.output.IntegrationAdapterLookupPort;
+import com.bemacro.datasource.application.port.output.IntegrationPort;
 import com.bemacro.exception.Assert;
 import com.bemacro.exception.ErrorCode;
-import com.bemacro.integration.core.application.port.output.IntegrationPort;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Component
 @Slf4j
-public class IntegrationAdapterRegistry {
+public class IntegrationAdapterRegistry implements IntegrationAdapterLookupPort {
 
     private final Map<String, IntegrationPort> adapters;
 
@@ -21,6 +20,7 @@ public class IntegrationAdapterRegistry {
         adapters.keySet().forEach(id -> log.info("Registered integration adapter: {}", id));
     }
 
+    @Override
     public IntegrationPort getAdapter(String addonId) {
         IntegrationPort adapter = adapters.get(addonId);
         Assert.requireNotNull(adapter, ErrorCode.NOT_FOUND, "error.adapterNotFound", addonId);

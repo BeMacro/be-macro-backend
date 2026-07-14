@@ -16,7 +16,7 @@ import com.bemacro.datasource.model.dto.response.DatasourceResponse;
 import com.bemacro.datasource.model.enums.DatasourceStatus;
 import com.bemacro.datasource.model.enums.IntegrationCategory;
 import com.bemacro.datasource.model.enums.SCMType;
-import com.bemacro.datasource.presentation.mapper.DatasourceMapper;
+import com.bemacro.datasource.application.mapper.DatasourceMapper;
 import com.bemacro.domain.valueobject.Url;
 import com.bemacro.exception.Assert;
 import com.bemacro.exception.BusinessException;
@@ -53,7 +53,7 @@ public class DatasourceService {
     private final DatasourceHistoryService historyService;
     private final DatasourceDeletionAuditRepository auditRepository;
     private final DatasourceConnectionService connectionService;
-    private final DatasourceMapper datasourceMapper;
+    private final DatasourceMapper datasourceDataAccessMapper;
     private final ObjectMapper objectMapper;
 
     // ========================
@@ -74,18 +74,18 @@ public class DatasourceService {
         Datasource saved = datasourceRepository.save(datasource);
 
         log.info("Created datasource with ID: {}", saved.getId());
-        return datasourceMapper.toResponse(saved);
+        return datasourceDataAccessMapper.toResponse(saved);
     }
 
     @Transactional(readOnly = true)
     public DatasourceResponse getById(UUID id) {
-        return datasourceMapper.toResponse(findById(id));
+        return datasourceDataAccessMapper.toResponse(findById(id));
     }
 
     @Transactional(readOnly = true)
     public List<DatasourceResponse> getAll() {
         return datasourceRepository.findAll().stream()
-                .map(datasourceMapper::toResponse)
+                .map(datasourceDataAccessMapper::toResponse)
                 .toList();
     }
 
@@ -93,7 +93,7 @@ public class DatasourceService {
     public List<DatasourceResponse> getAllByCategory(IntegrationCategory category) {
         log.debug("Fetching datasources by category: {}", category);
         return datasourceRepository.findAllByScmTypeIn(SCMType.getByCategory(category)).stream()
-                .map(datasourceMapper::toResponse)
+                .map(datasourceDataAccessMapper::toResponse)
                 .toList();
     }
 
@@ -128,7 +128,7 @@ public class DatasourceService {
             }
         }
 
-        return datasourceMapper.toResponse(saved);
+        return datasourceDataAccessMapper.toResponse(saved);
     }
 
     @Transactional
@@ -229,7 +229,7 @@ public class DatasourceService {
     // ========================
 
     private Datasource buildDatasource(CreateDatasourceRequest request) {
-        Datasource datasource = datasourceMapper.toEntity(request);
+        Datasource datasource = datasourceDataAccessMapper.toEntity(request);
         datasource.setUrl(parseUrl(request.getUrl()));
         datasource.setStatus(DatasourceStatus.ACTIVE);
         datasource.setAddonId(request.getScmType().name().toLowerCase());
@@ -281,18 +281,8 @@ public class DatasourceService {
     }
 
     private Datasource findById(UUID id) {
-        return Assert.requirePresent(
-                datasourceRepository.findById(id),
-                DatasourceErrorCode.DATASOURCE_NOT_FOUND,
-                "error.datasourceNotFound",
-                (code, msg, params) -> {
-                    UUID datasourceId = params != null && params.length > 0 && params[0] instanceof UUID 
-                            ? (UUID) params[0] 
-                            : id;
-                    return new DatasourceNotFoundException(datasourceId);
-                },
-                id
-        );
+        return datasourceRepository.findById(id)
+                .orElseThrow(() -> new DatasourceNotFoundException(id));
     }
 
     // ========================
@@ -323,11 +313,4 @@ public class DatasourceService {
         return token;
     }
 
-    /**
-     * Gets the entity by ID. Used by other modules.
-     */
-    @Transactional(readOnly = true)
-    public Datasource getDatasourceEntity(UUID id) {
-        return findById(id);
-    }
 }

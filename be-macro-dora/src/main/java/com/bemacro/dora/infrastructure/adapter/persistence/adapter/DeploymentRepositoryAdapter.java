@@ -81,4 +81,9 @@ public class DeploymentRepositoryAdapter implements DeploymentRepository {
         return jpaRepository.findFirstByDoraAnalysisIdAndEnvironmentAndStatusAndCompletedAtAfterOrderByCompletedAtAsc(
                 analysisId, environment, DeploymentStatus.SUCCESS, after).map(mapper::toDomain);
     }
+
+    @Override
+    public void deleteByDoraAnalysisId(UUID doraAnalysisId) {
+        jpaRepository.deleteByDoraAnalysisId(doraAnalysisId);
+    }
 }

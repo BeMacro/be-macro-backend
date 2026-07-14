@@ -61,7 +61,8 @@ public class DoraAnalysisJpaEntity {
     @Column(name = "total_deployments")
     private Long totalDeployments;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
+    // TODO: Consider extending BaseEntity for consistent audit fields
+@Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
     @Column(name = "updated_at", nullable = false)

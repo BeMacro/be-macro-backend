@@ -2,45 +2,35 @@ package com.bemacro.datasource.domain.entity;
 
 import com.bemacro.datasource.model.enums.DatasourceStatus;
 import com.bemacro.datasource.model.enums.SCMType;
-import com.bemacro.domain.entity.BaseEntity;
 import com.bemacro.domain.valueobject.Url;
-import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
 import java.time.Instant;
+import java.util.UUID;
 
-@Entity
-@Table(name = "datasources")
 @Getter
 @Setter
-public class Datasource extends BaseEntity {
+public class Datasource {
 
-    @Column(nullable = false, length = 255)
+    private UUID id;
+    private Instant createdAt;
+    private Instant lastModifiedAt;
+    private Long version;
+
     private String name;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "scm_type", nullable = false, length = 50)
     private SCMType scmType;
 
-    @Embedded
-    @AttributeOverride(name = "value", column = @Column(name = "url", nullable = true, length = 500))
     private Url url;
 
-    @Column(length = 1000)
     private String description;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
     private DatasourceStatus status = DatasourceStatus.ACTIVE;
 
-    @Column(name = "credentials_json", columnDefinition = "text")
-    @Convert(converter = com.bemacro.crypto.converter.EncryptedStringConverter.class)
     private String credentialsJson;
 
-    @Column(name = "last_sync_at")
     private Instant lastSyncAt;
 
-    @Column(name = "addon_id", length = 50)
     private String addonId;
 }
