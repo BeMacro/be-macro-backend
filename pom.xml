@@ -19,52 +19,43 @@
     <description>Parent POM for be-macro backend</description>
     
     <modules>
-        <module>be-macro-domain</module>
-        <module>be-macro-exception</module>
-        <module>be-macro-crypto</module>
-        <module>be-macro-common</module>
-        <module>be-macro-messaging</module>
-        <module>be-macro-integration-core</module>
-        <module>be-macro-integration-scm</module>
-        <module>be-macro-integration-cicd</module>
-        <module>be-macro-integration-specification</module>
+        <!-- Shared kernel (cross-BC foundations) -->
+        <module>shared/be-macro-domain</module>
+        <module>shared/be-macro-exception</module>
+        <module>shared/be-macro-common</module>
+        <module>shared/be-macro-statistics</module>
+        <module>shared/be-macro-widget</module>
+        <module>shared/be-macro-widget-export</module>
+        <module>shared/be-macro-query</module>
+        <module>shared/be-macro-scheduler</module>
+        <module>shared/be-macro-http</module>
+
+        <!-- Bounded Contexts -->
         <module>be-macro-datasource-model</module>
         <module>be-macro-bottleneck-core</module>
         <module>be-macro-settings</module>
+        <module>be-macro-settings-model</module>
         <module>be-macro-datasource</module>
         <module>be-macro-git</module>
         <module>be-macro-specification</module>
-        <module>be-macro-server</module>
-        <module>be-macro-settings-model</module>
-        <module>be-macro-statistics</module>
-        <module>be-macro-widget</module>
-        <module>be-macro-widget-export</module>
-        <module>be-macro-query</module>
-        <module>be-macro-scheduler</module>
         <module>be-macro-organization</module>
         <module>be-macro-dora-model</module>
         <module>be-macro-dora</module>
+
+        <!-- Server (Spring Boot entry) -->
+        <module>be-macro-server</module>
     </modules>
     
     <properties>
         <java.version>21</java.version>
-        <spring-cloud.version>2023.0.0</spring-cloud.version>
         <resilience4j.version>2.1.0</resilience4j.version>
-        <mapstruct.version>1.5.5.Final</mapstruct.version>
-        <lombok.version>1.18.30</lombok.version>
+        <lombok.version>1.18.46</lombok.version>
+        <mapstruct.version>1.6.3</mapstruct.version>
+        <archunit.version>1.3.0</archunit.version>
     </properties>
     
     <dependencyManagement>
         <dependencies>
-            <!-- Spring Cloud -->
-            <dependency>
-                <groupId>org.springframework.cloud</groupId>
-                <artifactId>spring-cloud-dependencies</artifactId>
-                <version>${spring-cloud.version}</version>
-                <type>pom</type>
-                <scope>import</scope>
-            </dependency>
-            
             <!-- Internal Modules -->
             <dependency>
                 <groupId>com.bemacro</groupId>
@@ -83,32 +74,7 @@
             </dependency>
             <dependency>
                 <groupId>com.bemacro</groupId>
-                <artifactId>be-macro-integration-core</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.bemacro</groupId>
-                <artifactId>be-macro-integration-scm</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.bemacro</groupId>
-                <artifactId>be-macro-integration-cicd</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.bemacro</groupId>
-                <artifactId>be-macro-integration-specification</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.bemacro</groupId>
-                <artifactId>be-macro-messaging</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.bemacro</groupId>
-                <artifactId>be-macro-crypto</artifactId>
+                <artifactId>be-macro-http</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
@@ -188,6 +154,14 @@
                 <artifactId>mapstruct</artifactId>
                 <version>${mapstruct.version}</version>
             </dependency>
+
+            <!-- ArchUnit -->
+            <dependency>
+                <groupId>com.tngtech.archunit</groupId>
+                <artifactId>archunit-junit5</artifactId>
+                <version>${archunit.version}</version>
+                <scope>test</scope>
+            </dependency>
         </dependencies>
     </dependencyManagement>
     
@@ -213,6 +187,7 @@
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-compiler-plugin</artifactId>
+                    <version>3.15.0</version>
                     <configuration>
                         <source>${java.version}</source>
                         <target>${java.version}</target>
