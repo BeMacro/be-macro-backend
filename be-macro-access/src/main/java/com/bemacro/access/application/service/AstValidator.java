@@ -1,0 +1,108 @@
+package com.bemacro.access.application.service;
+
+import com.bemacro.access.domain.exception.AccessErrorCode;
+import com.bemacro.access.domain.valueobject.AstNode;
+import com.bemacro.access.domain.valueobject.ConditionOperator;
+import com.bemacro.exception.BusinessException;
+import com.bemacro.exception.ErrorCode;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+import java.util.*;
+
+@Component
+@RequiredArgsConstructor
+public class AstValidator {
+
+    private static final Set<String> ALLOWED_TYPES = Set.of("ALL", "ANY", "NOT", "CONDITION");
+    private static final int MAX_DEPTH = 10;
+    private static final int MAX_NODES = 100;
+
+    private static final Set<String> ALLOWED_SUBJECT_FIELDS = Set.of(
+        "subject.id", "subject.organizationIds", "subject.teamIds",
+        "subject.roles", "subject.workforceType"
+    );
+    private static final Set<String> ALLOWED_RESOURCE_FIELDS = Set.of(
+        "resource.type", "resource.organizationId", "resource.teamId", "resource.classification"
+    );
+    private static final Set<String> ALLOWED_RELATIONSHIP_FIELDS = Set.of(
+        "relationship.depth", "relationship.path"
+    );
+    private static final Set<String> ALLOWED_ENVIRONMENT_FIELDS = Set.of(
+        "environment.currentTime"
+    );
+
+    private final ObjectMapper objectMapper;
+
+    public void validate(String conditionTreeJson) {
+        if (conditionTreeJson == null || conditionTreeJson.isBlank()) return;
+
+        AstNode root;
+        try {
+            root = objectMapper.readValue(conditionTreeJson, AstNode.class);
+        } catch (JsonProcessingException e) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "access.error.invalidAstJson");
+        }
+
+        int[] nodeCount = {0};
+        validateNode(root, 0, nodeCount);
+    }
+
+    private void validateNode(AstNode node, int depth, int[] nodeCount) {
+        if (depth > MAX_DEPTH) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "access.error.astMaxDepthExceeded");
+        }
+        nodeCount[0]++;
+        if (nodeCount[0] > MAX_NODES) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "access.error.astMaxNodesExceeded");
+        }
+
+        if (!ALLOWED_TYPES.contains(node.getType())) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "access.error.invalidAstType");
+        }
+
+        switch (node.getType()) {
+            case "ALL", "ANY" -> {
+                if (node.getChildren() == null || node.getChildren().isEmpty()) {
+                    throw new BusinessException(ErrorCode.BAD_REQUEST, "access.error.astAllAnyRequiresChildren");
+                }
+                for (AstNode child : node.getChildren()) {
+                    validateNode(child, depth + 1, nodeCount);
+                }
+            }
+            case "NOT" -> {
+                if (node.getChildren() == null || node.getChildren().size() != 1) {
+                    throw new BusinessException(ErrorCode.BAD_REQUEST, "access.error.astNotRequiresSingleChild");
+                }
+                validateNode(node.getChildren().get(0), depth + 1, nodeCount);
+            }
+            case "CONDITION" -> validateCondition(node);
+        }
+    }
+
+    private void validateCondition(AstNode node) {
+        String operator = node.getOperator();
+        String field = node.getField();
+
+        if (operator == null || field == null) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "access.error.astConditionRequiresOperatorAndField");
+        }
+
+        try {
+            ConditionOperator.valueOf(operator);
+        } catch (IllegalArgumentException e) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "access.error.invalidAstOperator");
+        }
+
+        boolean fieldValid = ALLOWED_SUBJECT_FIELDS.contains(field)
+            || ALLOWED_RESOURCE_FIELDS.contains(field)
+            || ALLOWED_RELATIONSHIP_FIELDS.contains(field)
+            || ALLOWED_ENVIRONMENT_FIELDS.contains(field);
+
+        if (!fieldValid) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "access.error.astFieldNotAllowed");
+        }
+    }
+}

@@ -1,0 +1,89 @@
+package com.bemacro.access.application.service;
+
+import com.bemacro.access.application.port.output.AccessRuleRepository;
+import com.bemacro.access.domain.entity.AuthorizationDecision;
+import com.bemacro.access.domain.entity.AuthorizationRule;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+import java.util.*;
+
+@Component
+@RequiredArgsConstructor
+public class CompositeRuleEvaluator {
+
+    private final AccessRuleRepository ruleRepository;
+    private final AstInterpreter astInterpreter;
+
+    public Optional<AuthorizationDecision> evaluateDenyOverride(
+            String capabilityKey, UUID organizationId,
+            Map<String, Object> evaluationContext) {
+
+        List<AuthorizationRule> policySets = findRelevantRules(organizationId);
+        if (policySets.isEmpty()) return Optional.empty();
+
+        List<AuthorizationRule> sortedRules = policySets.stream()
+                .sorted(Comparator.comparingInt(AuthorizationRule::getPriority))
+                .toList();
+
+        boolean anyAllow = false;
+        String matchedDenyRule = null;
+        String matchedAllowRule = null;
+
+        for (AuthorizationRule rule : sortedRules) {
+            if (!"ACTIVE".equals(rule.getStatus())) continue;
+            if (!capabilityKey.equals(findCapabilityKey(rule))) continue;
+
+            boolean conditionMet = evaluateCondition(rule, evaluationContext);
+
+            if ("DENY".equals(rule.getEffect()) && conditionMet) {
+                matchedDenyRule = rule.getName();
+                break;
+            }
+            if ("ALLOW".equals(rule.getEffect()) && conditionMet) {
+                anyAllow = true;
+                matchedAllowRule = rule.getName();
+            }
+        }
+
+        if (matchedDenyRule != null) {
+            return Optional.of(AuthorizationDecision.builder()
+                    .allowed(false)
+                    .matchedRuleName(matchedDenyRule)
+                    .reason("Composite rule DENY matched: " + matchedDenyRule)
+                    .build());
+        }
+
+        if (anyAllow) {
+            return Optional.of(AuthorizationDecision.builder()
+                    .allowed(true)
+                    .matchedRuleName(matchedAllowRule)
+                    .reason("Composite rule ALLOW matched: " + matchedAllowRule)
+                    .build());
+        }
+
+        return Optional.empty();
+    }
+
+    private boolean evaluateCondition(AuthorizationRule rule, Map<String, Object> context) {
+        if (rule.getConditionTree() == null || rule.getConditionTree().isBlank()) return true;
+        return astInterpreter.evaluate(rule.getConditionTree(), context);
+    }
+
+    private List<AuthorizationRule> findRelevantRules(UUID organizationId) {
+        try {
+            return ruleRepository.findActiveByPolicySetId(organizationId);
+        } catch (Exception e) {
+            return List.of();
+        }
+    }
+
+    private String findCapabilityKey(AuthorizationRule rule) {
+        return rule.getCapabilityId() != null ? rule.getCapabilityId().toString() : "";
+    }
+
+    public boolean evaluateRoleCondition(String conditionTree, Map<String, Object> evaluationContext) {
+        if (conditionTree == null || conditionTree.isBlank()) return true;
+        return astInterpreter.evaluate(conditionTree, evaluationContext);
+    }
+}

@@ -1,0 +1,74 @@
+package com.bemacro.access.presentation.controller;
+
+import com.bemacro.access.application.service.RoleService;
+import com.bemacro.access.domain.entity.Role;
+import com.bemacro.access.presentation.dto.RoleResponse;
+import com.bemacro.access.presentation.request.CreateRoleRequest;
+import com.bemacro.access.presentation.request.UpdateRoleRequest;
+import com.bemacro.common.model.ApiResponse;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/api/v1/access/roles")
+@RequiredArgsConstructor
+public class RoleController {
+
+    private final RoleService roleService;
+
+    @PostMapping
+    public ResponseEntity<ApiResponse<RoleResponse>> create(@RequestBody CreateRoleRequest request) {
+        Role role = roleService.create(request.name(), request.description(), request.organizationId(),
+            request.capabilityIds(), request.hierarchyScopeMin(), request.hierarchyScopeMax(),
+            request.visibilityScope(), request.moduleScopes(), request.conditionTree());
+        return new ResponseEntity<>(ApiResponse.success(toResponse(role)), HttpStatus.CREATED);
+    }
+
+    @GetMapping("/{id}")
+    public ApiResponse<RoleResponse> getById(@PathVariable UUID id) {
+        return ApiResponse.success(toResponse(roleService.findById(id)));
+    }
+
+    @GetMapping
+    public ApiResponse<List<RoleResponse>> getByOrganization(@RequestParam UUID organizationId) {
+        return ApiResponse.success(roleService.findByOrganizationId(organizationId).stream()
+                .map(this::toResponse).toList());
+    }
+
+    @GetMapping("/available")
+    public ApiResponse<List<RoleResponse>> getAvailable(@RequestParam UUID organizationId) {
+        return ApiResponse.success(roleService.findAvailableForOrg(organizationId).stream()
+                .map(this::toResponse).toList());
+    }
+
+    @GetMapping("/{id}/capabilities")
+    public ApiResponse<List<UUID>> getCapabilities(@PathVariable UUID id) {
+        return ApiResponse.success(roleService.getCapabilityIds(id));
+    }
+
+    @PutMapping("/{id}")
+    public ApiResponse<RoleResponse> update(@PathVariable UUID id, @RequestBody UpdateRoleRequest request) {
+        return ApiResponse.success(toResponse(roleService.update(id, request.name(), request.description(),
+            request.capabilityIds(), request.hierarchyScopeMin(), request.hierarchyScopeMax(),
+            request.visibilityScope(), request.moduleScopes(), request.conditionTree())));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable UUID id) {
+        roleService.delete(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    private RoleResponse toResponse(Role role) {
+        return new RoleResponse(role.getId(), role.getOrganizationId(), role.getName(),
+                role.getDescription(), role.isSystemRole(), role.getStatus(),
+                role.getHierarchyScopeMin(), role.getHierarchyScopeMax(),
+                role.getVisibilityScope(), role.getModuleScopes(), role.getConditionTree(),
+                roleService.getCapabilityIds(role.getId()));
+    }
+}

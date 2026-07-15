@@ -1,0 +1,88 @@
+package com.bemacro.identity.infrastructure.adapter.web;
+
+import com.bemacro.identity.application.service.JitProvisioningService;
+import com.bemacro.identity.model.security.CurrentUser;
+import com.bemacro.identity.model.security.UserSnapshot;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.stereotype.Component;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+
+@Component
+@RequiredArgsConstructor
+public class JwtClaimMappingFilter extends OncePerRequestFilter {
+
+    private final JitProvisioningService jitProvisioningService;
+
+    @Override
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
+            throws ServletException, IOException {
+
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+
+        if (authentication instanceof JwtAuthenticationToken jwtAuth) {
+            Jwt jwt = jwtAuth.getToken();
+
+            String subject = jwt.getSubject();
+            String email = jwt.getClaimAsString("email");
+            String name = jwt.getClaimAsString("name");
+            if (name == null) {
+                name = jwt.getClaimAsString("preferred_username");
+            }
+
+            if (subject != null && email != null) {
+                UserSnapshot userSnapshot = jitProvisioningService.provision(subject, email, name);
+
+                CurrentUserImpl currentUser = new CurrentUserImpl(
+                        userSnapshot.id(), subject, userSnapshot.email(), userSnapshot.fullName());
+
+                // Preserve original authorities from JWT
+                Collection<? extends GrantedAuthority> originalAuthorities = jwtAuth.getAuthorities();
+                List<GrantedAuthority> authorities = new ArrayList<>(originalAuthorities);
+                // Ensure ROLE_USER is present
+                if (authorities.stream().noneMatch(a -> a.getAuthority().equals("ROLE_USER"))) {
+                    authorities.add(new SimpleGrantedAuthority("ROLE_USER"));
+                }
+
+                JwtAuthenticationToken newAuth = new JwtAuthenticationToken(
+                        jwt, authorities, subject);
+                newAuth.setDetails(currentUser);
+                SecurityContextHolder.getContext().setAuthentication(newAuth);
+            }
+        }
+
+        filterChain.doFilter(request, response);
+    }
+
+    private record CurrentUserImpl(
+            java.util.UUID id, String subject, String email, String displayName
+    ) implements CurrentUser {
+        @Override
+        public java.util.UUID getId() { return id; }
+        @Override
+        public String getSubject() { return subject; }
+        @Override
+        public String getEmail() { return email; }
+        @Override
+        public String getDisplayName() { return displayName; }
+        @Override
+        public java.util.UUID getActiveOrganizationId() { return null; }
+        @Override
+        public java.util.UUID getActiveTeamId() { return null; }
+    }
+}

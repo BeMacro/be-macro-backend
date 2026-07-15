@@ -1,0 +1,60 @@
+package com.bemacro.access.presentation.controller;
+
+import com.bemacro.access.application.service.RoleAssignmentService;
+import com.bemacro.access.domain.entity.RoleAssignment;
+import com.bemacro.access.presentation.dto.RoleAssignmentResponse;
+import com.bemacro.access.presentation.request.CreateRoleAssignmentRequest;
+import com.bemacro.common.model.ApiResponse;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/api/v1/access/assignments")
+@RequiredArgsConstructor
+public class RoleAssignmentController {
+
+    private final RoleAssignmentService assignmentService;
+
+    @PostMapping
+    public ResponseEntity<ApiResponse<RoleAssignmentResponse>> assign(@RequestBody CreateRoleAssignmentRequest request) {
+        RoleAssignment assignment = assignmentService.assign(
+                request.roleId(), request.principalType(), request.principalId(),
+                request.scopeType(), request.scopeId(), request.grantedBy());
+        return new ResponseEntity<>(ApiResponse.success(toResponse(assignment)), HttpStatus.CREATED);
+    }
+
+    @GetMapping("/{id}")
+    public ApiResponse<RoleAssignmentResponse> getById(@PathVariable UUID id) {
+        return ApiResponse.success(toResponse(assignmentService.findById(id)));
+    }
+
+    @GetMapping
+    public ApiResponse<List<RoleAssignmentResponse>> findByPrincipal(
+            @RequestParam String principalType, @RequestParam UUID principalId) {
+        return ApiResponse.success(assignmentService.findByPrincipal(principalType, principalId).stream()
+                .map(this::toResponse).toList());
+    }
+
+    @GetMapping("/scope")
+    public ApiResponse<List<RoleAssignmentResponse>> findByScope(
+            @RequestParam String scopeType, @RequestParam UUID scopeId) {
+        return ApiResponse.success(assignmentService.findByScope(scopeType, scopeId).stream()
+                .map(this::toResponse).toList());
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> unassign(@PathVariable UUID id) {
+        assignmentService.unassign(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    private RoleAssignmentResponse toResponse(RoleAssignment a) {
+        return new RoleAssignmentResponse(a.getId(), a.getRoleId(), a.getPrincipalType(),
+                a.getPrincipalId(), a.getScopeType(), a.getScopeId(), a.getGrantedBy(), a.getGrantedAt());
+    }
+}
