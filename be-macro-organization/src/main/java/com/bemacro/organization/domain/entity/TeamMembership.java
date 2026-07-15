@@ -19,4 +19,8 @@ public class TeamMembership {
     private TeamRole role = TeamRole.MEMBER;
 
     private Boolean isPrimary = false;
+
+    private String membershipType = "PRIMARY";
+
+    private String status = "ACTIVE";
 }

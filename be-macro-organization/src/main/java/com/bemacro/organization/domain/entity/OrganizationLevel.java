@@ -18,4 +18,10 @@ public class OrganizationLevel {
     private Integer levelIndex;
 
     private String description;
+
+    private Integer maxDepth;
+
+    private Boolean allowsSubTeams;
+
+    private String defaultRoleName;
 }

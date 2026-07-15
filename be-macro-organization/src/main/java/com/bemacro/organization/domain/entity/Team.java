@@ -3,6 +3,7 @@ package com.bemacro.organization.domain.entity;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.time.Instant;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -30,4 +31,12 @@ public class Team {
     private Boolean isExternal = false;
 
     private String vendorName;
+
+    private String externalReferenceId;
+
+    private String status = "ACTIVE";
+
+    private Instant archivedAt;
+
+    private String source;
 }

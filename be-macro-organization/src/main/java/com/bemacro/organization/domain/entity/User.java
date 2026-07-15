@@ -31,4 +31,10 @@ public class User {
     private UserStatus status = UserStatus.ACTIVE;
 
     private Set<String> identities = new HashSet<>();
+
+    private String keycloakSubject;
+
+    private String provisioningStatus;
+
+    private String source;
 }
