@@ -1,10 +1,12 @@
 package com.bemacro.organization.infrastructure.adapter.persistence.entity;
 
 import com.bemacro.domain.entity.BaseEntity;
+import com.bemacro.organization.domain.enums.TeamStatus;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.time.Instant;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -43,4 +45,17 @@ public class TeamJpaEntity extends BaseEntity {
 
     @Column(name = "vendor_name")
     private String vendorName;
+
+    @Column(name = "external_reference_id")
+    private String externalReferenceId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false)
+    private TeamStatus status = TeamStatus.ACTIVE;
+
+    @Column(name = "archived_at")
+    private Instant archivedAt;
+
+    @Column(name = "source")
+    private String source;
 }

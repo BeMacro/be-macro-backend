@@ -1,16 +1,30 @@
 package com.bemacro.organization.infrastructure.adapter.persistence.mapper;
 
+import com.bemacro.organization.domain.entity.ExternalIdentity;
+import com.bemacro.organization.domain.entity.Invite;
+import com.bemacro.organization.domain.entity.MembershipAuditLog;
 import com.bemacro.organization.domain.entity.Organization;
 import com.bemacro.organization.domain.entity.OrganizationLevel;
+import com.bemacro.organization.domain.entity.OrganizationMembership;
+import com.bemacro.organization.domain.entity.OrganizationSettings;
 import com.bemacro.organization.domain.entity.Team;
 import com.bemacro.organization.domain.entity.TeamAncestor;
+import com.bemacro.organization.domain.entity.TeamGroup;
+import com.bemacro.organization.domain.entity.TeamGroupMember;
 import com.bemacro.organization.domain.entity.TeamMembership;
 import com.bemacro.organization.domain.entity.TeamMetricProvider;
 import com.bemacro.organization.domain.entity.TeamMetricSource;
 import com.bemacro.organization.domain.entity.User;
+import com.bemacro.organization.infrastructure.adapter.persistence.entity.ExternalIdentityJpaEntity;
+import com.bemacro.organization.infrastructure.adapter.persistence.entity.InviteJpaEntity;
+import com.bemacro.organization.infrastructure.adapter.persistence.entity.MembershipAuditLogJpaEntity;
 import com.bemacro.organization.infrastructure.adapter.persistence.entity.OrganizationJpaEntity;
 import com.bemacro.organization.infrastructure.adapter.persistence.entity.OrganizationLevelJpaEntity;
+import com.bemacro.organization.infrastructure.adapter.persistence.entity.OrganizationMembershipJpaEntity;
+import com.bemacro.organization.infrastructure.adapter.persistence.entity.OrganizationSettingsJpaEntity;
 import com.bemacro.organization.infrastructure.adapter.persistence.entity.TeamAncestorJpaEntity;
+import com.bemacro.organization.infrastructure.adapter.persistence.entity.TeamGroupJpaEntity;
+import com.bemacro.organization.infrastructure.adapter.persistence.entity.TeamGroupMemberJpaEntity;
 import com.bemacro.organization.infrastructure.adapter.persistence.entity.TeamJpaEntity;
 import com.bemacro.organization.infrastructure.adapter.persistence.entity.TeamMembershipJpaEntity;
 import com.bemacro.organization.infrastructure.adapter.persistence.entity.TeamMetricProviderJpaEntity;
@@ -24,10 +38,8 @@ public interface OrganizationDataAccessMapper {
 
     // ==================== Organization ====================
 
-    @Mapping(target = "levels", source = "levels")
     OrganizationJpaEntity toJpaEntity(Organization domain);
 
-    @Mapping(target = "levels", source = "levels")
     Organization toDomain(OrganizationJpaEntity entity);
 
     // ==================== OrganizationLevel ====================
@@ -93,4 +105,62 @@ public interface OrganizationDataAccessMapper {
     UserJpaEntity toJpaEntity(User domain);
 
     User toDomain(UserJpaEntity entity);
+
+    // ==================== ExternalIdentity ====================
+
+    @Mapping(target = "user", ignore = true)
+    ExternalIdentityJpaEntity toJpaEntity(ExternalIdentity domain);
+
+    @Mapping(target = "user", ignore = true)
+    ExternalIdentity toDomain(ExternalIdentityJpaEntity entity);
+
+    // ==================== OrganizationMembership ====================
+
+    @Mapping(target = "organization", ignore = true)
+    @Mapping(target = "user", ignore = true)
+    OrganizationMembershipJpaEntity toJpaEntity(OrganizationMembership domain);
+
+    @Mapping(target = "organization", ignore = true)
+    @Mapping(target = "user", ignore = true)
+    OrganizationMembership toDomain(OrganizationMembershipJpaEntity entity);
+
+    // ==================== MembershipAuditLog ====================
+
+    MembershipAuditLogJpaEntity toJpaEntity(MembershipAuditLog domain);
+
+    MembershipAuditLog toDomain(MembershipAuditLogJpaEntity entity);
+
+    // ==================== TeamGroup ====================
+
+    @Mapping(target = "organization", ignore = true)
+    TeamGroupJpaEntity toJpaEntity(TeamGroup domain);
+
+    @Mapping(target = "organization", ignore = true)
+    TeamGroup toDomain(TeamGroupJpaEntity entity);
+
+    // ==================== TeamGroupMember ====================
+
+    @Mapping(target = "group", ignore = true)
+    @Mapping(target = "team", ignore = true)
+    TeamGroupMemberJpaEntity toJpaEntity(TeamGroupMember domain);
+
+    @Mapping(target = "group", ignore = true)
+    @Mapping(target = "team", ignore = true)
+    TeamGroupMember toDomain(TeamGroupMemberJpaEntity entity);
+
+    // ==================== Invite ====================
+
+    @Mapping(target = "organization", ignore = true)
+    InviteJpaEntity toJpaEntity(Invite domain);
+
+    @Mapping(target = "organization", ignore = true)
+    Invite toDomain(InviteJpaEntity entity);
+
+    // ==================== OrganizationSettings ====================
+
+    @Mapping(target = "organization", ignore = true)
+    OrganizationSettingsJpaEntity toJpaEntity(OrganizationSettings domain);
+
+    @Mapping(target = "organization", ignore = true)
+    OrganizationSettings toDomain(OrganizationSettingsJpaEntity entity);
 }

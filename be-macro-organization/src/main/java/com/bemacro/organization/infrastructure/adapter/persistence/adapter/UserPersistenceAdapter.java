@@ -67,4 +67,9 @@ public class UserPersistenceAdapter implements UserRepository {
     public boolean existsByIdentity(String identity) {
         return jpaRepository.existsByIdentity(identity);
     }
+
+    @Override
+    public Optional<User> findByKeycloakSubject(String keycloakSubject) {
+        return jpaRepository.findByKeycloakSubject(keycloakSubject).map(mapper::toDomain);
+    }
 }

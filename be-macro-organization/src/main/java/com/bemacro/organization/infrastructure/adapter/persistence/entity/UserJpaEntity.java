@@ -44,8 +44,18 @@ public class UserJpaEntity extends BaseEntity {
     @ElementCollection
     @CollectionTable(
         name = "user_identities",
-        joinColumns = @JoinColumn(name = "user_id")
+        joinColumns = @JoinColumn(name = "user_id"),
+        uniqueConstraints = @UniqueConstraint(columnNames = {"identity"})
     )
     @Column(name = "identity")
     private Set<String> identities = new HashSet<>();
+
+    @Column(name = "keycloak_subject", unique = true)
+    private String keycloakSubject;
+
+    @Column(name = "provisioning_status")
+    private String provisioningStatus;
+
+    @Column(name = "source")
+    private String source;
 }

@@ -1,6 +1,8 @@
 package com.bemacro.organization.infrastructure.adapter.persistence.entity;
 
 import com.bemacro.domain.entity.BaseEntity;
+import com.bemacro.organization.domain.enums.MembershipStatus;
+import com.bemacro.organization.domain.enums.MembershipType;
 import com.bemacro.organization.domain.enums.TeamRole;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -28,4 +30,12 @@ public class TeamMembershipJpaEntity extends BaseEntity {
 
     @Column(name = "is_primary")
     private Boolean isPrimary = false;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "membership_type")
+    private MembershipType membershipType = MembershipType.PRIMARY;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false)
+    private MembershipStatus status = MembershipStatus.ACTIVE;
 }

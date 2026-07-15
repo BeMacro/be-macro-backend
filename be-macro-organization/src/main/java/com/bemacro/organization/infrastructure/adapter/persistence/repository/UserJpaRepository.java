@@ -23,4 +23,6 @@ public interface UserJpaRepository extends JpaRepository<UserJpaEntity, UUID> {
 
     @Query("SELECT CASE WHEN COUNT(u) > 0 THEN true ELSE false END FROM UserJpaEntity u JOIN u.identities i WHERE i = :identity")
     boolean existsByIdentity(@Param("identity") String identity);
+
+    Optional<UserJpaEntity> findByKeycloakSubject(String keycloakSubject);
 }
