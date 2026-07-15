@@ -1,9 +1,12 @@
 package com.bemacro.organization.application.service;
 
+import com.bemacro.organization.application.port.output.OrganizationMembershipRepository;
 import com.bemacro.organization.application.port.output.OrganizationRepository;
 import com.bemacro.organization.application.port.output.TeamRepository;
 import com.bemacro.organization.domain.entity.Organization;
 import com.bemacro.organization.domain.entity.OrganizationLevel;
+import com.bemacro.organization.domain.entity.OrganizationMembership;
+import com.bemacro.organization.domain.entity.User;
 import com.bemacro.exception.ResourceNotFoundException;
 import com.bemacro.organization.domain.exception.OrganizationDeletionException;
 import com.bemacro.organization.domain.exception.OrganizationLevelDeletionException;
@@ -12,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -22,17 +26,25 @@ public class OrganizationService {
 
     private final OrganizationRepository organizationRepository;
     private final TeamRepository teamRepository;
+    private final OrganizationMembershipRepository membershipRepository;
+    private final UserService userService;
 
-    public Organization create(String name, List<String> levelNames) {
+    public Organization create(String name, String slug, String type, String description, UUID createdBy, List<String> levelNames) {
         Organization organization = new Organization();
         organization.setName(name);
+        organization.setSlug(slug);
+        organization.setType(type);
+        organization.setDescription(description);
+        organization.setCreatedBy(createdBy);
         
-        for (int i = 0; i < levelNames.size(); i++) {
-            OrganizationLevel level = new OrganizationLevel();
-            level.setOrganization(organization);
-            level.setName(levelNames.get(i));
-            level.setLevelIndex(i);
-            organization.getLevels().add(level);
+        if (levelNames != null) {
+            for (int i = 0; i < levelNames.size(); i++) {
+                OrganizationLevel level = new OrganizationLevel();
+                level.setOrganization(organization);
+                level.setName(levelNames.get(i));
+                level.setLevelIndex(i);
+                organization.getLevels().add(level);
+            }
         }
         
         return organizationRepository.save(organization);
@@ -105,5 +117,61 @@ public class OrganizationService {
         }
         
         organizationRepository.deleteById(organization.getId());
+    }
+
+    // ==================== Archive ====================
+
+    public Organization archive(UUID id) {
+        Organization organization = findById(id);
+        organization.setStatus("ARCHIVED");
+        organization.setArchivedAt(Instant.now());
+        return organizationRepository.save(organization);
+    }
+
+    public Organization unarchive(UUID id) {
+        Organization organization = findById(id);
+        organization.setStatus("ACTIVE");
+        organization.setArchivedAt(null);
+        return organizationRepository.save(organization);
+    }
+
+    // ==================== Membership ====================
+
+    @Transactional(readOnly = true)
+    public List<OrganizationMembership> findMembers(UUID organizationId) {
+        findById(organizationId);
+        return membershipRepository.findByOrganizationId(organizationId);
+    }
+
+    public OrganizationMembership addMember(UUID organizationId, UUID userId, String roleCode, String workforceType) {
+        Organization organization = findById(organizationId);
+        User user = userService.findById(userId);
+
+        OrganizationMembership membership = new OrganizationMembership();
+        membership.setOrganization(organization);
+        membership.setUser(user);
+        membership.setRoleCode(roleCode);
+        membership.setWorkforceType(workforceType != null ? 
+                com.bemacro.organization.domain.enums.WorkforceType.valueOf(workforceType) : null);
+        membership.setJoinedAt(Instant.now());
+        membership.setStatus("ACTIVE");
+        return membershipRepository.save(membership);
+    }
+
+    public OrganizationMembership updateMember(UUID organizationId, UUID userId, String roleCode, String workforceType) {
+        OrganizationMembership membership = membershipRepository.findByOrganizationIdAndUserId(organizationId, userId)
+                .orElseThrow(() -> new com.bemacro.exception.ResourceNotFoundException("OrganizationMembership", userId));
+        if (roleCode != null) membership.setRoleCode(roleCode);
+        if (workforceType != null) {
+            membership.setWorkforceType(com.bemacro.organization.domain.enums.WorkforceType.valueOf(workforceType));
+        }
+        return membershipRepository.save(membership);
+    }
+
+    public void removeMember(UUID organizationId, UUID userId) {
+        OrganizationMembership membership = membershipRepository.findByOrganizationIdAndUserId(organizationId, userId)
+                .orElseThrow(() -> new com.bemacro.exception.ResourceNotFoundException("OrganizationMembership", userId));
+        membership.setStatus("ARCHIVED");
+        membershipRepository.save(membership);
     }
 }

@@ -24,6 +24,8 @@ public interface UserRepository {
     void deleteById(UUID id);
     
     boolean existsByEmail(String email);
-    
+
     boolean existsByIdentity(String identity);
+
+    Optional<User> findByKeycloakSubject(String keycloakSubject);
 }

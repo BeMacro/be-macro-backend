@@ -2,6 +2,8 @@ package com.bemacro.organization.application.service;
 
 import com.bemacro.common.model.PortPage;
 import com.bemacro.common.model.PortPageable;
+import com.bemacro.exception.Assert;
+import com.bemacro.exception.ErrorCode;
 import com.bemacro.organization.application.port.output.TeamRepository;
 import com.bemacro.organization.domain.entity.Team;
 import com.bemacro.organization.domain.entity.TeamAncestor;
@@ -23,6 +25,21 @@ public class TeamService {
     private final TeamRepository teamRepository;
 
     public Team create(CreateTeamRequest request) {
+        if (request.parentTeamId() != null) {
+            Team parentTeam = Assert.requirePresent(
+                teamRepository.findById(request.parentTeamId()),
+                ErrorCode.NOT_FOUND,
+                "error.teamNotFound",
+                request.parentTeamId()
+            );
+            if (parentTeam.getParentTeam() != null) {
+                Set<UUID> parentAncestors = teamRepository.findAncestorTeamIds(parentTeam.getId());
+                if (parentAncestors.contains(request.parentTeamId())) {
+                    throw new com.bemacro.exception.BusinessException(
+                        com.bemacro.exception.ErrorCode.BAD_REQUEST, "organization.error.cycleDetected");
+                }
+            }
+        }
         Team team = new Team();
         team.setName(request.name());
         team.setSlug(request.slug());
@@ -33,8 +50,12 @@ public class TeamService {
         team.setLevel(teamRepository.getLevelReference(request.levelId()));
         
         if (request.parentTeamId() != null) {
-            Team parentTeam = teamRepository.findById(request.parentTeamId())
-                .orElseThrow(() -> new TeamNotFoundException(request.parentTeamId()));
+            Team parentTeam = Assert.requirePresent(
+                teamRepository.findById(request.parentTeamId()),
+                ErrorCode.NOT_FOUND,
+                "error.teamNotFound",
+                request.parentTeamId()
+            );
             
             team.setParentTeam(parentTeam);
             team.setDepthLevel(parentTeam.getDepthLevel() + 1);
@@ -80,10 +101,9 @@ public class TeamService {
         return ancestors;
     }
 
-    @Transactional(readOnly = true)
+@Transactional(readOnly = true)
     public Team findById(UUID id) {
-        return teamRepository.findById(id)
-            .orElseThrow(() -> new TeamNotFoundException(id));
+        return Assert.requirePresent(teamRepository.findById(id), ErrorCode.NOT_FOUND, "error.teamNotFound", id);
     }
 
     @Transactional(readOnly = true)
@@ -106,15 +126,64 @@ public class TeamService {
         return teamRepository.findDescendantTeamIds(teamId);
     }
 
-    public Team update(UUID id, String name, String slug, Boolean isExternal, String vendorName) {
+    public Team update(UUID id, String name, String slug, Boolean isExternal, String vendorName,
+                        String externalReferenceId, String source) {
         Team team = findById(id);
         
         if (name != null) team.setName(name);
         if (slug != null) team.setSlug(slug);
         if (isExternal != null) team.setIsExternal(isExternal);
         if (vendorName != null) team.setVendorName(vendorName);
+        if (externalReferenceId != null) team.setExternalReferenceId(externalReferenceId);
+        if (source != null) team.setSource(source);
         
         return teamRepository.save(team);
+    }
+
+    public Team updateParent(UUID id, UUID newParentTeamId) {
+        Team team = findById(id);
+        if (newParentTeamId == null) {
+            team.setParentTeam(null);
+            team.setDepthLevel(0);
+            return teamRepository.save(team);
+        }
+        Team newParent = findById(newParentTeamId);
+        Set<UUID> newParentAncestors = teamRepository.findAncestorTeamIds(newParentTeamId);
+        if (newParentAncestors.contains(id) || id.equals(newParentTeamId)) {
+            throw new com.bemacro.exception.BusinessException(
+                com.bemacro.exception.ErrorCode.BAD_REQUEST, "organization.error.cycleDetected");
+        }
+        team.setParentTeam(newParent);
+        team.setDepthLevel(newParent.getDepthLevel() + 1);
+        Team saved = teamRepository.save(team);
+        List<TeamAncestor> ancestors = buildAncestors(saved);
+        teamRepository.saveAncestors(ancestors);
+        return saved;
+    }
+
+    public Team archive(UUID id) {
+        Team team = findById(id);
+        team.setStatus("ARCHIVED");
+        team.setArchivedAt(java.time.Instant.now());
+        saveDescendantStatus(team, "ARCHIVED");
+        return teamRepository.save(team);
+    }
+
+    public Team unarchive(UUID id) {
+        Team team = findById(id);
+        team.setStatus("ACTIVE");
+        team.setArchivedAt(null);
+        return teamRepository.save(team);
+    }
+
+    private void saveDescendantStatus(Team team, String status) {
+        Set<UUID> descendantIds = teamRepository.findDescendantTeamIds(team.getId());
+        descendantIds.forEach(descId -> {
+            teamRepository.findById(descId).ifPresent(desc -> {
+                desc.setStatus(status);
+                teamRepository.save(desc);
+            });
+        });
     }
 
     @Transactional(readOnly = true)

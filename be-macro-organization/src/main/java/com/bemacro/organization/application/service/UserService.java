@@ -1,5 +1,7 @@
 package com.bemacro.organization.application.service;
 
+import com.bemacro.exception.Assert;
+import com.bemacro.exception.ErrorCode;
 import com.bemacro.organization.application.port.output.UserRepository;
 import com.bemacro.organization.domain.entity.User;
 import com.bemacro.organization.domain.enums.UserStatus;
@@ -71,20 +73,17 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public User findById(UUID id) {
-        return userRepository.findById(id)
-            .orElseThrow(() -> new UserNotFoundException(id));
+        return Assert.requirePresent(userRepository.findById(id), ErrorCode.NOT_FOUND, "error.userNotFound", id);
     }
 
     @Transactional(readOnly = true)
     public User findByEmail(String email) {
-        return userRepository.findByEmail(email)
-            .orElseThrow(() -> UserNotFoundException.byEmail(email));
+        return Assert.requirePresent(userRepository.findByEmail(email), ErrorCode.NOT_FOUND, "error.userNotFound", email);
     }
 
     @Transactional(readOnly = true)
     public User findByIdentity(String identity) {
-        return userRepository.findByIdentity(identity)
-            .orElseThrow(() -> UserNotFoundException.byIdentity(identity));
+        return Assert.requirePresent(userRepository.findByIdentity(identity), ErrorCode.NOT_FOUND, "error.userNotFound", identity);
     }
 
     @Transactional(readOnly = true)
