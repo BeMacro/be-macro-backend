@@ -1,5 +1,6 @@
 package com.bemacro.organization.presentation.controller;
 
+import com.bemacro.identity.model.security.RequirePermission;
 import com.bemacro.organization.application.service.UserService;
 import com.bemacro.organization.domain.entity.User;
 import com.bemacro.organization.presentation.dto.CreateUserRequest;
@@ -24,36 +25,42 @@ public class UserController {
     private final UserMapper userMapper;
 
     @PostMapping
+    @RequirePermission("organization.manage_members")
     public ResponseEntity<ApiResponse<UserResponse>> create(@RequestBody CreateUserRequest request) {
         User user = userService.create(request);
         return new ResponseEntity<>(ApiResponse.success(userMapper.toResponse(user)), HttpStatus.CREATED);
     }
 
     @GetMapping("/{id}")
+    @RequirePermission("organization.view")
     public ApiResponse<UserResponse> getById(@PathVariable UUID id) {
         User user = userService.findById(id);
         return ApiResponse.success(userMapper.toResponse(user));
     }
 
     @GetMapping("/email/{email}")
+    @RequirePermission("organization.view")
     public ApiResponse<UserResponse> getByEmail(@PathVariable String email) {
         User user = userService.findByEmail(email);
         return ApiResponse.success(userMapper.toResponse(user));
     }
 
     @GetMapping("/identity/{identity}")
+    @RequirePermission("organization.view")
     public ApiResponse<UserResponse> getByIdentity(@PathVariable String identity) {
         User user = userService.findByIdentity(identity);
         return ApiResponse.success(userMapper.toResponse(user));
     }
 
     @GetMapping
+    @RequirePermission("organization.view")
     public ApiResponse<List<UserResponse>> getAll() {
         List<User> users = userService.findAll();
         return ApiResponse.success(userMapper.toResponseList(users));
     }
 
     @PutMapping("/{id}")
+    @RequirePermission("organization.manage_members")
     public ApiResponse<UserResponse> update(
         @PathVariable UUID id,
         @RequestBody UpdateUserRequest request
@@ -63,6 +70,7 @@ public class UserController {
     }
 
     @DeleteMapping("/{id}")
+    @RequirePermission("organization.manage_members")
     public ResponseEntity<Void> delete(@PathVariable UUID id) {
         userService.delete(id);
         return ResponseEntity.noContent().build();

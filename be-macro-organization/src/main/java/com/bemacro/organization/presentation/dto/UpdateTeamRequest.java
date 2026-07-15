@@ -18,4 +18,10 @@ public class UpdateTeamRequest {
     
     @Size(max = 100, message = "Vendor name must be at most 100 characters")
     private String vendorName;
+
+    @Size(max = 255, message = "External reference ID must be at most 255 characters")
+    private String externalReferenceId;
+
+    @Size(max = 100, message = "Source must be at most 100 characters")
+    private String source;
 }
