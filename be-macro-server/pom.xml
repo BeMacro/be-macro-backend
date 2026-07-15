@@ -61,6 +61,16 @@
             <artifactId>be-macro-organization</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <dependency>
+            <groupId>com.bemacro</groupId>
+            <artifactId>be-macro-access</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.bemacro</groupId>
+            <artifactId>be-macro-identity</artifactId>
+            <version>${project.version}</version>
+        </dependency>
 
         <!-- Technical Modules -->
         <dependency>
