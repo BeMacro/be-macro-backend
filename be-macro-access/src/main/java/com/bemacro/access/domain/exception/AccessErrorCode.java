@@ -15,8 +15,10 @@ public enum AccessErrorCode implements ErrorCodeProvider {
     RULE_NOT_FOUND("access.error.ruleNotFound", 404),
     SYSTEM_ROLE_PROTECTED("access.error.systemRoleProtected", 400),
     DUPLICATE_ROLE_NAME("access.error.duplicateRoleName", 409),
+    DUPLICATE_ASSIGNMENT("access.error.duplicateAssignment", 409),
     RULE_VALIDATION_FAILED("access.error.ruleValidationFailed", 400),
-    RULE_PUBLISH_FAILED("access.error.rulePublishFailed", 400);
+    RULE_PUBLISH_FAILED("access.error.rulePublishFailed", 400),
+    LAST_SYSTEM_ADMIN("access.error.lastSystemAdmin", 400);
 
     private final String messageKey;
     private final int httpStatus;

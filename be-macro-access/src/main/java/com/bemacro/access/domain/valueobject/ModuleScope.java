@@ -14,7 +14,8 @@ public enum ModuleScope {
     MODULE_WIDGET,
     MODULE_SETTINGS,
     MODULE_INTEGRATION,
-    MODULE_ACCESS;
+    MODULE_ACCESS,
+    MODULE_AUDIT;
 
     public static ModuleScope fromModuleType(String moduleType) {
         if (moduleType == null) return null;
@@ -29,6 +30,7 @@ public enum ModuleScope {
             case "organization" -> ORGANIZATION;
             case "team" -> TEAM;
             case "access" -> MODULE_ACCESS;
+            case "audit" -> MODULE_AUDIT;
             default -> null;
         };
     }

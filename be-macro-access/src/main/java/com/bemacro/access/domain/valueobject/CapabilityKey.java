@@ -50,16 +50,22 @@ public enum CapabilityKey {
     BOTTLENECK_COMPOSITE_RULE_UPDATE("bottleneck.composite_rule.update", ModuleScope.MODULE_BOTTLENECK),
     BOTTLENECK_COMPOSITE_RULE_DELETE("bottleneck.composite_rule.delete", ModuleScope.MODULE_BOTTLENECK),
 
-    // Access (roles, capabilities, role assignments)
+    // Access (roles, capabilities, role assignments, rules)
     ACCESS_ROLE_VIEW("access.role.view", ModuleScope.MODULE_ACCESS),
     ACCESS_ROLE_MANAGE("access.role.manage", ModuleScope.MODULE_ACCESS),
     ACCESS_ASSIGNMENT_VIEW("access.assignment.view", ModuleScope.MODULE_ACCESS),
     ACCESS_ASSIGNMENT_MANAGE("access.assignment.manage", ModuleScope.MODULE_ACCESS),
+    ACCESS_RULE_VIEW("access.rule.view", ModuleScope.MODULE_ACCESS),
+    ACCESS_RULE_MANAGE("access.rule.manage", ModuleScope.MODULE_ACCESS),
+    ACCESS_PERMISSION_CHECK("access.permission.check", ModuleScope.MODULE_ACCESS),
 
     // Organization / Team housekeeping (already enforced via @RequirePermission, previously missing from this catalog)
     ORGANIZATION_ARCHIVE("organization.archive", ModuleScope.ORGANIZATION),
     TEAM_ARCHIVE("team.archive", ModuleScope.TEAM),
-    TEAM_GROUP_MANAGE("team_group.manage", ModuleScope.TEAM);
+    TEAM_GROUP_MANAGE("team_group.manage", ModuleScope.TEAM),
+
+    // Audit
+    AUDIT_VIEW("audit.view", ModuleScope.MODULE_AUDIT);
 
     private final String key;
     private final ModuleScope moduleScope;
