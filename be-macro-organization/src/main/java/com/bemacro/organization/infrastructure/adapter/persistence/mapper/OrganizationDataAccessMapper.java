@@ -1,5 +1,6 @@
 package com.bemacro.organization.infrastructure.adapter.persistence.mapper;
 
+import com.bemacro.organization.domain.entity.AuditLog;
 import com.bemacro.organization.domain.entity.ExternalIdentity;
 import com.bemacro.organization.domain.entity.Invite;
 import com.bemacro.organization.domain.entity.MembershipAuditLog;
@@ -15,6 +16,7 @@ import com.bemacro.organization.domain.entity.TeamMembership;
 import com.bemacro.organization.domain.entity.TeamMetricProvider;
 import com.bemacro.organization.domain.entity.TeamMetricSource;
 import com.bemacro.organization.domain.entity.User;
+import com.bemacro.organization.infrastructure.adapter.persistence.entity.AuditLogJpaEntity;
 import com.bemacro.organization.infrastructure.adapter.persistence.entity.ExternalIdentityJpaEntity;
 import com.bemacro.organization.infrastructure.adapter.persistence.entity.InviteJpaEntity;
 import com.bemacro.organization.infrastructure.adapter.persistence.entity.MembershipAuditLogJpaEntity;
@@ -37,6 +39,12 @@ import org.mapstruct.Named;
 
 @Mapper(componentModel = "spring")
 public interface OrganizationDataAccessMapper {
+
+    // ==================== AuditLog ====================
+
+    AuditLogJpaEntity toJpaEntity(AuditLog domain);
+
+    AuditLog toDomain(AuditLogJpaEntity entity);
 
     // ==================== Organization ====================
 
