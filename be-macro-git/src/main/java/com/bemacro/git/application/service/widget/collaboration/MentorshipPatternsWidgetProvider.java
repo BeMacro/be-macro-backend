@@ -35,7 +35,8 @@ public class MentorshipPatternsWidgetProvider extends AbstractGitWidgetProvider<
             CommitRepository commitRepository,
             PullRequestRepository pullRequestRepository,
             DevelopmentAnalysisRepository analysisRepository,
-            DevelopmentAnalysisSettingsService developmentAnalysisSettingsService) {
+            DevelopmentAnalysisSettingsService developmentAnalysisSettingsService,
+            StatisticsCalculator stats) {
         super(commitRepository, pullRequestRepository, analysisRepository, developmentAnalysisSettingsService, stats);
     }
 

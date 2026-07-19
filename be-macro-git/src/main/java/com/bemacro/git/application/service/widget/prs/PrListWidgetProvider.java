@@ -49,7 +49,8 @@ public class PrListWidgetProvider extends AbstractGitWidgetProvider<TableWidgetD
             PullRequestRepository pullRequestRepository,
             DevelopmentAnalysisRepository analysisRepository,
             DevelopmentAnalysisSettingsService developmentAnalysisSettingsService,
-            PrMetricsCalculator prMetricsCalculator) {
+            PrMetricsCalculator prMetricsCalculator,
+            StatisticsCalculator stats) {
         super(commitRepository, pullRequestRepository, analysisRepository, developmentAnalysisSettingsService, stats);
         this.prMetricsCalculator = prMetricsCalculator;
     }

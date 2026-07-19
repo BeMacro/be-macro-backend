@@ -34,7 +34,8 @@ public class CollabNetworkWidgetProvider extends AbstractGitWidgetProvider<Colla
             CommitRepository commitRepository,
             PullRequestRepository pullRequestRepository,
             DevelopmentAnalysisRepository analysisRepository,
-            DevelopmentAnalysisSettingsService developmentAnalysisSettingsService) {
+            DevelopmentAnalysisSettingsService developmentAnalysisSettingsService,
+            StatisticsCalculator stats) {
         super(commitRepository, pullRequestRepository, analysisRepository, developmentAnalysisSettingsService, stats);
     }
 

@@ -41,7 +41,8 @@ public class ReviewCommentSummaryWidgetProvider extends AbstractGitWidgetProvide
             CommitRepository commitRepository,
             PullRequestRepository pullRequestRepository,
             DevelopmentAnalysisRepository analysisRepository,
-            DevelopmentAnalysisSettingsService developmentAnalysisSettingsService) {
+            DevelopmentAnalysisSettingsService developmentAnalysisSettingsService,
+            StatisticsCalculator stats) {
         super(commitRepository, pullRequestRepository, analysisRepository, developmentAnalysisSettingsService, stats);
     }
 

@@ -40,7 +40,8 @@ public class TopContributorsWidgetProvider extends AbstractGitWidgetProvider<Tab
             PullRequestRepository pullRequestRepository,
             DevelopmentAnalysisRepository analysisRepository,
             DevelopmentAnalysisSettingsService developmentAnalysisSettingsService,
-            CommitMetricsCalculator commitMetricsCalculator) {
+            CommitMetricsCalculator commitMetricsCalculator,
+            StatisticsCalculator stats) {
         super(commitRepository, pullRequestRepository, analysisRepository, developmentAnalysisSettingsService, stats);
         this.commitMetricsCalculator = commitMetricsCalculator;
     }

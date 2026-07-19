@@ -45,7 +45,8 @@ public class CommitSizeDistributionWidgetProvider extends AbstractGitWidgetProvi
             PullRequestRepository pullRequestRepository,
             DevelopmentAnalysisRepository analysisRepository,
             DevelopmentAnalysisSettingsService developmentAnalysisSettingsService,
-            CommitMetricsCalculator commitMetricsCalculator) {
+            CommitMetricsCalculator commitMetricsCalculator,
+            StatisticsCalculator stats) {
         super(commitRepository, pullRequestRepository, analysisRepository, developmentAnalysisSettingsService, stats);
         this.commitMetricsCalculator = commitMetricsCalculator;
     }

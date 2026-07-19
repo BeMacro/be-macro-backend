@@ -42,7 +42,8 @@ public class OpenPrAgingWidgetProvider extends AbstractGitWidgetProvider<ChartWi
             CommitRepository commitRepository,
             PullRequestRepository pullRequestRepository,
             DevelopmentAnalysisRepository analysisRepository,
-            DevelopmentAnalysisSettingsService developmentAnalysisSettingsService) {
+            DevelopmentAnalysisSettingsService developmentAnalysisSettingsService,
+            StatisticsCalculator stats) {
         super(commitRepository, pullRequestRepository, analysisRepository, developmentAnalysisSettingsService, stats);
     }
 
