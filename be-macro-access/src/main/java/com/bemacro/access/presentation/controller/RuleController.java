@@ -9,6 +9,7 @@ import com.bemacro.access.presentation.request.CreatePolicySetRequest;
 import com.bemacro.access.presentation.request.CreateRuleRequest;
 import com.bemacro.common.model.ApiResponse;
 import com.bemacro.identity.model.security.RequirePermission;
+import com.bemacro.organization.presentation.annotation.Audited;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -57,6 +58,7 @@ public class RuleController {
 
     @PostMapping
     @RequirePermission("access.rule.manage")
+    @Audited(action = "RULE_CREATE", targetType = "AUTHORIZATION_RULE")
     public ResponseEntity<ApiResponse<RuleResponse>> createRule(@RequestBody CreateRuleRequest request) {
         AuthorizationRule rule = ruleService.createRule(
                 request.policySetId(), request.name(), request.capabilityId(),
@@ -79,18 +81,21 @@ public class RuleController {
 
     @PostMapping("/{id}/publish")
     @RequirePermission("access.rule.manage")
+    @Audited(action = "RULE_PUBLISH", targetType = "AUTHORIZATION_RULE")
     public ApiResponse<RuleResponse> publishRule(@PathVariable UUID id, @RequestParam UUID publishedBy) {
         return ApiResponse.success(toRuleResponse(ruleService.publishRule(id, publishedBy)));
     }
 
     @PostMapping("/{id}/rollback")
     @RequirePermission("access.rule.manage")
+    @Audited(action = "RULE_ROLLBACK", targetType = "AUTHORIZATION_RULE")
     public ApiResponse<RuleResponse> rollbackRule(@PathVariable UUID id) {
         return ApiResponse.success(toRuleResponse(ruleService.rollbackRule(id)));
     }
 
     @DeleteMapping("/{id}")
     @RequirePermission("access.rule.manage")
+    @Audited(action = "RULE_DELETE", targetType = "AUTHORIZATION_RULE")
     public ResponseEntity<Void> deleteRule(@PathVariable UUID id) {
         ruleService.deleteRule(id);
         return ResponseEntity.noContent().build();

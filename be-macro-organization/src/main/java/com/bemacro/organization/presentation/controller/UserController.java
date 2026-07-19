@@ -84,6 +84,7 @@ public class UserController {
 
     @PostMapping("/{id}/reset-password")
     @RequirePermission("organization.manage_members")
+    @Audited(action = "USER_PASSWORD_RESET", targetType = "USER")
     public ApiResponse<UserResponse> resetPassword(@PathVariable UUID id) {
         String temporaryPassword = userService.resetPassword(id);
         User user = userService.findById(id);
