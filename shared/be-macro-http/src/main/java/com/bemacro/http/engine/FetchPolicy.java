@@ -1,6 +1,6 @@
 package com.bemacro.http.engine;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import org.springframework.http.HttpHeaders;
 
 import java.util.function.BiFunction;

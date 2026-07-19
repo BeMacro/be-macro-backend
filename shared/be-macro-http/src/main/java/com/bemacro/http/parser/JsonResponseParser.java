@@ -2,9 +2,9 @@ package com.bemacro.http.parser;
 
 import com.bemacro.exception.BusinessException;
 import com.bemacro.exception.ErrorCode;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -27,7 +27,7 @@ public class JsonResponseParser {
     public JsonNode parse(String json) {
         try {
             return objectMapper.readTree(json);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.error("Failed to parse JSON response", e);
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "Failed to parse response: " + e.getMessage());
         }
@@ -39,7 +39,7 @@ public class JsonResponseParser {
     public <T> T parse(String json, Class<T> type) {
         try {
             return objectMapper.readValue(json, type);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.error("Failed to parse JSON response to {}", type.getSimpleName(), e);
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "Failed to parse response: " + e.getMessage());
         }
