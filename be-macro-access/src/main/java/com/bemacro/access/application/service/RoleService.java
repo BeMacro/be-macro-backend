@@ -107,7 +107,7 @@ public class RoleService {
 
     private void validateCapabilityIds(List<UUID> capabilityIds) {
         if (CollectionUtils.isEmpty(capabilityIds)) return;
-        Set<UUID> existingIds = capabilityRepository.findAll().stream()
+        Set<UUID> existingIds = capabilityRepository.findByIdIn(capabilityIds).stream()
                 .map(Capability::getId)
                 .collect(Collectors.toSet());
         for (UUID capId : capabilityIds) {
