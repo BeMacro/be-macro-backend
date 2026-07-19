@@ -83,12 +83,6 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
-        <!-- Compatibility shim: codebase uses classic Jackson 2 (com.fasterxml.jackson.databind.ObjectMapper)
-             throughout; Boot 4's default is Jackson 3 (JsonMapper). Full Jackson 3 migration is a separate task. -->
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-jackson2</artifactId>
-        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
