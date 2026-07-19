@@ -6,6 +6,7 @@ import com.bemacro.organization.domain.entity.Organization;
 import com.bemacro.organization.presentation.dto.CreateOrganizationRequest;
 import com.bemacro.organization.presentation.dto.OrganizationResponse;
 import com.bemacro.organization.presentation.mapper.OrganizationMapper;
+import com.bemacro.organization.presentation.annotation.Audited;
 import com.bemacro.common.model.ApiResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -24,6 +25,7 @@ public class OrganizationController {
 
     @PostMapping
     @RequirePermission("organization.manage")
+    @Audited(action = "ORGANIZATION_CREATE", targetType = "ORGANIZATION")
     public ResponseEntity<ApiResponse<OrganizationResponse>> create(@RequestBody CreateOrganizationRequest request) {
         Organization organization = organizationService.create(
                 request.name(), request.slug(), request.type(), request.description(),
@@ -78,6 +80,7 @@ public class OrganizationController {
 
     @DeleteMapping("/{id}")
     @RequirePermission("organization.manage")
+    @Audited(action = "ORGANIZATION_DELETE", targetType = "ORGANIZATION")
     public ResponseEntity<Void> delete(@PathVariable java.util.UUID id) {
         organizationService.delete(id);
         return ResponseEntity.noContent().build();
@@ -85,6 +88,7 @@ public class OrganizationController {
 
     @PostMapping("/{id}/archive")
     @RequirePermission("organization.archive")
+    @Audited(action = "ORGANIZATION_ARCHIVE", targetType = "ORGANIZATION")
     public ApiResponse<OrganizationResponse> archive(@PathVariable java.util.UUID id) {
         Organization organization = organizationService.archive(id);
         return ApiResponse.success(organizationMapper.toResponse(organization));
@@ -92,6 +96,7 @@ public class OrganizationController {
 
     @PostMapping("/{id}/unarchive")
     @RequirePermission("organization.archive")
+    @Audited(action = "ORGANIZATION_UNARCHIVE", targetType = "ORGANIZATION")
     public ApiResponse<OrganizationResponse> unarchive(@PathVariable java.util.UUID id) {
         Organization organization = organizationService.unarchive(id);
         return ApiResponse.success(organizationMapper.toResponse(organization));

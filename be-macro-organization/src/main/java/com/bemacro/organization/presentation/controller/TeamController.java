@@ -9,6 +9,7 @@ import com.bemacro.common.model.PageResponse;
 import com.bemacro.common.model.PortPage;
 import com.bemacro.organization.application.service.TeamService;
 import com.bemacro.organization.domain.entity.Team;
+import com.bemacro.organization.presentation.annotation.Audited;
 import com.bemacro.organization.presentation.dto.CreateTeamRequest;
 import com.bemacro.organization.presentation.dto.TeamFilterRequest;
 import com.bemacro.organization.presentation.dto.TeamResponse;
@@ -42,6 +43,7 @@ public class TeamController {
 
     @PostMapping
     @RequirePermission("team.create")
+    @Audited(action = "TEAM_CREATE", targetType = "TEAM")
     public ApiResponse<TeamResponse> create(@Valid @RequestBody CreateTeamRequest request) {
         Team team = teamService.create(request);
         return ApiResponse.success(teamMapper.toResponse(team));
@@ -128,6 +130,7 @@ public class TeamController {
 
     @PutMapping("/{id}")
     @RequirePermission("team.update")
+    @Audited(action = "TEAM_UPDATE", targetType = "TEAM")
     public ApiResponse<TeamResponse> update(
             @PathVariable UUID id,
             @Valid @RequestBody UpdateTeamRequest request) {
@@ -139,6 +142,7 @@ public class TeamController {
 
     @PutMapping("/{id}/parent")
     @RequirePermission("team.update")
+    @Audited(action = "TEAM_UPDATE_PARENT", targetType = "TEAM")
     public ApiResponse<TeamResponse> updateParent(
             @PathVariable UUID id,
             @RequestParam(required = false) UUID parentTeamId) {
@@ -148,6 +152,7 @@ public class TeamController {
 
     @PostMapping("/{id}/archive")
     @RequirePermission("team.archive")
+    @Audited(action = "TEAM_ARCHIVE", targetType = "TEAM")
     public ApiResponse<TeamResponse> archive(@PathVariable UUID id) {
         Team team = teamService.archive(id);
         return ApiResponse.success(teamMapper.toResponse(team));
@@ -155,6 +160,7 @@ public class TeamController {
 
     @PostMapping("/{id}/unarchive")
     @RequirePermission("team.archive")
+    @Audited(action = "TEAM_UNARCHIVE", targetType = "TEAM")
     public ApiResponse<TeamResponse> unarchive(@PathVariable UUID id) {
         Team team = teamService.unarchive(id);
         return ApiResponse.success(teamMapper.toResponse(team));
@@ -162,6 +168,7 @@ public class TeamController {
 
     @DeleteMapping("/{id}")
     @RequirePermission("team.delete")
+    @Audited(action = "TEAM_DELETE", targetType = "TEAM")
     public ApiResponse<Void> delete(@PathVariable UUID id) {
         teamService.delete(id);
         return ApiResponse.success(null);

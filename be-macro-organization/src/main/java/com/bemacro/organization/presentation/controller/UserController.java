@@ -8,6 +8,7 @@ import com.bemacro.organization.presentation.dto.CreateUserRequest;
 import com.bemacro.organization.presentation.dto.UpdateUserRequest;
 import com.bemacro.organization.presentation.dto.UserResponse;
 import com.bemacro.organization.presentation.mapper.UserMapper;
+import com.bemacro.organization.presentation.annotation.Audited;
 import com.bemacro.common.model.ApiResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -27,6 +28,7 @@ public class UserController {
 
     @PostMapping
     @RequirePermission("organization.manage_members")
+    @Audited(action = "USER_CREATE", targetType = "USER")
     public ResponseEntity<ApiResponse<UserResponse>> create(@RequestBody CreateUserRequest request) {
         UserCreationResult result = userService.create(request);
         UserResponse response = userMapper.toResponse(result.user()).withTemporaryPassword(result.temporaryPassword());
@@ -63,6 +65,7 @@ public class UserController {
 
     @PutMapping("/{id}")
     @RequirePermission("organization.manage_members")
+    @Audited(action = "USER_UPDATE", targetType = "USER")
     public ApiResponse<UserResponse> update(
         @PathVariable UUID id,
         @RequestBody UpdateUserRequest request
@@ -73,6 +76,7 @@ public class UserController {
 
     @DeleteMapping("/{id}")
     @RequirePermission("organization.manage_members")
+    @Audited(action = "USER_DELETE", targetType = "USER")
     public ResponseEntity<Void> delete(@PathVariable UUID id) {
         userService.delete(id);
         return ResponseEntity.noContent().build();
