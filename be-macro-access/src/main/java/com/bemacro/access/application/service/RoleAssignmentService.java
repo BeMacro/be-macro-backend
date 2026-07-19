@@ -1,15 +1,19 @@
 package com.bemacro.access.application.service;
 
 import com.bemacro.access.application.port.output.AccessRoleAssignmentRepository;
+import com.bemacro.access.application.port.output.AccessRoleRepository;
 import com.bemacro.access.domain.entity.RoleAssignment;
 import com.bemacro.access.domain.exception.AccessErrorCode;
 import com.bemacro.exception.Assert;
+import com.bemacro.exception.BusinessException;
+import com.bemacro.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
@@ -18,9 +22,17 @@ import java.util.UUID;
 public class RoleAssignmentService {
 
     private final AccessRoleAssignmentRepository assignmentRepository;
+    private final AccessRoleRepository roleRepository;
 
     public RoleAssignment assign(UUID roleId, String principalType, UUID principalId,
                                   String scopeType, UUID scopeId, UUID grantedBy) {
+        List<RoleAssignment> existing = assignmentRepository.findByPrincipal(principalType, principalId).stream()
+                .filter(a -> a.getRoleId().equals(roleId)
+                        && a.getScopeType().equals(scopeType)
+                        && Objects.equals(a.getScopeId(), scopeId))
+                .toList();
+        Assert.isTrue(existing.isEmpty(), AccessErrorCode.DUPLICATE_ASSIGNMENT,
+                "access.error.duplicateAssignment");
         RoleAssignment assignment = new RoleAssignment();
         assignment.setRoleId(roleId);
         assignment.setPrincipalType(principalType);
@@ -49,7 +61,17 @@ public class RoleAssignmentService {
     }
 
     public void unassign(UUID id) {
-        findById(id);
+        RoleAssignment assignment = findById(id);
+        roleRepository.findById(assignment.getRoleId()).ifPresent(role -> {
+            if (role.isSystemRole()) {
+                long remainingSystemAssignments = assignmentRepository.findByRoleId(role.getId()).stream()
+                        .filter(a -> !a.getId().equals(id))
+                        .count();
+                if (remainingSystemAssignments == 0) {
+                    throw new BusinessException(ErrorCode.BAD_REQUEST, "access.error.lastSystemAdmin");
+                }
+            }
+        });
         assignmentRepository.deleteById(id);
     }
 }

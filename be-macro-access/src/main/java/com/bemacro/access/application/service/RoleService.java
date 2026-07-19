@@ -2,19 +2,25 @@ package com.bemacro.access.application.service;
 
 import com.bemacro.access.application.port.output.AccessCapabilityRepository;
 import com.bemacro.access.application.port.output.AccessRoleRepository;
+import com.bemacro.access.domain.entity.Capability;
 import com.bemacro.access.domain.entity.Role;
 import com.bemacro.access.domain.exception.AccessErrorCode;
 import com.bemacro.access.domain.valueobject.ModuleScope;
 import com.bemacro.access.domain.valueobject.VisibilityScope;
 import com.bemacro.exception.Assert;
+import com.bemacro.exception.BusinessException;
 import com.bemacro.exception.ErrorCode;
+import com.bemacro.exception.ConflictException;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.collections4.CollectionUtils;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -30,6 +36,7 @@ public class RoleService {
                        VisibilityScope visibilityScope,
                        Set<ModuleScope> moduleScopes,
                        String conditionTree) {
+        validateCapabilityIds(capabilityIds);
         Role role = new Role();
         role.setName(name);
         role.setDescription(description);
@@ -41,8 +48,8 @@ public class RoleService {
         role.setVisibilityScope(visibilityScope);
         role.setModuleScopes(moduleScopes);
         role.setConditionTree(conditionTree);
-        Role saved = roleRepository.save(role);
-        if (capabilityIds != null && !capabilityIds.isEmpty()) {
+        Role saved = saveWithDuplicateHandling(role);
+        if (CollectionUtils.isNotEmpty(capabilityIds)) {
             roleRepository.setRoleCapabilities(saved.getId(), capabilityIds);
         }
         return saved;
@@ -70,8 +77,9 @@ public class RoleService {
                        String conditionTree) {
         Role role = findById(id);
         if (role.isSystemRole()) {
-            throw new com.bemacro.exception.BusinessException(com.bemacro.exception.ErrorCode.BAD_REQUEST, "access.error.systemRoleProtected");
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "access.error.systemRoleProtected");
         }
+        validateCapabilityIds(capabilityIds);
         if (name != null) role.setName(name);
         if (description != null) role.setDescription(description);
         if (hierarchyScopeMin != null) role.setHierarchyScopeMin(hierarchyScopeMin);
@@ -79,7 +87,7 @@ public class RoleService {
         if (visibilityScope != null) role.setVisibilityScope(visibilityScope);
         if (moduleScopes != null) role.setModuleScopes(moduleScopes);
         if (conditionTree != null) role.setConditionTree(conditionTree);
-        Role saved = roleRepository.save(role);
+        Role saved = saveWithDuplicateHandling(role);
         if (capabilityIds != null) {
             roleRepository.setRoleCapabilities(saved.getId(), capabilityIds);
         }
@@ -95,5 +103,25 @@ public class RoleService {
     @Transactional(readOnly = true)
     public List<UUID> getCapabilityIds(UUID roleId) {
         return roleRepository.findCapabilityIdsByRoleId(roleId);
+    }
+
+    private void validateCapabilityIds(List<UUID> capabilityIds) {
+        if (CollectionUtils.isEmpty(capabilityIds)) return;
+        Set<UUID> existingIds = capabilityRepository.findAll().stream()
+                .map(Capability::getId)
+                .collect(Collectors.toSet());
+        for (UUID capId : capabilityIds) {
+            if (!existingIds.contains(capId)) {
+                throw new BusinessException(ErrorCode.BAD_REQUEST, "access.error.capabilityNotFound");
+            }
+        }
+    }
+
+    private Role saveWithDuplicateHandling(Role role) {
+        try {
+            return roleRepository.save(role);
+        } catch (DataIntegrityViolationException e) {
+            throw new ConflictException("Role", "name", role.getName());
+        }
     }
 }

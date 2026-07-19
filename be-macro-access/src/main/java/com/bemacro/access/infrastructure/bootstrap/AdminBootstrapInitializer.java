@@ -73,11 +73,6 @@ public class AdminBootstrapInitializer implements CommandLineRunner {
             temporaryPassword = result.temporaryPassword();
         }
 
-        if (!roleAssignmentService.findByPrincipal(PRINCIPAL_USER, user.getId()).isEmpty()) {
-            log.info("Bootstrap admin {} already has role assignments — skipping admin bootstrap", bootstrapAdminEmail);
-            return;
-        }
-
         List<Role> systemRoles = roleRepository.findSystemRoles();
         Role systemAdminRole = systemRoles.stream()
                 .filter(role -> SYSTEM_ADMIN_ROLE_NAME.equals(role.getName()))
@@ -86,6 +81,14 @@ public class AdminBootstrapInitializer implements CommandLineRunner {
 
         if (systemAdminRole == null) {
             log.error("System Admin role not found — cannot assign bootstrap admin {}. Was AccessBootstrapDataInitializer run?", bootstrapAdminEmail);
+            return;
+        }
+
+        boolean hasSystemAdmin = roleAssignmentService.findByPrincipal(PRINCIPAL_USER, user.getId()).stream()
+                .anyMatch(a -> a.getRoleId().equals(systemAdminRole.getId()));
+
+        if (hasSystemAdmin) {
+            log.info("Bootstrap admin {} already has System Admin role — skipping", bootstrapAdminEmail);
             return;
         }
 
