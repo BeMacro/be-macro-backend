@@ -74,7 +74,12 @@
             <artifactId>be-macro-datasource</artifactId>
             <version>${project.version}</version>
         </dependency>
-        
+        <dependency>
+            <groupId>com.bemacro</groupId>
+            <artifactId>be-macro-identity-model</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
         <!-- JGit -->
         <dependency>
             <groupId>org.eclipse.jgit</groupId>

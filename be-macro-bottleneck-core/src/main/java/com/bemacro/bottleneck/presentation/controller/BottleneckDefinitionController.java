@@ -3,6 +3,7 @@ package com.bemacro.bottleneck.presentation.controller;
 import com.bemacro.bottleneck.application.dto.BottleneckTypeDefinitionDto;
 import com.bemacro.bottleneck.application.service.BottleneckDefinitionService;
 import com.bemacro.common.model.ApiResponse;
+import com.bemacro.identity.model.security.RequirePermission;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -24,6 +25,7 @@ public class BottleneckDefinitionController {
     private final BottleneckDefinitionService definitionService;
 
     @GetMapping("/definitions")
+    @RequirePermission("bottleneck.view")
     public ApiResponse<List<BottleneckTypeDefinitionDto>> getDefinitions(
             @RequestParam(required = false) String locale) {
         Locale loc = locale != null && !locale.isBlank() ? Locale.forLanguageTag(locale) : null;

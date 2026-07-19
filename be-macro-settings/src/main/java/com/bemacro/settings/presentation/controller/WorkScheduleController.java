@@ -1,5 +1,6 @@
 package com.bemacro.settings.presentation.controller;
 
+import com.bemacro.identity.model.security.RequirePermission;
 import com.bemacro.settings.application.service.WorkScheduleService;
 import com.bemacro.settings.domain.entity.WorkScheduleConfig;
 import com.bemacro.settings.presentation.dto.WorkScheduleRequest;
@@ -19,6 +20,7 @@ public class WorkScheduleController {
     private final WorkScheduleService workScheduleService;
 
     @GetMapping("/{contextName}")
+    @RequirePermission("settings.work_schedule.view")
     public ApiResponse<WorkScheduleResponse> getWorkSchedule(@PathVariable String contextName) {
         log.info("GET /api/v1/settings/schedule/{}", contextName);
         return ApiResponse.success(WorkScheduleResponse.from(
@@ -26,6 +28,7 @@ public class WorkScheduleController {
     }
 
     @PutMapping("/{contextName}")
+    @RequirePermission("settings.work_schedule.manage")
     public ApiResponse<WorkScheduleResponse> updateWorkSchedule(
             @PathVariable String contextName,
             @Valid @RequestBody WorkScheduleRequest request) {

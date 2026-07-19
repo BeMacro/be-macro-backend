@@ -6,6 +6,7 @@ import com.bemacro.git.presentation.mapper.GlobalDevelopmentSettingsMapper;
 import com.bemacro.settings.model.dto.GlobalDevelopmentSettingsDto;
 import com.bemacro.settings.model.dto.UpdateGlobalDevelopmentSettingsRequest;
 import com.bemacro.common.model.ApiResponse;
+import com.bemacro.identity.model.security.RequirePermission;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,6 +32,7 @@ public class GlobalSettingsController {
      * Gets current global development settings.
      */
     @GetMapping
+    @RequirePermission("settings.global_development.view")
     public ApiResponse<GlobalDevelopmentSettingsDto> getGlobalSettings() {
         log.debug("Getting global development settings");
 
@@ -43,6 +45,7 @@ public class GlobalSettingsController {
      * Only provided fields are updated, null fields are ignored.
      */
     @PutMapping
+    @RequirePermission("settings.global_development.manage")
     public ApiResponse<GlobalDevelopmentSettingsDto> updateGlobalSettings(
             @Valid @RequestBody UpdateGlobalDevelopmentSettingsRequest request,
             @RequestHeader(value = "X-User-Id", required = false) String userId) {
@@ -59,6 +62,7 @@ public class GlobalSettingsController {
      * Resets global settings to factory defaults.
      */
     @PostMapping("/reset")
+    @RequirePermission("settings.global_development.manage")
     public ApiResponse<GlobalDevelopmentSettingsDto> resetToDefaults(
             @RequestHeader(value = "X-User-Id", required = false) String userId) {
 

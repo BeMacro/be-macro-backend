@@ -4,6 +4,7 @@ import com.bemacro.bottleneck.application.dto.request.SaveRuleSelectionsRequest;
 import com.bemacro.bottleneck.application.dto.response.RuleSelectionResponse;
 import com.bemacro.bottleneck.application.service.RuleApiService;
 import com.bemacro.common.model.ApiResponse;
+import com.bemacro.identity.model.security.RequirePermission;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
@@ -23,6 +24,7 @@ public class RuleSelectionController {
     private final RuleApiService ruleApiService;
 
     @GetMapping
+    @RequirePermission("bottleneck.view")
     public ApiResponse<List<RuleSelectionResponse>> getRuleSelections(
             @PathVariable String scopeType,
             @PathVariable UUID scopeId) {
@@ -30,6 +32,7 @@ public class RuleSelectionController {
     }
 
     @PutMapping
+    @RequirePermission("bottleneck.manage")
     public ApiResponse<List<RuleSelectionResponse>> saveRuleSelections(
             @PathVariable String scopeType,
             @PathVariable UUID scopeId,
@@ -38,6 +41,7 @@ public class RuleSelectionController {
     }
 
     @PostMapping("/initialize")
+    @RequirePermission("bottleneck.manage")
     public ApiResponse<List<RuleSelectionResponse>> initializeDefaults(
             @PathVariable String scopeType,
             @PathVariable UUID scopeId) {

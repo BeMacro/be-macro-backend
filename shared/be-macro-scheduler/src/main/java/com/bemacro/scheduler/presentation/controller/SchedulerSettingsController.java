@@ -5,6 +5,7 @@ import com.bemacro.scheduler.application.dto.UpdateSchedulerSettingsRequest;
 import com.bemacro.scheduler.application.port.output.SchedulerSettingsRepository;
 import com.bemacro.scheduler.application.port.output.SchedulerSettingsRepositoryRegistry;
 import com.bemacro.common.model.ApiResponse;
+import com.bemacro.identity.model.security.RequirePermission;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -28,6 +29,7 @@ public class SchedulerSettingsController {
     private final SchedulerSettingsRepositoryRegistry registry;
 
     @GetMapping
+    @RequirePermission("settings.scheduler.view")
     public ResponseEntity<ApiResponse<SchedulerSettingsDto>> getSchedulerSettings(@PathVariable String scope) {
         log.debug("Getting scheduler settings for scope: {}", scope);
         return registry.forScope(scope)
@@ -37,6 +39,7 @@ public class SchedulerSettingsController {
     }
 
     @PutMapping
+    @RequirePermission("settings.scheduler.manage")
     public ResponseEntity<ApiResponse<SchedulerSettingsDto>> updateSchedulerSettings(
             @PathVariable String scope,
             @Valid @RequestBody UpdateSchedulerSettingsRequest request) {

@@ -33,6 +33,11 @@
             <groupId>com.bemacro</groupId>
             <artifactId>be-macro-statistics</artifactId>
         </dependency>
+        <dependency>
+            <groupId>com.bemacro</groupId>
+            <artifactId>be-macro-identity-model</artifactId>
+            <version>${project.version}</version>
+        </dependency>
 
         <!-- Spring Boot -->
         <dependency>

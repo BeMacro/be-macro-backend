@@ -36,6 +36,11 @@
             <artifactId>be-macro-common</artifactId>
         </dependency>
         <dependency>
+            <groupId>com.bemacro</groupId>
+            <artifactId>be-macro-identity-model</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
             <optional>true</optional>

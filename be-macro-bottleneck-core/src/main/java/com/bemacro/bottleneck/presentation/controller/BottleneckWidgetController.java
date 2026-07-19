@@ -7,6 +7,7 @@ import com.bemacro.bottleneck.application.dto.widget.BottleneckWidgetRequest;
 import com.bemacro.bottleneck.application.port.output.BottleneckWidgetDataPort;
 import com.bemacro.bottleneck.domain.valueobject.BottleneckWidgetType;
 import com.bemacro.common.model.ApiResponse;
+import com.bemacro.identity.model.security.RequirePermission;
 import com.bemacro.widget.domain.WidgetMetadata;
 import com.bemacro.widget.application.dto.request.DateRange;
 import com.bemacro.widget.application.dto.response.WidgetData;
@@ -53,6 +54,7 @@ public class BottleneckWidgetController {
      * @param contextType Optional - auto-detected if only one module is active
      */
     @GetMapping("/{widgetType}")
+    @RequirePermission("bottleneck.view")
     public ResponseEntity<WidgetData> getWidget(
             @PathVariable String widgetType,
             @RequestParam UUID analysisId,
@@ -92,6 +94,7 @@ public class BottleneckWidgetController {
      * Get metadata for all available bottleneck widgets.
      */
     @GetMapping
+    @RequirePermission("bottleneck.view")
     public ApiResponse<List<WidgetMetadata>> getWidgetMetadata() {
         List<WidgetMetadata> metadata = widgetRegistry.getAvailableWidgets("BOTTLENECK");
         return ApiResponse.success(metadata);
