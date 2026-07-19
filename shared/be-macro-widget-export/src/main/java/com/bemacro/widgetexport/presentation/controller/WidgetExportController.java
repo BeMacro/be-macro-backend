@@ -2,6 +2,9 @@ package com.bemacro.widgetexport.presentation.controller;
 
 import com.bemacro.common.model.ApiResponse;
 import com.bemacro.common.model.PageResponse;
+import com.bemacro.exception.BusinessException;
+import com.bemacro.exception.ErrorCode;
+import com.bemacro.identity.model.security.CurrentUserProvider;
 import com.bemacro.widgetexport.application.model.*;
 import com.bemacro.widgetexport.application.service.ExportHistoryQueryService;
 import com.bemacro.widgetexport.application.service.WidgetExportService;
@@ -21,14 +24,18 @@ public class WidgetExportController {
 
     private final WidgetExportService exportService;
     private final ExportHistoryQueryService historyService;
+    private final CurrentUserProvider currentUserProvider;
+
+    private String resolveUserId() {
+        return currentUserProvider.getCurrentUser()
+                .map(u -> u.getId().toString())
+                .orElseThrow(() -> new BusinessException(ErrorCode.UNAUTHORIZED, "error.authenticationRequired"));
+    }
 
     @PostMapping
     public ApiResponse<ExportResponse> initiateExport(
-            @Valid @RequestBody ExportRequest request,
-            // TODO: Replace with SecurityContext when authentication is implemented.
-            // Currently assumes internal-network-only / single-user mode.
-            @RequestHeader(value = "X-User-Id", defaultValue = "system") String userId) {
-        ExportResponse response = exportService.initiateExport(request, userId);
+            @Valid @RequestBody ExportRequest request) {
+        ExportResponse response = exportService.initiateExport(request, resolveUserId());
         return ApiResponse.success(response);
     }
 
@@ -64,15 +71,12 @@ public class WidgetExportController {
 
     @GetMapping("/history")
     public ApiResponse<PageResponse<ExportHistoryResponse>> getHistory(
-            // TODO: Replace with SecurityContext when authentication is implemented.
-            // Currently assumes internal-network-only / single-user mode.
-            @RequestHeader(value = "X-User-Id", defaultValue = "system") String userId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         ExportHistoryFilterRequest filter = ExportHistoryFilterRequest.builder()
                 .page(page)
                 .size(size)
                 .build();
-        return ApiResponse.success(PageResponse.from(historyService.getHistory(userId, filter)));
+        return ApiResponse.success(PageResponse.from(historyService.getHistory(resolveUserId(), filter)));
     }
 }
