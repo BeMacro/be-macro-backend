@@ -17,6 +17,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.MapUtils;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -64,7 +65,7 @@ public class WorkItemProcessorService {
             List<SpecificationItem> items = sources.stream()
                     .map(source -> {
                         SpecificationItem item = processItem(source, analysis);
-                        if (item != null) {
+                        if (Objects.nonNull(item)) {
                             processedIds.add(source.getId());
                         }
                         return item;
@@ -83,9 +84,9 @@ public class WorkItemProcessorService {
             analysis.setLastReanalysisAt(Instant.now());
             analysis.setStatus(AnalysisStatus.IDLE);
 
-            if (analysis.getSchedulerConfig() != null
+            if (Objects.nonNull(analysis.getSchedulerConfig())
                     && Boolean.TRUE.equals(analysis.getSchedulerConfig().getEnabled())
-                    && analysis.getSchedulerConfig().getSyncIntervalMinutes() != null) {
+                    && Objects.nonNull(analysis.getSchedulerConfig().getSyncIntervalMinutes())) {
                 int intervalMinutes = analysis.getSchedulerConfig().getSyncIntervalMinutes();
                 analysis.setNextSyncAt(Instant.now().plusSeconds(intervalMinutes * 60L));
             }
@@ -173,7 +174,7 @@ public class WorkItemProcessorService {
             item.setRegressionCount(metrics.regressionCount());
             item.setDefect(metrics.isDefect());
             item.setReactionTimeDays(metrics.reactionTimeDays());
-            if (metrics.subPhaseTimes() != null && !metrics.subPhaseTimes().isEmpty()) {
+            if (MapUtils.isNotEmpty(metrics.subPhaseTimes())) {
                 item.setTimeInSubPhasesJson(toJson(metrics.subPhaseTimes()));
             }
 
@@ -202,7 +203,7 @@ public class WorkItemProcessorService {
 
     private void mapPhase(SpecificationItem item, SpecificationAnalysis analysis) {
         String state = item.getState();
-        if (state == null) {
+        if (Objects.isNull(state)) {
             item.setPhase("UNKNOWN");
             return;
         }
@@ -231,13 +232,13 @@ public class WorkItemProcessorService {
     }
 
     private boolean containsState(List<String> statuses, String state) {
-        if (statuses == null)
+        if (Objects.isNull(statuses))
             return false;
         return statuses.stream().anyMatch(s -> s.equalsIgnoreCase(state));
     }
 
     private boolean isInPhase(List<PhaseConfig> phases, String state) {
-        if (phases == null)
+        if (Objects.isNull(phases))
             return false;
         return phases.stream()
                 .anyMatch(

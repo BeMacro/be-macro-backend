@@ -5,6 +5,7 @@ import com.bemacro.specification.domain.entity.PhaseConfig;
 import com.bemacro.specification.domain.entity.SpecificationAnalysis;
 import lombok.Builder;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
@@ -39,7 +40,7 @@ public class SpecificationItemMetricsCalculator {
             Instant createdAt,
             Instant resolvedAt) {
 
-        if (stateHistory == null || stateHistory.isEmpty()) {
+        if (CollectionUtils.isEmpty(stateHistory)) {
             log.debug("No state history available; returning empty metrics");
             return SpecificationItemMetrics.builder()
                     .cycleTimeDays(null)
@@ -89,7 +90,7 @@ public class SpecificationItemMetricsCalculator {
 
                 // Track sub-phase timing using PhaseConfig name
                 String subPhaseName = findSubPhaseName(transition.toState(), analysis);
-                if (subPhaseName != null) {
+                if (Objects.nonNull(subPhaseName)) {
                     subPhaseTimes.merge(subPhaseName, daysInPhase, Double::sum);
                 }
             }
@@ -105,19 +106,19 @@ public class SpecificationItemMetricsCalculator {
 
         // Calculate cycle time (first IN_PROGRESS to DONE)
         Double cycleTimeDays = null;
-        if (firstInProgressAt != null && lastDoneAt != null) {
+        if (Objects.nonNull(firstInProgressAt) && Objects.nonNull(lastDoneAt)) {
             cycleTimeDays = calculateDaysBetween(firstInProgressAt, lastDoneAt);
         }
 
         // Calculate lead time (creation to DONE)
         Double leadTimeDays = null;
-        if (createdAt != null && lastDoneAt != null) {
+        if (Objects.nonNull(createdAt) && Objects.nonNull(lastDoneAt)) {
             leadTimeDays = calculateDaysBetween(createdAt, lastDoneAt);
         }
 
         // Calculate reaction time (creation to first IN_PROGRESS)
         Double reactionTimeDays = null;
-        if (createdAt != null && firstInProgressAt != null) {
+        if (Objects.nonNull(createdAt) && Objects.nonNull(firstInProgressAt)) {
             reactionTimeDays = calculateDaysBetween(createdAt, firstInProgressAt);
         }
 
@@ -139,7 +140,7 @@ public class SpecificationItemMetricsCalculator {
      * phases.
      */
     private String findSubPhaseName(String state, SpecificationAnalysis analysis) {
-        if (state == null)
+        if (Objects.isNull(state))
             return null;
         for (PhaseConfig phase : analysis.getInProgressPhases()) {
             if (containsIgnoreCase(phase.getActiveStatuses(), state) ||
@@ -154,7 +155,7 @@ public class SpecificationItemMetricsCalculator {
      * Maps a raw state to a normalized phase (BACKLOG, IN_PROGRESS, DONE).
      */
     private String mapToPhase(String state, SpecificationAnalysis analysis) {
-        if (state == null)
+        if (Objects.isNull(state))
             return "UNKNOWN";
 
         if (containsIgnoreCase(analysis.getDoneStatuses(), state)) {
@@ -177,13 +178,13 @@ public class SpecificationItemMetricsCalculator {
     }
 
     private boolean containsIgnoreCase(List<String> list, String value) {
-        if (list == null || value == null)
+        if (Objects.isNull(list) || Objects.isNull(value))
             return false;
         return list.stream().anyMatch(s -> s.equalsIgnoreCase(value));
     }
 
     private boolean isInPhases(List<PhaseConfig> phases, String state) {
-        if (phases == null)
+        if (Objects.isNull(phases))
             return false;
         return phases.stream().anyMatch(phase -> containsIgnoreCase(phase.getActiveStatuses(), state) ||
                 containsIgnoreCase(phase.getWaitStatuses(), state));
@@ -207,15 +208,15 @@ public class SpecificationItemMetricsCalculator {
      * Determines if an item type is a defect based on configuration.
      */
     private boolean isDefect(String itemType, DefectConfig defectConfig) {
-        if (itemType == null || defectConfig == null)
+        if (Objects.isNull(itemType) || Objects.isNull(defectConfig))
             return false;
         List<String> bugTypes = defectConfig.getBugTypes();
-        return bugTypes != null && bugTypes.stream()
+        return Objects.nonNull(bugTypes) && bugTypes.stream()
                 .anyMatch(bugType -> bugType.equalsIgnoreCase(itemType));
     }
 
     private double calculateDaysBetween(Instant from, Instant to) {
-        if (from == null || to == null)
+        if (Objects.isNull(from) || Objects.isNull(to))
             return 0.0;
         long hours = Duration.between(from, to).toHours();
         return hours / 24.0;

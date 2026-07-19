@@ -11,6 +11,8 @@ import com.bemacro.widget.application.dto.response.WidgetData;
 import com.bemacro.widget.application.service.BaseWidgetProvider;
 import com.bemacro.exception.ResourceNotFoundException;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.*;
@@ -55,10 +57,10 @@ public abstract class AbstractSpecificationWidgetProvider<T extends WidgetData>
     }
 
     protected List<SpecificationItem> applyFilters(List<SpecificationItem> items, SpecificationWidgetRequest request) {
-        if (items == null || items.isEmpty()) {
+        if (CollectionUtils.isEmpty(items)) {
             return List.of();
         }
-        if (request.getFilters() == null || request.getFilters().isEmpty()) {
+        if (MapUtils.isEmpty(request.getFilters())) {
             return items;
         }
 
@@ -87,7 +89,7 @@ public abstract class AbstractSpecificationWidgetProvider<T extends WidgetData>
     @SuppressWarnings("unchecked")
     private boolean matchesKeysFilter(SpecificationItem item, Map<String, Object> filters) {
         Object keys = filters.get("keys");
-        if (keys == null) return true;
+        if (Objects.isNull(keys)) return true;
         if (keys instanceof Collection<?> keyCollection) {
             return keyCollection.stream().anyMatch(k -> k.toString().equals(item.getKey()));
         }
@@ -99,13 +101,13 @@ public abstract class AbstractSpecificationWidgetProvider<T extends WidgetData>
 
     private boolean matchesPhaseFilter(SpecificationItem item, Map<String, Object> filters) {
         Object phase = filters.get("phase");
-        if (phase == null) return true;
+        if (Objects.isNull(phase)) return true;
         return phase.toString().equalsIgnoreCase(item.getPhase());
     }
 
     private boolean matchesTypeFilter(SpecificationItem item, Map<String, Object> filters) {
         Object type = filters.get("type");
-        if (type == null) return true;
+        if (Objects.isNull(type)) return true;
         if (type instanceof Collection<?> types) {
             return types.stream().anyMatch(t -> t.toString().equalsIgnoreCase(item.getType()));
         }
@@ -114,7 +116,7 @@ public abstract class AbstractSpecificationWidgetProvider<T extends WidgetData>
 
     private boolean matchesStateFilter(SpecificationItem item, Map<String, Object> filters) {
         Object state = filters.get("state");
-        if (state == null) return true;
+        if (Objects.isNull(state)) return true;
         if (state instanceof Collection<?> states) {
             return states.stream().anyMatch(s -> s.toString().equalsIgnoreCase(item.getState()));
         }
@@ -123,27 +125,27 @@ public abstract class AbstractSpecificationWidgetProvider<T extends WidgetData>
 
     private boolean matchesAssigneeFilter(SpecificationItem item, Map<String, Object> filters) {
         Object assignee = filters.get("assignee");
-        if (assignee == null) return true;
-        if (item.getAssignee() == null) return false;
+        if (Objects.isNull(assignee)) return true;
+        if (Objects.isNull(item.getAssignee())) return false;
         return item.getAssignee().toLowerCase().contains(assignee.toString().toLowerCase());
     }
 
     private boolean matchesDefectFilter(SpecificationItem item, Map<String, Object> filters) {
         Object isDefect = filters.get("isDefect");
-        if (isDefect == null) return true;
+        if (Objects.isNull(isDefect)) return true;
         boolean defectFilter = Boolean.parseBoolean(isDefect.toString());
         return item.isDefect() == defectFilter;
     }
 
     private boolean matchesSearchQuery(SpecificationItem item, Map<String, Object> filters) {
         Object query = filters.get("searchQuery");
-        if (query == null || query.toString().isBlank()) {
+        if (Objects.isNull(query) || query.toString().isBlank()) {
             query = filters.get("detailSearch");
         }
-        if (query == null || query.toString().isBlank()) return true;
+        if (Objects.isNull(query) || query.toString().isBlank()) return true;
         String search = query.toString().toLowerCase();
-        return (item.getKey() != null && item.getKey().toLowerCase().contains(search)) ||
-                (item.getTitle() != null && item.getTitle().toLowerCase().contains(search));
+        return (Objects.nonNull(item.getKey()) && item.getKey().toLowerCase().contains(search)) ||
+                (Objects.nonNull(item.getTitle()) && item.getTitle().toLowerCase().contains(search));
     }
 
     private Comparator<SpecificationItem> getComparator(String field) {

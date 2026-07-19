@@ -49,7 +49,7 @@ public class SpecificationRegressionAnalysisWidgetProvider extends AbstractSpeci
         List<SpecificationItem> items = fetchItemsWithFilters(request);
 
         List<SpecificationItem> regressionItems = items.stream()
-                .filter(item -> item.getRegressionCount() != null && item.getRegressionCount() > 0)
+                .filter(item -> Objects.nonNull(item.getRegressionCount()) && item.getRegressionCount() > 0)
                 .toList();
 
         List<Map<String, Object>> rows = new ArrayList<>();
@@ -64,7 +64,7 @@ public class SpecificationRegressionAnalysisWidgetProvider extends AbstractSpeci
             }
 
             double avgCycleTime = rangeItems.stream()
-                    .filter(item -> item.getCycleTimeDays() != null)
+                    .filter(item -> Objects.nonNull(item.getCycleTimeDays()))
                     .mapToDouble(SpecificationItem::getCycleTimeDays)
                     .average()
                     .orElse(0.0);

@@ -50,10 +50,10 @@ public class SpecificationZombieItemsWidgetProvider extends AbstractSpecificatio
         SpecificationAnalysis analysis = getAnalysis(request.getAnalysisId());
         PolicyConfig policyConfig = analysis.getPolicyConfig();
 
-        int zombieThresholdDays = (policyConfig != null && policyConfig.getZombieThresholdDays() != null)
+        int zombieThresholdDays = (Objects.nonNull(policyConfig) && Objects.nonNull(policyConfig.getZombieThresholdDays()))
                 ? policyConfig.getZombieThresholdDays()
                 : DEFAULT_ZOMBIE_THRESHOLD_DAYS;
-        int staleThresholdDays = (policyConfig != null && policyConfig.getStaleThresholdDays() != null)
+        int staleThresholdDays = (Objects.nonNull(policyConfig) && Objects.nonNull(policyConfig.getStaleThresholdDays()))
                 ? policyConfig.getStaleThresholdDays()
                 : DEFAULT_STALE_THRESHOLD_DAYS;
 
@@ -62,13 +62,13 @@ public class SpecificationZombieItemsWidgetProvider extends AbstractSpecificatio
 
         List<SpecificationItem> zombieItems = items.stream()
                 .filter(item -> !"DONE".equalsIgnoreCase(item.getPhase()))
-                .filter(item -> item.getCreatedAt() != null)
+                .filter(item -> Objects.nonNull(item.getCreatedAt()))
                 .filter(item -> {
                     long totalDaysOpen = Duration.between(item.getCreatedAt(), now).toDays();
                     return totalDaysOpen > zombieThresholdDays;
                 })
                 .filter(item -> {
-                    if (item.getUpdatedAt() == null) return true;
+                    if (Objects.isNull(item.getUpdatedAt())) return true;
                     long daysSinceActivity = Duration.between(item.getUpdatedAt(), now).toDays();
                     return daysSinceActivity > staleThresholdDays;
                 })

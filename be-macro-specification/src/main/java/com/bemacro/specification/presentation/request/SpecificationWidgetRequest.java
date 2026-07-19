@@ -9,6 +9,7 @@ import lombok.experimental.SuperBuilder;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDate;
+import java.util.Objects;
 
 /**
  * Request for Specification widget data. Controller sets analysisId and widgetType from path.
@@ -35,7 +36,7 @@ public class SpecificationWidgetRequest extends WidgetRequest {
 
     @Override
     public DateRange getDateRange() {
-        if (startDate == null || endDate == null) {
+        if (Objects.isNull(startDate) || Objects.isNull(endDate)) {
             return null;
         }
         return new DateRange(startDate, endDate);

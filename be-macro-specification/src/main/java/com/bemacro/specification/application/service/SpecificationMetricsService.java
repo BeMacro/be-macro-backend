@@ -10,6 +10,8 @@ import com.bemacro.widget.application.dto.request.SortCriteria;
 import com.bemacro.widget.application.dto.response.WidgetData;
 import com.bemacro.widget.application.service.WidgetRegistry;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.MapUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -84,7 +86,7 @@ public class SpecificationMetricsService {
         request.setWidgetType(widgetType);
         request.setContextType("SPECIFICATION");
 
-        if (subContext != null && !subContext.isBlank()) {
+        if (StringUtils.isNotBlank(subContext)) {
             request.setSubContext(subContext);
         }
 
@@ -104,14 +106,14 @@ public class SpecificationMetricsService {
         if (pagePage != null && pageSize != null) {
             request.setPage(PageCriteria.builder().page(pagePage).size(pageSize).build());
         }
-        if (sortField != null && !sortField.isBlank()) {
+        if (StringUtils.isNotBlank(sortField)) {
             SortDirection dir = SortDirection.DESC;
             if (sortDirection != null && "ASC".equalsIgnoreCase(sortDirection)) {
                 dir = SortDirection.ASC;
             }
             request.setSort(SortCriteria.builder().field(sortField.trim()).direction(dir).build());
         }
-        if (filters != null && !filters.isEmpty()) {
+        if (MapUtils.isNotEmpty(filters)) {
             request.setFilters(filters);
         }
 
