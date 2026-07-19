@@ -13,7 +13,8 @@ public class SpecificationEstimationAccuracyWidgetProvider extends AbstractSpeci
 
     public SpecificationEstimationAccuracyWidgetProvider(
             SpecificationItemRepository itemRepository,
-            SpecificationAnalysisRepository analysisRepository) {
+            SpecificationAnalysisRepository analysisRepository,
+            StatisticsCalculator stats) {
         super(itemRepository, analysisRepository, stats);
     }
 

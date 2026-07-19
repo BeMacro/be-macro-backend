@@ -13,7 +13,8 @@ public class SpecificationItemsByTypeWidgetProvider extends AbstractSpecificatio
 
     public SpecificationItemsByTypeWidgetProvider(
             SpecificationItemRepository itemRepository,
-            SpecificationAnalysisRepository analysisRepository) {
+            SpecificationAnalysisRepository analysisRepository,
+            StatisticsCalculator stats) {
         super(itemRepository, analysisRepository, stats);
     }
 

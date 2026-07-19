@@ -39,7 +39,8 @@ public class SpecificationItemListWidgetProvider extends AbstractSpecificationWi
 
     public SpecificationItemListWidgetProvider(
             SpecificationItemRepository itemRepository,
-            SpecificationAnalysisRepository analysisRepository) {
+            SpecificationAnalysisRepository analysisRepository,
+            StatisticsCalculator stats) {
         super(itemRepository, analysisRepository, stats);
     }
 

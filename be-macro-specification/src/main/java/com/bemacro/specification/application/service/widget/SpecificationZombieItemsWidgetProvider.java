@@ -35,7 +35,8 @@ public class SpecificationZombieItemsWidgetProvider extends AbstractSpecificatio
 
     public SpecificationZombieItemsWidgetProvider(
             SpecificationItemRepository itemRepository,
-            SpecificationAnalysisRepository analysisRepository) {
+            SpecificationAnalysisRepository analysisRepository,
+            StatisticsCalculator stats) {
         super(itemRepository, analysisRepository, stats);
     }
 

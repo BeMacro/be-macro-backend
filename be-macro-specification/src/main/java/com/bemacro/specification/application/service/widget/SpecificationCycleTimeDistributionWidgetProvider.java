@@ -13,7 +13,8 @@ public class SpecificationCycleTimeDistributionWidgetProvider extends AbstractSp
 
     public SpecificationCycleTimeDistributionWidgetProvider(
             SpecificationItemRepository itemRepository,
-            SpecificationAnalysisRepository analysisRepository) {
+            SpecificationAnalysisRepository analysisRepository,
+            StatisticsCalculator stats) {
         super(itemRepository, analysisRepository, stats);
     }
 

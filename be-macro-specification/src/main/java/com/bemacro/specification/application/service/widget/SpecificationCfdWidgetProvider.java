@@ -13,7 +13,8 @@ public class SpecificationCfdWidgetProvider extends AbstractSpecificationWidgetP
 
     public SpecificationCfdWidgetProvider(
             SpecificationItemRepository itemRepository,
-            SpecificationAnalysisRepository analysisRepository) {
+            SpecificationAnalysisRepository analysisRepository,
+            StatisticsCalculator stats) {
         super(itemRepository, analysisRepository, stats);
     }
 

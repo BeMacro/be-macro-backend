@@ -13,7 +13,8 @@ public class SpecificationVelocityTrendWidgetProvider extends AbstractSpecificat
 
     public SpecificationVelocityTrendWidgetProvider(
             SpecificationItemRepository itemRepository,
-            SpecificationAnalysisRepository analysisRepository) {
+            SpecificationAnalysisRepository analysisRepository,
+            StatisticsCalculator stats) {
         super(itemRepository, analysisRepository, stats);
     }
 

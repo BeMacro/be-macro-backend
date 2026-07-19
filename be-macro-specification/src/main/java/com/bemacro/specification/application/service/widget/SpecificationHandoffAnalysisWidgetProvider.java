@@ -13,7 +13,8 @@ public class SpecificationHandoffAnalysisWidgetProvider extends AbstractSpecific
 
     public SpecificationHandoffAnalysisWidgetProvider(
             SpecificationItemRepository itemRepository,
-            SpecificationAnalysisRepository analysisRepository) {
+            SpecificationAnalysisRepository analysisRepository,
+            StatisticsCalculator stats) {
         super(itemRepository, analysisRepository, stats);
     }
 

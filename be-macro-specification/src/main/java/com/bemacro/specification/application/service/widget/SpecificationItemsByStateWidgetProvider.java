@@ -13,7 +13,8 @@ public class SpecificationItemsByStateWidgetProvider extends AbstractSpecificati
 
     public SpecificationItemsByStateWidgetProvider(
             SpecificationItemRepository itemRepository,
-            SpecificationAnalysisRepository analysisRepository) {
+            SpecificationAnalysisRepository analysisRepository,
+            StatisticsCalculator stats) {
         super(itemRepository, analysisRepository, stats);
     }
 

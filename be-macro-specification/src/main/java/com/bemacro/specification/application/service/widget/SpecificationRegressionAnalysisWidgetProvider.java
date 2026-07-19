@@ -34,7 +34,8 @@ public class SpecificationRegressionAnalysisWidgetProvider extends AbstractSpeci
 
     public SpecificationRegressionAnalysisWidgetProvider(
             SpecificationItemRepository itemRepository,
-            SpecificationAnalysisRepository analysisRepository) {
+            SpecificationAnalysisRepository analysisRepository,
+            StatisticsCalculator stats) {
         super(itemRepository, analysisRepository, stats);
     }
 

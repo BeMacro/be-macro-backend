@@ -13,7 +13,8 @@ public class SpecificationLeadTimeTrendWidgetProvider extends AbstractSpecificat
 
     public SpecificationLeadTimeTrendWidgetProvider(
             SpecificationItemRepository itemRepository,
-            SpecificationAnalysisRepository analysisRepository) {
+            SpecificationAnalysisRepository analysisRepository,
+            StatisticsCalculator stats) {
         super(itemRepository, analysisRepository, stats);
     }
 

@@ -13,7 +13,8 @@ public class SpecificationFlowTimeSummaryWidgetProvider extends AbstractSpecific
 
     public SpecificationFlowTimeSummaryWidgetProvider(
             SpecificationItemRepository itemRepository,
-            SpecificationAnalysisRepository analysisRepository) {
+            SpecificationAnalysisRepository analysisRepository,
+            StatisticsCalculator stats) {
         super(itemRepository, analysisRepository, stats);
     }
 

@@ -31,7 +31,8 @@ public class SpecificationPingPongItemsWidgetProvider extends AbstractSpecificat
 
     public SpecificationPingPongItemsWidgetProvider(
             SpecificationItemRepository itemRepository,
-            SpecificationAnalysisRepository analysisRepository) {
+            SpecificationAnalysisRepository analysisRepository,
+            StatisticsCalculator stats) {
         super(itemRepository, analysisRepository, stats);
     }
 

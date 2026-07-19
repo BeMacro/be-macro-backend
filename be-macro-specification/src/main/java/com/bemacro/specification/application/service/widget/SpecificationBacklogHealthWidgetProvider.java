@@ -13,7 +13,8 @@ public class SpecificationBacklogHealthWidgetProvider extends AbstractSpecificat
 
     public SpecificationBacklogHealthWidgetProvider(
             SpecificationItemRepository itemRepository,
-            SpecificationAnalysisRepository analysisRepository) {
+            SpecificationAnalysisRepository analysisRepository,
+            StatisticsCalculator stats) {
         super(itemRepository, analysisRepository, stats);
     }
 

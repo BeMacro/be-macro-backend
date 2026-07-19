@@ -13,7 +13,8 @@ public class SpecificationFlowTimeTrendWidgetProvider extends AbstractSpecificat
 
     public SpecificationFlowTimeTrendWidgetProvider(
             SpecificationItemRepository itemRepository,
-            SpecificationAnalysisRepository analysisRepository) {
+            SpecificationAnalysisRepository analysisRepository,
+            StatisticsCalculator stats) {
         super(itemRepository, analysisRepository, stats);
     }
 

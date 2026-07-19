@@ -33,7 +33,8 @@ public class SpecificationStuckItemsWidgetProvider extends AbstractSpecification
 
     public SpecificationStuckItemsWidgetProvider(
             SpecificationItemRepository itemRepository,
-            SpecificationAnalysisRepository analysisRepository) {
+            SpecificationAnalysisRepository analysisRepository,
+            StatisticsCalculator stats) {
         super(itemRepository, analysisRepository, stats);
     }
 

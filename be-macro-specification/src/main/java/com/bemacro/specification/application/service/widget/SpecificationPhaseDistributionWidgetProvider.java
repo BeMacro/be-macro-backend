@@ -13,7 +13,8 @@ public class SpecificationPhaseDistributionWidgetProvider extends AbstractSpecif
 
     public SpecificationPhaseDistributionWidgetProvider(
             SpecificationItemRepository itemRepository,
-            SpecificationAnalysisRepository analysisRepository) {
+            SpecificationAnalysisRepository analysisRepository,
+            StatisticsCalculator stats) {
         super(itemRepository, analysisRepository, stats);
     }
 

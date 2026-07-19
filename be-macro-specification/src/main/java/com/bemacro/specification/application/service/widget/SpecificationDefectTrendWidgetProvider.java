@@ -32,7 +32,8 @@ public class SpecificationDefectTrendWidgetProvider extends AbstractSpecificatio
 
     public SpecificationDefectTrendWidgetProvider(
             SpecificationItemRepository itemRepository,
-            SpecificationAnalysisRepository analysisRepository) {
+            SpecificationAnalysisRepository analysisRepository,
+            StatisticsCalculator stats) {
         super(itemRepository, analysisRepository, stats);
     }
 

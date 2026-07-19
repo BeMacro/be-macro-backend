@@ -13,7 +13,8 @@ public class SpecificationColumnStatsWidgetProvider extends AbstractSpecificatio
 
     public SpecificationColumnStatsWidgetProvider(
             SpecificationItemRepository itemRepository,
-            SpecificationAnalysisRepository analysisRepository) {
+            SpecificationAnalysisRepository analysisRepository,
+            StatisticsCalculator stats) {
         super(itemRepository, analysisRepository, stats);
     }
 
