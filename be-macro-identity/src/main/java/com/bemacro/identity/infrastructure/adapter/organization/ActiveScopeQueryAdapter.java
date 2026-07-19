@@ -5,6 +5,7 @@ import com.bemacro.organization.application.port.output.OrganizationMembershipRe
 import com.bemacro.organization.application.port.output.TeamMembershipRepository;
 import com.bemacro.organization.domain.entity.OrganizationMembership;
 import com.bemacro.organization.domain.entity.TeamMembership;
+import com.bemacro.organization.domain.enums.MembershipStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -31,8 +32,6 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ActiveScopeQueryAdapter implements ActiveScopeQueryPort {
 
-    private static final String ACTIVE_STATUS = "ACTIVE";
-
     private final OrganizationMembershipRepository organizationMembershipRepository;
     private final TeamMembershipRepository teamMembershipRepository;
 
@@ -43,7 +42,7 @@ public class ActiveScopeQueryAdapter implements ActiveScopeQueryPort {
         }
         try {
             List<OrganizationMembership> active = organizationMembershipRepository.findByUserId(userId).stream()
-                    .filter(m -> ACTIVE_STATUS.equalsIgnoreCase(m.getStatus()))
+                    .filter(m -> m.getStatus() == MembershipStatus.ACTIVE)
                     .toList();
             if (active.size() != 1) {
                 return Optional.empty();
@@ -65,7 +64,7 @@ public class ActiveScopeQueryAdapter implements ActiveScopeQueryPort {
         }
         try {
             List<TeamMembership> active = teamMembershipRepository.findByUserId(userId).stream()
-                    .filter(m -> ACTIVE_STATUS.equalsIgnoreCase(m.getStatus()))
+                    .filter(m -> m.getStatus() == MembershipStatus.ACTIVE)
                     .toList();
             if (active.size() != 1) {
                 return Optional.empty();
