@@ -5,8 +5,8 @@ import com.bemacro.access.domain.valueobject.AstNode;
 import com.bemacro.access.domain.valueobject.ConditionOperator;
 import com.bemacro.exception.BusinessException;
 import com.bemacro.exception.ErrorCode;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -45,7 +45,7 @@ public class AstValidator {
         AstNode root;
         try {
             root = objectMapper.readValue(conditionTreeJson, AstNode.class);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "access.error.invalidAstJson");
         }
 

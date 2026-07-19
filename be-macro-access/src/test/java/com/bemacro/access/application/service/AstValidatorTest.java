@@ -2,8 +2,8 @@ package com.bemacro.access.application.service;
 
 import com.bemacro.access.domain.valueobject.AstNode;
 import com.bemacro.exception.BusinessException;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -152,7 +152,7 @@ class AstValidatorTest {
     private String toJson(AstNode node) {
         try {
             return objectMapper.writeValueAsString(node);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new RuntimeException("Failed to serialize AST node to JSON", e);
         }
     }
