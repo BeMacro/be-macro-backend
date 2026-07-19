@@ -17,9 +17,9 @@ import com.bemacro.http.model.TestConnectionRequest;
 import com.bemacro.http.model.TestConnectionResponse;
 import com.bemacro.datasource.model.enums.HistoryEventType;
 import com.bemacro.datasource.model.enums.HistoryStatus;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -186,7 +186,7 @@ public class DatasourceConnectionService {
     private Map<String, String> parseCredentials(String credentialsJson) {
         try {
             return objectMapper.readValue(credentialsJson, new TypeReference<>() {});
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.error("Failed to parse credentials JSON", e);
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "Failed to parse credentials", e);
         }

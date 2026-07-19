@@ -8,8 +8,8 @@ import com.bemacro.datasource.domain.exception.DatasourceNotFoundException;
 import com.bemacro.datasource.model.enums.SCMType;
 import com.bemacro.exception.BusinessException;
 import com.bemacro.exception.ErrorCode;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -59,7 +59,7 @@ public class DatasourceQueryPortAdapter implements DatasourceQueryPort {
         }
         try {
             return objectMapper.readValue(credentialsJson, new TypeReference<Map<String, String>>() {});
-        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+        } catch (tools.jackson.core.JacksonException e) {
             log.error("Failed to parse credentials JSON for datasource: {}", datasourceId, e);
             return Collections.emptyMap();
         }

@@ -23,9 +23,9 @@ import com.bemacro.exception.BusinessException;
 import com.bemacro.exception.ErrorCode;
 import com.bemacro.identity.model.security.CurrentUser;
 import com.bemacro.identity.model.security.CurrentUserProvider;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
@@ -257,7 +257,7 @@ public class DatasourceService {
     private String serializeCredentials(Map<String, String> credentials) {
         try {
             return objectMapper.writeValueAsString(credentials);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.error("Failed to serialize credentials", e);
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "Credential processing failed", e);
         }
@@ -266,7 +266,7 @@ public class DatasourceService {
     private Map<String, String> parseCredentials(String credentialsJson) {
         try {
             return objectMapper.readValue(credentialsJson, new TypeReference<>() {});
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.error("Failed to parse credentials JSON", e);
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "Failed to parse credentials", e);
         }
