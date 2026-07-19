@@ -21,7 +21,10 @@ import java.io.ByteArrayOutputStream;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
+
+import org.apache.commons.collections4.CollectionUtils;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -260,7 +263,7 @@ public class WidgetExportService {
     }
 
     private TableExportData applyColumnSelection(TableExportData tableData, List<String> selectedColumns) {
-        if (selectedColumns == null || selectedColumns.isEmpty()) {
+        if (CollectionUtils.isEmpty(selectedColumns)) {
             return tableData;
         }
 
@@ -300,10 +303,10 @@ public class WidgetExportService {
     private String serializeFilters(ExportRequest request) {
         try {
             Map<String, Object> filterData = Map.of(
-                    "dateRange", request.getDateRange() != null ? request.getDateRange() : "",
-                    "filters", request.getFilters() != null ? request.getFilters() : Map.of(),
-                    "sort", request.getSort() != null ? request.getSort() : "",
-                    "search", request.getSearch() != null ? request.getSearch() : ""
+                    "dateRange", Objects.nonNull(request.getDateRange()) ? request.getDateRange() : "",
+                    "filters", Objects.nonNull(request.getFilters()) ? request.getFilters() : Map.of(),
+                    "sort", Objects.nonNull(request.getSort()) ? request.getSort() : "",
+                    "search", Objects.nonNull(request.getSearch()) ? request.getSearch() : ""
             );
             return objectMapper.writeValueAsString(filterData);
         } catch (JsonProcessingException e) {
@@ -313,7 +316,7 @@ public class WidgetExportService {
     }
 
     private String truncate(String str, int maxLength) {
-        if (str == null) return null;
+        if (Objects.isNull(str)) return null;
         return str.length() > maxLength ? str.substring(0, maxLength) : str;
     }
 }

@@ -12,8 +12,11 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+
+import org.apache.commons.lang3.StringUtils;
 
 /**
  * Central registry that discovers and manages all Widget Providers.
@@ -64,15 +67,15 @@ public class WidgetRegistry {
         String type = request.getWidgetType();
         WidgetProvider<T, R> provider = (WidgetProvider<T, R>) providers.get(type);
 
-        if (provider == null) {
+        if (Objects.isNull(provider)) {
             log.warn("Widget not found: {}", type);
             throw new WidgetNotFoundException(type);
         }
 
         // When subContext is set, try to return detail table data
-        if (request.getSubContext() != null && !request.getSubContext().isBlank()) {
+        if (StringUtils.isNotBlank(request.getSubContext())) {
             TableWidgetData detailData = provider.getDetailData(request);
-            if (detailData != null) {
+            if (Objects.nonNull(detailData)) {
                 log.debug("Returning detail data for widget={}, subContext={}", type, request.getSubContext());
                 return (T) detailData;
             }
@@ -87,8 +90,8 @@ public class WidgetRegistry {
      */
     public List<WidgetMetadata> getAvailableWidgets(String namespace) {
         return metadataMap.values().stream()
-                .filter(m -> m.getType() != null)
-                .filter(m -> namespace == null || m.getType().startsWith(namespace + "."))
+                .filter(m -> Objects.nonNull(m.getType()))
+                .filter(m -> Objects.isNull(namespace) || m.getType().startsWith(namespace + "."))
                 .toList();
     }
 }

@@ -8,6 +8,7 @@ import lombok.Data;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.apache.commons.lang3.StringUtils;
 
 /**
  * Base class for all filter/search requests.
@@ -31,7 +32,7 @@ public abstract class BaseFilterRequest {
      * Convert to Spring Pageable with sorting
      */
     public Pageable toPageable() {
-        if (sortBy == null || sortBy.isBlank()) {
+        if (StringUtils.isBlank(sortBy)) {
             return PageRequest.of(page, size);
         }
         return PageRequest.of(page, size, toSort());
@@ -41,8 +42,8 @@ public abstract class BaseFilterRequest {
      * Convert to Spring Pageable with default sort field
      */
     public Pageable toPageable(String defaultSortBy) {
-        String effectiveSortBy = (sortBy != null && !sortBy.isBlank()) ? sortBy : defaultSortBy;
-        if (effectiveSortBy == null || effectiveSortBy.isBlank()) {
+        String effectiveSortBy = StringUtils.isNotBlank(sortBy) ? sortBy : defaultSortBy;
+        if (StringUtils.isBlank(effectiveSortBy)) {
             return PageRequest.of(page, size);
         }
         Sort sort = "DESC".equalsIgnoreCase(sortDirection)
@@ -55,7 +56,7 @@ public abstract class BaseFilterRequest {
      * Convert to Spring Sort
      */
     public Sort toSort() {
-        if (sortBy == null || sortBy.isBlank()) {
+        if (StringUtils.isBlank(sortBy)) {
             return Sort.unsorted();
         }
         return "DESC".equalsIgnoreCase(sortDirection)
@@ -67,8 +68,8 @@ public abstract class BaseFilterRequest {
      * Convert to Spring Sort with default field
      */
     public Sort toSort(String defaultSortBy) {
-        String effectiveSortBy = (sortBy != null && !sortBy.isBlank()) ? sortBy : defaultSortBy;
-        if (effectiveSortBy == null || effectiveSortBy.isBlank()) {
+        String effectiveSortBy = StringUtils.isNotBlank(sortBy) ? sortBy : defaultSortBy;
+        if (StringUtils.isBlank(effectiveSortBy)) {
             return Sort.unsorted();
         }
         return "DESC".equalsIgnoreCase(sortDirection)
@@ -93,7 +94,7 @@ public abstract class BaseFilterRequest {
      * Convert to framework-free PortPageable with default sort field
      */
     public PortPageable toPortPageable(String defaultSortBy) {
-        String field = (sortBy != null && !sortBy.isBlank()) ? sortBy : defaultSortBy;
+        String field = StringUtils.isNotBlank(sortBy) ? sortBy : defaultSortBy;
         SortDirection direction = parseSortDirection(sortDirection);
         return PortPageable.builder()
                 .page(page)
@@ -104,7 +105,7 @@ public abstract class BaseFilterRequest {
     }
 
     private static SortDirection parseSortDirection(String value) {
-        if (value == null || value.isBlank()) {
+        if (StringUtils.isBlank(value)) {
             return null;
         }
         return "DESC".equalsIgnoreCase(value) ? SortDirection.DESC : SortDirection.ASC;

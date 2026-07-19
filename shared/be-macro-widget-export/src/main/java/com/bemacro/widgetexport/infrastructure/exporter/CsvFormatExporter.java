@@ -50,8 +50,8 @@ public class CsvFormatExporter implements FormatExporter {
                 for (Map<String, Object> row : tableData.rows()) {
                     String[] values = columns.stream()
                             .map(col -> {
-                                Object val = row.get(col.key());
-                                return val != null ? String.valueOf(val) : "";
+                                Object cellValue = row.get(col.key());
+                                return cellValue != null ? String.valueOf(cellValue) : "";
                             })
                             .toArray(String[]::new);
                     writer.writeNext(values);

@@ -8,6 +8,7 @@ import lombok.experimental.SuperBuilder;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -42,14 +43,14 @@ public abstract class WidgetRequest {
     private String subContext;
 
     public Map<String, Object> getFilters() {
-        if (filters == null) {
+        if (Objects.isNull(filters)) {
             filters = new HashMap<>();
         }
         return filters;
     }
 
     public PageCriteria getPage() {
-        if (page == null) {
+        if (Objects.isNull(page)) {
             page = PageCriteria.builder().build();
         }
         return page;

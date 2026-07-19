@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Single generic engine that fetches paginated data from any integration API.
@@ -78,9 +79,9 @@ public class IntegrationEngine {
         List<T> results = new ArrayList<>();
         String url = policy.urlBuilder().apply(context);
 
-        while (url != null) {
+        while (Objects.nonNull(url)) {
             String response = executeGet(url, headers);
-            if (response == null) {
+            if (Objects.isNull(response)) {
                 break;
             }
 
@@ -139,11 +140,11 @@ public class IntegrationEngine {
                                           FetchContext context, List<T> results) {
         for (JsonNode item : items) {
             T mapped = policy.mapper().apply(item, context);
-            if (mapped == null) {
+            if (Objects.isNull(mapped)) {
                 continue;
             }
 
-            if (policy.shouldStop() != null && policy.shouldStop().test(mapped, context)) {
+            if (Objects.nonNull(policy.shouldStop()) && policy.shouldStop().test(mapped, context)) {
                 return true;
             }
 
@@ -154,7 +155,7 @@ public class IntegrationEngine {
 
     private List<JsonNode> fetchAndParseItems(String url, HttpHeaders headers, String arrayField) {
         String response = executeGet(url, headers);
-        if (response == null) {
+        if (Objects.isNull(response)) {
             return Collections.emptyList();
         }
         JsonNode root = jsonParser.parse(response);
@@ -163,7 +164,7 @@ public class IntegrationEngine {
 
     private List<JsonNode> extractItems(JsonNode root, String arrayField) {
         JsonNode arrayNode;
-        if (arrayField != null) {
+        if (Objects.nonNull(arrayField)) {
             arrayNode = root.path(arrayField);
         } else {
             arrayNode = root;
@@ -179,7 +180,7 @@ public class IntegrationEngine {
     }
 
     private String extractCursorUrl(JsonNode root, String cursorField) {
-        if (cursorField == null) {
+        if (Objects.isNull(cursorField)) {
             return null;
         }
         JsonNode cursorNode = root.path(cursorField);

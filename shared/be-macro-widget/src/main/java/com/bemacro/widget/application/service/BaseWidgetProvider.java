@@ -25,6 +25,7 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -73,7 +74,7 @@ public abstract class BaseWidgetProvider<T extends WidgetData, R extends WidgetR
      */
     protected DateRange getEffectiveDateRange(R request, int defaultDays) {
         DateRange range = request.getDateRange();
-        if (range != null && range.getStartDate() != null && range.getEndDate() != null) {
+        if (Objects.nonNull(range) && Objects.nonNull(range.getStartDate()) && Objects.nonNull(range.getEndDate())) {
             return range;
         }
         if (defaultDays > 0) {
@@ -104,7 +105,7 @@ public abstract class BaseWidgetProvider<T extends WidgetData, R extends WidgetR
      * Gets a filter value from the request, or null if not present.
      */
     protected Object getFilter(R request, String key) {
-        if (request.getFilters() == null) {
+        if (Objects.isNull(request.getFilters())) {
             return null;
         }
         return request.getFilters().get(key);
@@ -115,7 +116,7 @@ public abstract class BaseWidgetProvider<T extends WidgetData, R extends WidgetR
      */
     protected String getFilterAsString(R request, String key) {
         Object value = getFilter(request, key);
-        if (value == null || value.toString().isBlank()) {
+        if (Objects.isNull(value) || StringUtils.isBlank(value.toString())) {
             return null;
         }
         return value.toString().trim();
@@ -135,12 +136,12 @@ public abstract class BaseWidgetProvider<T extends WidgetData, R extends WidgetR
      */
     protected Set<String> extractSetFromFilter(R request, String key) {
         Object value = getFilter(request, key);
-        if (value == null) {
+        if (Objects.isNull(value)) {
             return Set.of();
         }
         if (value instanceof Collection<?> col) {
             return col.stream()
-                    .filter(e -> e != null && !e.toString().isBlank())
+                    .filter(e -> Objects.nonNull(e) && StringUtils.isNotBlank(e.toString()))
                     .map(e -> e.toString().trim())
                     .collect(Collectors.toSet());
         }
@@ -163,10 +164,10 @@ public abstract class BaseWidgetProvider<T extends WidgetData, R extends WidgetR
      * @return Paginated subset of items
      */
     protected <I> List<I> applyPagination(List<I> items, PageCriteria page) {
-        if (items == null || items.isEmpty()) {
+        if (CollectionUtils.isEmpty(items)) {
             return items;
         }
-        if (page == null) {
+        if (Objects.isNull(page)) {
             return items;
         }
         int pageNum = page.getPage();
@@ -189,7 +190,7 @@ public abstract class BaseWidgetProvider<T extends WidgetData, R extends WidgetR
      */
     protected boolean hasDateRange(R request) {
         DateRange range = request.getDateRange();
-        return range != null && range.getStartDate() != null && range.getEndDate() != null;
+        return Objects.nonNull(range) && Objects.nonNull(range.getStartDate()) && Objects.nonNull(range.getEndDate());
     }
 
     // ==================== Sorting & Table Utilities ====================
@@ -204,7 +205,7 @@ public abstract class BaseWidgetProvider<T extends WidgetData, R extends WidgetR
             return items;
         }
         SortCriteria sort = request.getSort();
-        if (sort == null || StringUtils.isBlank(sort.getField())) {
+        if (Objects.isNull(sort) || StringUtils.isBlank(sort.getField())) {
             return items.stream().sorted(defaultComparator).toList();
         }
 

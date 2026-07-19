@@ -2,6 +2,9 @@ package com.bemacro.http.parser;
 
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
+import java.util.Objects;
+
+import org.apache.commons.lang3.StringUtils;
 
 /**
  * Common parsing utilities shared across all integration modules.
@@ -19,7 +22,7 @@ public final class IntegrationParseUtils {
      * @return string array [owner, repo], or null if invalid format
      */
     public static String[] splitProject(String project) {
-        if (project == null || !project.contains("/")) {
+        if (Objects.isNull(project) || !project.contains("/")) {
             return null;
         }
         String[] parts = project.split("/", 2);
@@ -37,7 +40,7 @@ public final class IntegrationParseUtils {
      * @return parsed Instant, or null if input is null/empty/unparseable
      */
     public static Instant parseTimestamp(String timestamp) {
-        if (timestamp == null || timestamp.isBlank()) {
+        if (StringUtils.isBlank(timestamp)) {
             return null;
         }
         try {
@@ -67,7 +70,7 @@ public final class IntegrationParseUtils {
      * @return normalized URL, or null if input is null/blank
      */
     public static String normalizeBaseUrl(String baseUrl) {
-        if (baseUrl == null || baseUrl.isBlank()) {
+        if (StringUtils.isBlank(baseUrl)) {
             return null;
         }
         String url = baseUrl.trim();

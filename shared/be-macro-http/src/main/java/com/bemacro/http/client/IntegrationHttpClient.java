@@ -13,6 +13,7 @@ import org.springframework.web.client.RestTemplate;
 
 import java.net.URI;
 import java.time.Duration;
+import java.util.Objects;
 
 /**
  * Common HTTP client for all integrations.
@@ -83,7 +84,7 @@ public class IntegrationHttpClient {
         log.debug("Executing {} request to: {}", method, url);
 
         try {
-            HttpEntity<?> entity = body != null ? new HttpEntity<>(body, headers) : new HttpEntity<>(headers);
+            HttpEntity<?> entity = Objects.nonNull(body) ? new HttpEntity<>(body, headers) : new HttpEntity<>(headers);
             ResponseEntity<String> response = restTemplate.exchange(URI.create(url), method, entity, String.class);
 
             log.debug("Response status: {}", response.getStatusCode());

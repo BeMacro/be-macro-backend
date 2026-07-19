@@ -9,6 +9,10 @@ import org.springframework.stereotype.Component;
 
 import java.util.*;
 
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
+import java.util.Objects;
+
 @Component
 public class ChartWidgetDataAdapter implements WidgetDataTableAdapter {
 
@@ -22,7 +26,7 @@ public class ChartWidgetDataAdapter implements WidgetDataTableAdapter {
         ChartWidgetData chartData = (ChartWidgetData) data;
 
         List<Map<String, Object>> rows = chartData.getData();
-        if (rows == null || rows.isEmpty()) {
+        if (CollectionUtils.isEmpty(rows)) {
             return new TableExportData(List.of(), List.of());
         }
 
@@ -35,19 +39,19 @@ public class ChartWidgetDataAdapter implements WidgetDataTableAdapter {
         // Collect ordered column keys: xField first, yField second, seriesField third, then remaining
         LinkedHashSet<String> orderedKeys = new LinkedHashSet<>();
 
-        if (chartData.getXField() != null) {
+        if (Objects.nonNull(chartData.getXField())) {
             orderedKeys.add(chartData.getXField());
         }
-        if (chartData.getYField() != null) {
+        if (Objects.nonNull(chartData.getYField())) {
             orderedKeys.add(chartData.getYField());
         }
-        if (chartData.getSeriesField() != null) {
+        if (Objects.nonNull(chartData.getSeriesField())) {
             orderedKeys.add(chartData.getSeriesField());
         }
-        if (chartData.getAngleField() != null) {
+        if (Objects.nonNull(chartData.getAngleField())) {
             orderedKeys.add(chartData.getAngleField());
         }
-        if (chartData.getColorField() != null) {
+        if (Objects.nonNull(chartData.getColorField())) {
             orderedKeys.add(chartData.getColorField());
         }
 
@@ -66,7 +70,7 @@ public class ChartWidgetDataAdapter implements WidgetDataTableAdapter {
     }
 
     private String formatTitle(String key) {
-        if (key == null || key.isEmpty()) return key;
+        if (StringUtils.isBlank(key)) return key;
         // camelCase or snake_case → Title Case
         String spaced = key.replaceAll("([a-z])([A-Z])", "$1 $2")
                 .replace('_', ' ');

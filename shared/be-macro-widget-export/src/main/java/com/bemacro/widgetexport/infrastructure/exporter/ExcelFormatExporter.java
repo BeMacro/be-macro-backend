@@ -18,6 +18,9 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+
+import org.apache.commons.lang3.StringUtils;
 
 @Component
 public class ExcelFormatExporter implements FormatExporter {
@@ -75,7 +78,7 @@ public class ExcelFormatExporter implements FormatExporter {
     }
 
     private void setCellValue(Cell cell, Object value, CellStyle dateStyle) {
-        if (value == null) {
+        if (Objects.isNull(value)) {
             cell.setBlank();
         } else if (value instanceof Number number) {
             cell.setCellValue(number.doubleValue());
@@ -119,7 +122,7 @@ public class ExcelFormatExporter implements FormatExporter {
     }
 
     private String sanitizeSheetName(String name) {
-        if (name == null || name.isBlank()) return "Export";
+        if (StringUtils.isBlank(name)) return "Export";
         String sanitized = name.replaceAll("[\\\\/*?\\[\\]:]", "_");
         return sanitized.length() > 31 ? sanitized.substring(0, 31) : sanitized;
     }

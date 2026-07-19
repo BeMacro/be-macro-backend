@@ -6,6 +6,9 @@ import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.List;
+import java.util.Objects;
+
+import org.apache.commons.lang3.StringUtils;
 
 @Slf4j
 public final class TimeUtils {
@@ -22,7 +25,7 @@ public final class TimeUtils {
     }
 
     public static Instant parseInstant(String timestamp) {
-        if (timestamp == null || timestamp.isBlank()) {
+        if (StringUtils.isBlank(timestamp)) {
             return null;
         }
         
@@ -53,11 +56,11 @@ public final class TimeUtils {
 
     public static Instant parseInstantOrNow(String timestamp) {
         Instant parsed = parseInstant(timestamp);
-        return parsed != null ? parsed : Instant.now();
+        return Objects.nonNull(parsed) ? parsed : Instant.now();
     }
 
     public static Instant parseInstantOrDefault(String timestamp, Instant defaultValue) {
         Instant parsed = parseInstant(timestamp);
-        return parsed != null ? parsed : defaultValue;
+        return Objects.nonNull(parsed) ? parsed : defaultValue;
     }
 }
