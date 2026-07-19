@@ -5,6 +5,7 @@ import com.bemacro.common.model.PageResponse;
 import com.bemacro.exception.BusinessException;
 import com.bemacro.exception.ErrorCode;
 import com.bemacro.identity.model.security.CurrentUserProvider;
+import com.bemacro.identity.model.security.RequirePermission;
 import com.bemacro.widgetexport.application.model.*;
 import com.bemacro.widgetexport.application.service.ExportHistoryQueryService;
 import com.bemacro.widgetexport.application.service.WidgetExportService;
@@ -33,6 +34,7 @@ public class WidgetExportController {
     }
 
     @PostMapping
+    @RequirePermission("widget.view")
     public ApiResponse<ExportResponse> initiateExport(
             @Valid @RequestBody ExportRequest request) {
         ExportResponse response = exportService.initiateExport(request, resolveUserId());
@@ -40,11 +42,13 @@ public class WidgetExportController {
     }
 
     @GetMapping("/{jobId}/status")
+    @RequirePermission("widget.view")
     public ApiResponse<ExportStatusResponse> getExportStatus(@PathVariable UUID jobId) {
         return ApiResponse.success(exportService.getExportStatus(jobId));
     }
 
     @GetMapping("/{jobId}/download")
+    @RequirePermission("widget.view")
     public ResponseEntity<byte[]> downloadExport(@PathVariable UUID jobId) {
         ExportDownloadResult result = exportService.downloadExport(jobId);
         return ResponseEntity.ok()
@@ -56,6 +60,7 @@ public class WidgetExportController {
     }
 
     @PatchMapping("/{jobId}/pin")
+    @RequirePermission("widget.manage")
     public ResponseEntity<Void> togglePin(
             @PathVariable UUID jobId,
             @RequestParam boolean pinned) {
@@ -64,12 +69,14 @@ public class WidgetExportController {
     }
 
     @DeleteMapping("/{jobId}")
+    @RequirePermission("widget.manage")
     public ResponseEntity<Void> deleteExport(@PathVariable UUID jobId) {
         exportService.deleteExport(jobId);
         return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/history")
+    @RequirePermission("widget.view")
     public ApiResponse<PageResponse<ExportHistoryResponse>> getHistory(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
