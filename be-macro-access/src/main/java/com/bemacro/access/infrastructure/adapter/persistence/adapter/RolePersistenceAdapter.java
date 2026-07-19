@@ -10,10 +10,13 @@ import com.bemacro.access.infrastructure.adapter.persistence.repository.RoleJpaR
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import org.apache.commons.collections4.CollectionUtils;
+
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -32,7 +35,7 @@ public class RolePersistenceAdapter implements AccessRoleRepository {
         // The domain entity carries no @Version; without copying the current DB version onto
         // the freshly-mapped (detached) entity, Hibernate can't tell an update from an insert
         // and rejects the save with "Detached entity ... uninitialized version value".
-        if (role.getId() != null) {
+        if (Objects.nonNull(role.getId())) {
             jpaRepository.findById(role.getId())
                     .ifPresent(existing -> jpaEntity.setVersion(existing.getVersion()));
         }
@@ -46,7 +49,7 @@ public class RolePersistenceAdapter implements AccessRoleRepository {
 
     @Override
     public List<Role> findByIdIn(Collection<UUID> ids) {
-        if (ids == null || ids.isEmpty()) {
+        if (CollectionUtils.isEmpty(ids)) {
             return List.of();
         }
         return jpaRepository.findAllById(ids).stream()
@@ -100,7 +103,7 @@ public class RolePersistenceAdapter implements AccessRoleRepository {
 
     @Override
     public Map<UUID, List<UUID>> findCapabilityIdsByRoleIds(Collection<UUID> roleIds) {
-        if (roleIds == null || roleIds.isEmpty()) {
+        if (CollectionUtils.isEmpty(roleIds)) {
             return Collections.emptyMap();
         }
         return roleCapJpaRepository.findByRoleIdIn(roleIds).stream()

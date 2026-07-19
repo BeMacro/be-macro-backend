@@ -19,6 +19,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -79,7 +80,7 @@ public class AdminBootstrapInitializer implements CommandLineRunner {
                 .findFirst()
                 .orElse(null);
 
-        if (systemAdminRole == null) {
+        if (Objects.isNull(systemAdminRole)) {
             log.error("System Admin role not found — cannot assign bootstrap admin {}. Was AccessBootstrapDataInitializer run?", bootstrapAdminEmail);
             return;
         }
@@ -94,7 +95,7 @@ public class AdminBootstrapInitializer implements CommandLineRunner {
 
         roleAssignmentService.assign(systemAdminRole.getId(), PRINCIPAL_USER, user.getId(), SCOPE_GLOBAL, null, user.getId());
 
-        if (temporaryPassword != null) {
+        if (Objects.nonNull(temporaryPassword)) {
             log.info("Bootstrap admin created: email={} temporaryPassword={} — change this password on first login", bootstrapAdminEmail, temporaryPassword);
         } else {
             log.info("Bootstrap admin {} assigned System Admin role (user already existed)", bootstrapAdminEmail);

@@ -127,7 +127,7 @@ class AuthorizationEvaluatorTest {
             lenient().when(capabilityRepository.findByKey(any())).thenReturn(Optional.of(createCapability(capabilityId)));
             when(compositeRuleEvaluator.evaluateDenyOverride(any(), any(), any()))
                     .thenReturn(Optional.of(AuthorizationDecision.builder()
-                            .allowed(false)
+                            .isAllowed(false)
                             .matchedRuleName("outsource-deny-rule")
                             .reason("Composite rule DENY matched: outsource-deny-rule")
                             .build()));

@@ -8,8 +8,11 @@ import com.bemacro.access.infrastructure.adapter.persistence.repository.Capabili
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import org.apache.commons.collections4.CollectionUtils;
+
 import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -32,7 +35,7 @@ public class CapabilityPersistenceAdapter implements AccessCapabilityRepository 
 
     @Override
     public List<Capability> findByIdIn(Collection<UUID> ids) {
-        if (ids == null || ids.isEmpty()) {
+        if (CollectionUtils.isEmpty(ids)) {
             return List.of();
         }
         return jpaRepository.findAllById(ids).stream().map(mapper::toDomain).toList();
@@ -50,7 +53,7 @@ public class CapabilityPersistenceAdapter implements AccessCapabilityRepository 
 
     @Override
     public Capability save(Capability capability) {
-        CapabilityJpaEntity jpaEntity = capability.getId() != null
+        CapabilityJpaEntity jpaEntity = Objects.nonNull(capability.getId())
             ? jpaRepository.getReferenceById(capability.getId())
             : new CapabilityJpaEntity();
         mapper.updateJpaEntityFromDomain(capability, jpaEntity);

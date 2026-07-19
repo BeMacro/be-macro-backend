@@ -10,6 +10,7 @@ import com.bemacro.access.presentation.request.CreateRuleRequest;
 import com.bemacro.common.model.ApiResponse;
 import com.bemacro.identity.model.security.RequirePermission;
 import com.bemacro.organization.presentation.annotation.Audited;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -29,7 +30,7 @@ public class RuleController {
 
     @PostMapping("/policy-sets")
     @RequirePermission("access.rule.manage")
-    public ResponseEntity<ApiResponse<PolicySetResponse>> createPolicySet(@RequestBody CreatePolicySetRequest request) {
+    public ResponseEntity<ApiResponse<PolicySetResponse>> createPolicySet(@Valid @RequestBody CreatePolicySetRequest request) {
         AuthorizationPolicySet ps = ruleService.createPolicySet(request.organizationId(), request.name());
         return new ResponseEntity<>(ApiResponse.success(toPolicySetResponse(ps)), HttpStatus.CREATED);
     }
@@ -59,7 +60,7 @@ public class RuleController {
     @PostMapping
     @RequirePermission("access.rule.manage")
     @Audited(action = "RULE_CREATE", targetType = "AUTHORIZATION_RULE")
-    public ResponseEntity<ApiResponse<RuleResponse>> createRule(@RequestBody CreateRuleRequest request) {
+    public ResponseEntity<ApiResponse<RuleResponse>> createRule(@Valid @RequestBody CreateRuleRequest request) {
         AuthorizationRule rule = ruleService.createRule(
                 request.policySetId(), request.name(), request.capabilityId(),
                 request.effect(), request.priority(), request.conditionTree(), request.createdBy());

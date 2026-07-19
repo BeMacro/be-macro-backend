@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -53,7 +54,7 @@ public class OrganizationQueryPersistenceAdapter implements OrganizationQueryPor
             "SELECT parent_team_id FROM teams WHERE id = :teamId");
         parentQuery.setParameter("teamId", teamId);
         List<Object> parentResult = parentQuery.getResultList();
-        if (parentResult.isEmpty() || parentResult.get(0) == null) return Collections.emptySet();
+        if (parentResult.isEmpty() || Objects.isNull(parentResult.get(0))) return Collections.emptySet();
 
         UUID parentId = (UUID) parentResult.get(0);
         Query query = entityManager.createNativeQuery(

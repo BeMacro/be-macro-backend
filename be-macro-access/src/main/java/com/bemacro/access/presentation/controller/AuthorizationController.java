@@ -10,6 +10,7 @@ import com.bemacro.exception.ErrorCode;
 import com.bemacro.identity.model.security.CurrentUser;
 import com.bemacro.identity.model.security.CurrentUserProvider;
 import com.bemacro.identity.model.security.RequirePermission;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -33,7 +34,7 @@ public class AuthorizationController {
 
     @PostMapping("/check")
     @RequirePermission("access.permission.check")
-    public ApiResponse<AuthorizationDecisionResponse> check(@RequestBody AuthorizationRequest request) {
+    public ApiResponse<AuthorizationDecisionResponse> check(@Valid @RequestBody AuthorizationRequest request) {
         AuthorizationDecision decision = authorizationService.check(
                 request.capabilityKey(), request.userId(), request.organizationId(), request.teamId(), request.moduleType());
         return ApiResponse.success(toResponse(decision));
@@ -41,7 +42,7 @@ public class AuthorizationController {
 
     @PostMapping("/simulate")
     @RequirePermission("access.permission.check")
-    public ApiResponse<AuthorizationDecisionResponse> simulate(@RequestBody AuthorizationRequest request) {
+    public ApiResponse<AuthorizationDecisionResponse> simulate(@Valid @RequestBody AuthorizationRequest request) {
         AuthorizationDecision decision = authorizationService.simulate(
                 request.capabilityKey(), request.userId(), request.organizationId(), request.teamId(), request.moduleType());
         return ApiResponse.success(toResponse(decision));
@@ -49,7 +50,7 @@ public class AuthorizationController {
 
     @PostMapping("/explain")
     @RequirePermission("access.permission.check")
-    public ApiResponse<AuthorizationDecisionResponse> explain(@RequestBody AuthorizationRequest request) {
+    public ApiResponse<AuthorizationDecisionResponse> explain(@Valid @RequestBody AuthorizationRequest request) {
         AuthorizationDecision decision = authorizationService.check(
                 request.capabilityKey(), request.userId(), request.organizationId(), request.teamId(), request.moduleType());
         return ApiResponse.success(toResponse(decision));

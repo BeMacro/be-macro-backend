@@ -8,9 +8,12 @@ import com.bemacro.exception.ErrorCode;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
+import java.util.Objects;
 
 @Component
 @RequiredArgsConstructor
@@ -37,7 +40,7 @@ public class AstValidator {
     private final ObjectMapper objectMapper;
 
     public void validate(String conditionTreeJson) {
-        if (conditionTreeJson == null || conditionTreeJson.isBlank()) return;
+        if (StringUtils.isBlank(conditionTreeJson)) return;
 
         AstNode root;
         try {
@@ -65,7 +68,7 @@ public class AstValidator {
 
         switch (node.getType()) {
             case "ALL", "ANY" -> {
-                if (node.getChildren() == null || node.getChildren().isEmpty()) {
+                if (CollectionUtils.isEmpty(node.getChildren())) {
                     throw new BusinessException(ErrorCode.BAD_REQUEST, "access.error.astAllAnyRequiresChildren");
                 }
                 for (AstNode child : node.getChildren()) {
@@ -73,7 +76,7 @@ public class AstValidator {
                 }
             }
             case "NOT" -> {
-                if (node.getChildren() == null || node.getChildren().size() != 1) {
+                if (Objects.isNull(node.getChildren()) || node.getChildren().size() != 1) {
                     throw new BusinessException(ErrorCode.BAD_REQUEST, "access.error.astNotRequiresSingleChild");
                 }
                 validateNode(node.getChildren().get(0), depth + 1, nodeCount);
@@ -86,7 +89,7 @@ public class AstValidator {
         String operator = node.getOperator();
         String field = node.getField();
 
-        if (operator == null || field == null) {
+        if (Objects.isNull(operator) || Objects.isNull(field)) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "access.error.astConditionRequiresOperatorAndField");
         }
 

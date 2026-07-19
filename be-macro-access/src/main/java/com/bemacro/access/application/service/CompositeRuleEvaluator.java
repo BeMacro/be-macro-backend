@@ -7,11 +7,15 @@ import com.bemacro.access.domain.entity.AuthorizationDecision;
 import com.bemacro.access.domain.entity.AuthorizationRule;
 import com.bemacro.access.domain.enums.RuleEffect;
 import com.bemacro.common.enums.EntityStatus;
+import com.bemacro.exception.InternalServerException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import org.apache.commons.lang3.StringUtils;
+
 import java.util.*;
+import java.util.Objects;
 
 @Slf4j
 @Component
@@ -54,9 +58,9 @@ public class CompositeRuleEvaluator {
             }
         }
 
-        if (matchedDenyRule != null) {
+        if (Objects.nonNull(matchedDenyRule)) {
             return Optional.of(AuthorizationDecision.builder()
-                    .allowed(false)
+                    .isAllowed(false)
                     .matchedRuleName(matchedDenyRule)
                     .reason("Composite rule DENY matched: " + matchedDenyRule)
                     .build());
@@ -64,7 +68,7 @@ public class CompositeRuleEvaluator {
 
         if (anyAllow) {
             return Optional.of(AuthorizationDecision.builder()
-                    .allowed(true)
+                    .isAllowed(true)
                     .matchedRuleName(matchedAllowRule)
                     .reason("Composite rule ALLOW matched: " + matchedAllowRule)
                     .build());
@@ -74,12 +78,12 @@ public class CompositeRuleEvaluator {
     }
 
     private boolean evaluateCondition(AuthorizationRule rule, Map<String, Object> context) {
-        if (rule.getConditionTree() == null || rule.getConditionTree().isBlank()) return true;
+        if (StringUtils.isBlank(rule.getConditionTree())) return true;
         return astInterpreter.evaluate(rule.getConditionTree(), context);
     }
 
     private List<AuthorizationRule> findRelevantRules(UUID organizationId) {
-        if (organizationId == null) return List.of();
+        if (Objects.isNull(organizationId)) return List.of();
         try {
             List<UUID> policySetIds = policySetRepository.findByOrganizationId(organizationId).stream()
                     .map(com.bemacro.access.domain.entity.AuthorizationPolicySet::getId)
@@ -92,19 +96,19 @@ public class CompositeRuleEvaluator {
             // silently swallowed (that would ignore potential DENY rules and effectively grant
             // access). Log and rethrow so the authorization check fails with an error.
             log.error("Failed to load authorization rules for organizationId={}", organizationId, e);
-            throw new RuntimeException("Failed to load authorization rules for organization " + organizationId, e);
+            throw new InternalServerException("Failed to load authorization rules for organization " + organizationId, e);
         }
     }
 
     private String findCapabilityKey(AuthorizationRule rule) {
-        if (rule.getCapabilityId() == null) return "";
+        if (Objects.isNull(rule.getCapabilityId())) return "";
         return capabilityRepository.findById(rule.getCapabilityId())
                 .map(com.bemacro.access.domain.entity.Capability::getKey)
                 .orElse("");
     }
 
     public boolean evaluateRoleCondition(String conditionTree, Map<String, Object> evaluationContext) {
-        if (conditionTree == null || conditionTree.isBlank()) return true;
+        if (StringUtils.isBlank(conditionTree)) return true;
         return astInterpreter.evaluate(conditionTree, evaluationContext);
     }
 }

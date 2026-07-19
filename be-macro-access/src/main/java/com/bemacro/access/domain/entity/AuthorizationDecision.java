@@ -11,7 +11,7 @@ import java.util.UUID;
 @AllArgsConstructor
 public class AuthorizationDecision {
 
-    private final boolean allowed;
+    private final boolean isAllowed;
 
     private final String matchedRuleName;
 

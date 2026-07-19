@@ -16,6 +16,9 @@ import com.bemacro.identity.model.security.TeamVisibilityPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
+
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -36,7 +39,7 @@ public class AuthorizationEvaluator implements TeamVisibilityPort {
     private static final String PRINCIPAL_TEAM = "TEAM";
 
     public AuthorizationDecision evaluate(String capabilityKey, UUID userId, UUID organizationId, UUID teamId, String moduleType) {
-        Integer targetTeamDepth = teamId != null ? organizationQueryPort.findTeamDepthLevel(teamId) : null;
+        Integer targetTeamDepth = Objects.nonNull(teamId) ? organizationQueryPort.findTeamDepthLevel(teamId) : null;
         Map<String, Object> ruleContext = buildRuleContext(userId, organizationId, teamId, targetTeamDepth, moduleType);
 
         // Global composite rules first (deny override)
@@ -81,35 +84,35 @@ public class AuthorizationEvaluator implements TeamVisibilityPort {
 
         for (RoleAssignment assignment : allAssignments) {
             Role role = rolesById.get(assignment.getRoleId());
-            if (role == null) continue;
+            if (Objects.isNull(role)) continue;
 
             if (role.getStatus() != RoleStatus.ACTIVE) continue;
 
             List<UUID> capIds = capabilityIdsByRoleId.getOrDefault(role.getId(), Collections.emptyList());
-            boolean hasCapability = targetCapabilityId != null && capIds.contains(targetCapabilityId);
+            boolean hasCapability = Objects.nonNull(targetCapabilityId) && capIds.contains(targetCapabilityId);
 
             if (!hasCapability) continue;
 
             // Module scope check — if role has moduleScopes, capability must be in one of them
-            if (role.getModuleScopes() != null && !role.getModuleScopes().isEmpty()) {
+            if (CollectionUtils.isNotEmpty(role.getModuleScopes())) {
                 CapabilityKey ck = CapabilityKey.fromKey(capabilityKey);
                 // If no moduleType provided, fall back to capability's own module scope
-                ModuleScope requiredModuleScope = (moduleType != null && !moduleType.isBlank())
+                ModuleScope requiredModuleScope = (StringUtils.isNotBlank(moduleType))
                         ? ModuleScope.fromModuleType(moduleType)
-                        : (ck != null ? ck.getModuleScope() : null);
+                        : (Objects.nonNull(ck) ? ck.getModuleScope() : null);
                 
-                if (requiredModuleScope != null && !role.getModuleScopes().contains(requiredModuleScope)) {
+                if (Objects.nonNull(requiredModuleScope) && !role.getModuleScopes().contains(requiredModuleScope)) {
                     continue;
                 }
             }
 
             // Hierarchy depth-level check
-            if (targetTeamDepth != null && !isDepthInRoleScope(targetTeamDepth, role)) {
+            if (Objects.nonNull(targetTeamDepth) && !isDepthInRoleScope(targetTeamDepth, role)) {
                 continue;
             }
 
             // Role's condition tree check
-            if (role.getConditionTree() != null && !role.getConditionTree().isBlank()) {
+            if (StringUtils.isNotBlank(role.getConditionTree())) {
                 if (!compositeRuleEvaluator.evaluateRoleCondition(role.getConditionTree(), ruleContext)) {
                     continue;
                 }
@@ -118,12 +121,12 @@ public class AuthorizationEvaluator implements TeamVisibilityPort {
             boolean match = false;
             switch (assignment.getScopeType()) {
                 case SCOPE_GLOBAL -> match = true;
-                case SCOPE_ORGANIZATION -> match = organizationId != null && organizationId.equals(assignment.getScopeId());
+                case SCOPE_ORGANIZATION -> match = Objects.nonNull(organizationId) && organizationId.equals(assignment.getScopeId());
                 case SCOPE_TEAM -> {
-                    if (teamId != null && teamId.equals(assignment.getScopeId())) {
+                    if (Objects.nonNull(teamId) && teamId.equals(assignment.getScopeId())) {
                         match = true;
                         matchedScope = "DIRECT_TEAM";
-                    } else if (teamId != null) {
+                    } else if (Objects.nonNull(teamId)) {
                         Set<UUID> ancestors = organizationQueryPort.findAncestorTeamIds(teamId);
                         if (ancestors.contains(assignment.getScopeId())) {
                             match = matchVisibilityScope(role, teamId, assignment.getScopeId());
@@ -132,7 +135,7 @@ public class AuthorizationEvaluator implements TeamVisibilityPort {
                                 matchedScope = "INHERITED_SUBTREE";
                             }
                         }
-                    } else if (organizationId != null) {
+                    } else if (Objects.nonNull(organizationId)) {
                         // No specific target team (an org-level list/enumeration endpoint) — a team-scoped
                         // assignment within the queried org is enough to pass the capability gate; which
                         // specific rows the caller actually sees is handled separately by row-level filtering.
@@ -147,10 +150,10 @@ public class AuthorizationEvaluator implements TeamVisibilityPort {
 
             if (match) {
                 matchedRoleName = role.getName();
-                if (matchedScope == null) matchedScope = assignment.getScopeType();
+                if (Objects.isNull(matchedScope)) matchedScope = assignment.getScopeType();
 
                 AuthorizationDecision roleDecision = AuthorizationDecision.builder()
-                    .allowed(true)
+                    .isAllowed(true)
                     .matchedRoleName(matchedRoleName)
                     .matchedScope(matchedScope)
                     .inheritedFromTeamId(inheritedFromTeamId)
@@ -178,7 +181,7 @@ public class AuthorizationEvaluator implements TeamVisibilityPort {
         }
 
         return AuthorizationDecision.builder()
-            .allowed(false)
+            .isAllowed(false)
             .reason("Default deny - no matching role assignment or rule found")
             .build();
     }
@@ -199,7 +202,7 @@ public class AuthorizationEvaluator implements TeamVisibilityPort {
 
         Set<UUID> roleIds = allAssignments.stream()
                 .filter(a -> SCOPE_GLOBAL.equals(a.getScopeType())
-                        || (SCOPE_ORGANIZATION.equals(a.getScopeType()) && organizationId != null && organizationId.equals(a.getScopeId()))
+                        || (SCOPE_ORGANIZATION.equals(a.getScopeType()) && Objects.nonNull(organizationId) && organizationId.equals(a.getScopeId()))
                         || SCOPE_TEAM.equals(a.getScopeType()))
                 .map(RoleAssignment::getRoleId)
                 .collect(Collectors.toSet());
@@ -249,12 +252,12 @@ public class AuthorizationEvaluator implements TeamVisibilityPort {
         Set<UUID> visibleTeamIds = new HashSet<>();
         for (RoleAssignment assignment : allAssignments) {
             boolean assignmentInScope = SCOPE_GLOBAL.equals(assignment.getScopeType())
-                    || (SCOPE_ORGANIZATION.equals(assignment.getScopeType()) && organizationId != null && organizationId.equals(assignment.getScopeId()))
+                    || (SCOPE_ORGANIZATION.equals(assignment.getScopeType()) && Objects.nonNull(organizationId) && organizationId.equals(assignment.getScopeId()))
                     || SCOPE_TEAM.equals(assignment.getScopeType());
             if (!assignmentInScope) continue;
 
             Role role = rolesById.get(assignment.getRoleId());
-            if (role == null || role.getStatus() != RoleStatus.ACTIVE) continue;
+            if (Objects.isNull(role) || role.getStatus() != RoleStatus.ACTIVE) continue;
 
             VisibilityScope visibilityScope = role.getVisibilityScope();
             if (visibilityScope == VisibilityScope.FULL_TREE || SCOPE_GLOBAL.equals(assignment.getScopeType())) {
@@ -289,14 +292,14 @@ public class AuthorizationEvaluator implements TeamVisibilityPort {
     private boolean isDepthInRoleScope(Integer depth, Role role) {
         Integer scopeMin = role.getHierarchyScopeMin();
         Integer scopeMax = role.getHierarchyScopeMax();
-        if (scopeMin == null && scopeMax == null) return true;
-        if (scopeMin != null && depth < scopeMin) return false;
-        if (scopeMax != null && depth > scopeMax) return false;
+        if (Objects.isNull(scopeMin) && Objects.isNull(scopeMax)) return true;
+        if (Objects.nonNull(scopeMin) && depth < scopeMin) return false;
+        if (Objects.nonNull(scopeMax) && depth > scopeMax) return false;
         return true;
     }
 
     private boolean matchVisibilityScope(Role role, UUID targetTeamId, UUID assignedTeamId) {
-        if (role.getVisibilityScope() == null) return true;
+        if (Objects.isNull(role.getVisibilityScope())) return true;
 
         return switch (role.getVisibilityScope()) {
             case OWN_TEAM_ONLY -> targetTeamId.equals(assignedTeamId);
@@ -308,11 +311,11 @@ public class AuthorizationEvaluator implements TeamVisibilityPort {
 
     private Map<String, Object> buildRuleContext(UUID userId, UUID organizationId, UUID teamId, Integer teamDepth, String moduleType) {
         Map<String, Object> subject = new HashMap<>();
-        subject.put("id", userId != null ? userId.toString() : null);
+        subject.put("id", Objects.nonNull(userId) ? userId.toString() : null);
 
         Map<String, Object> resource = new HashMap<>();
-        resource.put("organizationId", organizationId != null ? organizationId.toString() : null);
-        resource.put("teamId", teamId != null ? teamId.toString() : null);
+        resource.put("organizationId", Objects.nonNull(organizationId) ? organizationId.toString() : null);
+        resource.put("teamId", Objects.nonNull(teamId) ? teamId.toString() : null);
         resource.put("teamDepth", teamDepth);
         resource.put("moduleType", moduleType);
 

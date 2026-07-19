@@ -9,7 +9,10 @@ import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import org.apache.commons.lang3.StringUtils;
+
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -37,7 +40,7 @@ public class AstInterpreter {
     });
 
     public boolean evaluate(String conditionTreeJson, Map<String, Object> context) {
-        if (conditionTreeJson == null || conditionTreeJson.isBlank()) return true;
+        if (StringUtils.isBlank(conditionTreeJson)) return true;
 
         AstNode root;
         try {
@@ -80,37 +83,37 @@ public class AstInterpreter {
         Object expectedValue = node.getValue();
 
         return switch (op) {
-            case EQ -> actualValue != null && actualValue.equals(expectedValue);
-            case NOT_EQ -> actualValue == null || !actualValue.equals(expectedValue);
+            case EQ -> Objects.nonNull(actualValue) && actualValue.equals(expectedValue);
+            case NOT_EQ -> Objects.isNull(actualValue) || !actualValue.equals(expectedValue);
             case IN -> {
-                if (actualValue == null) yield false;
+                if (Objects.isNull(actualValue)) yield false;
                 if (expectedValue instanceof java.util.Collection<?> collection) {
                     yield collection.contains(actualValue);
                 }
                 yield actualValue.toString().contains(expectedValue.toString());
             }
             case NOT_IN -> {
-                if (actualValue == null) yield true;
+                if (Objects.isNull(actualValue)) yield true;
                 if (expectedValue instanceof java.util.Collection<?> collection) {
                     yield !collection.contains(actualValue);
                 }
                 yield !actualValue.toString().contains(expectedValue.toString());
             }
             case CONTAINS -> {
-                if (actualValue == null || expectedValue == null) yield false;
+                if (Objects.isNull(actualValue) || Objects.isNull(expectedValue)) yield false;
                 yield actualValue.toString().contains(expectedValue.toString());
             }
-            case EXISTS -> actualValue != null;
+            case EXISTS -> Objects.nonNull(actualValue);
             case GT -> compareComparable(actualValue, expectedValue) > 0;
             case GTE -> compareComparable(actualValue, expectedValue) >= 0;
             case LT -> compareComparable(actualValue, expectedValue) < 0;
             case LTE -> compareComparable(actualValue, expectedValue) <= 0;
             case BETWEEN -> {
                 if (expectedValue instanceof java.util.List<?> list && list.size() == 2) {
-                    double val = ((Number) actualValue).doubleValue();
+                    double actualNumericValue = ((Number) actualValue).doubleValue();
                     double low = ((Number) list.get(0)).doubleValue();
                     double high = ((Number) list.get(1)).doubleValue();
-                    yield val >= low && val <= high;
+                    yield actualNumericValue >= low && actualNumericValue <= high;
                 }
                 yield false;
             }
