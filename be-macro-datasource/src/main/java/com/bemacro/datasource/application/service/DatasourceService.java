@@ -296,8 +296,9 @@ public class DatasourceService {
     }
 
     private String getCurrentUsername() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        return (Objects.nonNull(auth) && auth.isAuthenticated()) ? auth.getName() : "system";
+        return currentUserProvider.getCurrentUser()
+                .map(CurrentUser::getEmail)
+                .orElse("system");
     }
 
     // ========================
