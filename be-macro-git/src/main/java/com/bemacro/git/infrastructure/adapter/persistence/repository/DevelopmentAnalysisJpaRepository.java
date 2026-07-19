@@ -28,7 +28,6 @@ public interface DevelopmentAnalysisJpaRepository extends JpaRepository<Developm
   @Query("""
       SELECT d FROM DevelopmentAnalysisJpaEntity d
       WHERE d.status NOT IN ('RUNNING', 'PAUSED', 'DISABLED')
-        AND d.schedulerConfig.schedulerEnabled = true
         AND (d.nextSyncAt IS NULL OR d.nextSyncAt <= :now)
       """)
   List<DevelopmentAnalysisJpaEntity> findReadyForSync(@Param("now") Instant now);
@@ -36,7 +35,6 @@ public interface DevelopmentAnalysisJpaRepository extends JpaRepository<Developm
   @Query("""
       SELECT d FROM DevelopmentAnalysisJpaEntity d
       WHERE d.status NOT IN ('RUNNING', 'PAUSED', 'DISABLED')
-        AND d.schedulerConfig.schedulerEnabled = true
         AND d.lastReanalysisAt IS NOT NULL
         AND d.lastReanalysisAt <= :threshold
       """)

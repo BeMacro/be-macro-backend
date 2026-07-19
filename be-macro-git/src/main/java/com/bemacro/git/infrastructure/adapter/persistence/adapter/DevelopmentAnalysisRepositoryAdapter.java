@@ -68,6 +68,7 @@ public class DevelopmentAnalysisRepositoryAdapter implements DevelopmentAnalysis
     public List<DevelopmentAnalysis> findReadyForSync(java.time.Instant now) {
         return jpaRepository.findReadyForSync(now).stream()
                 .map(mapper::toDomain)
+                .filter(DevelopmentAnalysisRepositoryAdapter::isSchedulerEnabled)
                 .toList();
     }
 
@@ -75,7 +76,13 @@ public class DevelopmentAnalysisRepositoryAdapter implements DevelopmentAnalysis
     public List<DevelopmentAnalysis> findReadyForReanalysis(java.time.Instant now) {
         return jpaRepository.findReadyForReanalysis(now).stream()
                 .map(mapper::toDomain)
+                .filter(DevelopmentAnalysisRepositoryAdapter::isSchedulerEnabled)
                 .toList();
+    }
+
+    private static boolean isSchedulerEnabled(DevelopmentAnalysis analysis) {
+        var schedulerConfig = analysis.getSchedulerConfig();
+        return schedulerConfig == null || !Boolean.FALSE.equals(schedulerConfig.getSchedulerEnabled());
     }
 
     @Override
