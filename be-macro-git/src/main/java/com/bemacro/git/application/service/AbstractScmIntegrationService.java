@@ -10,7 +10,7 @@ import com.bemacro.http.client.IntegrationHttpClient;
 import com.bemacro.http.parser.JsonResponseParser;
 import com.bemacro.http.model.TestConnectionRequest;
 import com.bemacro.http.model.TestConnectionResponse;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.HttpHeaders;

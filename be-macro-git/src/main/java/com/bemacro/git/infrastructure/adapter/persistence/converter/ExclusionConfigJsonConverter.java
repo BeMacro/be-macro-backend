@@ -1,8 +1,9 @@
 package com.bemacro.git.infrastructure.adapter.persistence.converter;
 
 import com.bemacro.git.domain.entity.ExclusionConfig;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Converter;
 import lombok.extern.slf4j.Slf4j;
@@ -19,7 +20,7 @@ import com.bemacro.git.domain.exception.GitException;
 @Converter
 public class ExclusionConfigJsonConverter implements AttributeConverter<ExclusionConfig, String> {
 
-    private static final ObjectMapper objectMapper = new ObjectMapper();
+    private static final ObjectMapper objectMapper = JsonMapper.builder().build();
 
     @Override
     public String convertToDatabaseColumn(ExclusionConfig attribute) {
@@ -28,7 +29,7 @@ public class ExclusionConfigJsonConverter implements AttributeConverter<Exclusio
         }
         try {
             return objectMapper.writeValueAsString(attribute);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.error("Failed to convert ExclusionConfig to JSON", e);
             throw new GitException("Failed to convert ExclusionConfig to JSON", e);
         }
@@ -41,7 +42,7 @@ public class ExclusionConfigJsonConverter implements AttributeConverter<Exclusio
         }
         try {
             return objectMapper.readValue(dbData, ExclusionConfig.class);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.error("Failed to parse ExclusionConfig JSON", e);
             throw new GitException("Failed to parse ExclusionConfig JSON", e);
         }

@@ -8,7 +8,7 @@ import com.bemacro.git.presentation.dto.scm.RepositoryResponse;
 import com.bemacro.http.engine.FetchContext;
 import com.bemacro.http.parser.IntegrationParseUtils;
 import com.bemacro.http.parser.JsonResponseParser;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.HttpHeaders;
 

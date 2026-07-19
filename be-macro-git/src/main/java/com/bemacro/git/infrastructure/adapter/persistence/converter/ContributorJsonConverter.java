@@ -2,8 +2,9 @@ package com.bemacro.git.infrastructure.adapter.persistence.converter;
 
 import com.bemacro.git.domain.exception.GitException;
 import com.bemacro.git.infrastructure.adapter.persistence.entity.CommitJpaEntity.ContributorJson;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import jakarta.persistence.AttributeConverter;
 import jakarta.persistence.Converter;
 import lombok.extern.slf4j.Slf4j;
@@ -18,7 +19,7 @@ import org.apache.commons.lang3.StringUtils;
 @Converter
 public class ContributorJsonConverter implements AttributeConverter<ContributorJson, String> {
 
-    private static final ObjectMapper objectMapper = new ObjectMapper();
+    private static final ObjectMapper objectMapper = JsonMapper.builder().build();
 
     @Override
     public String convertToDatabaseColumn(ContributorJson attribute) {
@@ -27,7 +28,7 @@ public class ContributorJsonConverter implements AttributeConverter<ContributorJ
         }
         try {
             return objectMapper.writeValueAsString(attribute);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.error("Failed to convert Contributor to JSON", e);
             throw new GitException("Failed to convert Contributor to JSON", e);
         }
@@ -40,7 +41,7 @@ public class ContributorJsonConverter implements AttributeConverter<ContributorJ
         }
         try {
             return objectMapper.readValue(dbData, ContributorJson.class);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.error("Failed to parse Contributor JSON", e);
             throw new GitException("Failed to parse Contributor JSON", e);
         }

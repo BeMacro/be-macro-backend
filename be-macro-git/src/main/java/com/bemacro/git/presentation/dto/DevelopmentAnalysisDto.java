@@ -4,8 +4,8 @@ import com.bemacro.git.application.dto.SourceDisplayDto;
 import com.bemacro.git.domain.entity.DevelopmentAnalysis;
 import com.bemacro.git.domain.entity.AnalysisSettings;
 import com.bemacro.git.domain.entity.SchedulerConfig;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import lombok.Builder;
 
 import java.time.Instant;
@@ -76,7 +76,7 @@ public record DevelopmentAnalysisDto(
         }
         try {
             return OBJECT_MAPPER.readValue(json, new TypeReference<List<SourceDisplayDto>>() {});
-        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+        } catch (tools.jackson.core.JacksonException e) {
             return Collections.emptyList();
         }
     }
