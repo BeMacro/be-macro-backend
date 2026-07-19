@@ -33,7 +33,8 @@ public class DoraOverviewScorecard extends AbstractDoraWidgetProvider<ScorecardW
             DoraAnalysisRepository doraAnalysisRepository,
             DeploymentRepository deploymentRepository,
             DoraMetricSnapshotRepository snapshotRepository,
-            DoraEnvironmentConfigRepository environmentConfigRepository) {
+            DoraEnvironmentConfigRepository environmentConfigRepository,
+            StatisticsCalculator stats) {
         super(doraAnalysisRepository, deploymentRepository, snapshotRepository, environmentConfigRepository, stats);
     }
 

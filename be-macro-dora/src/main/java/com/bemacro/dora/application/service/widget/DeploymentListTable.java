@@ -30,7 +30,8 @@ public class DeploymentListTable extends AbstractDoraWidgetProvider<TableWidgetD
             DoraAnalysisRepository doraAnalysisRepository,
             DeploymentRepository deploymentRepository,
             DoraMetricSnapshotRepository snapshotRepository,
-            DoraEnvironmentConfigRepository environmentConfigRepository) {
+            DoraEnvironmentConfigRepository environmentConfigRepository,
+            StatisticsCalculator stats) {
         super(doraAnalysisRepository, deploymentRepository, snapshotRepository, environmentConfigRepository, stats);
     }
 
