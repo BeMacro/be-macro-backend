@@ -5,19 +5,36 @@ import com.bemacro.access.domain.valueobject.ConditionOperator;
 import com.bemacro.exception.BusinessException;
 import com.bemacro.exception.ErrorCode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
 import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicInteger;
 
 @Component
 @RequiredArgsConstructor
 public class AstInterpreter {
 
     private static final long TIMEOUT_MS = 1000;
+    private static final int POOL_SIZE = Math.max(2, Runtime.getRuntime().availableProcessors());
 
     private final ObjectMapper objectMapper;
+
+    // A single shared, bounded pool reused across evaluate() calls. Creating and tearing down an
+    // executor on every call was wasteful under the per-request authorization load. Daemon threads
+    // ensure the pool never blocks JVM shutdown; @PreDestroy handles orderly cleanup.
+    private final ExecutorService executor = Executors.newFixedThreadPool(POOL_SIZE, new ThreadFactory() {
+        private final AtomicInteger counter = new AtomicInteger();
+
+        @Override
+        public Thread newThread(Runnable r) {
+            Thread thread = new Thread(r, "ast-interpreter-" + counter.incrementAndGet());
+            thread.setDaemon(true);
+            return thread;
+        }
+    });
 
     public boolean evaluate(String conditionTreeJson, Map<String, Object> context) {
         if (conditionTreeJson == null || conditionTreeJson.isBlank()) return true;
@@ -29,17 +46,21 @@ public class AstInterpreter {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "access.error.invalidAstJson");
         }
 
-        ExecutorService executor = Executors.newSingleThreadExecutor();
+        Future<Boolean> future = executor.submit(() -> evaluateNode(root, context));
         try {
-            Future<Boolean> future = executor.submit(() -> evaluateNode(root, context));
             return future.get(TIMEOUT_MS, TimeUnit.MILLISECONDS);
         } catch (TimeoutException e) {
+            future.cancel(true);
             throw new BusinessException(ErrorCode.BAD_REQUEST, "access.error.astTimeout");
         } catch (Exception e) {
+            future.cancel(true);
             throw new BusinessException(ErrorCode.BAD_REQUEST, "access.error.astEvaluationFailed");
-        } finally {
-            executor.shutdownNow();
         }
+    }
+
+    @PreDestroy
+    void shutdown() {
+        executor.shutdownNow();
     }
 
     private boolean evaluateNode(AstNode node, Map<String, Object> context) {
