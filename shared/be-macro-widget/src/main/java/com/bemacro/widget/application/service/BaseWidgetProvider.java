@@ -35,7 +35,7 @@ import java.util.stream.Stream;
  */
 public abstract class BaseWidgetProvider<T extends WidgetData, R extends WidgetRequest> implements WidgetProvider<T, R> {
 
-    private final StatisticsCalculator stats;
+    protected final StatisticsCalculator stats;
 
     protected BaseWidgetProvider(StatisticsCalculator stats) {
         this.stats = stats;
