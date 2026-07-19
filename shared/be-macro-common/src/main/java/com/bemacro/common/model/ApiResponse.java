@@ -1,5 +1,6 @@
 package com.bemacro.common.model;
 
+import com.bemacro.common.context.RequestContext;
 import lombok.Builder;
 import lombok.Value;
 import java.time.Instant;
