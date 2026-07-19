@@ -68,4 +68,3 @@ management:
     web:
       exposure:
         include: health,info
-  health:
