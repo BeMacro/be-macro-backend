@@ -6,6 +6,8 @@ import com.bemacro.organization.application.port.output.TeamRepository;
 import com.bemacro.organization.domain.entity.Organization;
 import com.bemacro.organization.domain.entity.OrganizationMembership;
 import com.bemacro.organization.domain.entity.User;
+import com.bemacro.organization.domain.enums.MembershipStatus;
+import com.bemacro.organization.domain.enums.OrganizationStatus;
 import com.bemacro.organization.domain.enums.UserStatus;
 import com.bemacro.organization.domain.exception.OrganizationNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
@@ -70,7 +72,7 @@ class OrganizationMembershipTest {
             OrganizationMembership membership = organizationService.addMember(orgId, userId, "ADMIN", "EMPLOYEE");
 
             assertThat(membership.getRoleCode()).isEqualTo("ADMIN");
-            assertThat(membership.getStatus()).isEqualTo("ACTIVE");
+            assertThat(membership.getStatus()).isEqualTo(MembershipStatus.ACTIVE);
             assertThat(membership.getJoinedAt()).isNotNull();
         }
 
@@ -96,21 +98,21 @@ class OrganizationMembershipTest {
 
             Organization archived = organizationService.archive(orgId);
 
-            assertThat(archived.getStatus()).isEqualTo("ARCHIVED");
+            assertThat(archived.getStatus()).isEqualTo(OrganizationStatus.ARCHIVED);
             assertThat(archived.getArchivedAt()).isNotNull();
         }
 
         @Test
         @DisplayName("Unarchive should set status back to ACTIVE")
         void unarchive_shouldSetActive() {
-            organization.setStatus("ARCHIVED");
+            organization.setStatus(OrganizationStatus.ARCHIVED);
             organization.setArchivedAt(Instant.now());
             when(organizationRepository.findById(orgId)).thenReturn(Optional.of(organization));
             when(organizationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
             Organization unarchived = organizationService.unarchive(orgId);
 
-            assertThat(unarchived.getStatus()).isEqualTo("ACTIVE");
+            assertThat(unarchived.getStatus()).isEqualTo(OrganizationStatus.ACTIVE);
             assertThat(unarchived.getArchivedAt()).isNull();
         }
     }

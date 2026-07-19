@@ -7,6 +7,8 @@ import com.bemacro.organization.domain.entity.Invite;
 import com.bemacro.organization.domain.entity.Organization;
 import com.bemacro.organization.domain.entity.OrganizationMembership;
 import com.bemacro.organization.domain.entity.User;
+import com.bemacro.organization.domain.enums.InviteStatus;
+import com.bemacro.organization.domain.enums.MembershipStatus;
 import com.bemacro.organization.domain.exception.OrganizationNotFoundException;
 import com.bemacro.organization.domain.exception.UserNotFoundException;
 import com.bemacro.exception.BusinessException;
@@ -45,7 +47,7 @@ public class InviteService {
         invite.setEmail(email);
         invite.setRoleCode(roleCode);
         invite.setToken(UUID.randomUUID().toString());
-        invite.setStatus("PENDING");
+        invite.setStatus(InviteStatus.PENDING);
         invite.setInvitedBy(invitedBy);
         invite.setCreatedAt(Instant.now());
         invite.setExpiresAt(Instant.now().plus(Duration.ofDays(7))); // 7 days expiry
@@ -58,7 +60,7 @@ public class InviteService {
         Invite invite = inviteRepository.findByToken(token)
                 .orElseThrow(() -> new com.bemacro.exception.ResourceNotFoundException("Invite", token));
 
-        if (!"PENDING".equals(invite.getStatus())) {
+        if (invite.getStatus() != InviteStatus.PENDING) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "organization.error.inviteNotPending");
         }
 
@@ -73,12 +75,12 @@ public class InviteService {
         membership.setUser(user);
         membership.setRoleCode(invite.getRoleCode());
         membership.setJoinedAt(Instant.now());
-        membership.setStatus("ACTIVE");
+        membership.setStatus(MembershipStatus.ACTIVE);
 
         OrganizationMembership saved = membershipRepository.save(membership);
 
         // Update invite status
-        invite.setStatus("ACCEPTED");
+        invite.setStatus(InviteStatus.ACCEPTED);
         invite.setAcceptedAt(Instant.now());
         inviteRepository.save(invite);
 

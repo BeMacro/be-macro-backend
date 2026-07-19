@@ -1,5 +1,6 @@
 package com.bemacro.organization.domain.entity;
 
+import com.bemacro.organization.domain.enums.InviteStatus;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -20,7 +21,7 @@ public class Invite {
 
     private String token;
 
-    private String status = "PENDING";
+    private InviteStatus status = InviteStatus.PENDING;
 
     private UUID invitedBy;
 

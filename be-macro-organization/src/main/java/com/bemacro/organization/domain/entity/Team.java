@@ -1,5 +1,6 @@
 package com.bemacro.organization.domain.entity;
 
+import com.bemacro.organization.domain.enums.TeamStatus;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -34,7 +35,7 @@ public class Team {
 
     private String externalReferenceId;
 
-    private String status = "ACTIVE";
+    private TeamStatus status = TeamStatus.ACTIVE;
 
     private Instant archivedAt;
 

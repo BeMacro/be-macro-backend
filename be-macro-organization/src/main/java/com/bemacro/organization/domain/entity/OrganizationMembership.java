@@ -1,5 +1,6 @@
 package com.bemacro.organization.domain.entity;
 
+import com.bemacro.organization.domain.enums.MembershipStatus;
 import com.bemacro.organization.domain.enums.WorkforceType;
 import lombok.Getter;
 import lombok.Setter;
@@ -21,7 +22,7 @@ public class OrganizationMembership {
 
     private WorkforceType workforceType;
 
-    private String status = "ACTIVE";
+    private MembershipStatus status = MembershipStatus.ACTIVE;
 
     private String title;
 

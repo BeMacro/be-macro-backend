@@ -7,6 +7,8 @@ import com.bemacro.organization.domain.entity.Organization;
 import com.bemacro.organization.domain.entity.OrganizationLevel;
 import com.bemacro.organization.domain.entity.OrganizationMembership;
 import com.bemacro.organization.domain.entity.User;
+import com.bemacro.organization.domain.enums.MembershipStatus;
+import com.bemacro.organization.domain.enums.OrganizationStatus;
 import com.bemacro.exception.ResourceNotFoundException;
 import com.bemacro.organization.domain.exception.OrganizationDeletionException;
 import com.bemacro.organization.domain.exception.OrganizationLevelDeletionException;
@@ -123,14 +125,14 @@ public class OrganizationService {
 
     public Organization archive(UUID id) {
         Organization organization = findById(id);
-        organization.setStatus("ARCHIVED");
+        organization.setStatus(OrganizationStatus.ARCHIVED);
         organization.setArchivedAt(Instant.now());
         return organizationRepository.save(organization);
     }
 
     public Organization unarchive(UUID id) {
         Organization organization = findById(id);
-        organization.setStatus("ACTIVE");
+        organization.setStatus(OrganizationStatus.ACTIVE);
         organization.setArchivedAt(null);
         return organizationRepository.save(organization);
     }
@@ -154,7 +156,7 @@ public class OrganizationService {
         membership.setWorkforceType(workforceType != null ? 
                 com.bemacro.organization.domain.enums.WorkforceType.valueOf(workforceType) : null);
         membership.setJoinedAt(Instant.now());
-        membership.setStatus("ACTIVE");
+        membership.setStatus(MembershipStatus.ACTIVE);
         return membershipRepository.save(membership);
     }
 
@@ -171,7 +173,7 @@ public class OrganizationService {
     public void removeMember(UUID organizationId, UUID userId) {
         OrganizationMembership membership = membershipRepository.findByOrganizationIdAndUserId(organizationId, userId)
                 .orElseThrow(() -> new com.bemacro.exception.ResourceNotFoundException("OrganizationMembership", userId));
-        membership.setStatus("ARCHIVED");
+        membership.setStatus(MembershipStatus.ARCHIVED);
         membershipRepository.save(membership);
     }
 }

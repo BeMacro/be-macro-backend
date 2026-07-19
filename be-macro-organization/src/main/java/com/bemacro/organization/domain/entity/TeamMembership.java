@@ -1,5 +1,7 @@
 package com.bemacro.organization.domain.entity;
 
+import com.bemacro.organization.domain.enums.MembershipStatus;
+import com.bemacro.organization.domain.enums.MembershipType;
 import com.bemacro.organization.domain.enums.TeamRole;
 import lombok.Getter;
 import lombok.Setter;
@@ -20,7 +22,7 @@ public class TeamMembership {
 
     private Boolean isPrimary = false;
 
-    private String membershipType = "PRIMARY";
+    private MembershipType membershipType = MembershipType.PRIMARY;
 
-    private String status = "ACTIVE";
+    private MembershipStatus status = MembershipStatus.ACTIVE;
 }

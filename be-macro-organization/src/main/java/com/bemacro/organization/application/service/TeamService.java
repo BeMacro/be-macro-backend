@@ -6,6 +6,7 @@ import com.bemacro.exception.Assert;
 import com.bemacro.exception.ErrorCode;
 import com.bemacro.organization.application.port.output.TeamRepository;
 import com.bemacro.organization.domain.entity.Team;
+import com.bemacro.organization.domain.enums.TeamStatus;
 import com.bemacro.organization.domain.entity.TeamAncestor;
 import com.bemacro.organization.domain.exception.TeamDeletionException;
 import com.bemacro.organization.domain.exception.TeamNotFoundException;
@@ -163,20 +164,20 @@ public class TeamService {
 
     public Team archive(UUID id) {
         Team team = findById(id);
-        team.setStatus("ARCHIVED");
+        team.setStatus(TeamStatus.ARCHIVED);
         team.setArchivedAt(java.time.Instant.now());
-        saveDescendantStatus(team, "ARCHIVED");
+        saveDescendantStatus(team, TeamStatus.ARCHIVED);
         return teamRepository.save(team);
     }
 
     public Team unarchive(UUID id) {
         Team team = findById(id);
-        team.setStatus("ACTIVE");
+        team.setStatus(TeamStatus.ACTIVE);
         team.setArchivedAt(null);
         return teamRepository.save(team);
     }
 
-    private void saveDescendantStatus(Team team, String status) {
+    private void saveDescendantStatus(Team team, TeamStatus status) {
         Set<UUID> descendantIds = teamRepository.findDescendantTeamIds(team.getId());
         descendantIds.forEach(descId -> {
             teamRepository.findById(descId).ifPresent(desc -> {
