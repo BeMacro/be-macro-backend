@@ -62,7 +62,7 @@ class TeamServiceCycleTest {
         @DisplayName("Setting child as parent of its own ancestor should be rejected")
         void childAsParent_shouldReject() {
             when(teamRepository.findById(childTeamId)).thenReturn(Optional.of(childTeam));
-            when(teamRepository.findAncestorTeamIds(childTeamId)).thenReturn(Set.of(childTeamId));
+            when(teamRepository.findAncestorTeamIds(childTeamId)).thenReturn(Set.of(parentTeamId));
 
             assertThatThrownBy(() -> teamService.updateParent(parentTeamId, childTeamId))
                     .isInstanceOf(BusinessException.class)
