@@ -6,10 +6,12 @@ import com.bemacro.access.application.port.output.AccessRuleRepository;
 import com.bemacro.access.domain.entity.AuthorizationDecision;
 import com.bemacro.access.domain.entity.AuthorizationRule;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class CompositeRuleEvaluator {
@@ -84,7 +86,11 @@ public class CompositeRuleEvaluator {
                     .flatMap(psId -> ruleRepository.findActiveByPolicySetId(psId).stream())
                     .toList();
         } catch (Exception e) {
-            return List.of();
+            // Fail closed: a data-access failure while loading authorization rules must NOT be
+            // silently swallowed (that would ignore potential DENY rules and effectively grant
+            // access). Log and rethrow so the authorization check fails with an error.
+            log.error("Failed to load authorization rules for organizationId={}", organizationId, e);
+            throw new RuntimeException("Failed to load authorization rules for organization " + organizationId, e);
         }
     }
 
