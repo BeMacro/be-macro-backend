@@ -103,12 +103,12 @@ public class RuleController {
 
     private PolicySetResponse toPolicySetResponse(AuthorizationPolicySet ps) {
         return new PolicySetResponse(ps.getId(), ps.getOrganizationId(), ps.getName(),
-                ps.getCombiningAlgorithm(), ps.getStatus());
+                ps.getCombiningAlgorithm(), ps.getStatus().name());
     }
 
     private RuleResponse toRuleResponse(AuthorizationRule rule) {
         return new RuleResponse(rule.getId(), rule.getPolicySetId(), rule.getName(),
-                rule.getCapabilityId(), rule.getEffect(), rule.getPriority(),
-                rule.getConditionTree(), rule.getStatus(), rule.getVersion());
+                rule.getCapabilityId(), rule.getEffect().name(), rule.getPriority(),
+                rule.getConditionTree(), rule.getStatus().name(), rule.getVersion());
     }
 }

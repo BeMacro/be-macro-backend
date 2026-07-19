@@ -1,5 +1,6 @@
 package com.bemacro.access.domain.entity;
 
+import com.bemacro.access.domain.enums.CapabilityStatus;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -21,5 +22,5 @@ public class Capability {
 
     private String description;
 
-    private String status = "ACTIVE";
+    private CapabilityStatus status = CapabilityStatus.ACTIVE;
 }

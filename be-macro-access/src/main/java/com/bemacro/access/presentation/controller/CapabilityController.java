@@ -32,6 +32,6 @@ public class CapabilityController {
         String moduleScope = capabilityKey != null ? capabilityKey.getModuleScope().name() : null;
         return new CapabilityResponse(capability.getId(), capability.getKey(), capability.getName(),
                 capability.getResourceType(), capability.getAction(), capability.getDescription(),
-                capability.getStatus(), moduleScope);
+                capability.getStatus().name(), moduleScope);
     }
 }

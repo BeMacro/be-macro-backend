@@ -1,5 +1,6 @@
 package com.bemacro.access.domain.entity;
 
+import com.bemacro.access.domain.enums.RoleStatus;
 import com.bemacro.access.domain.valueobject.ModuleScope;
 import com.bemacro.access.domain.valueobject.VisibilityScope;
 import lombok.Getter;
@@ -23,7 +24,7 @@ public class Role {
 
     private boolean systemRole;
 
-    private String status = "ACTIVE";
+    private RoleStatus status = RoleStatus.ACTIVE;
 
     private List<Capability> capabilities;
 

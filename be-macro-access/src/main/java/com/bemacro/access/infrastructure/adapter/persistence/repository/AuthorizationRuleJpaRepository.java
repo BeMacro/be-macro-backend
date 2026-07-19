@@ -1,6 +1,7 @@
 package com.bemacro.access.infrastructure.adapter.persistence.repository;
 
 import com.bemacro.access.infrastructure.adapter.persistence.entity.AuthorizationRuleJpaEntity;
+import com.bemacro.common.enums.EntityStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
@@ -10,5 +11,5 @@ public interface AuthorizationRuleJpaRepository extends JpaRepository<Authorizat
 
     List<AuthorizationRuleJpaEntity> findByPolicySetId(UUID policySetId);
 
-    List<AuthorizationRuleJpaEntity> findByPolicySetIdAndStatus(UUID policySetId, String status);
+    List<AuthorizationRuleJpaEntity> findByPolicySetIdAndStatus(UUID policySetId, EntityStatus status);
 }

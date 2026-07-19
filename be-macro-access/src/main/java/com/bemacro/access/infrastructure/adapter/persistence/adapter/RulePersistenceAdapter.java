@@ -4,6 +4,7 @@ import com.bemacro.access.application.port.output.AccessRuleRepository;
 import com.bemacro.access.domain.entity.AuthorizationRule;
 import com.bemacro.access.infrastructure.adapter.persistence.mapper.AccessDataAccessMapper;
 import com.bemacro.access.infrastructure.adapter.persistence.repository.AuthorizationRuleJpaRepository;
+import com.bemacro.common.enums.EntityStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -37,7 +38,7 @@ public class RulePersistenceAdapter implements AccessRuleRepository {
 
     @Override
     public List<AuthorizationRule> findActiveByPolicySetId(UUID policySetId) {
-        return jpaRepository.findByPolicySetIdAndStatus(policySetId, "ACTIVE").stream()
+        return jpaRepository.findByPolicySetIdAndStatus(policySetId, EntityStatus.ACTIVE).stream()
                 .map(mapper::toDomain)
                 .toList();
     }

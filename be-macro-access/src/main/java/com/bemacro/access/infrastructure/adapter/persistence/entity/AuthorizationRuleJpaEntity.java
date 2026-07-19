@@ -1,5 +1,6 @@
 package com.bemacro.access.infrastructure.adapter.persistence.entity;
 
+import com.bemacro.access.domain.enums.RuleEffect;
 import com.bemacro.common.enums.EntityStatus;
 import com.bemacro.domain.entity.BaseEntity;
 import jakarta.persistence.*;
@@ -26,8 +27,9 @@ public class AuthorizationRuleJpaEntity extends BaseEntity {
     @Column(name = "capability_id", nullable = false)
     private UUID capabilityId;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "effect", nullable = false)
-    private String effect;
+    private RuleEffect effect;
 
     @Column(name = "priority")
     private int priority;

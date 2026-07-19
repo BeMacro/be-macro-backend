@@ -8,6 +8,7 @@ import com.bemacro.access.domain.entity.AuthorizationDecision;
 import com.bemacro.access.domain.entity.Capability;
 import com.bemacro.access.domain.entity.Role;
 import com.bemacro.access.domain.entity.RoleAssignment;
+import com.bemacro.access.domain.enums.RoleStatus;
 import com.bemacro.access.domain.valueobject.CapabilityKey;
 import com.bemacro.access.domain.valueobject.ModuleScope;
 import com.bemacro.access.domain.valueobject.VisibilityScope;
@@ -82,7 +83,7 @@ public class AuthorizationEvaluator implements TeamVisibilityPort {
             Role role = rolesById.get(assignment.getRoleId());
             if (role == null) continue;
 
-            if (!"ACTIVE".equals(role.getStatus())) continue;
+            if (role.getStatus() != RoleStatus.ACTIVE) continue;
 
             List<UUID> capIds = capabilityIdsByRoleId.getOrDefault(role.getId(), Collections.emptyList());
             boolean hasCapability = targetCapabilityId != null && capIds.contains(targetCapabilityId);
@@ -204,7 +205,7 @@ public class AuthorizationEvaluator implements TeamVisibilityPort {
                 .collect(Collectors.toSet());
 
         Set<UUID> activeRoleIds = roleRepository.findByIdIn(roleIds).stream()
-                .filter(role -> "ACTIVE".equals(role.getStatus()))
+                .filter(role -> role.getStatus() == RoleStatus.ACTIVE)
                 .map(Role::getId)
                 .collect(Collectors.toSet());
 
@@ -253,7 +254,7 @@ public class AuthorizationEvaluator implements TeamVisibilityPort {
             if (!assignmentInScope) continue;
 
             Role role = rolesById.get(assignment.getRoleId());
-            if (role == null || !"ACTIVE".equals(role.getStatus())) continue;
+            if (role == null || role.getStatus() != RoleStatus.ACTIVE) continue;
 
             VisibilityScope visibilityScope = role.getVisibilityScope();
             if (visibilityScope == VisibilityScope.FULL_TREE || SCOPE_GLOBAL.equals(assignment.getScopeType())) {

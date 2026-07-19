@@ -4,7 +4,9 @@ import com.bemacro.access.application.port.output.AccessPolicySetRepository;
 import com.bemacro.access.application.port.output.AccessRuleRepository;
 import com.bemacro.access.domain.entity.AuthorizationPolicySet;
 import com.bemacro.access.domain.entity.AuthorizationRule;
+import com.bemacro.access.domain.enums.RuleEffect;
 import com.bemacro.access.domain.exception.AccessErrorCode;
+import com.bemacro.common.enums.EntityStatus;
 import com.bemacro.exception.Assert;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -55,10 +57,10 @@ public class RuleService {
         rule.setPolicySetId(policySetId);
         rule.setName(name);
         rule.setCapabilityId(capabilityId);
-        rule.setEffect(effect);
+        rule.setEffect(RuleEffect.valueOf(effect));
         rule.setPriority(priority);
         rule.setConditionTree(conditionTree);
-        rule.setStatus("DRAFT");
+        rule.setStatus(EntityStatus.DRAFT);
         rule.setCreatedBy(createdBy);
         return ruleRepository.save(rule);
     }
@@ -76,7 +78,7 @@ public class RuleService {
 
     public AuthorizationRule publishRule(UUID ruleId, UUID publishedBy) {
         AuthorizationRule rule = findRuleById(ruleId);
-        rule.setStatus("ACTIVE");
+        rule.setStatus(EntityStatus.ACTIVE);
         rule.setPublishedBy(publishedBy);
         rule.setPublishedAt(Instant.now());
         return ruleRepository.save(rule);
@@ -84,7 +86,7 @@ public class RuleService {
 
     public AuthorizationRule rollbackRule(UUID ruleId) {
         AuthorizationRule rule = findRuleById(ruleId);
-        rule.setStatus("INACTIVE");
+        rule.setStatus(EntityStatus.INACTIVE);
         return ruleRepository.save(rule);
     }
 

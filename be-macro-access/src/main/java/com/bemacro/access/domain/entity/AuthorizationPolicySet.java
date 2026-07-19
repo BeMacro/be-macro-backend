@@ -1,5 +1,6 @@
 package com.bemacro.access.domain.entity;
 
+import com.bemacro.common.enums.EntityStatus;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -18,7 +19,7 @@ public class AuthorizationPolicySet {
 
     private String combiningAlgorithm = "DENY_OVERRIDES";
 
-    private String status = "ACTIVE";
+    private EntityStatus status = EntityStatus.ACTIVE;
 
     private List<AuthorizationRule> rules;
 }

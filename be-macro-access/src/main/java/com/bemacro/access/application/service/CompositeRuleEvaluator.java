@@ -5,6 +5,8 @@ import com.bemacro.access.application.port.output.AccessPolicySetRepository;
 import com.bemacro.access.application.port.output.AccessRuleRepository;
 import com.bemacro.access.domain.entity.AuthorizationDecision;
 import com.bemacro.access.domain.entity.AuthorizationRule;
+import com.bemacro.access.domain.enums.RuleEffect;
+import com.bemacro.common.enums.EntityStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -37,16 +39,16 @@ public class CompositeRuleEvaluator {
         String matchedAllowRule = null;
 
         for (AuthorizationRule rule : sortedRules) {
-            if (!"ACTIVE".equals(rule.getStatus())) continue;
+            if (rule.getStatus() != EntityStatus.ACTIVE) continue;
             if (!capabilityKey.equals(findCapabilityKey(rule))) continue;
 
             boolean conditionMet = evaluateCondition(rule, evaluationContext);
 
-            if ("DENY".equals(rule.getEffect()) && conditionMet) {
+            if (rule.getEffect() == RuleEffect.DENY && conditionMet) {
                 matchedDenyRule = rule.getName();
                 break;
             }
-            if ("ALLOW".equals(rule.getEffect()) && conditionMet) {
+            if (rule.getEffect() == RuleEffect.ALLOW && conditionMet) {
                 anyAllow = true;
                 matchedAllowRule = rule.getName();
             }

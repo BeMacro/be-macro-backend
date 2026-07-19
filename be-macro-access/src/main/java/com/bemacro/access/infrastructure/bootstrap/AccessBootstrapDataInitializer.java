@@ -4,6 +4,8 @@ import com.bemacro.access.application.port.output.AccessCapabilityRepository;
 import com.bemacro.access.application.port.output.AccessRoleRepository;
 import com.bemacro.access.domain.entity.Capability;
 import com.bemacro.access.domain.entity.Role;
+import com.bemacro.access.domain.enums.CapabilityStatus;
+import com.bemacro.access.domain.enums.RoleStatus;
 import com.bemacro.access.domain.valueobject.CapabilityKey;
 import com.bemacro.access.domain.valueobject.VisibilityScope;
 import lombok.RequiredArgsConstructor;
@@ -94,7 +96,7 @@ public class AccessBootstrapDataInitializer implements CommandLineRunner {
             cap.setDescription(formatDescription(key.key()));
             cap.setResourceType(key.getModuleScope().name());
             cap.setAction(extractAction(key.key()));
-            cap.setStatus("ACTIVE");
+            cap.setStatus(CapabilityStatus.ACTIVE);
             capabilityRepository.save(cap);
             seededCount++;
         }
@@ -126,7 +128,7 @@ public class AccessBootstrapDataInitializer implements CommandLineRunner {
         role.setName(SYSTEM_ADMIN_ROLE_NAME);
         role.setDescription("Full platform access across all organizations");
         role.setSystemRole(true);
-        role.setStatus("ACTIVE");
+        role.setStatus(RoleStatus.ACTIVE);
         role.setVisibilityScope(VisibilityScope.FULL_TREE);
 
         Role saved = roleRepository.save(role);

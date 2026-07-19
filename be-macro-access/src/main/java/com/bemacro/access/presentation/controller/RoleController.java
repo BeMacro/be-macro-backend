@@ -83,7 +83,7 @@ public class RoleController {
 
     private RoleResponse toResponse(Role role) {
         return new RoleResponse(role.getId(), role.getOrganizationId(), role.getName(),
-                role.getDescription(), role.isSystemRole(), role.getStatus(),
+                role.getDescription(), role.isSystemRole(), role.getStatus().name(),
                 role.getHierarchyScopeMin(), role.getHierarchyScopeMax(),
                 role.getVisibilityScope(), role.getModuleScopes(), role.getConditionTree(),
                 roleService.getCapabilityIds(role.getId()));

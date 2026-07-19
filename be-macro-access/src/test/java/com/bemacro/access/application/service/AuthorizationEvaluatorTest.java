@@ -8,6 +8,7 @@ import com.bemacro.access.domain.entity.AuthorizationDecision;
 import com.bemacro.access.domain.entity.Capability;
 import com.bemacro.access.domain.entity.Role;
 import com.bemacro.access.domain.entity.RoleAssignment;
+import com.bemacro.access.domain.enums.RoleStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -178,7 +179,7 @@ class AuthorizationEvaluatorTest {
         role.setId(roleId);
         role.setName(name);
         role.setSystemRole(systemRole);
-        role.setStatus("ACTIVE");
+        role.setStatus(RoleStatus.ACTIVE);
         return role;
     }
 

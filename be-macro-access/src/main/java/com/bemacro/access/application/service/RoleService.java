@@ -4,6 +4,7 @@ import com.bemacro.access.application.port.output.AccessCapabilityRepository;
 import com.bemacro.access.application.port.output.AccessRoleRepository;
 import com.bemacro.access.domain.entity.Capability;
 import com.bemacro.access.domain.entity.Role;
+import com.bemacro.access.domain.enums.RoleStatus;
 import com.bemacro.access.domain.exception.AccessErrorCode;
 import com.bemacro.access.domain.valueobject.ModuleScope;
 import com.bemacro.access.domain.valueobject.VisibilityScope;
@@ -42,7 +43,7 @@ public class RoleService {
         role.setDescription(description);
         role.setOrganizationId(organizationId);
         role.setSystemRole(false);
-        role.setStatus("ACTIVE");
+        role.setStatus(RoleStatus.ACTIVE);
         role.setHierarchyScopeMin(hierarchyScopeMin);
         role.setHierarchyScopeMax(hierarchyScopeMax);
         role.setVisibilityScope(visibilityScope);
