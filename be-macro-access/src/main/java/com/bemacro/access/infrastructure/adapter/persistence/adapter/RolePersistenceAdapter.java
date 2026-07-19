@@ -10,9 +10,13 @@ import com.bemacro.access.infrastructure.adapter.persistence.repository.RoleJpaR
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
@@ -38,6 +42,16 @@ public class RolePersistenceAdapter implements AccessRoleRepository {
     @Override
     public Optional<Role> findById(UUID id) {
         return jpaRepository.findById(id).map(mapper::toDomain);
+    }
+
+    @Override
+    public List<Role> findByIdIn(Collection<UUID> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return List.of();
+        }
+        return jpaRepository.findAllById(ids).stream()
+                .map(mapper::toDomain)
+                .toList();
     }
 
     @Override
@@ -82,5 +96,16 @@ public class RolePersistenceAdapter implements AccessRoleRepository {
         return roleCapJpaRepository.findByRoleId(roleId).stream()
                 .map(RoleCapabilityJpaEntity::getCapabilityId)
                 .toList();
+    }
+
+    @Override
+    public Map<UUID, List<UUID>> findCapabilityIdsByRoleIds(Collection<UUID> roleIds) {
+        if (roleIds == null || roleIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        return roleCapJpaRepository.findByRoleIdIn(roleIds).stream()
+                .collect(Collectors.groupingBy(
+                        RoleCapabilityJpaEntity::getRoleId,
+                        Collectors.mapping(RoleCapabilityJpaEntity::getCapabilityId, Collectors.toList())));
     }
 }

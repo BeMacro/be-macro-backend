@@ -53,37 +53,39 @@ public class AuthorizationEvaluator implements TeamVisibilityPort {
             .filter(Objects::nonNull)
             .collect(Collectors.toList());
 
-        Map<RoleAssignment, Role> assignmentRoleMap = new HashMap<>();
-        for (RoleAssignment assignment : userAssignments) {
-            roleRepository.findById(assignment.getRoleId()).ifPresent(role -> {
-                assignmentRoleMap.put(assignment, role);
-            });
-        }
-
         List<RoleAssignment> teamAssignments = new ArrayList<>();
         for (UUID teamId_ : userTeamIds) {
             teamAssignments.addAll(assignmentRepository.findByPrincipal(PRINCIPAL_TEAM, teamId_));
         }
-        for (RoleAssignment ta : teamAssignments) {
-            roleRepository.findById(ta.getRoleId()).ifPresent(role -> {
-                assignmentRoleMap.put(ta, role);
-            });
-        }
+
+        List<RoleAssignment> allAssignments = new ArrayList<>(userAssignments);
+        allAssignments.addAll(teamAssignments);
+
+        // Batch-load roles and their capability ids up front to avoid per-assignment round-trips.
+        Set<UUID> roleIds = allAssignments.stream()
+            .map(RoleAssignment::getRoleId)
+            .filter(Objects::nonNull)
+            .collect(Collectors.toSet());
+        Map<UUID, Role> rolesById = roleRepository.findByIdIn(roleIds).stream()
+            .collect(Collectors.toMap(Role::getId, r -> r, (a, b) -> a));
+        Map<UUID, List<UUID>> capabilityIdsByRoleId = roleRepository.findCapabilityIdsByRoleIds(roleIds);
+        // Resolve the requested capability key once instead of once per role assignment.
+        UUID targetCapabilityId = capabilityRepository.findByKey(capabilityKey)
+            .map(Capability::getId)
+            .orElse(null);
 
         String matchedRoleName = null;
         String matchedScope = null;
         UUID inheritedFromTeamId = null;
 
-        for (Map.Entry<RoleAssignment, Role> entry : assignmentRoleMap.entrySet()) {
-            RoleAssignment assignment = entry.getKey();
-            Role role = entry.getValue();
+        for (RoleAssignment assignment : allAssignments) {
+            Role role = rolesById.get(assignment.getRoleId());
+            if (role == null) continue;
 
             if (!"ACTIVE".equals(role.getStatus())) continue;
 
-            List<UUID> capIds = roleRepository.findCapabilityIdsByRoleId(role.getId());
-            boolean hasCapability = capabilityRepository.findByKey(capabilityKey)
-                    .map(cap -> capIds.contains(cap.getId()))
-                    .orElse(false);
+            List<UUID> capIds = capabilityIdsByRoleId.getOrDefault(role.getId(), Collections.emptyList());
+            boolean hasCapability = targetCapabilityId != null && capIds.contains(targetCapabilityId);
 
             if (!hasCapability) continue;
 
@@ -201,18 +203,18 @@ public class AuthorizationEvaluator implements TeamVisibilityPort {
                 .map(RoleAssignment::getRoleId)
                 .collect(Collectors.toSet());
 
-        Set<String> capabilityKeys = new HashSet<>();
-        for (UUID roleId : roleIds) {
-            roleRepository.findById(roleId)
-                    .filter(role -> "ACTIVE".equals(role.getStatus()))
-                    .ifPresent(role -> {
-                        List<UUID> capIds = roleRepository.findCapabilityIdsByRoleId(role.getId());
-                        for (UUID capId : capIds) {
-                            capabilityRepository.findById(capId).ifPresent(cap -> capabilityKeys.add(cap.getKey()));
-                        }
-                    });
-        }
-        return capabilityKeys;
+        Set<UUID> activeRoleIds = roleRepository.findByIdIn(roleIds).stream()
+                .filter(role -> "ACTIVE".equals(role.getStatus()))
+                .map(Role::getId)
+                .collect(Collectors.toSet());
+
+        Set<UUID> capabilityIds = roleRepository.findCapabilityIdsByRoleIds(activeRoleIds).values().stream()
+                .flatMap(List::stream)
+                .collect(Collectors.toSet());
+
+        return capabilityRepository.findByIdIn(capabilityIds).stream()
+                .map(Capability::getKey)
+                .collect(Collectors.toSet());
     }
 
     /**
@@ -236,6 +238,13 @@ public class AuthorizationEvaluator implements TeamVisibilityPort {
             allAssignments.addAll(assignmentRepository.findByPrincipal(PRINCIPAL_TEAM, teamId));
         }
 
+        Set<UUID> roleIds = allAssignments.stream()
+                .map(RoleAssignment::getRoleId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        Map<UUID, Role> rolesById = roleRepository.findByIdIn(roleIds).stream()
+                .collect(Collectors.toMap(Role::getId, r -> r, (a, b) -> a));
+
         Set<UUID> visibleTeamIds = new HashSet<>();
         for (RoleAssignment assignment : allAssignments) {
             boolean assignmentInScope = SCOPE_GLOBAL.equals(assignment.getScopeType())
@@ -243,7 +252,7 @@ public class AuthorizationEvaluator implements TeamVisibilityPort {
                     || SCOPE_TEAM.equals(assignment.getScopeType());
             if (!assignmentInScope) continue;
 
-            Role role = roleRepository.findById(assignment.getRoleId()).orElse(null);
+            Role role = rolesById.get(assignment.getRoleId());
             if (role == null || !"ACTIVE".equals(role.getStatus())) continue;
 
             VisibilityScope visibilityScope = role.getVisibilityScope();

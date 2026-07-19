@@ -77,8 +77,8 @@ class AuthorizationEvaluatorTest {
             RoleAssignment assignment = createAssignment(roleId, "USER", userId, "TEAM", parentTeamId);
             Role role = createRole("TEAM_LEAD", false);
             when(assignmentRepository.findByPrincipal("USER", userId)).thenReturn(List.of(assignment));
-            when(roleRepository.findById(roleId)).thenReturn(Optional.of(role));
-            when(roleRepository.findCapabilityIdsByRoleId(roleId)).thenReturn(List.of(capabilityId));
+            when(roleRepository.findByIdIn(any())).thenReturn(List.of(role));
+            when(roleRepository.findCapabilityIdsByRoleIds(any())).thenReturn(Map.of(roleId, List.of(capabilityId)));
             when(capabilityRepository.findByKey(any())).thenReturn(Optional.of(createCapability(capabilityId)));
             when(organizationQueryPort.findAncestorTeamIds(teamId)).thenReturn(Set.of(parentTeamId));
 
@@ -100,8 +100,8 @@ class AuthorizationEvaluatorTest {
             RoleAssignment assignment = createAssignment(roleId, "USER", userId, "TEAM", parentTeamId);
             Role role = createRole("TEAM_LEAD", false);
             when(assignmentRepository.findByPrincipal("USER", userId)).thenReturn(List.of(assignment));
-            when(roleRepository.findById(roleId)).thenReturn(Optional.of(role));
-            when(roleRepository.findCapabilityIdsByRoleId(roleId)).thenReturn(List.of(capabilityId));
+            when(roleRepository.findByIdIn(any())).thenReturn(List.of(role));
+            when(roleRepository.findCapabilityIdsByRoleIds(any())).thenReturn(Map.of(roleId, List.of(capabilityId)));
             when(capabilityRepository.findByKey(any())).thenReturn(Optional.of(createCapability(capabilityId)));
             when(organizationQueryPort.findAncestorTeamIds(siblingTeamId)).thenReturn(Set.of());
 
@@ -120,10 +120,10 @@ class AuthorizationEvaluatorTest {
         void compositeDeny_shouldOverrideRoleAllow() {
             RoleAssignment assignment = createAssignment(roleId, "USER", userId, "GLOBAL", null);
             Role role = createRole("MEMBER", false);
-            when(assignmentRepository.findByPrincipal("USER", userId)).thenReturn(List.of(assignment));
-            when(roleRepository.findById(roleId)).thenReturn(Optional.of(role));
-            when(roleRepository.findCapabilityIdsByRoleId(roleId)).thenReturn(List.of(capabilityId));
-            when(capabilityRepository.findByKey(any())).thenReturn(Optional.of(createCapability(capabilityId)));
+            lenient().when(assignmentRepository.findByPrincipal("USER", userId)).thenReturn(List.of(assignment));
+            lenient().when(roleRepository.findByIdIn(any())).thenReturn(List.of(role));
+            lenient().when(roleRepository.findCapabilityIdsByRoleIds(any())).thenReturn(Map.of(roleId, List.of(capabilityId)));
+            lenient().when(capabilityRepository.findByKey(any())).thenReturn(Optional.of(createCapability(capabilityId)));
             when(compositeRuleEvaluator.evaluateDenyOverride(any(), any(), any()))
                     .thenReturn(Optional.of(AuthorizationDecision.builder()
                             .allowed(false)
@@ -148,8 +148,8 @@ class AuthorizationEvaluatorTest {
             RoleAssignment assignment = createAssignment(roleId, "USER", userId, "ORGANIZATION", orgId);
             Role role = createRole("CUSTOM_ROLE", false);
             when(assignmentRepository.findByPrincipal("USER", userId)).thenReturn(List.of(assignment));
-            when(roleRepository.findById(roleId)).thenReturn(Optional.of(role));
-            when(roleRepository.findCapabilityIdsByRoleId(roleId)).thenReturn(List.of(capabilityId));
+            when(roleRepository.findByIdIn(any())).thenReturn(List.of(role));
+            when(roleRepository.findCapabilityIdsByRoleIds(any())).thenReturn(Map.of(roleId, List.of(capabilityId)));
             when(capabilityRepository.findByKey(any())).thenReturn(Optional.of(createCapability(capabilityId)));
 
             AuthorizationDecision decision = evaluator.evaluate("team.metric.read", userId, orgId, null, "TEAM");

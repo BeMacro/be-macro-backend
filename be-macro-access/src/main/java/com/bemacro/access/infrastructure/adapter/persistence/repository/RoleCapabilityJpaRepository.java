@@ -6,12 +6,15 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
 public interface RoleCapabilityJpaRepository extends JpaRepository<RoleCapabilityJpaEntity, UUID> {
 
     List<RoleCapabilityJpaEntity> findByRoleId(UUID roleId);
+
+    List<RoleCapabilityJpaEntity> findByRoleIdIn(Collection<UUID> roleIds);
 
     // A bulk JPQL delete executes immediately against the DB, unlike a derived delete-by query
     // (which loads entities into the persistence context and only removes them at flush time —
