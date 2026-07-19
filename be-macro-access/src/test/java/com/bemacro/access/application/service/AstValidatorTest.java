@@ -2,6 +2,7 @@ package com.bemacro.access.application.service;
 
 import com.bemacro.access.domain.valueobject.AstNode;
 import com.bemacro.exception.BusinessException;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -46,7 +47,7 @@ class AstValidatorTest {
 
             assertThatThrownBy(() -> validator.validate(json))
                     .isInstanceOf(BusinessException.class)
-                    .hasMessageContaining("requiresChildren");
+                    .hasMessageContaining("RequiresChildren");
         }
     }
 
@@ -62,7 +63,7 @@ class AstValidatorTest {
 
             assertThatThrownBy(() -> validator.validate(json))
                     .isInstanceOf(BusinessException.class)
-                    .hasMessageContaining("maxDepth");
+                    .hasMessageContaining("MaxDepth");
         }
 
         @Test
@@ -93,7 +94,7 @@ class AstValidatorTest {
 
             assertThatThrownBy(() -> validator.validate(json))
                     .isInstanceOf(BusinessException.class)
-                    .hasMessageContaining("fieldNotAllowed");
+                    .hasMessageContaining("FieldNotAllowed");
         }
 
         @Test
@@ -151,8 +152,8 @@ class AstValidatorTest {
     private String toJson(AstNode node) {
         try {
             return objectMapper.writeValueAsString(node);
-        } catch (Exception e) {
-            throw new RuntimeException(e);
+        } catch (JsonProcessingException e) {
+            throw new RuntimeException("Failed to serialize AST node to JSON", e);
         }
     }
 }
