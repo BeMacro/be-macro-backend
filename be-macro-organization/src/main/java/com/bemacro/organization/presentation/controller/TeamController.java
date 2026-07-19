@@ -1,6 +1,9 @@
 package com.bemacro.organization.presentation.controller;
 
+import com.bemacro.identity.model.security.CurrentUser;
+import com.bemacro.identity.model.security.CurrentUserProvider;
 import com.bemacro.identity.model.security.RequirePermission;
+import com.bemacro.identity.model.security.TeamVisibilityPort;
 import com.bemacro.common.model.ApiResponse;
 import com.bemacro.common.model.PageResponse;
 import com.bemacro.common.model.PortPage;
@@ -16,6 +19,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -26,6 +30,15 @@ public class TeamController {
 
     private final TeamService teamService;
     private final TeamMapper teamMapper;
+    private final TeamVisibilityPort teamVisibilityPort;
+    private final CurrentUserProvider currentUserProvider;
+
+    /** Optional.empty() means unrestricted — the caller has FULL_TREE visibility (or the request is unauthenticated, e.g. permit-all dev mode). */
+    private Optional<Set<UUID>> resolveVisibleTeamIds(UUID organizationId) {
+        return currentUserProvider.getCurrentUser()
+                .map(CurrentUser::getId)
+                .flatMap(userId -> teamVisibilityPort.resolveVisibleTeamIds(userId, organizationId));
+    }
 
     @PostMapping
     @RequirePermission("team.create")
@@ -45,21 +58,55 @@ public class TeamController {
     @RequirePermission("team.metric.read")
     public ApiResponse<List<TeamResponse>> getByOrganization(@PathVariable UUID organizationId) {
         List<Team> teams = teamService.findByOrganizationId(organizationId);
-        return ApiResponse.success(teamMapper.toResponseList(teams));
+        List<Team> visible = filterByVisibility(teams, resolveVisibleTeamIds(organizationId));
+        return ApiResponse.success(teamMapper.toResponseList(visible));
     }
 
     @GetMapping("/organization/{organizationId}/roots")
     @RequirePermission("team.metric.read")
     public ApiResponse<List<TeamResponse>> getRootTeams(@PathVariable UUID organizationId) {
         List<Team> teams = teamService.findRootTeams(organizationId);
-        return ApiResponse.success(teamMapper.toResponseList(teams));
+        List<Team> visible = filterByVisibility(teams, resolveVisibleTeamIds(organizationId));
+        return ApiResponse.success(teamMapper.toResponseList(visible));
     }
 
     @GetMapping("/organization/{organizationId}/tree")
     @RequirePermission("team.metric.read")
     public ApiResponse<List<TeamResponse>> getTeamTree(@PathVariable UUID organizationId) {
         List<Team> rootTeams = teamService.findTeamTree(organizationId);
-        return ApiResponse.success(teamMapper.toTreeResponseList(rootTeams));
+        List<Team> visible = pruneTreeByVisibility(rootTeams, resolveVisibleTeamIds(organizationId));
+        return ApiResponse.success(teamMapper.toTreeResponseList(visible));
+    }
+
+    private List<Team> filterByVisibility(List<Team> teams, Optional<Set<UUID>> visibleTeamIds) {
+        if (visibleTeamIds.isEmpty()) return teams;
+        Set<UUID> allowed = visibleTeamIds.get();
+        return teams.stream().filter(team -> allowed.contains(team.getId())).toList();
+    }
+
+    /** Keeps a tree node if it's visible or has at least one visible descendant, pruning its children to only visible branches. */
+    private List<Team> pruneTreeByVisibility(List<Team> roots, Optional<Set<UUID>> visibleTeamIds) {
+        if (visibleTeamIds.isEmpty()) return roots;
+        Set<UUID> allowed = visibleTeamIds.get();
+        List<Team> pruned = new java.util.ArrayList<>();
+        for (Team root : roots) {
+            Team prunedRoot = pruneNode(root, allowed);
+            if (prunedRoot != null) pruned.add(prunedRoot);
+        }
+        return pruned;
+    }
+
+    private Team pruneNode(Team team, Set<UUID> allowed) {
+        Set<Team> prunedChildren = new java.util.HashSet<>();
+        for (Team child : team.getChildTeams()) {
+            Team prunedChild = pruneNode(child, allowed);
+            if (prunedChild != null) prunedChildren.add(prunedChild);
+        }
+        team.setChildTeams(prunedChildren);
+        if (allowed.contains(team.getId()) || !prunedChildren.isEmpty()) {
+            return team;
+        }
+        return null;
     }
 
     @GetMapping("/organization/{organizationId}/search")

@@ -10,8 +10,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
@@ -23,6 +25,23 @@ public class OrganizationPersistenceAdapter implements OrganizationRepository {
     @Override
     public Organization save(Organization organization) {
         OrganizationJpaEntity jpaEntity = mapper.toJpaEntity(organization);
+        // The domain entity (and its levels) carry no @Version; without copying the current DB
+        // version onto the freshly-mapped (detached) graph, Hibernate can't tell an update from
+        // an insert and rejects the save with a stale/uninitialized version error.
+        if (organization.getId() != null) {
+            jpaRepository.findById(organization.getId()).ifPresent(existing -> {
+                jpaEntity.setVersion(existing.getVersion());
+                Map<UUID, Long> levelVersionsById = existing.getLevels().stream()
+                        .collect(Collectors.toMap(OrganizationLevelJpaEntity::getId, OrganizationLevelJpaEntity::getVersion));
+                if (jpaEntity.getLevels() != null) {
+                    for (OrganizationLevelJpaEntity level : jpaEntity.getLevels()) {
+                        if (level.getId() != null) {
+                            level.setVersion(levelVersionsById.get(level.getId()));
+                        }
+                    }
+                }
+            });
+        }
         if (jpaEntity.getLevels() != null) {
             for (OrganizationLevelJpaEntity level : jpaEntity.getLevels()) {
                 level.setOrganization(jpaEntity);

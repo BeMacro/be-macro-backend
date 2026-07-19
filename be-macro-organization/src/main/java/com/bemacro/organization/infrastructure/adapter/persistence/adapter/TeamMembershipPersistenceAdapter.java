@@ -26,7 +26,10 @@ public class TeamMembershipPersistenceAdapter implements TeamMembershipRepositor
 
     @Override
     public TeamMembership save(TeamMembership membership) {
-        TeamMembershipJpaEntity jpaEntity = mapper.toJpaEntity(membership);
+        TeamMembershipJpaEntity jpaEntity = membership.getId() != null
+            ? jpaRepository.getReferenceById(membership.getId())
+            : new TeamMembershipJpaEntity();
+        mapper.updateJpaEntityFromDomain(membership, jpaEntity);
         if (membership.getTeam() != null) {
             jpaEntity.setTeam(entityManager.getReference(TeamJpaEntity.class, membership.getTeam().getId()));
         }

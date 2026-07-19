@@ -62,6 +62,13 @@ public class TeamPersistenceAdapter implements TeamRepository {
     @Override
     public Team save(Team team) {
         TeamJpaEntity jpaEntity = mapper.toJpaEntity(team);
+        // The domain entity carries no @Version; without copying the current DB version onto
+        // the freshly-mapped (detached) entity, Hibernate can't tell an update from an insert
+        // and rejects the save with "Detached entity ... uninitialized version value".
+        if (team.getId() != null) {
+            teamJpaRepository.findById(team.getId())
+                    .ifPresent(existing -> jpaEntity.setVersion(existing.getVersion()));
+        }
         if (team.getOrganization() != null) {
             jpaEntity.setOrganization(
                 entityManager.getReference(OrganizationJpaEntity.class, team.getOrganization().getId()));

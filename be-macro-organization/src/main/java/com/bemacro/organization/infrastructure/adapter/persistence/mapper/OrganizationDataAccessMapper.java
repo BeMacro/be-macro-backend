@@ -32,6 +32,8 @@ import com.bemacro.organization.infrastructure.adapter.persistence.entity.TeamMe
 import com.bemacro.organization.infrastructure.adapter.persistence.entity.UserJpaEntity;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
+import org.mapstruct.MappingTarget;
+import org.mapstruct.Named;
 
 @Mapper(componentModel = "spring")
 public interface OrganizationDataAccessMapper {
@@ -58,11 +60,38 @@ public interface OrganizationDataAccessMapper {
     @Mapping(target = "childTeams", ignore = true)
     TeamJpaEntity toJpaEntity(Team domain);
 
-    @Mapping(target = "organization", ignore = true)
-    @Mapping(target = "level", ignore = true)
-    @Mapping(target = "parentTeam", ignore = true)
+    // organization/level/parentTeam are mapped as id-only references (not the full graph) so that
+    // callers which reload-mutate-save a Team (e.g. TeamService.update()) don't silently null out
+    // these foreign keys; reading .getId() off a lazy association only unproxies the id, no extra query.
+    @Mapping(target = "organization", expression = "java(toOrganizationReference(entity.getOrganization()))")
+    @Mapping(target = "level", expression = "java(toLevelReference(entity.getLevel()))")
+    @Mapping(target = "parentTeam", expression = "java(toTeamReference(entity.getParentTeam()))")
     @Mapping(target = "childTeams", ignore = true)
     Team toDomain(TeamJpaEntity entity);
+
+    @Named("toOrganizationReference")
+    default Organization toOrganizationReference(OrganizationJpaEntity entity) {
+        if (entity == null) return null;
+        Organization org = new Organization();
+        org.setId(entity.getId());
+        return org;
+    }
+
+    @Named("toLevelReference")
+    default OrganizationLevel toLevelReference(OrganizationLevelJpaEntity entity) {
+        if (entity == null) return null;
+        OrganizationLevel level = new OrganizationLevel();
+        level.setId(entity.getId());
+        return level;
+    }
+
+    @Named("toTeamReference")
+    default Team toTeamReference(TeamJpaEntity entity) {
+        if (entity == null) return null;
+        Team team = new Team();
+        team.setId(entity.getId());
+        return team;
+    }
 
     // ==================== TeamAncestor ====================
 
@@ -82,6 +111,12 @@ public interface OrganizationDataAccessMapper {
 
     @Mapping(target = "team", ignore = true)
     @Mapping(target = "user", ignore = true)
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "lastModifiedAt", ignore = true)
+    @Mapping(target = "version", ignore = true)
+    void updateJpaEntityFromDomain(TeamMembership domain, @MappingTarget TeamMembershipJpaEntity entity);
+
     TeamMembership toDomain(TeamMembershipJpaEntity entity);
 
     // ==================== TeamMetricProvider ====================
