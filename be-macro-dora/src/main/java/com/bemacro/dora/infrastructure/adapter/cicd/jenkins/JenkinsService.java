@@ -4,6 +4,7 @@ import com.bemacro.dora.application.service.cicd.AbstractCicdIntegrationService;
 import com.bemacro.dora.presentation.dto.cicd.DeploymentResponse;
 import com.bemacro.dora.presentation.dto.cicd.EnvironmentResponse;
 import com.bemacro.dora.presentation.dto.cicd.PipelineRunResponse;
+import com.bemacro.http.client.EnrichmentExecutor;
 import com.bemacro.http.client.IntegrationHttpClient;
 import com.bemacro.http.parser.JsonResponseParser;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -12,7 +13,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 
-import com.bemacro.exception.BusinessException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
@@ -23,8 +23,11 @@ import java.util.List;
 @Service("jenkins")
 public class JenkinsService extends AbstractCicdIntegrationService {
 
-    public JenkinsService(IntegrationHttpClient httpClient, JsonResponseParser jsonParser) {
+    private final EnrichmentExecutor enrichmentExecutor;
+
+    public JenkinsService(IntegrationHttpClient httpClient, JsonResponseParser jsonParser, EnrichmentExecutor enrichmentExecutor) {
         super(httpClient, jsonParser);
+        this.enrichmentExecutor = enrichmentExecutor;
     }
 
     @Override
@@ -53,13 +56,13 @@ public class JenkinsService extends AbstractCicdIntegrationService {
         String buildsUrl = url + jobPath + "/api/json?tree=builds[number,result,timestamp,duration,url,actions[lastBuiltRevision[SHA1]]]";
         HttpHeaders headers = createAuthHeaders(token);
 
-        try {
+        return enrichmentExecutor.fetchSoftly("fetch Jenkins builds for job " + project, () -> {
             String response = httpClient.get(buildsUrl, headers);
             JsonNode root = jsonParser.parse(response);
             JsonNode builds = root.path("builds");
 
             if (!builds.isArray()) {
-                return Collections.emptyList();
+                return Collections.<DeploymentResponse>emptyList();
             }
 
             List<DeploymentResponse> deployments = new ArrayList<>();
@@ -70,10 +73,7 @@ public class JenkinsService extends AbstractCicdIntegrationService {
                 }
             }
             return deployments;
-        } catch (BusinessException e) {
-            log.error("Failed to fetch Jenkins builds for job: {}", project, e);
-            return Collections.emptyList();
-        }
+        }, Collections.emptyList());
     }
 
     @Override
@@ -83,12 +83,12 @@ public class JenkinsService extends AbstractCicdIntegrationService {
         String runsUrl = url + jobPath + "/wfapi/runs";
         HttpHeaders headers = createAuthHeaders(token);
 
-        try {
+        return enrichmentExecutor.fetchSoftly("fetch Jenkins pipeline runs for job " + project, () -> {
             String response = httpClient.get(runsUrl, headers);
             JsonNode runs = jsonParser.parse(response);
 
             if (!runs.isArray()) {
-                return Collections.emptyList();
+                return Collections.<PipelineRunResponse>emptyList();
             }
 
             List<PipelineRunResponse> pipelineRuns = new ArrayList<>();
@@ -99,10 +99,7 @@ public class JenkinsService extends AbstractCicdIntegrationService {
                 }
             }
             return pipelineRuns;
-        } catch (BusinessException e) {
-            log.error("Failed to fetch Jenkins pipeline runs for job: {}", project, e);
-            return Collections.emptyList();
-        }
+        }, Collections.emptyList());
     }
 
     @Override

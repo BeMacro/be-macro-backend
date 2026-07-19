@@ -6,6 +6,7 @@ import com.bemacro.git.presentation.dto.scm.PullRequestResponse;
 import com.bemacro.git.presentation.dto.scm.RepositoryResponse;
 import com.bemacro.git.presentation.dto.scm.RepositoryVerificationResponse;
 import com.bemacro.git.presentation.dto.scm.TokenValidationResponse;
+import com.bemacro.http.client.EnrichmentExecutor;
 import com.bemacro.http.engine.FetchContext;
 import com.bemacro.http.engine.IntegrationEngine;
 import com.bemacro.http.client.HeaderFactories;
@@ -35,12 +36,15 @@ public class AzureScmService extends AbstractScmIntegrationService {
     private static final Pattern AZURE_URL_PATTERN_2 = Pattern.compile("([^/]+)\\.visualstudio\\.com/([^/]+)/_git/([^/]+?)(?:\\.git)?/?$");
 
     private final IntegrationEngine engine;
+    private final EnrichmentExecutor enrichmentExecutor;
 
     public AzureScmService(IntegrationHttpClient httpClient,
                            JsonResponseParser jsonParser,
-                           IntegrationEngine engine) {
+                           IntegrationEngine engine,
+                           EnrichmentExecutor enrichmentExecutor) {
         super(httpClient, jsonParser);
         this.engine = engine;
+        this.enrichmentExecutor = enrichmentExecutor;
     }
 
     @Override
@@ -69,11 +73,11 @@ public class AzureScmService extends AbstractScmIntegrationService {
 
     @Override
     protected List<OrganizationResponse> doListOrganizations(String token, TokenValidationResponse validation) {
-        List<OrganizationResponse> organizations = new ArrayList<>();
         HttpHeaders headers = createAuthHeaders(token);
         String url = ACCOUNTS_URL + "&memberId=" + validation.username();
 
-        try {
+        return enrichmentExecutor.fetchSoftly("fetch Azure DevOps organizations", () -> {
+            List<OrganizationResponse> organizations = new ArrayList<>();
             String response = httpClient.get(url, headers);
             JsonNode root = jsonParser.parse(response);
             JsonNode accounts = root.get("value");
@@ -82,11 +86,8 @@ public class AzureScmService extends AbstractScmIntegrationService {
                     organizations.add(AzureMappers.toOrganization(accountNode, jsonParser));
                 }
             }
-        } catch (BusinessException e) {
-            log.error("Failed to fetch Azure DevOps organizations", e);
-        }
-
-        return organizations;
+            return organizations;
+        }, List.of());
     }
 
     @Override
@@ -141,22 +142,23 @@ public class AzureScmService extends AbstractScmIntegrationService {
 
         List<ProjectInfo> projects = listProjects(token, organization);
         for (ProjectInfo project : projects) {
-            try {
+            List<RepositoryResponse> repos = enrichmentExecutor.fetchSoftly(
+                    "fetch repositories for project " + project.name() + " in organization " + organization, () -> {
                 String url = AzureDevOpsEndpoint.REPOSITORIES.toUrl(null)
                         .replace("{organization}", organization)
                         .replace("{project}", project.name());
                 String response = httpClient.get(url, headers);
                 JsonNode root = jsonParser.parse(response);
-                JsonNode repos = root.get("value");
-                if (repos != null && repos.isArray()) {
-                    for (JsonNode repoNode : repos) {
-                        allRepos.add(AzureMappers.toRepository(repoNode, jsonParser, organization, project.name()));
+                JsonNode repoArray = root.get("value");
+                List<RepositoryResponse> repositories = new ArrayList<>();
+                if (repoArray != null && repoArray.isArray()) {
+                    for (JsonNode repoNode : repoArray) {
+                        repositories.add(AzureMappers.toRepository(repoNode, jsonParser, organization, project.name()));
                     }
                 }
-            } catch (BusinessException e) {
-                log.warn("Failed to fetch repositories for project {} in organization {}",
-                        project.name(), organization, e);
-            }
+                return repositories;
+            }, List.of());
+            allRepos.addAll(repos);
         }
 
         return allRepos;
@@ -207,11 +209,11 @@ public class AzureScmService extends AbstractScmIntegrationService {
     }
 
     private List<ProjectInfo> listProjects(String token, String organization) {
-        List<ProjectInfo> projects = new ArrayList<>();
         HttpHeaders headers = createAuthHeaders(token);
         String url = AzureDevOpsEndpoint.PROJECTS.toUrl(null).replace("{organization}", organization);
 
-        try {
+        return enrichmentExecutor.fetchSoftly("fetch projects for organization " + organization, () -> {
+            List<ProjectInfo> projects = new ArrayList<>();
             String response = httpClient.get(url, headers);
             JsonNode root = jsonParser.parse(response);
             JsonNode projectsArray = root.get("value");
@@ -222,11 +224,8 @@ public class AzureScmService extends AbstractScmIntegrationService {
                             projectNode.get("name").asText()));
                 }
             }
-        } catch (BusinessException e) {
-            log.error("Failed to fetch projects for organization {}", organization, e);
-        }
-
-        return projects;
+            return projects;
+        }, List.of());
     }
 
     private record ProjectInfo(String id, String name) {

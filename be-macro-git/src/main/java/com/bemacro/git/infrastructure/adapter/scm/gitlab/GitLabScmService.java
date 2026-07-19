@@ -6,6 +6,7 @@ import com.bemacro.git.presentation.dto.scm.PullRequestResponse;
 import com.bemacro.git.presentation.dto.scm.RepositoryResponse;
 import com.bemacro.git.presentation.dto.scm.RepositoryVerificationResponse;
 import com.bemacro.git.presentation.dto.scm.TokenValidationResponse;
+import com.bemacro.http.client.EnrichmentExecutor;
 import com.bemacro.http.engine.FetchContext;
 import com.bemacro.http.engine.IntegrationEngine;
 import com.bemacro.http.client.HeaderFactories;
@@ -37,12 +38,15 @@ public class GitLabScmService extends AbstractScmIntegrationService {
     private static final Pattern GITLAB_URL_PATTERN = Pattern.compile("gitlab\\.com[/:](.+?)(?:\\.git)?/?$");
 
     private final IntegrationEngine engine;
+    private final EnrichmentExecutor enrichmentExecutor;
 
     public GitLabScmService(IntegrationHttpClient httpClient,
                             JsonResponseParser jsonParser,
-                            IntegrationEngine engine) {
+                            IntegrationEngine engine,
+                            EnrichmentExecutor enrichmentExecutor) {
         super(httpClient, jsonParser);
         this.engine = engine;
+        this.enrichmentExecutor = enrichmentExecutor;
     }
 
     @Override
@@ -71,26 +75,26 @@ public class GitLabScmService extends AbstractScmIntegrationService {
 
     @Override
     protected List<OrganizationResponse> doListOrganizations(String token, TokenValidationResponse validation) {
-        List<OrganizationResponse> groups = new ArrayList<>();
         HttpHeaders headers = createAuthHeaders(token);
+        String url = GitLabEndpoint.GROUPS.toUrl(null) + "?per_page=100&min_access_level=10";
 
+        List<OrganizationResponse> fetchedGroups = enrichmentExecutor.fetchSoftly("fetch GitLab groups", () -> {
+            List<OrganizationResponse> groupList = new ArrayList<>();
+            String response = httpClient.get(url, headers);
+            JsonNode groupsArray = jsonParser.parse(response);
+            for (JsonNode groupNode : groupsArray) {
+                groupList.add(GitLabMappers.toOrganization(groupNode, jsonParser));
+            }
+            return groupList;
+        }, List.of());
+
+        List<OrganizationResponse> groups = new ArrayList<>();
         groups.add(OrganizationResponse.builder()
                 .id(validation.username())
                 .name(validation.username() + " (personal)")
                 .repositoryCount(0)
                 .build());
-
-        String url = GitLabEndpoint.GROUPS.toUrl(null) + "?per_page=100&min_access_level=10";
-        try {
-            String response = httpClient.get(url, headers);
-            JsonNode groupsArray = jsonParser.parse(response);
-            for (JsonNode groupNode : groupsArray) {
-                groups.add(GitLabMappers.toOrganization(groupNode, jsonParser));
-            }
-        } catch (BusinessException e) {
-            log.error("Failed to fetch GitLab groups", e);
-        }
-
+        groups.addAll(fetchedGroups);
         return groups;
     }
 
@@ -139,12 +143,12 @@ public class GitLabScmService extends AbstractScmIntegrationService {
 
     @Override
     public List<RepositoryResponse> listAccessibleRepositories(String token) {
-        List<RepositoryResponse> projects = new ArrayList<>();
         HttpHeaders headers = createAuthHeaders(token);
-
         String url = GitLabEndpoint.ACCESSIBLE_PROJECTS.toUrl(null)
                 + "?membership=true&per_page=100&order_by=name&sort=asc";
-        try {
+
+        return enrichmentExecutor.fetchSoftly("fetch accessible GitLab projects", () -> {
+            List<RepositoryResponse> projects = new ArrayList<>();
             String response = httpClient.get(url, headers);
             JsonNode projectsArray = jsonParser.parse(response);
             if (projectsArray.isArray()) {
@@ -152,11 +156,8 @@ public class GitLabScmService extends AbstractScmIntegrationService {
                     projects.add(GitLabMappers.toRepository(projectNode, jsonParser));
                 }
             }
-        } catch (BusinessException e) {
-            log.error("Failed to fetch accessible GitLab projects", e);
-        }
-
-        return projects;
+            return projects;
+        }, List.of());
     }
 
     @Override
@@ -170,13 +171,13 @@ public class GitLabScmService extends AbstractScmIntegrationService {
             return listAccessibleRepositories(token);
         }
 
-        List<RepositoryResponse> projects = new ArrayList<>();
         HttpHeaders headers = createAuthHeaders(token);
-
         String url = GitLabEndpoint.ACCESSIBLE_PROJECTS.toUrl(null)
                 + "?membership=true&search=" + URLEncoder.encode(query, StandardCharsets.UTF_8)
                 + "&per_page=100&order_by=name&sort=asc";
-        try {
+
+        return enrichmentExecutor.fetchSoftly("search accessible GitLab projects with query " + query, () -> {
+            List<RepositoryResponse> projects = new ArrayList<>();
             String response = httpClient.get(url, headers);
             JsonNode projectsArray = jsonParser.parse(response);
             if (projectsArray.isArray()) {
@@ -184,11 +185,8 @@ public class GitLabScmService extends AbstractScmIntegrationService {
                     projects.add(GitLabMappers.toRepository(projectNode, jsonParser));
                 }
             }
-        } catch (BusinessException e) {
-            log.error("Failed to search accessible GitLab projects with query {}", query, e);
-        }
-
-        return projects;
+            return projects;
+        }, List.of());
     }
 
     @Override

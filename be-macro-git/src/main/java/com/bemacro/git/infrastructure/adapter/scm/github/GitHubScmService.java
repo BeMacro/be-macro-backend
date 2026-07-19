@@ -6,6 +6,7 @@ import com.bemacro.git.presentation.dto.scm.PullRequestResponse;
 import com.bemacro.git.presentation.dto.scm.RepositoryResponse;
 import com.bemacro.git.presentation.dto.scm.RepositoryVerificationResponse;
 import com.bemacro.git.presentation.dto.scm.TokenValidationResponse;
+import com.bemacro.http.client.EnrichmentExecutor;
 import com.bemacro.http.engine.FetchContext;
 import com.bemacro.http.engine.IntegrationEngine;
 import com.bemacro.http.client.IntegrationHttpClient;
@@ -38,12 +39,15 @@ public class GitHubScmService extends AbstractScmIntegrationService {
     private static final Pattern GITHUB_URL_PATTERN = Pattern.compile("github\\.com[/:]([^/]+)/([^/]+?)(?:\\.git)?/?$");
 
     private final IntegrationEngine engine;
+    private final EnrichmentExecutor enrichmentExecutor;
 
     public GitHubScmService(IntegrationHttpClient httpClient,
                             JsonResponseParser jsonParser,
-                            IntegrationEngine engine) {
+                            IntegrationEngine engine,
+                            EnrichmentExecutor enrichmentExecutor) {
         super(httpClient, jsonParser);
         this.engine = engine;
+        this.enrichmentExecutor = enrichmentExecutor;
     }
 
     @Override
@@ -72,26 +76,26 @@ public class GitHubScmService extends AbstractScmIntegrationService {
 
     @Override
     protected List<OrganizationResponse> doListOrganizations(String token, TokenValidationResponse validation) {
-        List<OrganizationResponse> organizations = new ArrayList<>();
         HttpHeaders headers = createAuthHeaders(token);
-
-        organizations.add(OrganizationResponse.builder()
-                .id(validation.username())
-                .name(validation.username() + " (personal)")
-                .repositoryCount(0)
-                .build());
-
         String url = GitHubEndpoint.USER_ORGS.toUrl(null) + "?per_page=100";
-        try {
+
+        List<OrganizationResponse> fetchedOrgs = enrichmentExecutor.fetchSoftly("fetch GitHub organizations", () -> {
+            List<OrganizationResponse> organizations = new ArrayList<>();
             String response = httpClient.get(url, headers);
             JsonNode orgsArray = jsonParser.parse(response);
             for (JsonNode orgNode : orgsArray) {
                 organizations.add(GitHubMappers.toOrganization(orgNode, jsonParser));
             }
-        } catch (BusinessException e) {
-            log.error("Failed to fetch GitHub organizations", e);
-        }
+            return organizations;
+        }, List.of());
 
+        List<OrganizationResponse> organizations = new ArrayList<>();
+        organizations.add(OrganizationResponse.builder()
+                .id(validation.username())
+                .name(validation.username() + " (personal)")
+                .repositoryCount(0)
+                .build());
+        organizations.addAll(fetchedOrgs);
         return organizations;
     }
 
@@ -145,7 +149,6 @@ public class GitHubScmService extends AbstractScmIntegrationService {
     @Override
     public List<RepositoryResponse> searchRepositories(String token, String orgOrUsername, String query,
                                                         boolean isPersonal) {
-        List<RepositoryResponse> repositories = new ArrayList<>();
         HttpHeaders headers = createAuthHeaders(token);
 
         String qualifier = isPersonal ? "user:" : "org:";
@@ -160,7 +163,9 @@ public class GitHubScmService extends AbstractScmIntegrationService {
                 + "?q=" + encodedQuery
                 + "&sort=updated&order=desc&per_page=" + DEFAULT_PAGE_SIZE;
 
-        try {
+        return enrichmentExecutor.fetchSoftly(
+                "search repositories for " + orgOrUsername + " with query " + query, () -> {
+            List<RepositoryResponse> repositories = new ArrayList<>();
             String response = httpClient.get(url, headers);
             JsonNode root = jsonParser.parse(response);
             JsonNode items = root.get("items");
@@ -169,11 +174,8 @@ public class GitHubScmService extends AbstractScmIntegrationService {
                     repositories.add(GitHubMappers.toRepository(repoNode, jsonParser));
                 }
             }
-        } catch (BusinessException e) {
-            log.error("Failed to search repositories for {} with query {}", orgOrUsername, query, e);
-        }
-
-        return repositories;
+            return repositories;
+        }, List.of());
     }
 
     @Override
@@ -182,7 +184,6 @@ public class GitHubScmService extends AbstractScmIntegrationService {
             return listAccessibleRepositories(token);
         }
 
-        List<RepositoryResponse> repositories = new ArrayList<>();
         HttpHeaders headers = createAuthHeaders(token);
 
         String searchQuery = query + " fork:true";
@@ -191,7 +192,8 @@ public class GitHubScmService extends AbstractScmIntegrationService {
                 + "?q=" + encodedQuery
                 + "&sort=updated&order=desc&per_page=" + DEFAULT_PAGE_SIZE;
 
-        try {
+        return enrichmentExecutor.fetchSoftly("search accessible repositories with query " + query, () -> {
+            List<RepositoryResponse> repositories = new ArrayList<>();
             String response = httpClient.get(url, headers);
             JsonNode root = jsonParser.parse(response);
             JsonNode items = root.get("items");
@@ -201,11 +203,8 @@ public class GitHubScmService extends AbstractScmIntegrationService {
                 }
             }
             repositories.sort(Comparator.comparing(RepositoryResponse::name, String.CASE_INSENSITIVE_ORDER));
-        } catch (BusinessException e) {
-            log.error("Failed to search accessible repositories with query {}", query, e);
-        }
-
-        return repositories;
+            return repositories;
+        }, List.of());
     }
 
     @Override
