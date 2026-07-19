@@ -7,6 +7,7 @@ import com.bemacro.datasource.model.dto.response.DatasourceStatsResponse;
 import com.bemacro.datasource.model.dto.response.HistoryResponse;
 import com.bemacro.datasource.model.dto.response.TimelineResponse;
 import com.bemacro.datasource.application.service.DatasourceHistoryService;
+import com.bemacro.identity.model.security.RequirePermission;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,6 +32,7 @@ public class DatasourceHistoryController {
     private final DatasourceHistoryService historyService;
 
     @GetMapping
+    @RequirePermission("datasource.view")
     public ApiResponse<PageResponse<HistoryResponse>> getHistory(
             @PathVariable UUID datasourceId,
             @Valid @ModelAttribute HistoryFilterRequest filter) {
@@ -39,12 +41,14 @@ public class DatasourceHistoryController {
     }
 
     @GetMapping("/stats")
+    @RequirePermission("datasource.view")
     public ApiResponse<DatasourceStatsResponse> getStats(@PathVariable UUID datasourceId) {
         DatasourceStatsResponse stats = historyService.getStats(datasourceId);
         return ApiResponse.success(stats);
     }
 
     @GetMapping("/timeline")
+    @RequirePermission("datasource.view")
     public ApiResponse<List<TimelineResponse>> getTimeline(@PathVariable UUID datasourceId) {
         List<TimelineResponse> timeline = historyService.getTimeline(datasourceId);
         return ApiResponse.success(timeline);

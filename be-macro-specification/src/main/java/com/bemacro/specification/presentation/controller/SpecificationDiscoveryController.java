@@ -1,6 +1,7 @@
 package com.bemacro.specification.presentation.controller;
 
 import com.bemacro.common.model.ApiResponse;
+import com.bemacro.identity.model.security.RequirePermission;
 import com.bemacro.specification.presentation.dto.board.Board;
 import com.bemacro.specification.presentation.dto.board.BoardConfig;
 import com.bemacro.specification.presentation.dto.board.Project;
@@ -26,6 +27,7 @@ public class SpecificationDiscoveryController {
     private final SpecificationDiscoveryService discoveryService;
 
     @GetMapping("/{datasourceId}/projects")
+    @RequirePermission("specification.view")
     public ApiResponse<List<Project>> listProjects(
             @PathVariable UUID datasourceId,
             @RequestParam(required = false) String query) {
@@ -33,6 +35,7 @@ public class SpecificationDiscoveryController {
     }
 
     @GetMapping("/{datasourceId}/boards")
+    @RequirePermission("specification.view")
     public ApiResponse<List<Board>> listBoards(
             @PathVariable UUID datasourceId,
             @RequestParam(required = false) String query) {
@@ -40,6 +43,7 @@ public class SpecificationDiscoveryController {
     }
 
     @GetMapping("/{datasourceId}/boards/{boardId}/configuration")
+    @RequirePermission("specification.view")
     public ApiResponse<BoardConfig> getBoardConfiguration(
             @PathVariable UUID datasourceId,
             @PathVariable String boardId) {
@@ -47,6 +51,7 @@ public class SpecificationDiscoveryController {
     }
 
     @GetMapping("/{datasourceId}/boards/{boardId}/sprints")
+    @RequirePermission("specification.view")
     public ApiResponse<List<Sprint>> listSprints(
             @PathVariable UUID datasourceId,
             @PathVariable String boardId,
@@ -59,6 +64,7 @@ public class SpecificationDiscoveryController {
     // ═══════════════════════════════════════════════════════════════
 
     @GetMapping("/{datasourceId}/projects/{projectKey}/teams")
+    @RequirePermission("specification.view")
     public ApiResponse<List<Team>> listTeams(
             @PathVariable UUID datasourceId,
             @PathVariable String projectKey,
@@ -67,6 +73,7 @@ public class SpecificationDiscoveryController {
     }
 
     @GetMapping("/{datasourceId}/projects/{projectKey}/areas")
+    @RequirePermission("specification.view")
     public ApiResponse<List<String>> listAreaPaths(
             @PathVariable UUID datasourceId,
             @PathVariable String projectKey) {

@@ -1,6 +1,7 @@
 package com.bemacro.git.presentation.controller;
 
 import com.bemacro.git.application.service.MetricsQueryService;
+import com.bemacro.identity.model.security.RequirePermission;
 import com.bemacro.widget.application.dto.response.WidgetData;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -25,6 +26,7 @@ public class MetricsController {
     private final MetricsQueryService metricsQueryService;
 
     @GetMapping("/{widgetType:.+}")
+    @RequirePermission("git.view")
     public ResponseEntity<WidgetData> getMetrics(
             @PathVariable UUID analysisId,
             @PathVariable String widgetType,
@@ -36,16 +38,20 @@ public class MetricsController {
             @RequestParam(value = "sort.direction", required = false) String sortDirection,
             @RequestParam(required = false) String subContext,
             HttpServletRequest request) {
+        return ResponseEntity.ok(
+                metricsQueryService.getWidgetData(analysisId, widgetType, startDate, endDate,
+                        pagePage, pageSize, sortField, sortDirection,
+                        extractFilters(request), subContext));
+    }
+
+    private Map<String, Object> extractFilters(HttpServletRequest request) {
         Map<String, Object> filters = new HashMap<>();
         for (Map.Entry<String, String[]> e : request.getParameterMap().entrySet()) {
             String key = e.getKey();
             if (key.startsWith("filters[") && key.endsWith("]") && e.getValue() != null && e.getValue().length > 0) {
-                String filterKey = key.substring(8, key.length() - 1);
-                filters.put(filterKey, e.getValue()[0]);
+                filters.put(key.substring(8, key.length() - 1), e.getValue()[0]);
             }
         }
-        return ResponseEntity.ok(
-                metricsQueryService.getWidgetData(analysisId, widgetType, startDate, endDate,
-                        pagePage, pageSize, sortField, sortDirection, filters, subContext));
+        return filters;
     }
 }

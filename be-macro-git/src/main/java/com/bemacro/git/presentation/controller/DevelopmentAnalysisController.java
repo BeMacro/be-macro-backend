@@ -18,6 +18,7 @@ import com.bemacro.git.presentation.dto.ExcludedCommitDto;
 import com.bemacro.git.presentation.request.UpdateDevelopmentAnalysisRequest;
 import com.bemacro.git.presentation.mapper.AnalysisCommandMapper;
 import com.bemacro.common.model.ApiResponse;
+import com.bemacro.identity.model.security.RequirePermission;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -51,6 +52,7 @@ public class DevelopmentAnalysisController {
      * Lists all development analyses.
      */
     @GetMapping
+    @RequirePermission("git.view")
     public ApiResponse<List<DevelopmentAnalysisDto>> listAll() {
         log.debug("Listing all development analyses");
 
@@ -66,6 +68,7 @@ public class DevelopmentAnalysisController {
      * Gets a development analysis by ID.
      */
     @GetMapping("/{id}")
+    @RequirePermission("git.view")
     public ApiResponse<DevelopmentAnalysisDto> getById(@PathVariable UUID id) {
         log.debug("Getting development analysis: {}", id);
 
@@ -77,6 +80,7 @@ public class DevelopmentAnalysisController {
      * Creates a single development analysis for a repository.
      */
     @PostMapping
+    @RequirePermission("development.manage")
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<DevelopmentAnalysisDto> create(@Valid @RequestBody CreateDevelopmentAnalysisRequest request) {
         log.info("Creating development analysis: {} for repo: {}", request.name(), request.repositoryFullName());
@@ -91,6 +95,7 @@ public class DevelopmentAnalysisController {
      * Skips repositories that already have an analysis.
      */
     @PostMapping("/discovery/{datasourceId}")
+    @RequirePermission("development.manage")
     public ApiResponse<DiscoveryResult> discoverRepositories(
             @PathVariable UUID datasourceId,
             @RequestParam(required = false) String organization) {
@@ -105,6 +110,7 @@ public class DevelopmentAnalysisController {
      * Updates an existing development analysis.
      */
     @PutMapping("/{id}")
+    @RequirePermission("development.manage")
     public ApiResponse<DevelopmentAnalysisDto> update(@PathVariable UUID id,
             @Valid @RequestBody UpdateDevelopmentAnalysisRequest request) {
         log.info("Updating development analysis: {}", id);
@@ -118,6 +124,7 @@ public class DevelopmentAnalysisController {
      * Bu analizin kayıtlı ayarları (analiz tablosundan; hesaplamalarda kullanılan formatta).
      */
     @GetMapping("/{id}/effective-settings")
+    @RequirePermission("git.view")
     public ApiResponse<DevelopmentAnalysisSettingsSnapshot> getEffectiveSettings(@PathVariable UUID id) {
         log.debug("Getting settings for analysis: {}", id);
         DevelopmentAnalysisSettingsSnapshot settings = developmentAnalysisSettingsService.getSettings(id);
@@ -128,6 +135,7 @@ public class DevelopmentAnalysisController {
      * Lists analyses by status.
      */
     @GetMapping("/status/{status}")
+    @RequirePermission("git.view")
     public ApiResponse<List<DevelopmentAnalysisDto>> listByStatus(@PathVariable String status) {
         log.debug("Listing analyses by status: {}", status);
         List<DevelopmentAnalysisDto> analyses = developmentAnalysisService.listByStatus(status)
@@ -141,6 +149,7 @@ public class DevelopmentAnalysisController {
      * Lists analyses for a datasource.
      */
     @GetMapping("/datasource/{datasourceId}")
+    @RequirePermission("git.view")
     public ApiResponse<List<DevelopmentAnalysisDto>> listByDatasource(@PathVariable UUID datasourceId) {
         log.debug("Listing analyses for datasource: {}", datasourceId);
 
@@ -156,6 +165,7 @@ public class DevelopmentAnalysisController {
      * Triggers manual sync for an analysis.
      */
     @PostMapping("/{id}/sync")
+    @RequirePermission("development.manage")
     public ApiResponse<TriggerResult> triggerSync(@PathVariable UUID id) {
         log.info("Triggering sync for analysis: {}", id);
 
@@ -167,6 +177,7 @@ public class DevelopmentAnalysisController {
      * Triggers manual reanalysis (recalculates metrics and runs bottleneck detection).
      */
     @PostMapping("/{id}/reanalyze")
+    @RequirePermission("development.manage")
     public ApiResponse<TriggerResult> triggerReanalysis(@PathVariable UUID id) {
         log.info("Triggering reanalysis for: {}", id);
 
@@ -179,6 +190,7 @@ public class DevelopmentAnalysisController {
      * Use this to update metrics after settings changes or to fix missing metrics.
      */
     @PostMapping("/{id}/recalculate-metrics")
+    @RequirePermission("development.manage")
     public ApiResponse<MetricsRecalculationResult> recalculateMetrics(
             @PathVariable UUID id,
             @RequestParam(defaultValue = "false") boolean force) {
@@ -201,6 +213,7 @@ public class DevelopmentAnalysisController {
      * Status is set to PENDING. User must manually trigger sync afterwards.
      */
     @PostMapping("/{id}/reset")
+    @RequirePermission("development.manage")
     public ApiResponse<DevelopmentAnalysisDto> reset(@PathVariable UUID id) {
         log.info("Hard-resetting analysis: {}", id);
 
@@ -212,6 +225,7 @@ public class DevelopmentAnalysisController {
      * Pauses scheduler for an analysis.
      */
     @PostMapping("/{id}/pause")
+    @RequirePermission("development.manage")
     public ApiResponse<DevelopmentAnalysisDto> pause(@PathVariable UUID id) {
         log.info("Pausing analysis: {}", id);
 
@@ -223,6 +237,7 @@ public class DevelopmentAnalysisController {
      * Resumes scheduler for an analysis.
      */
     @PostMapping("/{id}/resume")
+    @RequirePermission("development.manage")
     public ApiResponse<DevelopmentAnalysisDto> resume(@PathVariable UUID id) {
         log.info("Resuming analysis: {}", id);
 
@@ -234,6 +249,7 @@ public class DevelopmentAnalysisController {
      * Deletes an analysis.
      */
     @DeleteMapping("/{id}")
+    @RequirePermission("development.manage")
     public ResponseEntity<Void> delete(@PathVariable UUID id) {
         log.info("Deleting analysis: {}", id);
 
@@ -247,6 +263,7 @@ public class DevelopmentAnalysisController {
      * Gets all excluded commits for an analysis.
      */
     @GetMapping("/{id}/excluded-commits")
+    @RequirePermission("git.view")
     public ApiResponse<List<ExcludedCommitDto>> getExcludedCommits(@PathVariable UUID id) {
         log.debug("Getting excluded commits for analysis: {}", id);
 
@@ -262,6 +279,7 @@ public class DevelopmentAnalysisController {
      * Excludes a commit from an analysis.
      */
     @PostMapping("/{id}/excluded-commits")
+    @RequirePermission("development.manage")
     public ApiResponse<ExcludedCommitDto> excludeCommit(
             @PathVariable UUID id,
             @Valid @RequestBody ExcludeCommitRequest request) {
@@ -290,6 +308,7 @@ public class DevelopmentAnalysisController {
      * Re-includes a previously excluded commit.
      */
     @DeleteMapping("/{id}/excluded-commits/{commitSha}")
+    @RequirePermission("development.manage")
     public ResponseEntity<Void> includeCommit(
             @PathVariable UUID id,
             @PathVariable String commitSha) {

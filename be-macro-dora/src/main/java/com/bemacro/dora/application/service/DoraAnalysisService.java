@@ -4,12 +4,16 @@ import com.bemacro.dora.application.dto.CreateDoraAnalysisRequest;
 import com.bemacro.dora.application.dto.UpdateDoraAnalysisRequest;
 import com.bemacro.dora.application.port.output.DoraAnalysisDevelopmentLinkRepository;
 import com.bemacro.dora.application.port.output.DoraEnvironmentConfigRepository;
+import com.bemacro.dora.domain.entity.Deployment;
 import com.bemacro.dora.domain.entity.DoraAnalysis;
 import com.bemacro.dora.domain.entity.DoraAnalysisDevelopmentLink;
 import com.bemacro.dora.domain.entity.DoraEnvironmentConfig;
+import com.bemacro.dora.domain.entity.DoraMetricSnapshot;
 import com.bemacro.dora.domain.port.output.DeploymentRepository;
 import com.bemacro.dora.domain.port.output.DoraAnalysisRepository;
 import com.bemacro.dora.domain.port.output.DoraMetricSnapshotRepository;
+import com.bemacro.dora.model.dto.DeploymentDto;
+import com.bemacro.dora.model.dto.DoraMetricsSummaryDto;
 import com.bemacro.dora.model.enums.DoraAnalysisStatus;
 import com.bemacro.exception.BusinessException;
 import com.bemacro.exception.ErrorCode;
@@ -20,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -207,5 +212,56 @@ public class DoraAnalysisService {
             config.setDoraAnalysisId(analysisId);
             envConfigRepository.save(config);
         }
+    }
+
+    @Transactional(readOnly = true)
+    public List<DeploymentDto> getDeployments(UUID analysisId) {
+        return deploymentRepository.findByAnalysisId(analysisId).stream()
+                .map(this::toDeploymentDto)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<DoraMetricsSummaryDto> getLatestMetrics(UUID analysisId) {
+        return snapshotRepository.findLatestByAnalysisId(analysisId)
+                .map(this::toSummaryDto);
+    }
+
+    @Transactional(readOnly = true)
+    public List<DoraMetricsSummaryDto> getMetricsHistory(UUID analysisId, Instant startDate, Instant endDate) {
+        Instant start = startDate != null ? startDate : Instant.now().minusSeconds(90L * 24 * 3600);
+        Instant end = endDate != null ? endDate : Instant.now();
+        return snapshotRepository.findByAnalysisIdAndPeriodBetween(analysisId, start, end).stream()
+                .map(this::toSummaryDto)
+                .toList();
+    }
+
+    private DeploymentDto toDeploymentDto(Deployment deployment) {
+        return DeploymentDto.builder()
+                .id(deployment.getId())
+                .externalId(deployment.getExternalId())
+                .environment(deployment.getEnvironment())
+                .status(deployment.getStatus())
+                .startedAt(deployment.getStartedAt())
+                .completedAt(deployment.getCompletedAt())
+                .commitSha(deployment.getCommitSha())
+                .pipelineName(deployment.getPipelineName())
+                .pipelineRunId(deployment.getPipelineRunId())
+                .triggeredBy(deployment.getTriggeredBy())
+                .build();
+    }
+
+    private DoraMetricsSummaryDto toSummaryDto(DoraMetricSnapshot snapshot) {
+        return DoraMetricsSummaryDto.builder()
+                .deploymentFrequencyPerDay(snapshot.getDeploymentFrequencyPerDay())
+                .dfLevel(snapshot.getDfLevel())
+                .leadTimeMedianMinutes(snapshot.getLeadTimeMedianMinutes())
+                .ltLevel(snapshot.getLtLevel())
+                .changeFailureRatePercent(snapshot.getChangeFailureRatePercent())
+                .cfrLevel(snapshot.getCfrLevel())
+                .recoveryTimeMedianMinutes(snapshot.getRecoveryTimeMedianMinutes())
+                .fdrtLevel(snapshot.getFdrtLevel())
+                .overallLevel(snapshot.getOverallLevel())
+                .build();
     }
 }

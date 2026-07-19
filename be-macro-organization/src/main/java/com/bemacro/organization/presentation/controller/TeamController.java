@@ -63,7 +63,7 @@ public class TeamController {
     @RequirePermission("team.metric.read")
     public ApiResponse<List<TeamResponse>> getByOrganization(@PathVariable UUID organizationId) {
         List<Team> teams = teamService.findByOrganizationId(organizationId);
-        List<Team> visible = filterByVisibility(teams, resolveVisibleTeamIds(organizationId));
+        List<Team> visible = teamService.filterByVisibility(teams, resolveVisibleTeamIds(organizationId));
         return ApiResponse.success(teamMapper.toResponseList(visible));
     }
 
@@ -71,7 +71,7 @@ public class TeamController {
     @RequirePermission("team.metric.read")
     public ApiResponse<List<TeamResponse>> getRootTeams(@PathVariable UUID organizationId) {
         List<Team> teams = teamService.findRootTeams(organizationId);
-        List<Team> visible = filterByVisibility(teams, resolveVisibleTeamIds(organizationId));
+        List<Team> visible = teamService.filterByVisibility(teams, resolveVisibleTeamIds(organizationId));
         return ApiResponse.success(teamMapper.toResponseList(visible));
     }
 
@@ -79,39 +79,8 @@ public class TeamController {
     @RequirePermission("team.metric.read")
     public ApiResponse<List<TeamResponse>> getTeamTree(@PathVariable UUID organizationId) {
         List<Team> rootTeams = teamService.findTeamTree(organizationId);
-        List<Team> visible = pruneTreeByVisibility(rootTeams, resolveVisibleTeamIds(organizationId));
+        List<Team> visible = teamService.pruneTreeByVisibility(rootTeams, resolveVisibleTeamIds(organizationId));
         return ApiResponse.success(teamMapper.toTreeResponseList(visible));
-    }
-
-    private List<Team> filterByVisibility(List<Team> teams, Optional<Set<UUID>> visibleTeamIds) {
-        if (visibleTeamIds.isEmpty()) return teams;
-        Set<UUID> allowed = visibleTeamIds.get();
-        return teams.stream().filter(team -> allowed.contains(team.getId())).toList();
-    }
-
-    /** Keeps a tree node if it's visible or has at least one visible descendant, pruning its children to only visible branches. */
-    private List<Team> pruneTreeByVisibility(List<Team> roots, Optional<Set<UUID>> visibleTeamIds) {
-        if (visibleTeamIds.isEmpty()) return roots;
-        Set<UUID> allowed = visibleTeamIds.get();
-        List<Team> pruned = new java.util.ArrayList<>();
-        for (Team root : roots) {
-            Team prunedRoot = pruneNode(root, allowed);
-            if (prunedRoot != null) pruned.add(prunedRoot);
-        }
-        return pruned;
-    }
-
-    private Team pruneNode(Team team, Set<UUID> allowed) {
-        Set<Team> prunedChildren = new java.util.HashSet<>();
-        for (Team child : team.getChildTeams()) {
-            Team prunedChild = pruneNode(child, allowed);
-            if (prunedChild != null) prunedChildren.add(prunedChild);
-        }
-        team.setChildTeams(prunedChildren);
-        if (allowed.contains(team.getId()) || !prunedChildren.isEmpty()) {
-            return team;
-        }
-        return null;
     }
 
     @GetMapping("/organization/{organizationId}/search")

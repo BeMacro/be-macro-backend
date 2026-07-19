@@ -4,6 +4,7 @@ import com.bemacro.git.application.service.AnalysisDataService;
 import com.bemacro.git.presentation.dto.CommitDto;
 import com.bemacro.git.presentation.dto.PullRequestDto;
 import com.bemacro.common.model.ApiResponse;
+import com.bemacro.identity.model.security.RequirePermission;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
@@ -26,6 +27,7 @@ public class AnalysisDataController {
      * Gets all commits for an analysis.
      */
     @GetMapping("/{id}/commits")
+    @RequirePermission("git.view")
     public ApiResponse<List<CommitDto>> getCommits(@PathVariable UUID id) {
         log.debug("Getting commits for analysis: {}", id);
         List<CommitDto> dtos = analysisDataService.getCommits(id).stream()
@@ -42,6 +44,7 @@ public class AnalysisDataController {
      * Gets all pull requests for an analysis.
      */
     @GetMapping("/{id}/pull-requests")
+    @RequirePermission("git.view")
     public ApiResponse<List<PullRequestDto>> getPullRequests(@PathVariable UUID id) {
         log.debug("Getting pull requests for analysis: {}", id);
         List<PullRequestDto> dtos = analysisDataService.getPullRequests(id).stream()

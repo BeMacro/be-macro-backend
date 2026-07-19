@@ -1,5 +1,6 @@
 package com.bemacro.specification.presentation.controller;
 
+import com.bemacro.identity.model.security.RequirePermission;
 import com.bemacro.specification.application.service.SpecificationMetricsService;
 import com.bemacro.specification.application.service.bottleneck.SpecificationBottleneckDetectionService;
 import com.bemacro.specification.application.service.bottleneck.SpecificationBottleneckDetectionService.SpecificationBottleneckResponse;
@@ -26,6 +27,7 @@ public class SpecificationMetricsController {
     private final SpecificationBottleneckDetectionService bottleneckDetectionService;
 
     @GetMapping
+    @RequirePermission("specification.view")
     public ApiResponse<SpecificationMetricsDto> getMetrics(@PathVariable UUID analysisId) {
         SpecificationMetricsDto metrics = metricsService.getMetrics(analysisId);
         return ApiResponse.success(metrics);
@@ -36,6 +38,7 @@ public class SpecificationMetricsController {
      * Supports date range, pagination, sorting, and filters.
      */
     @GetMapping("/widgets/{widgetType:.+}")
+    @RequirePermission("specification.view")
     public ResponseEntity<WidgetData> getWidget(
             @PathVariable UUID analysisId,
             @PathVariable String widgetType,
@@ -68,6 +71,7 @@ public class SpecificationMetricsController {
      * Detects zombie items, stale items, ping-pong items, long cycle time, and more.
      */
     @GetMapping("/bottlenecks")
+    @RequirePermission("specification.view")
     public ApiResponse<SpecificationBottleneckResponse> getBottlenecks(
             @PathVariable UUID analysisId) {
         return ApiResponse.success(bottleneckDetectionService.detectBottlenecks(analysisId));

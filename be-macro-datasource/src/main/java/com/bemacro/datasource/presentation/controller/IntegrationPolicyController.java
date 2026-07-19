@@ -3,6 +3,7 @@ package com.bemacro.datasource.presentation.controller;
 import com.bemacro.common.model.ApiResponse;
 import com.bemacro.datasource.application.service.IntegrationPolicyService;
 import com.bemacro.datasource.model.dto.response.TokenPolicyDto;
+import com.bemacro.identity.model.security.RequirePermission;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -22,6 +23,7 @@ public class IntegrationPolicyController {
     private final IntegrationPolicyService integrationPolicyService;
 
     @GetMapping("/integration-policies")
+    @RequirePermission("datasource.view")
     public ApiResponse<Map<String, TokenPolicyDto>> getIntegrationPolicies() {
         Map<String, TokenPolicyDto> policies = integrationPolicyService.getPoliciesByScmType();
         return ApiResponse.success(policies);

@@ -15,7 +15,10 @@ public enum CapabilityKey {
     TEAM_DELETE("team.delete", ModuleScope.TEAM),
     TEAM_MEMBER_MANAGE("team.member.manage", ModuleScope.TEAM),
     TEAM_METRIC_READ("team.metric.read", ModuleScope.TEAM),
+    TEAM_METRIC_PROVIDER_MANAGE("team.metric_provider.manage", ModuleScope.TEAM),
     TEAM_REPORT_READ("team.report.read", ModuleScope.TEAM),
+    SCORECARD_VIEW("scorecard.view", ModuleScope.TEAM),
+    SCORECARD_MANAGE("scorecard.manage", ModuleScope.TEAM),
 
     // User
     USER_CREATE("user.create", ModuleScope.ORGANIZATION),
@@ -27,7 +30,14 @@ public enum CapabilityKey {
     DORA_VIEW("dora.view", ModuleScope.MODULE_DORA),
     DORA_MANAGE("dora.manage", ModuleScope.MODULE_DORA),
     GIT_VIEW("git.view", ModuleScope.MODULE_GIT),
+    DEVELOPMENT_MANAGE("development.manage", ModuleScope.MODULE_GIT),
+    SCM_READ("scm.read", ModuleScope.MODULE_INTEGRATION),
     SPECIFICATION_VIEW("specification.view", ModuleScope.MODULE_SPECIFICATION),
+    SPECIFICATION_MANAGE("specification.manage", ModuleScope.MODULE_SPECIFICATION),
+
+    // Datasource
+    DATASOURCE_VIEW("datasource.view", ModuleScope.MODULE_DATASOURCE),
+    DATASOURCE_MANAGE("datasource.manage", ModuleScope.MODULE_DATASOURCE),
 
     // Composite widgets
     WIDGET_CREATE("widget.create", ModuleScope.MODULE_WIDGET),

@@ -14,6 +14,7 @@ public enum ModuleScope {
     MODULE_WIDGET,
     MODULE_SETTINGS,
     MODULE_INTEGRATION,
+    MODULE_DATASOURCE,
     MODULE_ACCESS,
     MODULE_AUDIT;
 
@@ -27,6 +28,7 @@ public enum ModuleScope {
             case "widget" -> MODULE_WIDGET;
             case "settings" -> MODULE_SETTINGS;
             case "integration" -> MODULE_INTEGRATION;
+            case "datasource" -> MODULE_DATASOURCE;
             case "organization" -> ORGANIZATION;
             case "team" -> TEAM;
             case "access" -> MODULE_ACCESS;

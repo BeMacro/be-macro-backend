@@ -1,6 +1,7 @@
 package com.bemacro.organization.presentation.controller;
 
 import com.bemacro.common.model.ApiResponse;
+import com.bemacro.identity.model.security.RequirePermission;
 import com.bemacro.organization.application.service.TeamMetricsService;
 import com.bemacro.organization.domain.enums.AggregationMethod;
 import com.bemacro.organization.presentation.dto.TeamMetricsResponse;
@@ -19,6 +20,7 @@ public class TeamMetricsController {
     private final TeamMetricsService teamMetricsService;
 
     @GetMapping("/{widgetType:.+}")
+    @RequirePermission("team.metric.read")
     public ApiResponse<TeamMetricsResponse> getTeamMetrics(
             @PathVariable UUID teamId,
             @PathVariable String widgetType,
@@ -30,6 +32,7 @@ public class TeamMetricsController {
     }
 
     @GetMapping("/{widgetType:.+}/detail")
+    @RequirePermission("team.metric.read")
     public ApiResponse<TeamMetricsResponse> getTeamMetricsDetail(
             @PathVariable UUID teamId,
             @PathVariable String widgetType,

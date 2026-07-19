@@ -6,6 +6,7 @@ import com.bemacro.dora.application.service.DoraAnalysisService;
 import com.bemacro.dora.domain.entity.DoraAnalysis;
 import com.bemacro.dora.presentation.dto.DoraAnalysisResponse;
 import com.bemacro.common.model.ApiResponse;
+import com.bemacro.identity.model.security.RequirePermission;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -23,12 +24,14 @@ public class DoraAnalysisController {
     private final DoraAnalysisService doraAnalysisService;
 
     @PostMapping
+    @RequirePermission("dora.manage")
     public ResponseEntity<ApiResponse<DoraAnalysisResponse>> create(@Valid @RequestBody CreateDoraAnalysisRequest request) {
         DoraAnalysis analysis = doraAnalysisService.create(request);
         return new ResponseEntity<>(ApiResponse.success(toResponse(analysis)), HttpStatus.CREATED);
     }
 
     @GetMapping
+    @RequirePermission("dora.view")
     public ApiResponse<List<DoraAnalysisResponse>> getAll() {
         List<DoraAnalysisResponse> responses = doraAnalysisService.getAll().stream()
                 .map(this::toResponse)
@@ -37,47 +40,55 @@ public class DoraAnalysisController {
     }
 
     @GetMapping("/{id}")
+    @RequirePermission("dora.view")
     public ApiResponse<DoraAnalysisResponse> getById(@PathVariable UUID id) {
         return ApiResponse.success(toResponse(doraAnalysisService.getById(id)));
     }
 
     @PutMapping("/{id}")
+    @RequirePermission("dora.manage")
     public ApiResponse<DoraAnalysisResponse> update(@PathVariable UUID id, @Valid @RequestBody UpdateDoraAnalysisRequest request) {
         DoraAnalysis analysis = doraAnalysisService.update(id, request);
         return ApiResponse.success(toResponse(analysis));
     }
 
     @DeleteMapping("/{id}")
+    @RequirePermission("dora.manage")
     public ResponseEntity<Void> delete(@PathVariable UUID id) {
         doraAnalysisService.delete(id);
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/{id}/reset")
+    @RequirePermission("dora.manage")
     public ApiResponse<DoraAnalysisResponse> reset(@PathVariable UUID id) {
         DoraAnalysis analysis = doraAnalysisService.resetAnalysis(id);
         return ApiResponse.success(toResponse(analysis));
     }
 
     @PostMapping("/{id}/sync")
+    @RequirePermission("dora.manage")
     public ResponseEntity<Void> triggerSync(@PathVariable UUID id) {
         doraAnalysisService.triggerSync(id);
         return ResponseEntity.accepted().build();
     }
 
     @PostMapping("/{id}/recalculate")
+    @RequirePermission("dora.manage")
     public ResponseEntity<Void> recalculate(@PathVariable UUID id) {
         doraAnalysisService.recalculateMetrics(id);
         return ResponseEntity.accepted().build();
     }
 
     @PutMapping("/{id}/pause")
+    @RequirePermission("dora.manage")
     public ResponseEntity<Void> pause(@PathVariable UUID id) {
         doraAnalysisService.pause(id);
         return ResponseEntity.ok().build();
     }
 
     @PutMapping("/{id}/resume")
+    @RequirePermission("dora.manage")
     public ResponseEntity<Void> resume(@PathVariable UUID id) {
         doraAnalysisService.resume(id);
         return ResponseEntity.ok().build();

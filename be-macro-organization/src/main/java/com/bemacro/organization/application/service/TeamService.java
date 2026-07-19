@@ -210,6 +210,38 @@ public class TeamService {
         return teamRepository.findByOrganizationIdFiltered(organizationId, search, levelId, isExternal, pageable);
     }
 
+    @Transactional(readOnly = true)
+    public List<Team> filterByVisibility(List<Team> teams, Optional<Set<UUID>> visibleTeamIds) {
+        if (visibleTeamIds.isEmpty()) return teams;
+        Set<UUID> allowed = visibleTeamIds.get();
+        return teams.stream().filter(team -> allowed.contains(team.getId())).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<Team> pruneTreeByVisibility(List<Team> roots, Optional<Set<UUID>> visibleTeamIds) {
+        if (visibleTeamIds.isEmpty()) return roots;
+        Set<UUID> allowed = visibleTeamIds.get();
+        List<Team> pruned = new ArrayList<>();
+        for (Team root : roots) {
+            Team prunedRoot = pruneNode(root, allowed);
+            if (prunedRoot != null) pruned.add(prunedRoot);
+        }
+        return pruned;
+    }
+
+    private Team pruneNode(Team team, Set<UUID> allowed) {
+        Set<Team> prunedChildren = new HashSet<>();
+        for (Team child : team.getChildTeams()) {
+            Team prunedChild = pruneNode(child, allowed);
+            if (prunedChild != null) prunedChildren.add(prunedChild);
+        }
+        team.setChildTeams(prunedChildren);
+        if (allowed.contains(team.getId()) || !prunedChildren.isEmpty()) {
+            return team;
+        }
+        return null;
+    }
+
     public void delete(UUID id) {
         Team team = findById(id);
 

@@ -1,6 +1,7 @@
 package com.bemacro.specification.presentation.controller;
 
 import com.bemacro.common.model.ApiResponse;
+import com.bemacro.identity.model.security.RequirePermission;
 import com.bemacro.specification.application.service.SpecificationDiscoveryService;
 import com.bemacro.specification.presentation.dto.board.Board;
 import com.bemacro.specification.presentation.dto.board.BoardConfig;
@@ -25,6 +26,7 @@ public class SpecificationIntegrationController {
     private final SpecificationDiscoveryService discoveryService;
 
     @GetMapping("/datasources/{datasourceId}/projects")
+    @RequirePermission("specification.view")
     public ApiResponse<List<Project>> listProjects(
             @PathVariable UUID datasourceId,
             @RequestParam(required = false) String query) {
@@ -32,6 +34,7 @@ public class SpecificationIntegrationController {
     }
 
     @GetMapping("/datasources/{datasourceId}/boards")
+    @RequirePermission("specification.view")
     public ApiResponse<List<Board>> listBoards(
             @PathVariable UUID datasourceId,
             @RequestParam(required = false) String query) {
@@ -39,6 +42,7 @@ public class SpecificationIntegrationController {
     }
 
     @GetMapping("/datasources/{datasourceId}/boards/{boardId}/configuration")
+    @RequirePermission("specification.view")
     public ApiResponse<BoardConfig> getBoardConfiguration(
             @PathVariable UUID datasourceId,
             @PathVariable String boardId) {
@@ -46,6 +50,7 @@ public class SpecificationIntegrationController {
     }
 
     @GetMapping("/datasources/{datasourceId}/boards/{boardId}/sprints")
+    @RequirePermission("specification.view")
     public ApiResponse<List<Sprint>> listSprints(
             @PathVariable UUID datasourceId,
             @PathVariable String boardId,
@@ -54,6 +59,7 @@ public class SpecificationIntegrationController {
     }
 
     @GetMapping("/datasources/{datasourceId}/projects/{projectKey}/teams")
+    @RequirePermission("specification.view")
     public ApiResponse<List<Team>> listTeams(
             @PathVariable UUID datasourceId,
             @PathVariable String projectKey,
@@ -62,6 +68,7 @@ public class SpecificationIntegrationController {
     }
 
     @GetMapping("/datasources/{datasourceId}/projects/{projectKey}/area-paths")
+    @RequirePermission("specification.view")
     public ApiResponse<List<String>> listAreaPaths(
             @PathVariable UUID datasourceId,
             @PathVariable String projectKey) {

@@ -1,8 +1,6 @@
 package com.bemacro.access.presentation.controller;
 
-import com.bemacro.access.application.port.output.AccessCapabilityRepository;
-import com.bemacro.access.domain.entity.Capability;
-import com.bemacro.access.domain.valueobject.CapabilityKey;
+import com.bemacro.access.application.service.CapabilityService;
 import com.bemacro.access.presentation.dto.CapabilityResponse;
 import com.bemacro.common.model.ApiResponse;
 import com.bemacro.identity.model.security.RequirePermission;
@@ -18,20 +16,11 @@ import java.util.List;
 @RequiredArgsConstructor
 public class CapabilityController {
 
-    private final AccessCapabilityRepository capabilityRepository;
+    private final CapabilityService capabilityService;
 
     @GetMapping
     @RequirePermission("access.role.view")
     public ApiResponse<List<CapabilityResponse>> getAll() {
-        return ApiResponse.success(capabilityRepository.findAll().stream()
-                .map(this::toResponse).toList());
-    }
-
-    private CapabilityResponse toResponse(Capability capability) {
-        CapabilityKey capabilityKey = CapabilityKey.fromKey(capability.getKey());
-        String moduleScope = capabilityKey != null ? capabilityKey.getModuleScope().name() : null;
-        return new CapabilityResponse(capability.getId(), capability.getKey(), capability.getName(),
-                capability.getResourceType(), capability.getAction(), capability.getDescription(),
-                capability.getStatus().name(), moduleScope);
+        return ApiResponse.success(capabilityService.getAllCapabilities());
     }
 }
