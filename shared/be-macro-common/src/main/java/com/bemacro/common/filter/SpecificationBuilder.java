@@ -15,7 +15,7 @@ public class SpecificationBuilder<T> {
     private Specification<T> spec;
 
     public SpecificationBuilder() {
-        this.spec = Specification.where(null);
+        this.spec = Specification.unrestricted();
     }
 
     /**
@@ -83,7 +83,7 @@ public class SpecificationBuilder<T> {
      */
     public static <T> SpecificationBuilder<T> of(Specification<T> initial) {
         SpecificationBuilder<T> builder = new SpecificationBuilder<>();
-        builder.spec = initial != null ? initial : Specification.where(null);
+        builder.spec = initial != null ? initial : Specification.unrestricted();
         return builder;
     }
 }

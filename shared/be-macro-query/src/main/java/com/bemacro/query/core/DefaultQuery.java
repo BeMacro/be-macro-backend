@@ -22,7 +22,7 @@ public class DefaultQuery<T> implements Query<T> {
     @Override
     public Specification<T> toSpecification() {
         if (predicate == null) {
-            return Specification.where(null);
+            return Specification.unrestricted();
         }
         return converter.toSpecification(predicate);
     }
