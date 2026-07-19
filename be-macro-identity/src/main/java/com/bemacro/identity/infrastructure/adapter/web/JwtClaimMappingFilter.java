@@ -48,6 +48,12 @@ public class JwtClaimMappingFilter extends OncePerRequestFilter {
             if (subject != null && email != null) {
                 UserSnapshot userSnapshot = jitProvisioningService.provision(subject, email, name);
 
+                if ("INACTIVE".equals(userSnapshot.status())) {
+                    SecurityContextHolder.clearContext();
+                    response.sendError(HttpServletResponse.SC_FORBIDDEN, "User account is deactivated");
+                    return;
+                }
+
                 CurrentUserImpl currentUser = new CurrentUserImpl(
                         userSnapshot.id(), subject, userSnapshot.email(), userSnapshot.fullName());
 
