@@ -1,5 +1,7 @@
 package com.bemacro.access.application.service;
 
+import com.bemacro.access.application.port.output.AccessCapabilityRepository;
+import com.bemacro.access.application.port.output.AccessPolicySetRepository;
 import com.bemacro.access.application.port.output.AccessRuleRepository;
 import com.bemacro.access.domain.entity.AuthorizationDecision;
 import com.bemacro.access.domain.entity.AuthorizationRule;
@@ -13,6 +15,8 @@ import java.util.*;
 public class CompositeRuleEvaluator {
 
     private final AccessRuleRepository ruleRepository;
+    private final AccessCapabilityRepository capabilityRepository;
+    private final AccessPolicySetRepository policySetRepository;
     private final AstInterpreter astInterpreter;
 
     public Optional<AuthorizationDecision> evaluateDenyOverride(
@@ -71,15 +75,24 @@ public class CompositeRuleEvaluator {
     }
 
     private List<AuthorizationRule> findRelevantRules(UUID organizationId) {
+        if (organizationId == null) return List.of();
         try {
-            return ruleRepository.findActiveByPolicySetId(organizationId);
+            List<UUID> policySetIds = policySetRepository.findByOrganizationId(organizationId).stream()
+                    .map(com.bemacro.access.domain.entity.AuthorizationPolicySet::getId)
+                    .toList();
+            return policySetIds.stream()
+                    .flatMap(psId -> ruleRepository.findActiveByPolicySetId(psId).stream())
+                    .toList();
         } catch (Exception e) {
             return List.of();
         }
     }
 
     private String findCapabilityKey(AuthorizationRule rule) {
-        return rule.getCapabilityId() != null ? rule.getCapabilityId().toString() : "";
+        if (rule.getCapabilityId() == null) return "";
+        return capabilityRepository.findById(rule.getCapabilityId())
+                .map(com.bemacro.access.domain.entity.Capability::getKey)
+                .orElse("");
     }
 
     public boolean evaluateRoleCondition(String conditionTree, Map<String, Object> evaluationContext) {
