@@ -16,6 +16,7 @@ import com.bemacro.widget.application.dto.response.ScorecardWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -53,7 +54,7 @@ public class DoraOverviewScorecard extends AbstractDoraWidgetProvider<ScorecardW
         if (snapshot == null) {
             return buildEmptyScorecard();
         }
-        String overallLevel = snapshot.getOverallLevel() != null
+        String overallLevel = Objects.nonNull(snapshot.getOverallLevel())
                 ? snapshot.getOverallLevel().getDisplayName() : "N/A";
 
         String description = buildDescription(snapshot);
@@ -73,10 +74,10 @@ public class DoraOverviewScorecard extends AbstractDoraWidgetProvider<ScorecardW
     }
 
     private String buildDescription(DoraMetricSnapshot snapshot) {
-        String df = snapshot.getDfLevel() != null ? snapshot.getDfLevel().getDisplayName() : "N/A";
-        String lt = snapshot.getLtLevel() != null ? snapshot.getLtLevel().getDisplayName() : "N/A";
-        String cfr = snapshot.getCfrLevel() != null ? snapshot.getCfrLevel().getDisplayName() : "N/A";
-        String fdrt = snapshot.getFdrtLevel() != null ? snapshot.getFdrtLevel().getDisplayName() : "N/A";
+        String df = Objects.nonNull(snapshot.getDfLevel()) ? snapshot.getDfLevel().getDisplayName() : "N/A";
+        String lt = Objects.nonNull(snapshot.getLtLevel()) ? snapshot.getLtLevel().getDisplayName() : "N/A";
+        String cfr = Objects.nonNull(snapshot.getCfrLevel()) ? snapshot.getCfrLevel().getDisplayName() : "N/A";
+        String fdrt = Objects.nonNull(snapshot.getFdrtLevel()) ? snapshot.getFdrtLevel().getDisplayName() : "N/A";
 
         return String.format("DF: %s | LT: %s | CFR: %s | FDRT: %s", df, lt, cfr, fdrt);
     }

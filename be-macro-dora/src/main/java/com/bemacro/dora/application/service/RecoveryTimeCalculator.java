@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -30,8 +31,8 @@ public class RecoveryTimeCalculator {
 
     public RecoveryTimeMetric calculate(List<Deployment> productionDeployments, UUID analysisId) {
         List<Deployment> failedDeployments = productionDeployments.stream()
-                .filter(d -> d.getStatus() != null && d.getStatus().isFailed())
-                .filter(d -> d.getCompletedAt() != null)
+                .filter(d -> Objects.nonNull(d.getStatus()) && d.getStatus().isFailed())
+                .filter(d -> Objects.nonNull(d.getCompletedAt()))
                 .toList();
 
         if (failedDeployments.isEmpty()) {
@@ -47,7 +48,7 @@ public class RecoveryTimeCalculator {
             var nextSuccess = deploymentRepository.findNextSuccessfulDeployment(
                     analysisId, failed.getEnvironment(), failed.getCompletedAt());
 
-            nextSuccess.filter(next -> next.getCompletedAt() != null)
+            nextSuccess.filter(next -> Objects.nonNull(next.getCompletedAt()))
                 .map(next -> (double) Duration.between(failed.getCompletedAt(), next.getCompletedAt()).toMinutes())
                 .filter(minutes -> minutes >= 0)
                 .ifPresent(recoveryTimes::add);

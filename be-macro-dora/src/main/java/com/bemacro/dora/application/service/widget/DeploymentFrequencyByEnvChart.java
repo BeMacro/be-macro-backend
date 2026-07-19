@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -66,7 +67,7 @@ public class DeploymentFrequencyByEnvChart extends AbstractDoraWidgetProvider<Ch
 
         // Group by environment
         Map<String, List<Deployment>> byEnv = allDeployments.stream()
-                .filter(d -> d.getEnvironment() != null)
+                .filter(d -> Objects.nonNull(d.getEnvironment()))
                 .collect(Collectors.groupingBy(Deployment::getEnvironment));
 
         List<Map<String, Object>> data = new ArrayList<>();
@@ -76,10 +77,10 @@ public class DeploymentFrequencyByEnvChart extends AbstractDoraWidgetProvider<Ch
             double frequency = Math.round((count / days) * 100.0) / 100.0;
 
             long successful = entry.getValue().stream()
-                    .filter(d -> d.getStatus() != null && d.getStatus().isSuccessful())
+                    .filter(d -> Objects.nonNull(d.getStatus()) && d.getStatus().isSuccessful())
                     .count();
             long failed = entry.getValue().stream()
-                    .filter(d -> d.getStatus() != null && d.getStatus().isFailed())
+                    .filter(d -> Objects.nonNull(d.getStatus()) && d.getStatus().isFailed())
                     .count();
 
             Map<String, Object> point = new HashMap<>();

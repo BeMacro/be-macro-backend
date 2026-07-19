@@ -42,7 +42,7 @@ public class DoraAnalysisController {
     }
 
     @PutMapping("/{id}")
-    public ApiResponse<DoraAnalysisResponse> update(@PathVariable UUID id, @RequestBody UpdateDoraAnalysisRequest request) {
+    public ApiResponse<DoraAnalysisResponse> update(@PathVariable UUID id, @Valid @RequestBody UpdateDoraAnalysisRequest request) {
         DoraAnalysis analysis = doraAnalysisService.update(id, request);
         return ApiResponse.success(toResponse(analysis));
     }

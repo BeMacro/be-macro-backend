@@ -12,6 +12,7 @@ import com.bemacro.dora.model.enums.DoraMetricLevel;
 import com.bemacro.exception.ResourceNotFoundException;
 import com.bemacro.widget.domain.valueobject.TrendDirection;
 import com.bemacro.widget.application.dto.response.ComparisonValue;
+import org.apache.commons.lang3.StringUtils;
 import com.bemacro.widget.application.dto.response.ScorecardWidgetData;
 import com.bemacro.widget.application.dto.response.WidgetData;
 import com.bemacro.widget.application.service.BaseWidgetProvider;
@@ -19,6 +20,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -82,7 +84,7 @@ public abstract class AbstractDoraWidgetProvider<T extends WidgetData>
      */
     protected List<Deployment> getProductionDeployments(DoraWidgetRequest request, Instant start, Instant end) {
         UUID analysisId = request.getAnalysisId();
-        if (request.getEnvironment() != null && !request.getEnvironment().isBlank()) {
+        if (StringUtils.isNotBlank(request.getEnvironment())) {
             return deploymentRepository.findByAnalysisIdAndEnvironmentInAndCompletedAtBetween(
                     analysisId, List.of(request.getEnvironment()), start, end);
         }
@@ -150,9 +152,9 @@ public abstract class AbstractDoraWidgetProvider<T extends WidgetData>
         if (snapshot == null) {
             return buildEmptyScorecard(suffix);
         }
-        double currentValue = valueExtractor.apply(snapshot) != null
+        double currentValue = Objects.nonNull(valueExtractor.apply(snapshot))
                 ? valueExtractor.apply(snapshot) : 0.0;
-        String levelDescription = levelExtractor.apply(snapshot) != null
+        String levelDescription = Objects.nonNull(levelExtractor.apply(snapshot))
                 ? levelExtractor.apply(snapshot).getDisplayName() : "N/A";
 
         ComparisonValue comparison = ComparisonValue.builder()

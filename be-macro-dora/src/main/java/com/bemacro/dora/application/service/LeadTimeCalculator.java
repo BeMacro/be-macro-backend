@@ -6,6 +6,7 @@ import com.bemacro.dora.domain.valueobject.LeadTimeMetric;
 import com.bemacro.dora.model.enums.DoraMetricLevel;
 import com.bemacro.statistics.StatisticsCalculator;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.StringUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -41,7 +42,7 @@ public class LeadTimeCalculator {
         Set<String> commitShas = productionDeployments.stream()
                 .map(Deployment::getCommitSha)
                 .filter(Objects::nonNull)
-                .filter(sha -> !sha.isBlank())
+                .filter(sha -> StringUtils.isNotBlank(sha))
                 .collect(Collectors.toSet());
 
         if (commitShas.isEmpty()) {
@@ -62,10 +63,10 @@ public class LeadTimeCalculator {
         // Calculate lead times
         List<Double> leadTimes = new ArrayList<>();
         for (Deployment deployment : productionDeployments) {
-            if (deployment.getCommitSha() == null || deployment.getCompletedAt() == null) continue;
+            if (Objects.isNull(deployment.getCommitSha()) || Objects.isNull(deployment.getCompletedAt())) continue;
 
             var commit = commitMap.get(deployment.getCommitSha());
-            if (commit == null || commit.authorDate() == null) continue;
+            if (Objects.isNull(commit) || Objects.isNull(commit.authorDate())) continue;
 
             double minutes = Duration.between(commit.authorDate(), deployment.getCompletedAt()).toMinutes();
             if (minutes >= 0) {

@@ -10,6 +10,7 @@ import com.bemacro.dora.domain.port.output.DoraMetricSnapshotRepository;
 import com.bemacro.dora.model.dto.DeploymentDto;
 import com.bemacro.dora.model.dto.DoraMetricsSummaryDto;
 import com.bemacro.common.model.ApiResponse;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -41,7 +42,7 @@ public class DoraDataController {
     }
 
     @PutMapping("/environments")
-    public ResponseEntity<Void> updateEnvironments(@PathVariable UUID analysisId, @RequestBody List<DoraEnvironmentConfig> configs) {
+    public ResponseEntity<Void> updateEnvironments(@PathVariable UUID analysisId, @Valid @RequestBody List<DoraEnvironmentConfig> configs) {
         analysisService.updateEnvironmentConfigs(analysisId, configs);
         return ResponseEntity.ok().build();
     }

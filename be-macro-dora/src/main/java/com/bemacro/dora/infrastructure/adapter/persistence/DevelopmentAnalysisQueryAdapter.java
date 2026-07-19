@@ -6,6 +6,8 @@ import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
 
+import org.apache.commons.collections4.CollectionUtils;
+
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.*;
@@ -22,7 +24,7 @@ public class DevelopmentAnalysisQueryAdapter implements DevelopmentAnalysisQuery
 
     @Override
     public Optional<CommitBasicInfo> findCommitBySha(List<UUID> analysisIds, String commitSha) {
-        if (analysisIds == null || analysisIds.isEmpty() || commitSha == null) {
+        if (CollectionUtils.isEmpty(analysisIds) || Objects.isNull(commitSha)) {
             return Optional.empty();
         }
 
@@ -50,7 +52,7 @@ public class DevelopmentAnalysisQueryAdapter implements DevelopmentAnalysisQuery
 
     @Override
     public List<CommitBasicInfo> findCommitsByShas(List<UUID> analysisIds, Set<String> commitShas) {
-        if (analysisIds == null || analysisIds.isEmpty() || commitShas == null || commitShas.isEmpty()) {
+        if (CollectionUtils.isEmpty(analysisIds) || CollectionUtils.isEmpty(commitShas)) {
             return List.of();
         }
 
@@ -75,7 +77,7 @@ public class DevelopmentAnalysisQueryAdapter implements DevelopmentAnalysisQuery
 
     @Override
     public Optional<PullRequestBasicInfo> findPrByMergeCommitSha(List<UUID> analysisIds, String mergeCommitSha) {
-        if (analysisIds == null || analysisIds.isEmpty() || mergeCommitSha == null) {
+        if (CollectionUtils.isEmpty(analysisIds) || Objects.isNull(mergeCommitSha)) {
             return Optional.empty();
         }
 
@@ -109,7 +111,7 @@ public class DevelopmentAnalysisQueryAdapter implements DevelopmentAnalysisQuery
     }
 
     private Instant toInstant(Timestamp timestamp) {
-        return timestamp != null ? timestamp.toInstant() : null;
+        return Objects.nonNull(timestamp) ? timestamp.toInstant() : null;
     }
 
     private Long getLongOrNull(java.sql.ResultSet rs, String columnName) throws java.sql.SQLException {

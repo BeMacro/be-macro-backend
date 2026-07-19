@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -56,7 +57,7 @@ public class LeadTimeBreakdownChart extends AbstractDoraWidgetProvider<ChartWidg
         if (snapshot == null) {
             return buildEmptyChart();
         }
-        double totalLeadTime = snapshot.getLeadTimeMedianMinutes() != null
+        double totalLeadTime = Objects.nonNull(snapshot.getLeadTimeMedianMinutes())
                 ? snapshot.getLeadTimeMedianMinutes() : 0.0;
 
         if (totalLeadTime <= 0) {
