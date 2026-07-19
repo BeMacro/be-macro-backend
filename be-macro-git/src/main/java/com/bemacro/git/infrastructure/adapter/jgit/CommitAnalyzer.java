@@ -21,6 +21,7 @@ import org.eclipse.jgit.diff.DiffFormatter;
 import org.eclipse.jgit.diff.EditList;
 import org.eclipse.jgit.diff.RawTextComparator;
 import org.eclipse.jgit.patch.FileHeader;
+import org.eclipse.jgit.api.errors.GitAPIException;
 import org.eclipse.jgit.lib.AbbreviatedObjectId;
 import org.eclipse.jgit.lib.Constants;
 import org.eclipse.jgit.lib.ObjectId;
@@ -117,7 +118,7 @@ public class CommitAnalyzer {
             log.info("Discovered {} commits in date range", discoveredShas.size());
             return discoveredShas;
 
-        } catch (Exception e) {
+        } catch (IOException | GitAPIException e) {
             log.error("Commit discovery failed: {}", repository.getDirectory(), e);
             throw new CommitAnalysisException("discovery", "Failed to discover commits", e);
         }
@@ -412,7 +413,7 @@ public class CommitAnalyzer {
                     .changedLines(changedLines)
                     .build();
 
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             // The file change is dropped here (unchanged behavior), but the failure
             // is now recorded instead of silently vanishing — see FileAnalysisFailure.
             FailureClassification classification = GitFailureClassifier.classify(e);

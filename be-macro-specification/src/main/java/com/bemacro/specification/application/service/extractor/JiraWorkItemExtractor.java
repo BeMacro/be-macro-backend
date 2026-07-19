@@ -236,7 +236,7 @@ public class JiraWorkItemExtractor implements WorkItemExtractor {
                     if (timestamp != null && toState != null) {
                         transitions.add(new StateTransition(timestamp, fromState, toState));
                     }
-                } catch (Exception e) {
+                } catch (RuntimeException e) {
                     parseFailures++;
                     log.warn("Failed to parse Jira transition entry for work item {}", workItemKey, e);
                 }

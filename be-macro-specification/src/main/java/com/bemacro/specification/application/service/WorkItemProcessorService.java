@@ -95,7 +95,7 @@ public class WorkItemProcessorService {
 
             log.info("Processing complete. Saved {} items.", items.size());
 
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             log.error("Processing failed", e);
             analysis.setStatus(AnalysisStatus.FAILED);
             analysis.setLastError("Processing failed: " + e.getMessage());

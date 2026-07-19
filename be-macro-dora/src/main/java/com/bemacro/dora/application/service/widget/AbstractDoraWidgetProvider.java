@@ -15,6 +15,7 @@ import com.bemacro.widget.application.dto.response.ComparisonValue;
 import org.apache.commons.lang3.StringUtils;
 import com.bemacro.widget.application.dto.response.ScorecardWidgetData;
 import com.bemacro.widget.application.dto.response.WidgetData;
+import com.bemacro.statistics.StatisticsCalculator;
 import com.bemacro.widget.application.service.BaseWidgetProvider;
 import lombok.extern.slf4j.Slf4j;
 
@@ -42,7 +43,9 @@ public abstract class AbstractDoraWidgetProvider<T extends WidgetData>
             DoraAnalysisRepository doraAnalysisRepository,
             DeploymentRepository deploymentRepository,
             DoraMetricSnapshotRepository snapshotRepository,
-            DoraEnvironmentConfigRepository environmentConfigRepository) {
+            DoraEnvironmentConfigRepository environmentConfigRepository,
+            StatisticsCalculator stats) {
+        super(stats);
         this.doraAnalysisRepository = doraAnalysisRepository;
         this.deploymentRepository = deploymentRepository;
         this.snapshotRepository = snapshotRepository;

@@ -19,6 +19,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Service;
 
+import java.io.IOException;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
@@ -57,7 +58,7 @@ public class AzureBoardService implements BoardIntegrationPort {
                     .username(displayName)
                     .message("Connected to Azure DevOps as " + displayName)
                     .build();
-        } catch (Exception e) {
+        } catch (IOException e) {
             log.error("Azure DevOps connection test failed", e);
             return TestConnectionResponse.builder()
                     .connected(false)

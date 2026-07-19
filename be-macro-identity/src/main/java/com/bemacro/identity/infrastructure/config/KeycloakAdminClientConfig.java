@@ -20,10 +20,10 @@ public class KeycloakAdminClientConfig {
     @Value("${keycloak.admin.client-id:admin-cli}")
     private String clientId;
 
-    @Value("${keycloak.admin.username:admin}")
+    @Value("${keycloak.admin.username:}")
     private String username;
 
-    @Value("${keycloak.admin.password:admin}")
+    @Value("${keycloak.admin.password:}")
     private String password;
 
     @Bean

@@ -20,6 +20,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Service;
 
+import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -86,7 +87,7 @@ public class GitLabScmService extends AbstractScmIntegrationService {
             for (JsonNode groupNode : groupsArray) {
                 groups.add(GitLabMappers.toOrganization(groupNode, jsonParser));
             }
-        } catch (Exception e) {
+        } catch (IOException e) {
             log.error("Failed to fetch GitLab groups", e);
         }
 
@@ -111,7 +112,7 @@ public class GitLabScmService extends AbstractScmIntegrationService {
                     .username(username)
                     .message("Successfully connected to GitLab as " + name)
                     .build();
-        } catch (Exception e) {
+        } catch (IOException e) {
             log.error("GitLab connection test failed", e);
             return TestConnectionResponse.builder()
                     .connected(false)
@@ -151,7 +152,7 @@ public class GitLabScmService extends AbstractScmIntegrationService {
                     projects.add(GitLabMappers.toRepository(projectNode, jsonParser));
                 }
             }
-        } catch (Exception e) {
+        } catch (IOException e) {
             log.error("Failed to fetch accessible GitLab projects", e);
         }
 
@@ -183,7 +184,7 @@ public class GitLabScmService extends AbstractScmIntegrationService {
                     projects.add(GitLabMappers.toRepository(projectNode, jsonParser));
                 }
             }
-        } catch (Exception e) {
+        } catch (IOException e) {
             log.error("Failed to search accessible GitLab projects with query {}", query, e);
         }
 
@@ -216,7 +217,7 @@ public class GitLabScmService extends AbstractScmIntegrationService {
             return RepositoryVerificationResponse.success(
                     "GITLAB", namespace, projectName, fullName,
                     Objects.nonNull(defaultBranch) ? defaultBranch : "main", isPrivate);
-        } catch (Exception e) {
+        } catch (IOException e) {
             log.error("Failed to verify GitLab project: {} - {}", repositoryUrl, e.getMessage());
             return RepositoryVerificationResponse.failure(
                     "Project not found or token lacks access: " + e.getMessage());

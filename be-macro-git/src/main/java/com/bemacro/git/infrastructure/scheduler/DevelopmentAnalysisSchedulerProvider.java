@@ -40,7 +40,7 @@ public class DevelopmentAnalysisSchedulerProvider implements SchedulableAnalysis
     public void triggerSync(UUID analysisId) {
         try {
             developmentAnalysisService.triggerSync(analysisId);
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             log.warn("Development analysis sync trigger failed for {}: {}", analysisId, e.getMessage());
             throw e;
         }
@@ -57,7 +57,7 @@ public class DevelopmentAnalysisSchedulerProvider implements SchedulableAnalysis
     public void triggerReanalysis(UUID analysisId) {
         try {
             developmentAnalysisService.triggerReanalysis(analysisId);
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             log.warn("Development analysis reanalysis trigger failed for {}: {}", analysisId, e.getMessage());
         }
     }

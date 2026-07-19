@@ -8,6 +8,7 @@ import com.bemacro.organization.domain.entity.TeamMembership;
 import com.bemacro.organization.domain.enums.MembershipStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -51,7 +52,7 @@ public class ActiveScopeQueryAdapter implements ActiveScopeQueryPort {
             return membership.getOrganization() != null
                     ? Optional.ofNullable(membership.getOrganization().getId())
                     : Optional.empty();
-        } catch (Exception e) {
+        } catch (DataAccessException e) {
             log.debug("Failed to resolve active organization for user {}: {}", userId, e.getMessage());
             return Optional.empty();
         }
@@ -73,7 +74,7 @@ public class ActiveScopeQueryAdapter implements ActiveScopeQueryPort {
             return membership.getTeam() != null
                     ? Optional.ofNullable(membership.getTeam().getId())
                     : Optional.empty();
-        } catch (Exception e) {
+        } catch (DataAccessException e) {
             log.debug("Failed to resolve active team for user {}: {}", userId, e.getMessage());
             return Optional.empty();
         }

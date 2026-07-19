@@ -6,6 +6,7 @@ import com.bemacro.bottleneck.application.dto.widget.BottleneckWidgetRequest;
 import com.bemacro.bottleneck.application.dto.widget.SeveritySummaryWidgetData;
 import com.bemacro.bottleneck.application.port.output.BottleneckWidgetDataPort;
 import com.bemacro.bottleneck.domain.valueobject.BottleneckWidgetType;
+import com.bemacro.statistics.StatisticsCalculator;
 import com.bemacro.widget.application.service.BaseWidgetProvider;
 import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.domain.valueobject.TrendDirection;
@@ -21,9 +22,12 @@ import java.util.stream.Collectors;
 @Component
 public class SeveritySummaryWidgetProvider extends BaseWidgetProvider<SeveritySummaryWidgetData, BottleneckWidgetRequest> {
 
+    private final StatisticsCalculator stats;
     private final List<BottleneckWidgetDataPort> dataPorts;
 
-    public SeveritySummaryWidgetProvider(List<BottleneckWidgetDataPort> dataPorts) {
+    public SeveritySummaryWidgetProvider(StatisticsCalculator stats, List<BottleneckWidgetDataPort> dataPorts) {
+        super(stats);
+        this.stats = stats;
         this.dataPorts = dataPorts;
     }
 

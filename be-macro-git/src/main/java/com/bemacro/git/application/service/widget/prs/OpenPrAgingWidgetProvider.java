@@ -1,5 +1,6 @@
 package com.bemacro.git.application.service.widget.prs;
 
+import com.bemacro.statistics.StatisticsCalculator;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
@@ -42,7 +43,7 @@ public class OpenPrAgingWidgetProvider extends AbstractGitWidgetProvider<ChartWi
             PullRequestRepository pullRequestRepository,
             DevelopmentAnalysisRepository analysisRepository,
             DevelopmentAnalysisSettingsService developmentAnalysisSettingsService) {
-        super(commitRepository, pullRequestRepository, analysisRepository, developmentAnalysisSettingsService);
+        super(commitRepository, pullRequestRepository, analysisRepository, developmentAnalysisSettingsService, stats);
     }
 
     @Override

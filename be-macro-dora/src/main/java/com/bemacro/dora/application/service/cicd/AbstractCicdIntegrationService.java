@@ -10,6 +10,7 @@ import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.HttpHeaders;
 
+import java.io.IOException;
 import java.util.List;
 
 @Slf4j
@@ -34,7 +35,7 @@ public abstract class AbstractCicdIntegrationService implements CicdIntegrationP
                     .connected(true)
                     .message(getPlatformName() + " connection successful")
                     .build();
-        } catch (Exception e) {
+        } catch (IOException e) {
             log.error("{} connection test failed", getPlatformName(), e);
             return TestConnectionResponse.builder()
                     .connected(false)

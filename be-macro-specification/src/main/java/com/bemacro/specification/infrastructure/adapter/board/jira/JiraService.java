@@ -19,6 +19,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Service;
 
+import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -63,7 +64,7 @@ public class JiraService implements BoardIntegrationPort {
                     .username(displayName)
                     .message("Connected to Jira as " + displayName)
                     .build();
-        } catch (Exception e) {
+        } catch (IOException e) {
             log.error("Jira connection test failed for URL: {}", url, e);
             return TestConnectionResponse.builder()
                     .connected(false)

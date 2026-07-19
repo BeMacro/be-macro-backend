@@ -95,7 +95,7 @@ public class AuditAspect {
             entry.setErrorMessage(errorMessage);
             entry.setOrganizationId(organizationId);
             auditLogWriter.write(entry);
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             log.warn("Failed to write audit log entry for action={}", audited.action(), e);
         }
     }
@@ -151,7 +151,7 @@ public class AuditAspect {
         try {
             Method method = target.getClass().getMethod(methodName);
             return method.invoke(target);
-        } catch (Exception e) {
+        } catch (ReflectiveOperationException e) {
             return null;
         }
     }

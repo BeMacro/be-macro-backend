@@ -111,7 +111,7 @@ public class CommitJpaEntity {
     @JdbcTypeCode(SqlTypes.JSON)
     private String rawJson;
 
-    // TODO: Consider extending BaseEntity for consistent audit fields
+    // BaseEntity not extended: primary key is String 'sha' (natural PK), not UUID 'id'
 @Column(name = "created_at")
     private Instant createdAt;
 

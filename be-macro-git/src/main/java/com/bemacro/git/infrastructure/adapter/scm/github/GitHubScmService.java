@@ -19,6 +19,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Service;
 
+import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -87,7 +88,7 @@ public class GitHubScmService extends AbstractScmIntegrationService {
             for (JsonNode orgNode : orgsArray) {
                 organizations.add(GitHubMappers.toOrganization(orgNode, jsonParser));
             }
-        } catch (Exception e) {
+        } catch (IOException e) {
             log.error("Failed to fetch GitHub organizations", e);
         }
 
@@ -111,7 +112,7 @@ public class GitHubScmService extends AbstractScmIntegrationService {
                     .username(login)
                     .message("Successfully connected to GitHub as " + name)
                     .build();
-        } catch (Exception e) {
+        } catch (IOException e) {
             log.error("GitHub connection test failed", e);
             return TestConnectionResponse.builder()
                     .connected(false)
@@ -168,7 +169,7 @@ public class GitHubScmService extends AbstractScmIntegrationService {
                     repositories.add(GitHubMappers.toRepository(repoNode, jsonParser));
                 }
             }
-        } catch (Exception e) {
+        } catch (IOException e) {
             log.error("Failed to search repositories for {} with query {}", orgOrUsername, query, e);
         }
 
@@ -200,7 +201,7 @@ public class GitHubScmService extends AbstractScmIntegrationService {
                 }
             }
             repositories.sort(Comparator.comparing(RepositoryResponse::name, String.CASE_INSENSITIVE_ORDER));
-        } catch (Exception e) {
+        } catch (IOException e) {
             log.error("Failed to search accessible repositories with query {}", query, e);
         }
 
@@ -233,7 +234,7 @@ public class GitHubScmService extends AbstractScmIntegrationService {
             return RepositoryVerificationResponse.success(
                     "GITHUB", organization, repoName, fullName,
                     Objects.nonNull(defaultBranch) ? defaultBranch : "main", isPrivate);
-        } catch (Exception e) {
+        } catch (IOException e) {
             log.error("Failed to verify repository: {} - {}", repositoryUrl, e.getMessage());
             return RepositoryVerificationResponse.failure(
                     "Repository not found or token lacks access: " + e.getMessage());

@@ -79,7 +79,7 @@ public class WorkItemCollectorService {
             // Trigger Processing
             processorService.processAnalysis(analysisId);
 
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             log.error("Sync failed for analysis: {}", analysisId, e);
             analysis.setStatus(AnalysisStatus.FAILED);
             analysis.setLastError(e.getMessage());

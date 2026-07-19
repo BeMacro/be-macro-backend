@@ -125,7 +125,7 @@ public class GenericBottleneckDetectionEngine {
                     log.debug("Detected bottleneck: {} severity={} affected={}",
                             rule.getCode(), severity, evalResult.getAffectedCount());
                 }
-            } catch (Exception e) {
+            } catch (RuntimeException e) {
                 log.error("Error evaluating rule {} for context {}: {}",
                         rule.getCode(), contextId, e.getMessage(), e);
             }

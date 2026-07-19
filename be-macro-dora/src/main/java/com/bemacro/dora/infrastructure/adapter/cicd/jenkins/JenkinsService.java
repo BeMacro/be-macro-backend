@@ -12,6 +12,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 
+import java.io.IOException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
@@ -69,7 +70,7 @@ public class JenkinsService extends AbstractCicdIntegrationService {
                 }
             }
             return deployments;
-        } catch (Exception e) {
+        } catch (IOException e) {
             log.error("Failed to fetch Jenkins builds for job: {}", project, e);
             return Collections.emptyList();
         }
@@ -98,7 +99,7 @@ public class JenkinsService extends AbstractCicdIntegrationService {
                 }
             }
             return pipelineRuns;
-        } catch (Exception e) {
+        } catch (IOException e) {
             log.error("Failed to fetch Jenkins pipeline runs for job: {}", project, e);
             return Collections.emptyList();
         }

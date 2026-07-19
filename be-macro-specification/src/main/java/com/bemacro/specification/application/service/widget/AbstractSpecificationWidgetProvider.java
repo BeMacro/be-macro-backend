@@ -8,6 +8,7 @@ import com.bemacro.specification.presentation.request.SpecificationWidgetRequest
 import com.bemacro.widget.domain.valueobject.SortDirection;
 import com.bemacro.widget.application.dto.response.TableWidgetData;
 import com.bemacro.widget.application.dto.response.WidgetData;
+import com.bemacro.statistics.StatisticsCalculator;
 import com.bemacro.widget.application.service.BaseWidgetProvider;
 import com.bemacro.exception.ResourceNotFoundException;
 import lombok.extern.slf4j.Slf4j;
@@ -29,7 +30,9 @@ public abstract class AbstractSpecificationWidgetProvider<T extends WidgetData>
 
     protected AbstractSpecificationWidgetProvider(
             SpecificationItemRepository itemRepository,
-            SpecificationAnalysisRepository analysisRepository) {
+            SpecificationAnalysisRepository analysisRepository,
+            StatisticsCalculator stats) {
+        super(stats);
         this.itemRepository = itemRepository;
         this.analysisRepository = analysisRepository;
     }

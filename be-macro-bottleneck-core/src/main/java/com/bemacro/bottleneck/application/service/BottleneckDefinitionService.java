@@ -38,7 +38,7 @@ public class BottleneckDefinitionService {
             for (BottleneckDefinitionProvider provider : definitionProviders) {
                 try {
                     result.addAll(provider.getDefinitions(locale));
-                } catch (Exception e) {
+                } catch (RuntimeException e) {
                     failedProviders.incrementAndGet();
                     log.warn("BottleneckDefinitionProvider {} failed", provider.getClass().getSimpleName(), e);
                 }

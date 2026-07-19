@@ -8,6 +8,7 @@ import com.bemacro.bottleneck.application.dto.widget.FormulaDisplayData;
 import com.bemacro.bottleneck.application.port.output.BottleneckWidgetDataPort;
 import com.bemacro.bottleneck.domain.definition.AtomicRuleDefinition;
 import com.bemacro.bottleneck.domain.valueobject.BottleneckWidgetType;
+import com.bemacro.statistics.StatisticsCalculator;
 import com.bemacro.widget.application.service.BaseWidgetProvider;
 import com.bemacro.widget.domain.WidgetType;
 import lombok.extern.slf4j.Slf4j;
@@ -23,9 +24,12 @@ import java.util.stream.Collectors;
 @Component
 public class BottleneckDetailWidgetProvider extends BaseWidgetProvider<BottleneckDetailWidgetData, BottleneckWidgetRequest> {
 
+    private final StatisticsCalculator stats;
     private final List<BottleneckWidgetDataPort> dataPorts;
 
-    public BottleneckDetailWidgetProvider(List<BottleneckWidgetDataPort> dataPorts) {
+    public BottleneckDetailWidgetProvider(StatisticsCalculator stats, List<BottleneckWidgetDataPort> dataPorts) {
+        super(stats);
+        this.stats = stats;
         this.dataPorts = dataPorts;
     }
 

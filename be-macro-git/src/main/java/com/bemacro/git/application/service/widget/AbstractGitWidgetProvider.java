@@ -19,6 +19,7 @@ import com.bemacro.widget.application.dto.request.WidgetRequest;
 import com.bemacro.widget.application.dto.response.TableWidgetData;
 import com.bemacro.widget.application.dto.response.TableWidgetData.ColumnDef;
 import com.bemacro.widget.application.dto.response.WidgetData;
+import com.bemacro.statistics.StatisticsCalculator;
 import com.bemacro.widget.application.service.BaseWidgetProvider;
 import com.bemacro.widget.domain.ColumnKey;
 import com.bemacro.common.model.PortPage;
@@ -51,7 +52,9 @@ public abstract class AbstractGitWidgetProvider<T extends WidgetData>
             CommitRepository commitRepository,
             PullRequestRepository pullRequestRepository,
             DevelopmentAnalysisRepository analysisRepository,
-            DevelopmentAnalysisSettingsService settingsService) {
+            DevelopmentAnalysisSettingsService settingsService,
+            StatisticsCalculator stats) {
+        super(stats);
         this.commitRepository = commitRepository;
         this.pullRequestRepository = pullRequestRepository;
         this.analysisRepository = analysisRepository;

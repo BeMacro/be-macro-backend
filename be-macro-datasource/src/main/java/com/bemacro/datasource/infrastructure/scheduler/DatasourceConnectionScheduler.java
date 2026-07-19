@@ -30,7 +30,7 @@ public class DatasourceConnectionScheduler {
         for (Datasource datasource : activeDatasources) {
             try {
                 connectionService.testConnection(datasource.getId());
-            } catch (Exception e) {
+            } catch (RuntimeException e) {
                 log.error("Failed to test connection for datasource: {}", datasource.getId(), e);
             }
         }

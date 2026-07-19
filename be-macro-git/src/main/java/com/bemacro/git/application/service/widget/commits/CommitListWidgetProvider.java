@@ -1,5 +1,6 @@
 package com.bemacro.git.application.service.widget.commits;
 
+import com.bemacro.statistics.StatisticsCalculator;
 import com.bemacro.git.application.service.widget.AbstractGitWidgetProvider;
 import com.bemacro.git.application.service.widget.GitWidgetType;
 import com.bemacro.git.domain.entity.Commit;
@@ -39,7 +40,7 @@ public class CommitListWidgetProvider extends AbstractGitWidgetProvider<TableWid
             DevelopmentAnalysisRepository analysisRepository,
             DevelopmentAnalysisSettingsService developmentAnalysisSettingsService,
             CommitMetricsCalculator commitMetricsCalculator) {
-        super(commitRepository, pullRequestRepository, analysisRepository, developmentAnalysisSettingsService);
+        super(commitRepository, pullRequestRepository, analysisRepository, developmentAnalysisSettingsService, stats);
         this.commitMetricsCalculator = commitMetricsCalculator;
     }
 

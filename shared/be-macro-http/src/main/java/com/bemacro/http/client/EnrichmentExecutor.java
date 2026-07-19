@@ -27,7 +27,7 @@ public class EnrichmentExecutor {
     public <T> T fetchSoftly(String stepName, Supplier<T> fetcher, T fallback) {
         try {
             return fetcher.get();
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             log.warn("Enrichment '{}' failed, using fallback: {}", stepName, e.getMessage());
             return fallback;
         }

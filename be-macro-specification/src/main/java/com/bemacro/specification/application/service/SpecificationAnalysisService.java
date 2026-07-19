@@ -255,7 +255,7 @@ public class SpecificationAnalysisService {
                         } else {
                             syncService.performSyncAsync(analysisId);
                         }
-                    } catch (Exception e) {
+                    } catch (RuntimeException e) {
                         log.error("Failed to trigger sync after commit for analysis: {}", analysisId, e);
                     }
                 }

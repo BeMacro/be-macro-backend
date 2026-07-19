@@ -36,7 +36,7 @@ public class SpecificationSyncService {
             log.info("Starting async sync for specification analysis: {}", analysisId);
             collectorService.syncAnalysis(analysisId);
             log.info("Async sync completed for specification analysis: {}", analysisId);
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             log.error("Async sync failed for specification analysis: {}", analysisId, e);
             analysisService.updateSyncFailure(analysisId, e.getMessage());
         }
@@ -52,7 +52,7 @@ public class SpecificationSyncService {
             log.info("Starting async reanalysis for specification analysis: {}", analysisId);
             processorService.processAnalysis(analysisId);
             log.info("Async reanalysis completed for specification analysis: {}", analysisId);
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             log.error("Async reanalysis failed for specification analysis: {}", analysisId, e);
             analysisService.updateSyncFailure(analysisId, e.getMessage());
         }

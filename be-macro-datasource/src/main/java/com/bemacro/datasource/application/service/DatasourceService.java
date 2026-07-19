@@ -21,6 +21,8 @@ import com.bemacro.domain.valueobject.Url;
 import com.bemacro.exception.Assert;
 import com.bemacro.exception.BusinessException;
 import com.bemacro.exception.ErrorCode;
+import com.bemacro.identity.model.security.CurrentUser;
+import com.bemacro.identity.model.security.CurrentUserProvider;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -29,8 +31,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -58,6 +58,7 @@ public class DatasourceService {
     private final DatasourceConnectionService connectionService;
     private final DatasourceMapper datasourceDataAccessMapper;
     private final ObjectMapper objectMapper;
+    private final CurrentUserProvider currentUserProvider;
 
     // ========================
     // CRUD Operations
@@ -125,7 +126,7 @@ public class DatasourceService {
             log.info("Token changed for datasource {}, testing connection automatically", id);
             try {
                 connectionService.testConnection(id);
-            } catch (Exception e) {
+            } catch (RuntimeException e) {
                 log.warn("Automatic connection test failed after token update for datasource: {}", id, e);
                 // Don't fail the update, just log the warning
             }
@@ -209,7 +210,7 @@ public class DatasourceService {
                 return true; // Token changed
             }
             return false; // Tokens are the same
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             log.error("Failed to check token change for datasource: {}", datasource.getId(), e);
             return false; // On error, assume no change
         }
@@ -277,10 +278,16 @@ public class DatasourceService {
                 .deletedDatasourceName(datasource.getName())
                 .scmType(Objects.nonNull(datasource.getScmType()) ? datasource.getScmType().name() : null)
                 .deletedBy(getCurrentUsername())
-                .deletedByUserId(null) // TODO: Get from SecurityContext user ID when available
+                .deletedByUserId(resolveCurrentUserId())
                 .deletionReason("User requested deletion")
                 .build();
         auditRepository.save(audit);
+    }
+
+    private UUID resolveCurrentUserId() {
+        return currentUserProvider.getCurrentUser()
+                .map(CurrentUser::getId)
+                .orElse(null);
     }
 
     private Datasource findById(UUID id) {

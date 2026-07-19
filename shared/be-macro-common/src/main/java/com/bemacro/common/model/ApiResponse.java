@@ -38,9 +38,10 @@ class ResponseMetadata {
     String version;
 
     public static ResponseMetadata create() {
+        String requestId = RequestContext.getRequestId();
         return ResponseMetadata.builder()
                 .timestamp(Instant.now())
-                .requestId(UUID.randomUUID().toString()) // TODO: Use ThreadLocal RequestContext
+                .requestId(requestId != null ? requestId : UUID.randomUUID().toString())
                 .version("v1")
                 .build();
     }

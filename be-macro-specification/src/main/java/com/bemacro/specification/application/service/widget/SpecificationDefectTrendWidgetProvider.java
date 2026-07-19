@@ -1,5 +1,6 @@
 package com.bemacro.specification.application.service.widget;
 
+import com.bemacro.statistics.StatisticsCalculator;
 import com.bemacro.specification.domain.entity.SpecificationItem;
 import com.bemacro.specification.application.port.output.SpecificationAnalysisRepository;
 import com.bemacro.specification.application.port.output.SpecificationItemRepository;
@@ -32,7 +33,7 @@ public class SpecificationDefectTrendWidgetProvider extends AbstractSpecificatio
     public SpecificationDefectTrendWidgetProvider(
             SpecificationItemRepository itemRepository,
             SpecificationAnalysisRepository analysisRepository) {
-        super(itemRepository, analysisRepository);
+        super(itemRepository, analysisRepository, stats);
     }
 
     @Override

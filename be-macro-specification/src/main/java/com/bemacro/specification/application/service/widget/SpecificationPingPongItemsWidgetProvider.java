@@ -1,5 +1,6 @@
 package com.bemacro.specification.application.service.widget;
 
+import com.bemacro.statistics.StatisticsCalculator;
 import com.bemacro.specification.domain.entity.PolicyConfig;
 import com.bemacro.specification.domain.entity.SpecificationAnalysis;
 import com.bemacro.specification.domain.entity.SpecificationItem;
@@ -31,7 +32,7 @@ public class SpecificationPingPongItemsWidgetProvider extends AbstractSpecificat
     public SpecificationPingPongItemsWidgetProvider(
             SpecificationItemRepository itemRepository,
             SpecificationAnalysisRepository analysisRepository) {
-        super(itemRepository, analysisRepository);
+        super(itemRepository, analysisRepository, stats);
     }
 
     @Override

@@ -136,7 +136,7 @@ public class DeploymentCollectionService {
             log.info("Collected {} deployments for analysis {}", syncCount, analysisId);
             return syncCount;
 
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             log.error("Failed to collect deployments for analysis {}", analysisId, e);
             self.markSyncFailed(analysisId, e.getMessage());
             throw e;
@@ -154,7 +154,7 @@ public class DeploymentCollectionService {
                 syncStateRepository.save(syncState);
                 log.info("Marked deployment sync state as FAILED for analysis {}", analysisId);
             }
-        } catch (Exception ex) {
+        } catch (RuntimeException ex) {
             log.error("Failed to mark sync state as FAILED for analysis {}", analysisId, ex);
         }
     }

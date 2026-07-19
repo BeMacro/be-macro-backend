@@ -23,6 +23,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.List;
@@ -94,7 +95,7 @@ public class BitbucketScmService extends AbstractScmIntegrationService {
                     .username(username)
                     .message("Successfully connected to Bitbucket as " + displayName)
                     .build();
-        } catch (Exception e) {
+        } catch (IOException e) {
             log.error("Bitbucket connection test failed", e);
             return TestConnectionResponse.builder()
                     .connected(false)
@@ -143,7 +144,7 @@ public class BitbucketScmService extends AbstractScmIntegrationService {
             return RepositoryVerificationResponse.success(
                     "BITBUCKET", workspace, repoName, fullName,
                     defaultBranch != null ? defaultBranch : "main", isPrivate);
-        } catch (Exception e) {
+        } catch (IOException e) {
             log.error("Failed to verify Bitbucket repository: {} - {}", repositoryUrl, e.getMessage());
             return RepositoryVerificationResponse.failure(
                     "Repository not found or token lacks access: " + e.getMessage());

@@ -64,7 +64,7 @@ public class RepositorySession implements SessionFactory, GitSessionPort {
 
             return new SessionHandle(path, duration, () -> cleanup(finalPath), commitAnalyzer, blameCache);
 
-        } catch (Exception e) {
+        } catch (IOException | RuntimeException e) {
             // Clean up on failure
             if (path != null) {
                 cleanup(path);
@@ -100,7 +100,7 @@ public class RepositorySession implements SessionFactory, GitSessionPort {
             long duration = System.currentTimeMillis() - startTime;
             log.info("Session closed successfully (cleanup: {} ms)", duration);
 
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             long duration = System.currentTimeMillis() - startTime;
             log.error("SESSION CLEANUP FAILURE: {} - Failed after: {} ms", path, duration, e);
         }

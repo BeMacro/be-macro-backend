@@ -7,6 +7,7 @@ import com.bemacro.bottleneck.application.port.output.BottleneckWidgetDataPort;
 import com.bemacro.bottleneck.domain.valueobject.BottleneckWidgetType;
 import com.bemacro.widget.application.dto.response.TableWidgetData;
 import com.bemacro.widget.domain.WidgetType;
+import com.bemacro.statistics.StatisticsCalculator;
 import com.bemacro.widget.application.service.BaseWidgetProvider;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -18,11 +19,15 @@ import java.util.Optional;
 @Component
 public class AffectedItemsWidgetProvider extends BaseWidgetProvider<TableWidgetData, BottleneckWidgetRequest> {
 
+    private final StatisticsCalculator stats;
     private final List<BottleneckAffectedItemsProvider> providers;
     private final List<BottleneckWidgetDataPort> dataPorts;
 
-    public AffectedItemsWidgetProvider(List<BottleneckAffectedItemsProvider> providers,
+    public AffectedItemsWidgetProvider(StatisticsCalculator stats,
+                                       List<BottleneckAffectedItemsProvider> providers,
                                        List<BottleneckWidgetDataPort> dataPorts) {
+        super(stats);
+        this.stats = stats;
         this.providers = providers;
         this.dataPorts = dataPorts;
     }

@@ -1,5 +1,6 @@
 package com.bemacro.git.application.service.widget.commits;
 
+import com.bemacro.statistics.StatisticsCalculator;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
@@ -37,7 +38,7 @@ public class FileHotspotRiskWidgetProvider extends AbstractGitWidgetProvider<Tab
             PullRequestRepository pullRequestRepository,
             DevelopmentAnalysisRepository analysisRepository,
             DevelopmentAnalysisSettingsService developmentAnalysisSettingsService) {
-        super(commitRepository, pullRequestRepository, analysisRepository, developmentAnalysisSettingsService);
+        super(commitRepository, pullRequestRepository, analysisRepository, developmentAnalysisSettingsService, stats);
     }
 
     @Override

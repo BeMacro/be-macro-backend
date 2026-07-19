@@ -62,7 +62,7 @@ public class AnalysisSchedulerRunner {
                 if (count > 0) {
                     log.info("Reset {} RUNNING {} analyses on shutdown", count, provider.getType());
                 }
-            } catch (Exception e) {
+            } catch (RuntimeException e) {
                 log.warn("Failed to reset RUNNING analyses for {} on shutdown: {}",
                         provider.getType(), e.getMessage());
             }
@@ -104,12 +104,12 @@ public class AnalysisSchedulerRunner {
                     try {
                         log.warn("Resetting stale RUNNING {} analysis: {}", provider.getType(), id);
                         provider.resetStaleRunning(id);
-                    } catch (Exception e) {
+                    } catch (RuntimeException e) {
                         log.error("Failed to reset stale {} analysis {}: {}",
                                 provider.getType(), id, e.getMessage());
                     }
                 }
-            } catch (Exception e) {
+            } catch (RuntimeException e) {
                 log.warn("Failed to check stale RUNNING for {}: {}", provider.getType(), e.getMessage());
             }
         }
@@ -135,7 +135,7 @@ public class AnalysisSchedulerRunner {
         try {
             runSync(provider, now);
             runReanalysis(provider, now);
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             log.warn("Scheduler failed for provider {}: {}", provider.getType(), e.getMessage());
         }
     }
@@ -156,7 +156,7 @@ public class AnalysisSchedulerRunner {
         try {
             log.debug("Scheduler triggering sync for {} analysis: {}", provider.getType(), analysisId);
             provider.triggerSync(analysisId);
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             log.warn("Sync failed for {} {}: {}", provider.getType(), analysisId, e.getMessage());
         }
     }
@@ -165,7 +165,7 @@ public class AnalysisSchedulerRunner {
         try {
             log.debug("Scheduler triggering reanalysis for {} analysis: {}", provider.getType(), analysisId);
             provider.triggerReanalysis(analysisId);
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             log.warn("Reanalysis failed for {} {}: {}", provider.getType(), analysisId, e.getMessage());
         }
     }

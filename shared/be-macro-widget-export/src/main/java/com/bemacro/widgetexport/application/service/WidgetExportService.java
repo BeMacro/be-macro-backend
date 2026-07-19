@@ -177,7 +177,7 @@ public class WidgetExportService {
             log.info("Export completed: jobId={}, rows={}, size={}, duration={}ms",
                     jobId, tableData.rows().size(), fileBytes.length, durationMs);
 
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             log.error("Export failed: jobId={}", jobId, e);
 
             Instant completedAt = Instant.now();
@@ -204,7 +204,7 @@ public class WidgetExportService {
                         .createdBy(createdBy)
                         .errorMessage(truncate(e.getMessage(), 2000))
                         .build());
-            } catch (Exception inner) {
+            } catch (RuntimeException inner) {
                 log.error("Failed to update job status after export failure: jobId={}", jobId, inner);
             }
 
@@ -289,7 +289,7 @@ public class WidgetExportService {
                     .map(m -> m.getTitle())
                     .findFirst()
                     .orElse(widgetType);
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             return widgetType;
         }
     }

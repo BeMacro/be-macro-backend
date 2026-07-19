@@ -1,5 +1,6 @@
 package com.bemacro.dora.application.service.widget;
 
+import com.bemacro.statistics.StatisticsCalculator;
 import com.bemacro.dora.domain.entity.DoraMetricSnapshot;
 import com.bemacro.dora.domain.port.output.DeploymentRepository;
 import com.bemacro.dora.domain.port.output.DoraAnalysisRepository;
@@ -30,7 +31,7 @@ public class DeploymentFrequencyTrendChart extends AbstractDoraWidgetProvider<Ch
             DeploymentRepository deploymentRepository,
             DoraMetricSnapshotRepository snapshotRepository,
             DoraEnvironmentConfigRepository environmentConfigRepository) {
-        super(doraAnalysisRepository, deploymentRepository, snapshotRepository, environmentConfigRepository);
+        super(doraAnalysisRepository, deploymentRepository, snapshotRepository, environmentConfigRepository, stats);
     }
 
     @Override

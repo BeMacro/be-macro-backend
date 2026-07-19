@@ -12,7 +12,7 @@ spring:
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5433}/${DB_NAME:bemacro}
     username: ${DB_USER:postgres}
-    password: ${DB_PASS:postgres}
+    password: ${DB_PASS:}
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
@@ -50,7 +50,7 @@ resilience4j:
 bemacro:
   crypto:
     secret-key: ${MACRO_CRYPTO_SECRET_KEY:}
-    salt: ${MACRO_CRYPTO_SALT:deadbeefcafebabe}
+    salt: ${MACRO_CRYPTO_SALT:}
   datasource:
     # Number of consecutive failed connection tests before marking datasource as INACTIVE
     inactive-threshold: ${DATASOURCE_INACTIVE_THRESHOLD:5}

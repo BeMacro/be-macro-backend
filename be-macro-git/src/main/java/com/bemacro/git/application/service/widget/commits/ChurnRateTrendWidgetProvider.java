@@ -1,5 +1,6 @@
 package com.bemacro.git.application.service.widget.commits;
 
+import com.bemacro.statistics.StatisticsCalculator;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.service.CommitMetricsCalculator;
@@ -42,7 +43,7 @@ public class ChurnRateTrendWidgetProvider extends AbstractGitWidgetProvider<Char
             DevelopmentAnalysisRepository analysisRepository,
             DevelopmentAnalysisSettingsService developmentAnalysisSettingsService,
             CommitMetricsCalculator commitMetricsCalculator) {
-        super(commitRepository, pullRequestRepository, analysisRepository, developmentAnalysisSettingsService);
+        super(commitRepository, pullRequestRepository, analysisRepository, developmentAnalysisSettingsService, stats);
         this.commitMetricsCalculator = commitMetricsCalculator;
     }
 

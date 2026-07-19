@@ -148,7 +148,7 @@ public class DoraAnalysisService {
             deploymentCollectionService.collectDeployments(id);
             metricsCalculationService.calculateMetrics(analysis);
             analysis.markFinished();
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             analysis.markFailed(e.getMessage());
             log.error("Sync after reset failed for DORA analysis {}", id, e);
         }
@@ -174,7 +174,7 @@ public class DoraAnalysisService {
             deploymentCollectionService.collectDeployments(analysisId);
             metricsCalculationService.calculateMetrics(analysis);
             analysis.markFinished();
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             analysis.markFailed(e.getMessage());
             log.error("Sync failed for DORA analysis {}", analysisId, e);
         }

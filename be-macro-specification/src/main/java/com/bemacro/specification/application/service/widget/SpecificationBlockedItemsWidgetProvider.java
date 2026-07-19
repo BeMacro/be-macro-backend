@@ -1,5 +1,6 @@
 package com.bemacro.specification.application.service.widget;
 
+import com.bemacro.statistics.StatisticsCalculator;
 import com.bemacro.specification.domain.entity.PhaseConfig;
 import com.bemacro.specification.domain.entity.SpecificationAnalysis;
 import com.bemacro.specification.domain.entity.SpecificationItem;
@@ -33,7 +34,7 @@ public class SpecificationBlockedItemsWidgetProvider extends AbstractSpecificati
     public SpecificationBlockedItemsWidgetProvider(
             SpecificationItemRepository itemRepository,
             SpecificationAnalysisRepository analysisRepository) {
-        super(itemRepository, analysisRepository);
+        super(itemRepository, analysisRepository, stats);
     }
 
     @Override

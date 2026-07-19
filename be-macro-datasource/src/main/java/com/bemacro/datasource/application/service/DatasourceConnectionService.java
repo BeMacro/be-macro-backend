@@ -173,7 +173,7 @@ public class DatasourceConnectionService {
                 log.warn("Datasource {} marked INACTIVE after {} consecutive failures",
                         datasource.getId(), inactiveThreshold);
             }
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             log.error("Failed to check inactive status for datasource: {}", datasource.getId(), e);
         }
     }

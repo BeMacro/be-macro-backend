@@ -83,7 +83,7 @@ public class PullRequestJpaEntity {
     @Column(name = "reverted_ref")
     private String revertedRef;
 
-    // TODO: Consider extending BaseEntity for consistent audit fields
+    // BaseEntity not extended: manual UUID generation in @PrePersist conflicts with BaseEntity's @GeneratedValue
 @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 

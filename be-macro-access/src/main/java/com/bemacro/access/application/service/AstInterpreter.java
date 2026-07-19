@@ -4,6 +4,7 @@ import com.bemacro.access.domain.valueobject.AstNode;
 import com.bemacro.access.domain.valueobject.ConditionOperator;
 import com.bemacro.exception.BusinessException;
 import com.bemacro.exception.ErrorCode;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
@@ -45,7 +46,7 @@ public class AstInterpreter {
         AstNode root;
         try {
             root = objectMapper.readValue(conditionTreeJson, AstNode.class);
-        } catch (Exception e) {
+        } catch (JsonProcessingException e) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "access.error.invalidAstJson");
         }
 
@@ -55,7 +56,11 @@ public class AstInterpreter {
         } catch (TimeoutException e) {
             future.cancel(true);
             throw new BusinessException(ErrorCode.BAD_REQUEST, "access.error.astTimeout");
-        } catch (Exception e) {
+        } catch (InterruptedException e) {
+            future.cancel(true);
+            Thread.currentThread().interrupt();
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "access.error.astEvaluationFailed");
+        } catch (ExecutionException e) {
             future.cancel(true);
             throw new BusinessException(ErrorCode.BAD_REQUEST, "access.error.astEvaluationFailed");
         }

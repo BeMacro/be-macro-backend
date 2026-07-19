@@ -11,6 +11,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -25,9 +26,9 @@ public class DoraAnalysisController {
 
     @PostMapping
     @RequirePermission("dora.manage")
-    public ResponseEntity<ApiResponse<DoraAnalysisResponse>> create(@Valid @RequestBody CreateDoraAnalysisRequest request) {
-        DoraAnalysis analysis = doraAnalysisService.create(request);
-        return new ResponseEntity<>(ApiResponse.success(toResponse(analysis)), HttpStatus.CREATED);
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<DoraAnalysisResponse> create(@Valid @RequestBody CreateDoraAnalysisRequest request) {
+        return ApiResponse.success(toResponse(doraAnalysisService.create(request)));
     }
 
     @GetMapping
@@ -84,14 +85,14 @@ public class DoraAnalysisController {
     @RequirePermission("dora.manage")
     public ResponseEntity<Void> pause(@PathVariable UUID id) {
         doraAnalysisService.pause(id);
-        return ResponseEntity.ok().build();
+        return ResponseEntity.accepted().build();
     }
 
     @PutMapping("/{id}/resume")
     @RequirePermission("dora.manage")
     public ResponseEntity<Void> resume(@PathVariable UUID id) {
         doraAnalysisService.resume(id);
-        return ResponseEntity.ok().build();
+        return ResponseEntity.accepted().build();
     }
 
     private DoraAnalysisResponse toResponse(DoraAnalysis analysis) {

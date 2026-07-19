@@ -1,0 +1,11 @@
+jgit:
+  base-clone-path: ${JGIT_BASE_CLONE_PATH:${java.io.tmpdir}/git-repositories}
+  clone-timeout-seconds: ${JGIT_CLONE_TIMEOUT_SECONDS:300}
+  cleanup-after-analysis: ${JGIT_CLEANUP_AFTER_ANALYSIS:true}
+  no-checkout: ${JGIT_NO_CHECKOUT:true}
+  parallel-threads: ${JGIT_PARALLEL_THREADS:16}
+  churn-threshold-days: ${JGIT_CHURN_THRESHOLD_DAYS:21}
+  legacy-threshold-days: ${JGIT_LEGACY_THRESHOLD_DAYS:90}
+  max-file-size-mb: ${JGIT_MAX_FILE_SIZE_MB:10}
+  max-blame-cache-entries: ${JGIT_MAX_BLAME_CACHE_ENTRIES:10000}
+  analysis-failure-ratio-threshold: ${JGIT_ANALYSIS_FAILURE_RATIO_THRESHOLD:0.10}

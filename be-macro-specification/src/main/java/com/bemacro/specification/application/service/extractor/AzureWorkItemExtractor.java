@@ -246,7 +246,7 @@ public class AzureWorkItemExtractor implements WorkItemExtractor {
                     transitions.add(new StateTransition(timestamp, previousState, state));
                     previousState = state;
                 }
-            } catch (Exception e) {
+            } catch (RuntimeException e) {
                 parseFailures++;
                 log.warn("Failed to parse Azure revision entry for work item {}", workItemId, e);
             }

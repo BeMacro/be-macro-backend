@@ -158,7 +158,7 @@ public class TeamMetricsServiceImpl implements TeamMetricsService {
                         ? fetchBottleneckData(source.analysisId(), widgetType, request)
                         : developmentDataPort.getWidgetData(source.analysisId(), widgetType, request);
                 results.add(new SourceResult(source, data));
-            } catch (Exception e) {
+            } catch (RuntimeException e) {
                 log.warn("Failed to fetch widget data for analysis {}: {}", source.analysisId(), e.getMessage());
             }
         }
@@ -182,7 +182,7 @@ public class TeamMetricsServiceImpl implements TeamMetricsService {
                         ? fetchBottleneckData(analysisId, widgetType, request)
                         : developmentDataPort.getWidgetData(analysisId, widgetType, request);
                 results.add(new SourceResult(sourceInfo, data));
-            } catch (Exception e) {
+            } catch (RuntimeException e) {
                 log.warn("Failed to fetch widget data for analysis {}: {}", analysisId, e.getMessage());
             }
         }

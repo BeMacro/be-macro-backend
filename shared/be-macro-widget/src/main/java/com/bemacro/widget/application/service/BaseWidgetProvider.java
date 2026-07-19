@@ -16,8 +16,6 @@ import com.bemacro.widget.domain.WidgetType;
 import com.bemacro.widget.domain.valueobject.SortDirection;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.beans.factory.annotation.Autowired;
-
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -37,10 +35,9 @@ import java.util.stream.Stream;
  */
 public abstract class BaseWidgetProvider<T extends WidgetData, R extends WidgetRequest> implements WidgetProvider<T, R> {
 
-    protected StatisticsCalculator stats;
+    private final StatisticsCalculator stats;
 
-    @Autowired
-    public void setStatisticsCalculator(StatisticsCalculator stats) {
+    protected BaseWidgetProvider(StatisticsCalculator stats) {
         this.stats = stats;
     }
 

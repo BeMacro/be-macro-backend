@@ -4,6 +4,7 @@ import com.bemacro.git.application.dto.GitAnalysisProperties;
 import com.bemacro.git.application.port.output.GitAnalysisConfigPort;
 import lombok.Getter;
 import lombok.Setter;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
 

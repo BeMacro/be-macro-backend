@@ -2,26 +2,28 @@ package com.bemacro.dora.infrastructure.adapter.persistence.entity;
 
 import com.bemacro.dora.model.enums.CicdPlatform;
 import com.bemacro.dora.model.enums.DoraAnalysisStatus;
+import com.bemacro.domain.entity.BaseEntity;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.time.Instant;
 import java.util.UUID;
 
-@Data
+@Getter
+@Setter
+@ToString
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
 @Table(name = "dora_analyses")
-public class DoraAnalysisJpaEntity {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id;
+@AttributeOverride(name = "lastModifiedAt", column = @Column(name = "updated_at"))
+public class DoraAnalysisJpaEntity extends BaseEntity {
 
     @Column(name = "cicd_datasource_id", nullable = false)
     private UUID cicdDatasourceId;
@@ -41,13 +43,16 @@ public class DoraAnalysisJpaEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
-    private DoraAnalysisStatus status;
+    @Builder.Default
+    private DoraAnalysisStatus status = DoraAnalysisStatus.PENDING;
 
     @Column(name = "scheduler_enabled")
-    private Boolean schedulerEnabled;
+    @Builder.Default
+    private Boolean schedulerEnabled = true;
 
     @Column(name = "fetch_interval_minutes")
-    private Integer fetchIntervalMinutes;
+    @Builder.Default
+    private Integer fetchIntervalMinutes = 60;
 
     @Column(name = "next_sync_at")
     private Instant nextSyncAt;
@@ -59,30 +64,9 @@ public class DoraAnalysisJpaEntity {
     private String lastError;
 
     @Column(name = "total_deployments")
-    private Long totalDeployments;
-
-    // TODO: Consider extending BaseEntity for consistent audit fields
-@Column(name = "created_at", nullable = false, updatable = false)
-    private Instant createdAt;
-
-    @Column(name = "updated_at", nullable = false)
-    private Instant updatedAt;
+    @Builder.Default
+    private Long totalDeployments = 0L;
 
     @Column(name = "created_by")
     private String createdBy;
-
-    @PrePersist
-    protected void onCreate() {
-        if (createdAt == null) createdAt = Instant.now();
-        if (updatedAt == null) updatedAt = Instant.now();
-        if (status == null) status = DoraAnalysisStatus.PENDING;
-        if (schedulerEnabled == null) schedulerEnabled = true;
-        if (fetchIntervalMinutes == null) fetchIntervalMinutes = 60;
-        if (totalDeployments == null) totalDeployments = 0L;
-    }
-
-    @PreUpdate
-    protected void onUpdate() {
-        updatedAt = Instant.now();
-    }
 }

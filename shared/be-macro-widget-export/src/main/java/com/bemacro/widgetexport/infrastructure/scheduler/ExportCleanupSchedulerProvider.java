@@ -35,11 +35,11 @@ public class ExportCleanupSchedulerProvider {
                     try {
                         port.deleteJob(jobId);
                         totalCleaned++;
-                    } catch (Exception e) {
+                    } catch (RuntimeException e) {
                         log.warn("Failed to cleanup export job: {}", jobId, e);
                     }
                 }
-            } catch (Exception e) {
+            } catch (RuntimeException e) {
                 log.error("Export cleanup failed for namespace: {}", port.getNamespace(), e);
             }
         }

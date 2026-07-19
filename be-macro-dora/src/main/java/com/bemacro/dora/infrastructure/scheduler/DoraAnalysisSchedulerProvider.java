@@ -40,7 +40,7 @@ public class DoraAnalysisSchedulerProvider implements SchedulableAnalysisProvide
     public void triggerSync(UUID analysisId) {
         try {
             doraAnalysisService.triggerSync(analysisId);
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             log.warn("DORA analysis sync trigger failed for {}: {}", analysisId, e.getMessage());
             throw e;
         }
@@ -50,7 +50,7 @@ public class DoraAnalysisSchedulerProvider implements SchedulableAnalysisProvide
     public void triggerReanalysis(UUID analysisId) {
         try {
             doraAnalysisService.recalculateMetrics(analysisId);
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             log.warn("DORA analysis reanalysis trigger failed for {}: {}", analysisId, e.getMessage());
         }
     }

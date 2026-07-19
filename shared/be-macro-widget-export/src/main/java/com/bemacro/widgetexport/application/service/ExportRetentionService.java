@@ -31,7 +31,7 @@ public class ExportRetentionService {
             try {
                 port.deleteJob(jobId);
                 log.debug("Retention cleanup: deleted export job {} for user {}", jobId, createdBy);
-            } catch (Exception e) {
+            } catch (RuntimeException e) {
                 log.warn("Failed to delete export job {} during retention cleanup", jobId, e);
             }
         }

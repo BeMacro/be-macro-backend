@@ -6,6 +6,7 @@ import com.bemacro.bottleneck.application.port.output.BottleneckWidgetDataPort;
 import com.bemacro.bottleneck.domain.valueobject.BottleneckWidgetType;
 import com.bemacro.widget.application.dto.response.ComparisonValue;
 import com.bemacro.widget.application.dto.response.ScorecardWidgetData;
+import com.bemacro.statistics.StatisticsCalculator;
 import com.bemacro.widget.application.service.BaseWidgetProvider;
 import com.bemacro.widget.domain.WidgetType;
 import lombok.extern.slf4j.Slf4j;
@@ -17,9 +18,12 @@ import java.util.List;
 @Component
 public class HealthScoreWidgetProvider extends BaseWidgetProvider<ScorecardWidgetData, BottleneckWidgetRequest> {
 
+    private final StatisticsCalculator stats;
     private final List<BottleneckWidgetDataPort> dataPorts;
 
-    public HealthScoreWidgetProvider(List<BottleneckWidgetDataPort> dataPorts) {
+    public HealthScoreWidgetProvider(StatisticsCalculator stats, List<BottleneckWidgetDataPort> dataPorts) {
+        super(stats);
+        this.stats = stats;
         this.dataPorts = dataPorts;
     }
 

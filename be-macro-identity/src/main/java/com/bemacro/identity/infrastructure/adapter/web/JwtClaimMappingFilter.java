@@ -1,5 +1,6 @@
 package com.bemacro.identity.infrastructure.adapter.web;
 
+import com.bemacro.common.context.RequestContext;
 import com.bemacro.identity.application.port.output.ActiveScopeQueryPort;
 import com.bemacro.identity.application.service.JitProvisioningService;
 import com.bemacro.identity.model.security.CurrentUser;
@@ -35,48 +36,54 @@ public class JwtClaimMappingFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
 
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        RequestContext.setRequestId(RequestContext.generateRequestId());
 
-        if (authentication instanceof JwtAuthenticationToken jwtAuth) {
-            Jwt jwt = jwtAuth.getToken();
+        try {
+            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 
-            String subject = jwt.getSubject();
-            String email = jwt.getClaimAsString("email");
-            String name = jwt.getClaimAsString("name");
-            if (name == null) {
-                name = jwt.getClaimAsString("preferred_username");
-            }
+            if (authentication instanceof JwtAuthenticationToken jwtAuth) {
+                Jwt jwt = jwtAuth.getToken();
 
-            if (subject != null && email != null) {
-                UserSnapshot userSnapshot = jitProvisioningService.provision(subject, email, name);
-
-                if ("INACTIVE".equals(userSnapshot.status())) {
-                    SecurityContextHolder.clearContext();
-                    response.sendError(HttpServletResponse.SC_FORBIDDEN, "User account is deactivated");
-                    return;
+                String subject = jwt.getSubject();
+                String email = jwt.getClaimAsString("email");
+                String name = jwt.getClaimAsString("name");
+                if (name == null) {
+                    name = jwt.getClaimAsString("preferred_username");
                 }
 
-                CurrentUserImpl currentUser = new CurrentUserImpl(
-                        userSnapshot.id(), subject, userSnapshot.email(), userSnapshot.fullName(),
-                        activeScopeQueryPort.resolveActiveOrganizationId(userSnapshot.id()).orElse(null),
-                        activeScopeQueryPort.resolveActiveTeamId(userSnapshot.id()).orElse(null));
+                if (subject != null && email != null) {
+                    UserSnapshot userSnapshot = jitProvisioningService.provision(subject, email, name);
 
-                // Preserve original authorities from JWT
-                Collection<? extends GrantedAuthority> originalAuthorities = jwtAuth.getAuthorities();
-                List<GrantedAuthority> authorities = new ArrayList<>(originalAuthorities);
-                // Ensure ROLE_USER is present
-                if (authorities.stream().noneMatch(a -> a.getAuthority().equals("ROLE_USER"))) {
-                    authorities.add(new SimpleGrantedAuthority("ROLE_USER"));
+                    if ("INACTIVE".equals(userSnapshot.status())) {
+                        SecurityContextHolder.clearContext();
+                        response.sendError(HttpServletResponse.SC_FORBIDDEN, "User account is deactivated");
+                        return;
+                    }
+
+                    CurrentUserImpl currentUser = new CurrentUserImpl(
+                            userSnapshot.id(), subject, userSnapshot.email(), userSnapshot.fullName(),
+                            activeScopeQueryPort.resolveActiveOrganizationId(userSnapshot.id()).orElse(null),
+                            activeScopeQueryPort.resolveActiveTeamId(userSnapshot.id()).orElse(null));
+
+                    // Preserve original authorities from JWT
+                    Collection<? extends GrantedAuthority> originalAuthorities = jwtAuth.getAuthorities();
+                    List<GrantedAuthority> authorities = new ArrayList<>(originalAuthorities);
+                    // Ensure ROLE_USER is present
+                    if (authorities.stream().noneMatch(a -> a.getAuthority().equals("ROLE_USER"))) {
+                        authorities.add(new SimpleGrantedAuthority("ROLE_USER"));
+                    }
+
+                    JwtAuthenticationToken newAuth = new JwtAuthenticationToken(
+                            jwt, authorities, subject);
+                    newAuth.setDetails(currentUser);
+                    SecurityContextHolder.getContext().setAuthentication(newAuth);
                 }
-
-                JwtAuthenticationToken newAuth = new JwtAuthenticationToken(
-                        jwt, authorities, subject);
-                newAuth.setDetails(currentUser);
-                SecurityContextHolder.getContext().setAuthentication(newAuth);
             }
+
+            filterChain.doFilter(request, response);
+        } finally {
+            RequestContext.clear();
         }
-
-        filterChain.doFilter(request, response);
     }
 
     private record CurrentUserImpl(

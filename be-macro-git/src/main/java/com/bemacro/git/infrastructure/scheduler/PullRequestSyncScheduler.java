@@ -54,7 +54,7 @@ public class PullRequestSyncScheduler {
                     log.warn("Failed to sync {}: {}", ds.id(), result.getErrorMessage());
                 }
 
-            } catch (Exception e) {
+            } catch (RuntimeException e) {
                 log.warn("Failed to sync {}: {}", ds.id(), e.getMessage());
             }
         }

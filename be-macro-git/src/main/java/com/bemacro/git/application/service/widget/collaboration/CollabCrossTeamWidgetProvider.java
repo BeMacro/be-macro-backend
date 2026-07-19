@@ -1,5 +1,6 @@
 package com.bemacro.git.application.service.widget.collaboration;
 
+import com.bemacro.statistics.StatisticsCalculator;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.application.service.DevelopmentAnalysisSettingsService;
@@ -34,7 +35,7 @@ public class CollabCrossTeamWidgetProvider extends AbstractGitWidgetProvider<Col
             PullRequestRepository pullRequestRepository,
             DevelopmentAnalysisRepository analysisRepository,
             DevelopmentAnalysisSettingsService developmentAnalysisSettingsService) {
-        super(commitRepository, pullRequestRepository, analysisRepository, developmentAnalysisSettingsService);
+        super(commitRepository, pullRequestRepository, analysisRepository, developmentAnalysisSettingsService, stats);
     }
 
     @Override

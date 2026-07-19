@@ -9,6 +9,7 @@ import com.bemacro.access.domain.enums.RuleEffect;
 import com.bemacro.common.enums.EntityStatus;
 import com.bemacro.exception.InternalServerException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataAccessException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -91,7 +92,7 @@ public class CompositeRuleEvaluator {
             return policySetIds.stream()
                     .flatMap(psId -> ruleRepository.findActiveByPolicySetId(psId).stream())
                     .toList();
-        } catch (Exception e) {
+        } catch (DataAccessException e) {
             // Fail closed: a data-access failure while loading authorization rules must NOT be
             // silently swallowed (that would ignore potential DENY rules and effectively grant
             // access). Log and rethrow so the authorization check fails with an error.

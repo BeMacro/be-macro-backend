@@ -30,7 +30,7 @@ public abstract class BaseMessageConsumer<T> {
         try {
             processMessage(payload);
             log.info("Successfully processed message [{}] from queue: {}", messageId, queue);
-        } catch (Exception e) {
+        } catch (RuntimeException e) {
             log.error("Error processing message [{}] from queue: {}, error: {}",
                     messageId, queue, e.getMessage(), e);
             throw e; // Re-throw to trigger retry/DLQ

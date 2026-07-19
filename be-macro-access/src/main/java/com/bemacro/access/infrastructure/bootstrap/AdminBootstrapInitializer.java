@@ -96,7 +96,7 @@ public class AdminBootstrapInitializer implements CommandLineRunner {
         roleAssignmentService.assign(systemAdminRole.getId(), PRINCIPAL_USER, user.getId(), SCOPE_GLOBAL, null, user.getId());
 
         if (Objects.nonNull(temporaryPassword)) {
-            log.info("Bootstrap admin created: email={} temporaryPassword={} — change this password on first login", bootstrapAdminEmail, temporaryPassword);
+            log.debug("Bootstrap admin created: email={} temporaryPassword={} — change this password on first login", bootstrapAdminEmail, temporaryPassword);
         } else {
             log.info("Bootstrap admin {} assigned System Admin role (user already existed)", bootstrapAdminEmail);
         }
