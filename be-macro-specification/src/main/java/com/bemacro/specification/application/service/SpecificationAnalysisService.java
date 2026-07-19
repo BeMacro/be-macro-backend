@@ -11,8 +11,8 @@ import com.bemacro.specification.model.dto.SpecificationAnalysisRequest;
 import com.bemacro.specification.model.dto.SpecificationAnalysisResponse;
 import com.bemacro.specification.model.enums.AnalysisPlatform;
 import com.bemacro.specification.model.enums.AnalysisStatus;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,7 +27,6 @@ import java.util.UUID;
  * Service for managing Specification Analysis configurations.
  */
 @Service
-@RequiredArgsConstructor
 @Transactional
 @Slf4j
 public class SpecificationAnalysisService {
@@ -37,6 +36,19 @@ public class SpecificationAnalysisService {
     private final SpecificationBottleneckDetectionResultRepository bottleneckResultRepository;
     private final SpecificationAnalysisMapper mapper;
     private final SpecificationSyncService syncService;
+
+    public SpecificationAnalysisService(
+            SpecificationAnalysisRepository repository,
+            SpecificationItemRepository specificationItemRepository,
+            SpecificationBottleneckDetectionResultRepository bottleneckResultRepository,
+            SpecificationAnalysisMapper mapper,
+            @Lazy SpecificationSyncService syncService) {
+        this.repository = repository;
+        this.specificationItemRepository = specificationItemRepository;
+        this.bottleneckResultRepository = bottleneckResultRepository;
+        this.mapper = mapper;
+        this.syncService = syncService;
+    }
 
     // ═══════════════════════════════════════════════════════════════
     // CRUD OPERATIONS

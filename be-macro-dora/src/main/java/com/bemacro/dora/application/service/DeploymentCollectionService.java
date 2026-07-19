@@ -12,7 +12,6 @@ import com.bemacro.dora.presentation.dto.cicd.DeploymentResponse;
 import com.bemacro.exception.Assert;
 import com.bemacro.exception.ErrorCode;
 import com.bemacro.datasource.application.port.output.DatasourceQueryPort;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -26,7 +25,6 @@ import java.util.UUID;
 
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class DeploymentCollectionService {
 
     private final Map<String, CicdIntegrationPort> cicdProviders;
@@ -34,7 +32,22 @@ public class DeploymentCollectionService {
     private final DeploymentRepository deploymentRepository;
     private final DoraAnalysisRepository analysisRepository;
     private final DeploymentSyncStateRepository syncStateRepository;
-    private final @Lazy DeploymentCollectionService self;
+    private final DeploymentCollectionService self;
+
+    public DeploymentCollectionService(
+            Map<String, CicdIntegrationPort> cicdProviders,
+            DatasourceQueryPort datasourceQueryPort,
+            DeploymentRepository deploymentRepository,
+            DoraAnalysisRepository analysisRepository,
+            DeploymentSyncStateRepository syncStateRepository,
+            @Lazy DeploymentCollectionService self) {
+        this.cicdProviders = cicdProviders;
+        this.datasourceQueryPort = datasourceQueryPort;
+        this.deploymentRepository = deploymentRepository;
+        this.analysisRepository = analysisRepository;
+        this.syncStateRepository = syncStateRepository;
+        this.self = self;
+    }
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public int collectDeployments(UUID analysisId) {
