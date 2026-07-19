@@ -5,7 +5,7 @@ import com.bemacro.dora.presentation.dto.cicd.PipelineRunResponse;
 import com.bemacro.dora.presentation.dto.cicd.PipelineStageResponse;
 import com.bemacro.http.engine.FetchContext;
 import com.bemacro.http.parser.IntegrationParseUtils;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 
 import java.time.Instant;
 import java.util.ArrayList;

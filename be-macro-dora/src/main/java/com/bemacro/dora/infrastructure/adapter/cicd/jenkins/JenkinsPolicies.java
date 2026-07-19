@@ -6,7 +6,7 @@ import com.bemacro.http.engine.FetchContext;
 import com.bemacro.http.engine.FetchPolicy;
 import com.bemacro.http.engine.PaginationType;
 import com.bemacro.http.client.HeaderFactories;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 
 final class JenkinsPolicies {
 
