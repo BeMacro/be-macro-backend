@@ -1,5 +1,6 @@
 package com.bemacro.identity.infrastructure.adapter.web;
 
+import com.bemacro.identity.application.port.output.ActiveScopeQueryPort;
 import com.bemacro.identity.application.service.JitProvisioningService;
 import com.bemacro.identity.model.security.CurrentUser;
 import com.bemacro.identity.model.security.UserSnapshot;
@@ -28,6 +29,7 @@ import java.util.List;
 public class JwtClaimMappingFilter extends OncePerRequestFilter {
 
     private final JitProvisioningService jitProvisioningService;
+    private final ActiveScopeQueryPort activeScopeQueryPort;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
@@ -55,7 +57,9 @@ public class JwtClaimMappingFilter extends OncePerRequestFilter {
                 }
 
                 CurrentUserImpl currentUser = new CurrentUserImpl(
-                        userSnapshot.id(), subject, userSnapshot.email(), userSnapshot.fullName());
+                        userSnapshot.id(), subject, userSnapshot.email(), userSnapshot.fullName(),
+                        activeScopeQueryPort.resolveActiveOrganizationId(userSnapshot.id()).orElse(null),
+                        activeScopeQueryPort.resolveActiveTeamId(userSnapshot.id()).orElse(null));
 
                 // Preserve original authorities from JWT
                 Collection<? extends GrantedAuthority> originalAuthorities = jwtAuth.getAuthorities();
@@ -76,7 +80,8 @@ public class JwtClaimMappingFilter extends OncePerRequestFilter {
     }
 
     private record CurrentUserImpl(
-            java.util.UUID id, String subject, String email, String displayName
+            java.util.UUID id, String subject, String email, String displayName,
+            java.util.UUID activeOrganizationId, java.util.UUID activeTeamId
     ) implements CurrentUser {
         @Override
         public java.util.UUID getId() { return id; }
@@ -87,8 +92,8 @@ public class JwtClaimMappingFilter extends OncePerRequestFilter {
         @Override
         public String getDisplayName() { return displayName; }
         @Override
-        public java.util.UUID getActiveOrganizationId() { return null; }
+        public java.util.UUID getActiveOrganizationId() { return activeOrganizationId; }
         @Override
-        public java.util.UUID getActiveTeamId() { return null; }
+        public java.util.UUID getActiveTeamId() { return activeTeamId; }
     }
 }

@@ -1,5 +1,6 @@
 package com.bemacro.identity.infrastructure.adapter.web;
 
+import com.bemacro.identity.application.port.output.ActiveScopeQueryPort;
 import com.bemacro.identity.application.service.JitProvisioningService;
 import com.bemacro.identity.model.security.CurrentUser;
 import com.bemacro.identity.model.security.CurrentUserProvider;
@@ -25,6 +26,7 @@ import java.util.UUID;
 public class SecurityContextCurrentUserProvider implements CurrentUserProvider {
 
     private final JitProvisioningService jitProvisioningService;
+    private final ActiveScopeQueryPort activeScopeQueryPort;
 
     @Override
     public Optional<CurrentUser> getCurrentUser() {
@@ -66,10 +68,14 @@ public class SecurityContextCurrentUserProvider implements CurrentUserProvider {
         if ("INACTIVE".equals(userSnapshot.status())) {
             return Optional.empty();
         }
-        return Optional.of(new ResolvedCurrentUser(userSnapshot.id(), subject, userSnapshot.email(), userSnapshot.fullName()));
+        return Optional.of(new ResolvedCurrentUser(
+                userSnapshot.id(), subject, userSnapshot.email(), userSnapshot.fullName(),
+                activeScopeQueryPort.resolveActiveOrganizationId(userSnapshot.id()).orElse(null),
+                activeScopeQueryPort.resolveActiveTeamId(userSnapshot.id()).orElse(null)));
     }
 
-    private record ResolvedCurrentUser(UUID id, String subject, String email, String displayName) implements CurrentUser {
+    private record ResolvedCurrentUser(UUID id, String subject, String email, String displayName,
+                                       UUID activeOrganizationId, UUID activeTeamId) implements CurrentUser {
         @Override
         public UUID getId() { return id; }
         @Override
@@ -79,8 +85,8 @@ public class SecurityContextCurrentUserProvider implements CurrentUserProvider {
         @Override
         public String getDisplayName() { return displayName; }
         @Override
-        public UUID getActiveOrganizationId() { return null; }
+        public UUID getActiveOrganizationId() { return activeOrganizationId; }
         @Override
-        public UUID getActiveTeamId() { return null; }
+        public UUID getActiveTeamId() { return activeTeamId; }
     }
 }
