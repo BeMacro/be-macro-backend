@@ -4,7 +4,7 @@ import com.bemacro.scheduler.application.dto.SchedulerSettingsDto;
 import com.bemacro.scheduler.application.dto.UpdateSchedulerSettingsRequest;
 import com.bemacro.scheduler.application.port.output.SchedulerSettingsRepository;
 import com.bemacro.scheduler.application.port.output.SchedulerSettingsRepositoryRegistry;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
