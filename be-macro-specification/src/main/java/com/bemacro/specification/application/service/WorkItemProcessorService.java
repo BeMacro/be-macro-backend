@@ -12,9 +12,9 @@ import com.bemacro.specification.application.port.output.SpecificationAnalysisRe
 import com.bemacro.specification.application.port.output.SpecificationItemRepository;
 import com.bemacro.specification.application.port.output.WorkItemSourceRepository;
 import com.bemacro.specification.model.enums.AnalysisStatus;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.MapUtils;
@@ -180,7 +180,7 @@ public class WorkItemProcessorService {
 
             return item;
 
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.error("Failed to parse JSON for source {}", source.getId(), e);
             return null;
         }
@@ -248,7 +248,7 @@ public class WorkItemProcessorService {
     private String toJson(Object value) {
         try {
             return objectMapper.writeValueAsString(value);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.warn("Failed to serialize to JSON", e);
             return null;
         }

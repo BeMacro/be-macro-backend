@@ -9,7 +9,7 @@ import com.bemacro.specification.presentation.dto.board.Project;
 import com.bemacro.specification.presentation.dto.board.Sprint;
 import com.bemacro.specification.presentation.dto.board.Team;
 import com.bemacro.specification.presentation.dto.board.WorkItem;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -59,7 +59,7 @@ public final class AzureBoardMappers {
 
                 JsonNode stateMappings = column.path("stateMappings");
                 if (stateMappings.isObject()) {
-                    stateMappings.fieldNames().forEachRemaining(workItemType -> {
+                    stateMappings.propertyNames().forEach(workItemType -> {
                         String stateName = stateMappings.path(workItemType).asText();
                         statuses.add(BoardStatus.builder()
                                 .id(stateName)
@@ -176,7 +176,7 @@ public final class AzureBoardMappers {
 
     private static Map<String, Object> buildFieldMap(JsonNode fieldsNode) {
         Map<String, Object> fieldMap = new HashMap<>();
-        fieldsNode.fieldNames().forEachRemaining(fieldName -> {
+        fieldsNode.propertyNames().forEach(fieldName -> {
             JsonNode value = fieldsNode.path(fieldName);
             if (value.isTextual()) {
                 fieldMap.put(fieldName, value.asText());

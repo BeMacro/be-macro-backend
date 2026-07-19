@@ -10,7 +10,7 @@ import com.bemacro.specification.presentation.dto.board.Priority;
 import com.bemacro.specification.presentation.dto.board.Project;
 import com.bemacro.specification.presentation.dto.board.Sprint;
 import com.bemacro.specification.presentation.dto.board.WorkItem;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 
 import java.time.Instant;
 import java.util.ArrayList;

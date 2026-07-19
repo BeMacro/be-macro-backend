@@ -12,7 +12,7 @@ import com.bemacro.specification.presentation.dto.board.BoardStatus;
 import com.bemacro.specification.presentation.dto.board.Project;
 import com.bemacro.specification.presentation.dto.board.Sprint;
 import com.bemacro.specification.presentation.dto.board.WorkItem;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
