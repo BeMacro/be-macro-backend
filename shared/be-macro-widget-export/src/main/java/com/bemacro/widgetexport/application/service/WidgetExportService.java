@@ -10,8 +10,8 @@ import com.bemacro.widgetexport.domain.exception.ExportErrorCode;
 import com.bemacro.widgetexport.domain.exception.ExportException;
 import com.bemacro.widgetexport.domain.model.ExportHistoryInfo;
 import com.bemacro.widgetexport.domain.model.ExportJobInfo;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.scheduling.annotation.Async;
@@ -309,7 +309,7 @@ public class WidgetExportService {
                     "search", Objects.nonNull(request.getSearch()) ? request.getSearch() : ""
             );
             return objectMapper.writeValueAsString(filterData);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.warn("Failed to serialize filters for export request", e);
             return "{}";
         }

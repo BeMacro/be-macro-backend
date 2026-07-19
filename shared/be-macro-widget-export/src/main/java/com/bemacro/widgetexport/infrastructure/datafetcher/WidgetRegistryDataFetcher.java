@@ -7,7 +7,7 @@ import com.bemacro.widget.application.dto.response.WidgetData;
 import com.bemacro.widget.application.service.WidgetRegistry;
 import com.bemacro.widgetexport.application.model.ExportRequest;
 import com.bemacro.widgetexport.application.port.output.WidgetDataFetcher;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
