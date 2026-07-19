@@ -5,9 +5,9 @@ import com.bemacro.organization.domain.entity.TeamScoreCard;
 import com.bemacro.organization.infrastructure.adapter.persistence.entity.TeamScoreCardJpaEntity;
 import com.bemacro.organization.infrastructure.adapter.persistence.repository.TeamScoreCardJpaRepository;
 import com.bemacro.organization.infrastructure.adapter.persistence.specification.TeamScoreCardSpecificationFactory;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -61,7 +61,7 @@ public class TeamScoreCardPersistenceAdapter implements TeamScoreCardRepository 
                 Map<String, List<String>> map = objectMapper.readValue(
                     entity.getSelections(), new TypeReference<>() {});
                 card.setSelections(map);
-            } catch (JsonProcessingException e) {
+            } catch (JacksonException e) {
                 card.setSelections(new HashMap<>());
             }
         }
@@ -74,7 +74,7 @@ public class TeamScoreCardPersistenceAdapter implements TeamScoreCardRepository 
         entity.setTeamId(domain.getTeamId());
         try {
             entity.setSelections(objectMapper.writeValueAsString(domain.getSelections()));
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             entity.setSelections("{}");
         }
         return entity;
