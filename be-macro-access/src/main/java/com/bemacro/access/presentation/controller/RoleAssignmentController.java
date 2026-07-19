@@ -5,6 +5,7 @@ import com.bemacro.access.domain.entity.RoleAssignment;
 import com.bemacro.access.presentation.dto.RoleAssignmentResponse;
 import com.bemacro.access.presentation.request.CreateRoleAssignmentRequest;
 import com.bemacro.common.model.ApiResponse;
+import com.bemacro.identity.model.security.RequirePermission;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -21,6 +22,7 @@ public class RoleAssignmentController {
     private final RoleAssignmentService assignmentService;
 
     @PostMapping
+    @RequirePermission("access.assignment.manage")
     public ResponseEntity<ApiResponse<RoleAssignmentResponse>> assign(@RequestBody CreateRoleAssignmentRequest request) {
         RoleAssignment assignment = assignmentService.assign(
                 request.roleId(), request.principalType(), request.principalId(),
@@ -29,11 +31,13 @@ public class RoleAssignmentController {
     }
 
     @GetMapping("/{id}")
+    @RequirePermission("access.assignment.view")
     public ApiResponse<RoleAssignmentResponse> getById(@PathVariable UUID id) {
         return ApiResponse.success(toResponse(assignmentService.findById(id)));
     }
 
     @GetMapping
+    @RequirePermission("access.assignment.view")
     public ApiResponse<List<RoleAssignmentResponse>> findByPrincipal(
             @RequestParam String principalType, @RequestParam UUID principalId) {
         return ApiResponse.success(assignmentService.findByPrincipal(principalType, principalId).stream()
@@ -41,6 +45,7 @@ public class RoleAssignmentController {
     }
 
     @GetMapping("/scope")
+    @RequirePermission("access.assignment.view")
     public ApiResponse<List<RoleAssignmentResponse>> findByScope(
             @RequestParam String scopeType, @RequestParam UUID scopeId) {
         return ApiResponse.success(assignmentService.findByScope(scopeType, scopeId).stream()
@@ -48,6 +53,7 @@ public class RoleAssignmentController {
     }
 
     @DeleteMapping("/{id}")
+    @RequirePermission("access.assignment.manage")
     public ResponseEntity<Void> unassign(@PathVariable UUID id) {
         assignmentService.unassign(id);
         return ResponseEntity.noContent().build();

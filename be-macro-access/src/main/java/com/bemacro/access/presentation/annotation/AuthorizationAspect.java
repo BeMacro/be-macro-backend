@@ -2,6 +2,7 @@ package com.bemacro.access.presentation.annotation;
 
 import com.bemacro.access.application.port.input.AuthorizationService;
 import com.bemacro.access.presentation.context.RequestScopeContext;
+import com.bemacro.exception.UnauthorizedException;
 import com.bemacro.identity.model.security.CurrentUser;
 import com.bemacro.identity.model.security.CurrentUserProvider;
 import com.bemacro.identity.model.security.RequirePermission;
@@ -28,7 +29,7 @@ public class AuthorizationAspect {
         Optional<CurrentUser> currentUserOpt = currentUserProvider.getCurrentUser();
 
         if (currentUserOpt.isEmpty()) {
-            return joinPoint.proceed();
+            throw new UnauthorizedException("error.authenticationRequired");
         }
 
         CurrentUser currentUser = currentUserOpt.get();

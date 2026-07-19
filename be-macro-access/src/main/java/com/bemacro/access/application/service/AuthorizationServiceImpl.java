@@ -7,6 +7,7 @@ import com.bemacro.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -31,5 +32,10 @@ public class AuthorizationServiceImpl implements AuthorizationService {
     @Override
     public AuthorizationDecision simulate(String capabilityKey, UUID userId, UUID organizationId, UUID teamId, String moduleType) {
         return evaluator.evaluate(capabilityKey, userId, organizationId, teamId, moduleType);
+    }
+
+    @Override
+    public Set<String> myPermissions(UUID userId, UUID organizationId) {
+        return evaluator.resolveEffectiveCapabilityKeys(userId, organizationId);
     }
 }

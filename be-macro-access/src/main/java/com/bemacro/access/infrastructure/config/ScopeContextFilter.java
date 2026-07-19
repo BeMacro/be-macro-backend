@@ -26,6 +26,8 @@ public class ScopeContextFilter extends OncePerRequestFilter {
         "/api/v1/teams/([0-9a-fA-F-]+)");
     private static final Pattern ORG_TEAM_PATTERN = Pattern.compile(
         "/api/v1/organizations/([0-9a-fA-F-]+)/teams/([0-9a-fA-F-]+)");
+    private static final Pattern TEAMS_BY_ORG_PATTERN = Pattern.compile(
+        "/api/v1/teams/organization/([0-9a-fA-F-]+)");
 
     private static final Map<String, String> MODULE_PREFIXES = Map.ofEntries(
         Map.entry("/api/v1/dora/", "dora"),
@@ -55,6 +57,14 @@ public class ScopeContextFilter extends OncePerRequestFilter {
         if (orgTeamMatcher.find()) {
             scopeContext.setOrganizationId(parseUuid(orgTeamMatcher.group(1)));
             scopeContext.setTeamId(parseUuid(orgTeamMatcher.group(2)));
+            scopeContext.setModuleType(resolveModuleType(path));
+            filterChain.doFilter(request, response);
+            return;
+        }
+
+        var teamsByOrgMatcher = TEAMS_BY_ORG_PATTERN.matcher(path);
+        if (teamsByOrgMatcher.find()) {
+            scopeContext.setOrganizationId(parseUuid(teamsByOrgMatcher.group(1)));
             scopeContext.setModuleType(resolveModuleType(path));
             filterChain.doFilter(request, response);
             return;

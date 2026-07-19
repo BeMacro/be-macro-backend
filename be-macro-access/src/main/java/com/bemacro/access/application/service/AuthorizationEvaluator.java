@@ -11,6 +11,7 @@ import com.bemacro.access.domain.entity.RoleAssignment;
 import com.bemacro.access.domain.valueobject.CapabilityKey;
 import com.bemacro.access.domain.valueobject.ModuleScope;
 import com.bemacro.access.domain.valueobject.VisibilityScope;
+import com.bemacro.identity.model.security.TeamVisibilityPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -19,7 +20,7 @@ import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
-public class AuthorizationEvaluator {
+public class AuthorizationEvaluator implements TeamVisibilityPort {
 
     private final AccessRoleAssignmentRepository assignmentRepository;
     private final AccessRoleRepository roleRepository;
@@ -128,6 +129,15 @@ public class AuthorizationEvaluator {
                                 matchedScope = "INHERITED_SUBTREE";
                             }
                         }
+                    } else if (organizationId != null) {
+                        // No specific target team (an org-level list/enumeration endpoint) — a team-scoped
+                        // assignment within the queried org is enough to pass the capability gate; which
+                        // specific rows the caller actually sees is handled separately by row-level filtering.
+                        UUID assignmentTeamOrgId = organizationQueryPort.findTeamOrganizationId(assignment.getScopeId());
+                        if (organizationId.equals(assignmentTeamOrgId)) {
+                            match = true;
+                            matchedScope = "ORG_LIST_TEAM_SCOPED";
+                        }
                     }
                 }
             }
@@ -168,6 +178,102 @@ public class AuthorizationEvaluator {
             .allowed(false)
             .reason("Default deny - no matching role assignment or rule found")
             .build();
+    }
+
+    public Set<String> resolveEffectiveCapabilityKeys(UUID userId, UUID organizationId) {
+        List<RoleAssignment> userAssignments = assignmentRepository.findByPrincipal(PRINCIPAL_USER, userId);
+
+        List<UUID> userTeamIds = userAssignments.stream()
+                .filter(a -> SCOPE_TEAM.equals(a.getScopeType()))
+                .map(RoleAssignment::getScopeId)
+                .filter(Objects::nonNull)
+                .toList();
+
+        List<RoleAssignment> allAssignments = new ArrayList<>(userAssignments);
+        for (UUID teamId : userTeamIds) {
+            allAssignments.addAll(assignmentRepository.findByPrincipal(PRINCIPAL_TEAM, teamId));
+        }
+
+        Set<UUID> roleIds = allAssignments.stream()
+                .filter(a -> SCOPE_GLOBAL.equals(a.getScopeType())
+                        || (SCOPE_ORGANIZATION.equals(a.getScopeType()) && organizationId != null && organizationId.equals(a.getScopeId()))
+                        || SCOPE_TEAM.equals(a.getScopeType()))
+                .map(RoleAssignment::getRoleId)
+                .collect(Collectors.toSet());
+
+        Set<String> capabilityKeys = new HashSet<>();
+        for (UUID roleId : roleIds) {
+            roleRepository.findById(roleId)
+                    .filter(role -> "ACTIVE".equals(role.getStatus()))
+                    .ifPresent(role -> {
+                        List<UUID> capIds = roleRepository.findCapabilityIdsByRoleId(role.getId());
+                        for (UUID capId : capIds) {
+                            capabilityRepository.findById(capId).ifPresent(cap -> capabilityKeys.add(cap.getKey()));
+                        }
+                    });
+        }
+        return capabilityKeys;
+    }
+
+    /**
+     * Resolves the set of team ids visible to a user within an organization, based on their
+     * active role assignments' visibilityScope. Optional.empty() means unrestricted (the user
+     * has at least one assignment granting FULL_TREE visibility) — callers should skip filtering
+     * in that case rather than treating an empty Optional as "no teams visible".
+     */
+    @Override
+    public Optional<Set<UUID>> resolveVisibleTeamIds(UUID userId, UUID organizationId) {
+        List<RoleAssignment> userAssignments = assignmentRepository.findByPrincipal(PRINCIPAL_USER, userId);
+
+        List<UUID> userTeamIds = userAssignments.stream()
+                .filter(a -> SCOPE_TEAM.equals(a.getScopeType()))
+                .map(RoleAssignment::getScopeId)
+                .filter(Objects::nonNull)
+                .toList();
+
+        List<RoleAssignment> allAssignments = new ArrayList<>(userAssignments);
+        for (UUID teamId : userTeamIds) {
+            allAssignments.addAll(assignmentRepository.findByPrincipal(PRINCIPAL_TEAM, teamId));
+        }
+
+        Set<UUID> visibleTeamIds = new HashSet<>();
+        for (RoleAssignment assignment : allAssignments) {
+            boolean assignmentInScope = SCOPE_GLOBAL.equals(assignment.getScopeType())
+                    || (SCOPE_ORGANIZATION.equals(assignment.getScopeType()) && organizationId != null && organizationId.equals(assignment.getScopeId()))
+                    || SCOPE_TEAM.equals(assignment.getScopeType());
+            if (!assignmentInScope) continue;
+
+            Role role = roleRepository.findById(assignment.getRoleId()).orElse(null);
+            if (role == null || !"ACTIVE".equals(role.getStatus())) continue;
+
+            VisibilityScope visibilityScope = role.getVisibilityScope();
+            if (visibilityScope == VisibilityScope.FULL_TREE || SCOPE_GLOBAL.equals(assignment.getScopeType())) {
+                return Optional.empty();
+            }
+            if (!SCOPE_TEAM.equals(assignment.getScopeType())) {
+                // ORGANIZATION-scoped assignments without FULL_TREE don't grant any specific team visibility on their own
+                continue;
+            }
+
+            UUID assignedTeamId = assignment.getScopeId();
+            switch (visibilityScope) {
+                case OWN_TEAM_ONLY -> visibleTeamIds.add(assignedTeamId);
+                case DESCENDANTS -> {
+                    visibleTeamIds.add(assignedTeamId);
+                    visibleTeamIds.addAll(organizationQueryPort.findDescendantTeamIds(assignedTeamId));
+                }
+                case SAME_BRANCH -> {
+                    UUID rootTeamId = organizationQueryPort.findRootTeamId(assignedTeamId);
+                    visibleTeamIds.add(rootTeamId);
+                    visibleTeamIds.addAll(organizationQueryPort.findDescendantTeamIds(rootTeamId));
+                }
+                case FULL_TREE -> {
+                    return Optional.empty();
+                }
+            }
+        }
+
+        return Optional.of(visibleTeamIds);
     }
 
     private boolean isDepthInRoleScope(Integer depth, Role role) {

@@ -24,7 +24,15 @@ public class RolePersistenceAdapter implements AccessRoleRepository {
 
     @Override
     public Role save(Role role) {
-        return mapper.toDomain(jpaRepository.save(mapper.toJpaEntity(role)));
+        RoleJpaEntity jpaEntity = mapper.toJpaEntity(role);
+        // The domain entity carries no @Version; without copying the current DB version onto
+        // the freshly-mapped (detached) entity, Hibernate can't tell an update from an insert
+        // and rejects the save with "Detached entity ... uninitialized version value".
+        if (role.getId() != null) {
+            jpaRepository.findById(role.getId())
+                    .ifPresent(existing -> jpaEntity.setVersion(existing.getVersion()));
+        }
+        return mapper.toDomain(jpaRepository.save(jpaEntity));
     }
 
     @Override

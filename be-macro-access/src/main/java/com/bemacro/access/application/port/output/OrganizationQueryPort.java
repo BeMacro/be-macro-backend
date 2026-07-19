@@ -14,4 +14,8 @@ public interface OrganizationQueryPort {
     Set<UUID> findSiblingTeamIds(UUID teamId);
 
     boolean areTeamsInSameOrganization(UUID teamId1, UUID teamId2);
+
+    UUID findRootTeamId(UUID teamId);
+
+    UUID findTeamOrganizationId(UUID teamId);
 }

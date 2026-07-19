@@ -7,6 +7,8 @@ import com.bemacro.domain.entity.BaseEntity;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.util.Set;
 import java.util.UUID;
@@ -50,6 +52,7 @@ public class RoleJpaEntity extends BaseEntity {
     @Column(name = "module_scope")
     private Set<ModuleScope> moduleScopes;
 
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "condition_tree", columnDefinition = "jsonb")
     private String conditionTree;
 }

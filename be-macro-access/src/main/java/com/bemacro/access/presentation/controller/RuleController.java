@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.UUID;
 
-@RestController
+@RestController("accessRuleController")
 @RequestMapping("/api/v1/access/rules")
 @RequiredArgsConstructor
 public class RuleController {

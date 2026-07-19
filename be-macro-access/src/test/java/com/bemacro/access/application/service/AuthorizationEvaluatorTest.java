@@ -60,7 +60,7 @@ class AuthorizationEvaluatorTest {
         void noAssignments_shouldDeny() {
             when(assignmentRepository.findByPrincipal("USER", userId)).thenReturn(List.of());
 
-            AuthorizationDecision decision = evaluator.evaluate("team.metric.read", userId, orgId, teamId);
+            AuthorizationDecision decision = evaluator.evaluate("team.metric.read", userId, orgId, teamId, "TEAM");
 
             assertThat(decision.isAllowed()).isFalse();
             assertThat(decision.getReason()).contains("Default deny");
@@ -82,7 +82,7 @@ class AuthorizationEvaluatorTest {
             when(capabilityRepository.findByKey(any())).thenReturn(Optional.of(createCapability(capabilityId)));
             when(organizationQueryPort.findAncestorTeamIds(teamId)).thenReturn(Set.of(parentTeamId));
 
-            AuthorizationDecision decision = evaluator.evaluate("team.metric.read", userId, orgId, teamId);
+            AuthorizationDecision decision = evaluator.evaluate("team.metric.read", userId, orgId, teamId, "TEAM");
 
             assertThat(decision.isAllowed()).isTrue();
             assertThat(decision.getMatchedScope()).isEqualTo("INHERITED_SUBTREE");
@@ -105,7 +105,7 @@ class AuthorizationEvaluatorTest {
             when(capabilityRepository.findByKey(any())).thenReturn(Optional.of(createCapability(capabilityId)));
             when(organizationQueryPort.findAncestorTeamIds(siblingTeamId)).thenReturn(Set.of());
 
-            AuthorizationDecision decision = evaluator.evaluate("team.metric.read", userId, orgId, siblingTeamId);
+            AuthorizationDecision decision = evaluator.evaluate("team.metric.read", userId, orgId, siblingTeamId, "TEAM");
 
             assertThat(decision.isAllowed()).isFalse();
         }
@@ -131,7 +131,7 @@ class AuthorizationEvaluatorTest {
                             .reason("Composite rule DENY matched: outsource-deny-rule")
                             .build()));
 
-            AuthorizationDecision decision = evaluator.evaluate("team.metric.read", userId, orgId, teamId);
+            AuthorizationDecision decision = evaluator.evaluate("team.metric.read", userId, orgId, teamId, "TEAM");
 
             assertThat(decision.isAllowed()).isFalse();
             assertThat(decision.getMatchedRuleName()).isEqualTo("outsource-deny-rule");
@@ -152,7 +152,7 @@ class AuthorizationEvaluatorTest {
             when(roleRepository.findCapabilityIdsByRoleId(roleId)).thenReturn(List.of(capabilityId));
             when(capabilityRepository.findByKey(any())).thenReturn(Optional.of(createCapability(capabilityId)));
 
-            AuthorizationDecision decision = evaluator.evaluate("team.metric.read", userId, orgId, null);
+            AuthorizationDecision decision = evaluator.evaluate("team.metric.read", userId, orgId, null, "TEAM");
 
             assertThat(decision.isAllowed()).isTrue();
             assertThat(decision.getMatchedRoleName()).isEqualTo("CUSTOM_ROLE");

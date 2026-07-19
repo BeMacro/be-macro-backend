@@ -6,6 +6,7 @@ import com.bemacro.access.presentation.dto.RoleResponse;
 import com.bemacro.access.presentation.request.CreateRoleRequest;
 import com.bemacro.access.presentation.request.UpdateRoleRequest;
 import com.bemacro.common.model.ApiResponse;
+import com.bemacro.identity.model.security.RequirePermission;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,6 +23,7 @@ public class RoleController {
     private final RoleService roleService;
 
     @PostMapping
+    @RequirePermission("access.role.manage")
     public ResponseEntity<ApiResponse<RoleResponse>> create(@RequestBody CreateRoleRequest request) {
         Role role = roleService.create(request.name(), request.description(), request.organizationId(),
             request.capabilityIds(), request.hierarchyScopeMin(), request.hierarchyScopeMax(),
@@ -30,28 +32,33 @@ public class RoleController {
     }
 
     @GetMapping("/{id}")
+    @RequirePermission("access.role.view")
     public ApiResponse<RoleResponse> getById(@PathVariable UUID id) {
         return ApiResponse.success(toResponse(roleService.findById(id)));
     }
 
     @GetMapping
+    @RequirePermission("access.role.view")
     public ApiResponse<List<RoleResponse>> getByOrganization(@RequestParam UUID organizationId) {
         return ApiResponse.success(roleService.findByOrganizationId(organizationId).stream()
                 .map(this::toResponse).toList());
     }
 
     @GetMapping("/available")
+    @RequirePermission("access.role.view")
     public ApiResponse<List<RoleResponse>> getAvailable(@RequestParam UUID organizationId) {
         return ApiResponse.success(roleService.findAvailableForOrg(organizationId).stream()
                 .map(this::toResponse).toList());
     }
 
     @GetMapping("/{id}/capabilities")
+    @RequirePermission("access.role.view")
     public ApiResponse<List<UUID>> getCapabilities(@PathVariable UUID id) {
         return ApiResponse.success(roleService.getCapabilityIds(id));
     }
 
     @PutMapping("/{id}")
+    @RequirePermission("access.role.manage")
     public ApiResponse<RoleResponse> update(@PathVariable UUID id, @RequestBody UpdateRoleRequest request) {
         return ApiResponse.success(toResponse(roleService.update(id, request.name(), request.description(),
             request.capabilityIds(), request.hierarchyScopeMin(), request.hierarchyScopeMax(),
@@ -59,6 +66,7 @@ public class RoleController {
     }
 
     @DeleteMapping("/{id}")
+    @RequirePermission("access.role.manage")
     public ResponseEntity<Void> delete(@PathVariable UUID id) {
         roleService.delete(id);
         return ResponseEntity.noContent().build();

@@ -71,4 +71,23 @@ public class OrganizationQueryPersistenceAdapter implements OrganizationQueryPor
         query.setParameter("teamId2", teamId2);
         return ((Number) query.getSingleResult()).intValue() > 0;
     }
+
+    @Override
+    public UUID findRootTeamId(UUID teamId) {
+        Query query = entityManager.createNativeQuery(
+            "SELECT ta.ancestor_id FROM team_ancestors ta JOIN teams t ON t.id = ta.ancestor_id " +
+            "WHERE ta.team_id = :teamId AND t.parent_team_id IS NULL");
+        query.setParameter("teamId", teamId);
+        List<Object> result = query.getResultList();
+        return result.isEmpty() ? teamId : (UUID) result.get(0);
+    }
+
+    @Override
+    public UUID findTeamOrganizationId(UUID teamId) {
+        Query query = entityManager.createNativeQuery(
+            "SELECT org_id FROM teams WHERE id = :teamId");
+        query.setParameter("teamId", teamId);
+        List<Object> result = query.getResultList();
+        return result.isEmpty() ? null : (UUID) result.get(0);
+    }
 }
