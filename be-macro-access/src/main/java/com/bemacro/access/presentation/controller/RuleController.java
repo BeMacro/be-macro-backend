@@ -8,6 +8,7 @@ import com.bemacro.access.presentation.dto.RuleResponse;
 import com.bemacro.access.presentation.request.CreatePolicySetRequest;
 import com.bemacro.access.presentation.request.CreateRuleRequest;
 import com.bemacro.common.model.ApiResponse;
+import com.bemacro.identity.model.security.RequirePermission;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -26,23 +27,27 @@ public class RuleController {
     // ==================== Policy Sets ====================
 
     @PostMapping("/policy-sets")
+    @RequirePermission("access.rule.manage")
     public ResponseEntity<ApiResponse<PolicySetResponse>> createPolicySet(@RequestBody CreatePolicySetRequest request) {
         AuthorizationPolicySet ps = ruleService.createPolicySet(request.organizationId(), request.name());
         return new ResponseEntity<>(ApiResponse.success(toPolicySetResponse(ps)), HttpStatus.CREATED);
     }
 
     @GetMapping("/policy-sets/{id}")
+    @RequirePermission("access.rule.view")
     public ApiResponse<PolicySetResponse> getPolicySet(@PathVariable UUID id) {
         return ApiResponse.success(toPolicySetResponse(ruleService.findPolicySetById(id)));
     }
 
     @GetMapping("/policy-sets")
+    @RequirePermission("access.rule.view")
     public ApiResponse<List<PolicySetResponse>> getPolicySets(@RequestParam UUID organizationId) {
         return ApiResponse.success(ruleService.findPolicySetsByOrganization(organizationId).stream()
                 .map(this::toPolicySetResponse).toList());
     }
 
     @DeleteMapping("/policy-sets/{id}")
+    @RequirePermission("access.rule.manage")
     public ResponseEntity<Void> deletePolicySet(@PathVariable UUID id) {
         ruleService.deletePolicySet(id);
         return ResponseEntity.noContent().build();
@@ -51,6 +56,7 @@ public class RuleController {
     // ==================== Rules ====================
 
     @PostMapping
+    @RequirePermission("access.rule.manage")
     public ResponseEntity<ApiResponse<RuleResponse>> createRule(@RequestBody CreateRuleRequest request) {
         AuthorizationRule rule = ruleService.createRule(
                 request.policySetId(), request.name(), request.capabilityId(),
@@ -59,27 +65,32 @@ public class RuleController {
     }
 
     @GetMapping("/{id}")
+    @RequirePermission("access.rule.view")
     public ApiResponse<RuleResponse> getRule(@PathVariable UUID id) {
         return ApiResponse.success(toRuleResponse(ruleService.findRuleById(id)));
     }
 
     @GetMapping("/policy-set/{policySetId}")
+    @RequirePermission("access.rule.view")
     public ApiResponse<List<RuleResponse>> getRulesByPolicySet(@PathVariable UUID policySetId) {
         return ApiResponse.success(ruleService.findRulesByPolicySet(policySetId).stream()
                 .map(this::toRuleResponse).toList());
     }
 
     @PostMapping("/{id}/publish")
+    @RequirePermission("access.rule.manage")
     public ApiResponse<RuleResponse> publishRule(@PathVariable UUID id, @RequestParam UUID publishedBy) {
         return ApiResponse.success(toRuleResponse(ruleService.publishRule(id, publishedBy)));
     }
 
     @PostMapping("/{id}/rollback")
+    @RequirePermission("access.rule.manage")
     public ApiResponse<RuleResponse> rollbackRule(@PathVariable UUID id) {
         return ApiResponse.success(toRuleResponse(ruleService.rollbackRule(id)));
     }
 
     @DeleteMapping("/{id}")
+    @RequirePermission("access.rule.manage")
     public ResponseEntity<Void> deleteRule(@PathVariable UUID id) {
         ruleService.deleteRule(id);
         return ResponseEntity.noContent().build();

@@ -42,7 +42,8 @@ public class ScopeContextFilter extends OncePerRequestFilter {
         Map.entry("/api/v1/authorization/", "authorization"),
         Map.entry("/api/v1/scm/", "scm"),
         Map.entry("/api/v1/users/", "user"),
-        Map.entry("/api/v1/widget-exports/", "widget"));
+        Map.entry("/api/v1/widget-exports/", "widget"),
+        Map.entry("/api/v1/audit-logs/", "audit"));
 
     private final RequestScopeContext scopeContext;
 

@@ -1,11 +1,18 @@
 package com.bemacro.access.presentation.controller;
 
+import com.bemacro.access.application.port.output.AccessRoleRepository;
 import com.bemacro.access.application.service.RoleAssignmentService;
 import com.bemacro.access.domain.entity.RoleAssignment;
 import com.bemacro.access.presentation.dto.RoleAssignmentResponse;
 import com.bemacro.access.presentation.request.CreateRoleAssignmentRequest;
 import com.bemacro.common.model.ApiResponse;
+import com.bemacro.exception.BusinessException;
+import com.bemacro.exception.ErrorCode;
+import com.bemacro.identity.model.security.CurrentUser;
+import com.bemacro.identity.model.security.CurrentUserProvider;
 import com.bemacro.identity.model.security.RequirePermission;
+import com.bemacro.organization.presentation.annotation.Audited;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -20,13 +27,25 @@ import java.util.UUID;
 public class RoleAssignmentController {
 
     private final RoleAssignmentService assignmentService;
+    private final AccessRoleRepository roleRepository;
+    private final CurrentUserProvider currentUserProvider;
 
     @PostMapping
     @RequirePermission("access.assignment.manage")
-    public ResponseEntity<ApiResponse<RoleAssignmentResponse>> assign(@RequestBody CreateRoleAssignmentRequest request) {
+    @Audited(action = "ROLE_ASSIGNMENT_CREATE", targetType = "ROLE_ASSIGNMENT")
+    public ResponseEntity<ApiResponse<RoleAssignmentResponse>> assign(@Valid @RequestBody CreateRoleAssignmentRequest request) {
+        CurrentUser currentUser = currentUserProvider.getCurrentUser()
+                .orElseThrow(() -> new BusinessException(ErrorCode.UNAUTHORIZED, "error.authenticationRequired"));
+
+        roleRepository.findById(request.roleId()).ifPresent(role -> {
+            if (role.isSystemRole()) {
+                throw new BusinessException(ErrorCode.BAD_REQUEST, "access.error.systemRoleProtected");
+            }
+        });
+
         RoleAssignment assignment = assignmentService.assign(
                 request.roleId(), request.principalType(), request.principalId(),
-                request.scopeType(), request.scopeId(), request.grantedBy());
+                request.scopeType(), request.scopeId(), currentUser.getId());
         return new ResponseEntity<>(ApiResponse.success(toResponse(assignment)), HttpStatus.CREATED);
     }
 
@@ -54,6 +73,7 @@ public class RoleAssignmentController {
 
     @DeleteMapping("/{id}")
     @RequirePermission("access.assignment.manage")
+    @Audited(action = "ROLE_ASSIGNMENT_DELETE", targetType = "ROLE_ASSIGNMENT")
     public ResponseEntity<Void> unassign(@PathVariable UUID id) {
         assignmentService.unassign(id);
         return ResponseEntity.noContent().build();
