@@ -24,11 +24,10 @@ public enum CapabilityKey {
     USER_MANAGE("user.manage", ModuleScope.ORGANIZATION),
 
     // Module access
-    MODULE_DORA_VIEW("module.dora.view", ModuleScope.MODULE_DORA),
-    MODULE_DORA_MANAGE("module.dora.manage", ModuleScope.MODULE_DORA),
-    MODULE_BOTTLENECK_VIEW("module.bottleneck.view", ModuleScope.MODULE_BOTTLENECK),
-    MODULE_GIT_VIEW("module.git.view", ModuleScope.MODULE_GIT),
-    MODULE_SPECIFICATION_VIEW("module.specification.view", ModuleScope.MODULE_SPECIFICATION),
+    DORA_VIEW("dora.view", ModuleScope.MODULE_DORA),
+    DORA_MANAGE("dora.manage", ModuleScope.MODULE_DORA),
+    GIT_VIEW("git.view", ModuleScope.MODULE_GIT),
+    SPECIFICATION_VIEW("specification.view", ModuleScope.MODULE_SPECIFICATION),
 
     // Composite widgets
     WIDGET_CREATE("widget.create", ModuleScope.MODULE_WIDGET),
@@ -36,9 +35,31 @@ public enum CapabilityKey {
     WIDGET_VIEW("widget.view", ModuleScope.MODULE_WIDGET),
 
     // Settings & Config
-    SETTINGS_VIEW("settings.view", ModuleScope.MODULE_SETTINGS),
-    SETTINGS_MANAGE("settings.manage", ModuleScope.MODULE_SETTINGS),
-    INTEGRATION_MANAGE("integration.manage", ModuleScope.MODULE_INTEGRATION);
+    SETTINGS_WORK_SCHEDULE_VIEW("settings.work_schedule.view", ModuleScope.MODULE_SETTINGS),
+    SETTINGS_WORK_SCHEDULE_MANAGE("settings.work_schedule.manage", ModuleScope.MODULE_SETTINGS),
+    SETTINGS_GLOBAL_DEVELOPMENT_VIEW("settings.global_development.view", ModuleScope.MODULE_SETTINGS),
+    SETTINGS_GLOBAL_DEVELOPMENT_MANAGE("settings.global_development.manage", ModuleScope.MODULE_SETTINGS),
+    SETTINGS_SCHEDULER_VIEW("settings.scheduler.view", ModuleScope.MODULE_SETTINGS),
+    SETTINGS_SCHEDULER_MANAGE("settings.scheduler.manage", ModuleScope.MODULE_SETTINGS),
+    INTEGRATION_MANAGE("integration.manage", ModuleScope.MODULE_INTEGRATION),
+
+    // Bottleneck
+    BOTTLENECK_VIEW("bottleneck.view", ModuleScope.MODULE_BOTTLENECK),
+    BOTTLENECK_MANAGE("bottleneck.manage", ModuleScope.MODULE_BOTTLENECK),
+    BOTTLENECK_COMPOSITE_RULE_CREATE("bottleneck.composite_rule.create", ModuleScope.MODULE_BOTTLENECK),
+    BOTTLENECK_COMPOSITE_RULE_UPDATE("bottleneck.composite_rule.update", ModuleScope.MODULE_BOTTLENECK),
+    BOTTLENECK_COMPOSITE_RULE_DELETE("bottleneck.composite_rule.delete", ModuleScope.MODULE_BOTTLENECK),
+
+    // Access (roles, capabilities, role assignments)
+    ACCESS_ROLE_VIEW("access.role.view", ModuleScope.MODULE_ACCESS),
+    ACCESS_ROLE_MANAGE("access.role.manage", ModuleScope.MODULE_ACCESS),
+    ACCESS_ASSIGNMENT_VIEW("access.assignment.view", ModuleScope.MODULE_ACCESS),
+    ACCESS_ASSIGNMENT_MANAGE("access.assignment.manage", ModuleScope.MODULE_ACCESS),
+
+    // Organization / Team housekeeping (already enforced via @RequirePermission, previously missing from this catalog)
+    ORGANIZATION_ARCHIVE("organization.archive", ModuleScope.ORGANIZATION),
+    TEAM_ARCHIVE("team.archive", ModuleScope.TEAM),
+    TEAM_GROUP_MANAGE("team_group.manage", ModuleScope.TEAM);
 
     private final String key;
     private final ModuleScope moduleScope;

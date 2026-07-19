@@ -2,22 +2,48 @@ package com.bemacro.access.infrastructure.bootstrap;
 
 import com.bemacro.access.application.port.output.AccessCapabilityRepository;
 import com.bemacro.access.application.port.output.AccessRoleRepository;
+import com.bemacro.access.domain.entity.Capability;
 import com.bemacro.access.domain.entity.Role;
 import com.bemacro.access.domain.valueobject.CapabilityKey;
 import com.bemacro.access.domain.valueobject.VisibilityScope;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Component
+@Order(1)
 @RequiredArgsConstructor
 public class AccessBootstrapDataInitializer implements CommandLineRunner {
+
+    private static final String SYSTEM_ADMIN_ROLE_NAME = "System Admin";
+
+    /**
+     * Old capability key -> new CapabilityKey enum entry, for keys renamed as part of the
+     * granular-taxonomy pass. Updating the existing row in place (instead of letting
+     * seedMissingCapabilities insert a new row) preserves the row's id, so any existing
+     * role_capabilities grants survive the rename. Becomes a permanent no-op once the old
+     * key no longer exists in the DB.
+     */
+    private static final Map<String, CapabilityKey> CAPABILITY_KEY_RENAMES = Map.ofEntries(
+            Map.entry("settings.view", CapabilityKey.SETTINGS_WORK_SCHEDULE_VIEW),
+            Map.entry("settings.manage", CapabilityKey.SETTINGS_WORK_SCHEDULE_MANAGE),
+            Map.entry("role.manage", CapabilityKey.ACCESS_ROLE_MANAGE),
+            Map.entry("module.dora.view", CapabilityKey.DORA_VIEW),
+            Map.entry("module.dora.manage", CapabilityKey.DORA_MANAGE),
+            Map.entry("module.bottleneck.view", CapabilityKey.BOTTLENECK_VIEW),
+            Map.entry("module.git.view", CapabilityKey.GIT_VIEW),
+            Map.entry("module.specification.view", CapabilityKey.SPECIFICATION_VIEW)
+    );
 
     private final AccessCapabilityRepository capabilityRepository;
     private final AccessRoleRepository roleRepository;
@@ -25,57 +51,87 @@ public class AccessBootstrapDataInitializer implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) {
-        if (capabilityRepository.findAll().isEmpty()) {
-            seedCapabilities();
+        capabilityRepository.backfillMissingVersions();
+        renameCapabilityKeys();
+        seedMissingCapabilities();
+        ensureSystemAdminRoleHasAllCapabilities();
+    }
+
+    /** Renames capability rows still using an old key string in place, preserving their id and existing role grants. */
+    private void renameCapabilityKeys() {
+        int renamedCount = 0;
+        for (Map.Entry<String, CapabilityKey> rename : CAPABILITY_KEY_RENAMES.entrySet()) {
+            Capability cap = capabilityRepository.findByKey(rename.getKey()).orElse(null);
+            if (cap == null) continue;
+
+            CapabilityKey newKey = rename.getValue();
+            cap.setKey(newKey.key());
+            cap.setName(formatName(newKey.key()));
+            cap.setDescription(formatDescription(newKey.key()));
+            cap.setResourceType(newKey.getModuleScope().name());
+            cap.setAction(extractAction(newKey.key()));
+            capabilityRepository.save(cap);
+            renamedCount++;
         }
-        if (roleRepository.findSystemRoles().isEmpty()) {
-            seedSystemRoles();
+        if (renamedCount > 0) {
+            log.info("Renamed {} capability keys to the granular taxonomy", renamedCount);
         }
     }
 
-    private void seedCapabilities() {
+    /** Adds any CapabilityKey enum entries not yet present in the DB — keeps the catalog in sync as the enum grows, instead of only seeding once when the table is empty. */
+    private void seedMissingCapabilities() {
+        Set<String> existingKeys = capabilityRepository.findAll().stream()
+                .map(Capability::getKey)
+                .collect(Collectors.toSet());
+
+        int seededCount = 0;
         for (CapabilityKey key : CapabilityKey.values()) {
-            com.bemacro.access.domain.entity.Capability cap = new com.bemacro.access.domain.entity.Capability();
+            if (existingKeys.contains(key.key())) continue;
+
+            Capability cap = new Capability();
             cap.setKey(key.key());
             cap.setName(formatName(key.key()));
             cap.setDescription(formatDescription(key.key()));
-            cap.setResourceType(key.key().contains(".") ? key.key().split("\\.")[0] : "unknown");
-            cap.setAction(key.key().contains(".") ? key.key().split("\\.")[1] : key.key());
+            cap.setResourceType(key.getModuleScope().name());
+            cap.setAction(extractAction(key.key()));
             cap.setStatus("ACTIVE");
             capabilityRepository.save(cap);
+            seededCount++;
         }
-        log.info("Seeded {} capabilities", CapabilityKey.values().length);
+        if (seededCount > 0) {
+            log.info("Seeded {} new capabilities", seededCount);
+        }
     }
 
-    private void seedSystemRoles() {
-        createRole("System Admin", "Full platform access across all organizations", true,
-                null, null, VisibilityScope.FULL_TREE,
-                CapabilityKey.values());
-        
-        log.info("Seeded System Admin role only — other roles created by users");
+    private String extractAction(String key) {
+        return key.contains(".") ? key.substring(key.lastIndexOf('.') + 1) : key;
     }
 
-    private void createRole(String name, String description, boolean systemRole,
-                            Integer scopeMin, Integer scopeMax,
-                            VisibilityScope visibilityScope, CapabilityKey... keys) {
-        Role role = new Role();
-        role.setName(name);
-        role.setDescription(description);
-        role.setSystemRole(systemRole);
-        role.setStatus("ACTIVE");
-        role.setHierarchyScopeMin(scopeMin);
-        role.setHierarchyScopeMax(scopeMax);
-        role.setVisibilityScope(visibilityScope);
+    /** Ensures the System Admin role exists and always grants every capability — re-synced on every startup so newly added capabilities aren't silently missing from it. */
+    private void ensureSystemAdminRoleHasAllCapabilities() {
+        Role systemAdminRole = roleRepository.findSystemRoles().stream()
+                .filter(role -> SYSTEM_ADMIN_ROLE_NAME.equals(role.getName()))
+                .findFirst()
+                .orElseGet(this::createSystemAdminRole);
 
-        Role saved = roleRepository.save(role);
-
-        List<UUID> capabilityIds = List.of(keys).stream()
-                .map(k -> capabilityRepository.findByKey(k.key()))
-                .filter(java.util.Optional::isPresent)
-                .map(cap -> cap.get().getId())
+        List<UUID> allCapabilityIds = capabilityRepository.findAll().stream()
+                .map(Capability::getId)
                 .toList();
 
-        roleRepository.setRoleCapabilities(saved.getId(), capabilityIds);
+        roleRepository.setRoleCapabilities(systemAdminRole.getId(), allCapabilityIds);
+    }
+
+    private Role createSystemAdminRole() {
+        Role role = new Role();
+        role.setName(SYSTEM_ADMIN_ROLE_NAME);
+        role.setDescription("Full platform access across all organizations");
+        role.setSystemRole(true);
+        role.setStatus("ACTIVE");
+        role.setVisibilityScope(VisibilityScope.FULL_TREE);
+
+        Role saved = roleRepository.save(role);
+        log.info("Seeded System Admin role");
+        return saved;
     }
 
     private String formatName(String key) {

@@ -15,4 +15,6 @@ public interface AccessCapabilityRepository {
     Optional<Capability> findByKey(String key);
 
     Capability save(Capability capability);
+
+    void backfillMissingVersions();
 }

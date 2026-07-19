@@ -2,6 +2,7 @@ package com.bemacro.access.infrastructure.adapter.persistence.adapter;
 
 import com.bemacro.access.application.port.output.AccessCapabilityRepository;
 import com.bemacro.access.domain.entity.Capability;
+import com.bemacro.access.infrastructure.adapter.persistence.entity.CapabilityJpaEntity;
 import com.bemacro.access.infrastructure.adapter.persistence.mapper.AccessDataAccessMapper;
 import com.bemacro.access.infrastructure.adapter.persistence.repository.CapabilityJpaRepository;
 import lombok.RequiredArgsConstructor;
@@ -34,7 +35,16 @@ public class CapabilityPersistenceAdapter implements AccessCapabilityRepository 
     }
 
     @Override
+    public void backfillMissingVersions() {
+        jpaRepository.backfillMissingVersions();
+    }
+
+    @Override
     public Capability save(Capability capability) {
-        return mapper.toDomain(jpaRepository.save(mapper.toJpaEntity(capability)));
+        CapabilityJpaEntity jpaEntity = capability.getId() != null
+            ? jpaRepository.getReferenceById(capability.getId())
+            : new CapabilityJpaEntity();
+        mapper.updateJpaEntityFromDomain(capability, jpaEntity);
+        return mapper.toDomain(jpaRepository.save(jpaEntity));
     }
 }

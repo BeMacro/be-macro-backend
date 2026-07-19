@@ -12,6 +12,8 @@ import com.bemacro.access.infrastructure.adapter.persistence.entity.RoleAssignme
 import com.bemacro.access.infrastructure.adapter.persistence.entity.RoleJpaEntity;
 import com.bemacro.access.domain.valueobject.VisibilityScope;
 import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.MappingTarget;
 
 @Mapper(componentModel = "spring")
 public interface AccessDataAccessMapper {
@@ -19,6 +21,12 @@ public interface AccessDataAccessMapper {
     Capability toDomain(CapabilityJpaEntity entity);
 
     CapabilityJpaEntity toJpaEntity(Capability domain);
+
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "lastModifiedAt", ignore = true)
+    @Mapping(target = "version", ignore = true)
+    void updateJpaEntityFromDomain(Capability domain, @MappingTarget CapabilityJpaEntity entity);
 
     Role toDomain(RoleJpaEntity entity);
 
