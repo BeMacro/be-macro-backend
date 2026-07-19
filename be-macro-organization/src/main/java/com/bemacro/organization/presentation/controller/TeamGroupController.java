@@ -8,6 +8,7 @@ import com.bemacro.organization.domain.entity.TeamGroupMember;
 import com.bemacro.organization.presentation.dto.CreateTeamGroupRequest;
 import com.bemacro.organization.presentation.dto.TeamGroupMemberResponse;
 import com.bemacro.organization.presentation.dto.TeamGroupResponse;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -27,7 +28,7 @@ public class TeamGroupController {
     @RequirePermission("team_group.manage")
     public ResponseEntity<ApiResponse<TeamGroupResponse>> create(
             @PathVariable UUID orgId,
-            @RequestBody CreateTeamGroupRequest request) {
+            @Valid @RequestBody CreateTeamGroupRequest request) {
         TeamGroup group = teamGroupService.create(orgId, request.name(), request.slug(), request.kind(), request.description());
         return new ResponseEntity<>(ApiResponse.success(toResponse(group)), HttpStatus.CREATED);
     }

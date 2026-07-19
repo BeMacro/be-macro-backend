@@ -8,6 +8,7 @@ import com.bemacro.organization.presentation.dto.OrganizationResponse;
 import com.bemacro.organization.presentation.mapper.OrganizationMapper;
 import com.bemacro.organization.presentation.annotation.Audited;
 import com.bemacro.common.model.ApiResponse;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -26,7 +27,7 @@ public class OrganizationController {
     @PostMapping
     @RequirePermission("organization.manage")
     @Audited(action = "ORGANIZATION_CREATE", targetType = "ORGANIZATION")
-    public ResponseEntity<ApiResponse<OrganizationResponse>> create(@RequestBody CreateOrganizationRequest request) {
+    public ResponseEntity<ApiResponse<OrganizationResponse>> create(@Valid @RequestBody CreateOrganizationRequest request) {
         Organization organization = organizationService.create(
                 request.name(), request.slug(), request.type(), request.description(),
                 request.createdBy(), request.levelNames());

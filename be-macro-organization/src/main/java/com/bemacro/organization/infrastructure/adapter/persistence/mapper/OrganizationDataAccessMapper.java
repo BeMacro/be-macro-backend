@@ -37,6 +37,8 @@ import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
 import org.mapstruct.Named;
 
+import java.util.Objects;
+
 @Mapper(componentModel = "spring")
 public interface OrganizationDataAccessMapper {
 
@@ -79,7 +81,7 @@ public interface OrganizationDataAccessMapper {
 
     @Named("toOrganizationReference")
     default Organization toOrganizationReference(OrganizationJpaEntity entity) {
-        if (entity == null) return null;
+        if (Objects.isNull(entity)) return null;
         Organization org = new Organization();
         org.setId(entity.getId());
         return org;
@@ -87,7 +89,7 @@ public interface OrganizationDataAccessMapper {
 
     @Named("toLevelReference")
     default OrganizationLevel toLevelReference(OrganizationLevelJpaEntity entity) {
-        if (entity == null) return null;
+        if (Objects.isNull(entity)) return null;
         OrganizationLevel level = new OrganizationLevel();
         level.setId(entity.getId());
         return level;
@@ -95,7 +97,7 @@ public interface OrganizationDataAccessMapper {
 
     @Named("toTeamReference")
     default Team toTeamReference(TeamJpaEntity entity) {
-        if (entity == null) return null;
+        if (Objects.isNull(entity)) return null;
         Team team = new Team();
         team.setId(entity.getId());
         return team;

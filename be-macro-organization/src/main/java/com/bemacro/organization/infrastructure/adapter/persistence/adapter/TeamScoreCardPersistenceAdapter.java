@@ -56,7 +56,7 @@ public class TeamScoreCardPersistenceAdapter implements TeamScoreCardRepository 
         TeamScoreCard card = new TeamScoreCard();
         card.setId(entity.getId());
         card.setTeamId(entity.getTeamId());
-        if (entity.getSelections() != null) {
+        if (Objects.nonNull(entity.getSelections())) {
             try {
                 Map<String, List<String>> map = objectMapper.readValue(
                     entity.getSelections(), new TypeReference<>() {});

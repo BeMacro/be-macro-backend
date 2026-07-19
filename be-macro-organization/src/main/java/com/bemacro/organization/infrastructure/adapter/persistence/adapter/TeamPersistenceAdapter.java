@@ -25,6 +25,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -65,19 +66,19 @@ public class TeamPersistenceAdapter implements TeamRepository {
         // The domain entity carries no @Version; without copying the current DB version onto
         // the freshly-mapped (detached) entity, Hibernate can't tell an update from an insert
         // and rejects the save with "Detached entity ... uninitialized version value".
-        if (team.getId() != null) {
+        if (Objects.nonNull(team.getId())) {
             teamJpaRepository.findById(team.getId())
                     .ifPresent(existing -> jpaEntity.setVersion(existing.getVersion()));
         }
-        if (team.getOrganization() != null) {
+        if (Objects.nonNull(team.getOrganization())) {
             jpaEntity.setOrganization(
                 entityManager.getReference(OrganizationJpaEntity.class, team.getOrganization().getId()));
         }
-        if (team.getLevel() != null) {
+        if (Objects.nonNull(team.getLevel())) {
             jpaEntity.setLevel(
                 entityManager.getReference(OrganizationLevelJpaEntity.class, team.getLevel().getId()));
         }
-        if (team.getParentTeam() != null) {
+        if (Objects.nonNull(team.getParentTeam())) {
             jpaEntity.setParentTeam(
                 entityManager.getReference(TeamJpaEntity.class, team.getParentTeam().getId()));
         }
@@ -121,10 +122,10 @@ public class TeamPersistenceAdapter implements TeamRepository {
         List<TeamAncestorJpaEntity> jpaEntities = ancestors.stream()
                 .map(a -> {
                     TeamAncestorJpaEntity jpa = mapper.toJpaEntity(a);
-                    if (a.getTeam() != null) {
+                    if (Objects.nonNull(a.getTeam())) {
                         jpa.setTeam(entityManager.getReference(TeamJpaEntity.class, a.getTeam().getId()));
                     }
-                    if (a.getAncestor() != null) {
+                    if (Objects.nonNull(a.getAncestor())) {
                         jpa.setAncestor(entityManager.getReference(TeamJpaEntity.class, a.getAncestor().getId()));
                     }
                     return jpa;
@@ -173,7 +174,7 @@ public class TeamPersistenceAdapter implements TeamRepository {
     }
 
     private static Pageable toSpringPageable(PortPageable portPageable) {
-        if (portPageable == null || !portPageable.isSorted()) {
+        if (Objects.isNull(portPageable) || !portPageable.isSorted()) {
             return PageRequest.of(portPageable.getPage(), portPageable.getSize());
         }
         Sort.Direction direction = portPageable.getSortDirection() == SortDirection.DESC

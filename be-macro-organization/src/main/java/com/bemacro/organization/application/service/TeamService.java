@@ -143,7 +143,7 @@ public class TeamService {
 
     public Team updateParent(UUID id, UUID newParentTeamId) {
         Team team = findById(id);
-        if (newParentTeamId == null) {
+        if (Objects.isNull(newParentTeamId)) {
             team.setParentTeam(null);
             team.setDepthLevel(0);
             return teamRepository.save(team);
@@ -192,7 +192,7 @@ public class TeamService {
         List<Team> allTeams = teamRepository.findByOrganizationIdWithLevel(organizationId);
 
         Map<UUID, List<Team>> childrenByParentId = allTeams.stream()
-                .filter(team -> team.getParentTeam() != null)
+                .filter(team -> Objects.nonNull(team.getParentTeam()))
                 .collect(Collectors.groupingBy(team -> team.getParentTeam().getId()));
 
         for (Team team : allTeams) {
@@ -201,7 +201,7 @@ public class TeamService {
         }
 
         return allTeams.stream()
-                .filter(team -> team.getParentTeam() == null)
+                .filter(team -> Objects.isNull(team.getParentTeam()))
                 .toList();
     }
 

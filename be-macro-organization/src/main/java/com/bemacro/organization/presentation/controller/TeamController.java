@@ -17,6 +17,8 @@ import com.bemacro.organization.presentation.dto.UpdateTeamRequest;
 import com.bemacro.organization.presentation.mapper.TeamMapper;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -44,6 +46,7 @@ public class TeamController {
     @PostMapping
     @RequirePermission("team.create")
     @Audited(action = "TEAM_CREATE", targetType = "TEAM")
+    @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<TeamResponse> create(@Valid @RequestBody CreateTeamRequest request) {
         Team team = teamService.create(request);
         return ApiResponse.success(teamMapper.toResponse(team));
@@ -169,9 +172,9 @@ public class TeamController {
     @DeleteMapping("/{id}")
     @RequirePermission("team.delete")
     @Audited(action = "TEAM_DELETE", targetType = "TEAM")
-    public ApiResponse<Void> delete(@PathVariable UUID id) {
+    public ResponseEntity<Void> delete(@PathVariable UUID id) {
         teamService.delete(id);
-        return ApiResponse.success(null);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/{id}/descendants")

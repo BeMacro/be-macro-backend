@@ -12,6 +12,7 @@ import com.bemacro.organization.domain.exception.TeamNotFoundException;
 import com.bemacro.organization.presentation.dto.AddMetricSourceRequest;
 import com.bemacro.organization.presentation.dto.CreateTeamMetricProviderRequest;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,7 +38,7 @@ public class TeamMetricProviderService {
 
         TeamMetricProvider savedProvider = providerRepository.save(provider);
 
-        if (request.sources() != null && !request.sources().isEmpty()) {
+        if (CollectionUtils.isNotEmpty(request.sources())) {
             for (CreateTeamMetricProviderRequest.SourceRequest sourceRequest : request.sources()) {
                 TeamMetricSource source = new TeamMetricSource();
                 source.setProvider(savedProvider);

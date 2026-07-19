@@ -16,6 +16,7 @@ import com.bemacro.organization.presentation.dto.CreateUserRequest;
 import com.bemacro.organization.presentation.dto.UpdateUserRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -97,7 +98,7 @@ public class UserService {
     }
 
     private void validateIdentities(Set<String> identities) {
-        if (identities == null || identities.isEmpty()) {
+        if (CollectionUtils.isEmpty(identities)) {
             return;
         }
         
@@ -109,7 +110,7 @@ public class UserService {
     }
 
     private void validateIdentitiesForUpdate(Set<String> identities, UUID excludeUserId) {
-        if (identities == null || identities.isEmpty()) {
+        if (CollectionUtils.isEmpty(identities)) {
             return;
         }
         

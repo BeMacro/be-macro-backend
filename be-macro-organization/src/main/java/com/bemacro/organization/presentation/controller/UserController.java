@@ -10,6 +10,7 @@ import com.bemacro.organization.presentation.dto.UserResponse;
 import com.bemacro.organization.presentation.mapper.UserMapper;
 import com.bemacro.organization.presentation.annotation.Audited;
 import com.bemacro.common.model.ApiResponse;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -29,7 +30,7 @@ public class UserController {
     @PostMapping
     @RequirePermission("organization.manage_members")
     @Audited(action = "USER_CREATE", targetType = "USER")
-    public ResponseEntity<ApiResponse<UserResponse>> create(@RequestBody CreateUserRequest request) {
+    public ResponseEntity<ApiResponse<UserResponse>> create(@Valid @RequestBody CreateUserRequest request) {
         UserCreationResult result = userService.create(request);
         UserResponse response = userMapper.toResponse(result.user()).withTemporaryPassword(result.temporaryPassword());
         return new ResponseEntity<>(ApiResponse.success(response), HttpStatus.CREATED);
@@ -68,7 +69,7 @@ public class UserController {
     @Audited(action = "USER_UPDATE", targetType = "USER")
     public ApiResponse<UserResponse> update(
         @PathVariable UUID id,
-        @RequestBody UpdateUserRequest request
+        @Valid @RequestBody UpdateUserRequest request
     ) {
         User user = userService.update(id, request);
         return ApiResponse.success(userMapper.toResponse(user));

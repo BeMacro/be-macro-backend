@@ -54,11 +54,11 @@ public class AuditAspect {
                 : extractFirstMatch(args, "getOrganizationId", "organizationId");
 
         try {
-            Object result = joinPoint.proceed();
-            UUID targetId = pathVariableTargetId != null ? pathVariableTargetId : extractResultId(result);
-            UUID organizationId = resolveOrganizationId(audited, targetId, organizationIdFromArgs, result);
+            Object proceedResult = joinPoint.proceed();
+            UUID targetId = pathVariableTargetId != null ? pathVariableTargetId : extractResultId(proceedResult);
+            UUID organizationId = resolveOrganizationId(audited, targetId, organizationIdFromArgs, proceedResult);
             write(audited, currentUser, targetId, organizationId, AuditOutcome.SUCCESS, null);
-            return result;
+            return proceedResult;
         } catch (Throwable t) {
             UUID organizationId = resolveOrganizationId(audited, pathVariableTargetId, organizationIdFromArgs, null);
             write(audited, currentUser, pathVariableTargetId, organizationId, AuditOutcome.FAILURE, t.getMessage());
@@ -127,8 +127,8 @@ public class AuditAspect {
     /** Unwraps ResponseEntity<ApiResponse<T>>/ApiResponse<T> down to the raw response DTO. */
     private Object unwrapBody(Object result) {
         Object body = result instanceof ResponseEntity<?> responseEntity ? responseEntity.getBody() : result;
-        Object data = tryInvoke(body, "getData");
-        return data != null ? data : body;
+        Object responseData = tryInvoke(body, "getData");
+        return responseData != null ? responseData : body;
     }
 
     /** Best-effort reflection: tries each candidate accessor name on each object, returns the first UUID found. */

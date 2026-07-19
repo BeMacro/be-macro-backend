@@ -5,6 +5,7 @@ import com.bemacro.organization.domain.entity.TeamScoreCard;
 import com.bemacro.organization.presentation.dto.TeamScoreCardResponse;
 import com.bemacro.organization.presentation.request.UpdateScoreCardRequest;
 import com.bemacro.common.model.ApiResponse;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -21,7 +22,7 @@ public class TeamScoreCardController {
     private final TeamScoreCardService scoreCardService;
 
     @PutMapping
-    public ResponseEntity<ApiResponse<TeamScoreCardResponse>> update(@RequestBody UpdateScoreCardRequest request) {
+    public ResponseEntity<ApiResponse<TeamScoreCardResponse>> update(@Valid @RequestBody UpdateScoreCardRequest request) {
         TeamScoreCard card = scoreCardService.createOrUpdate(request.teamId(), request.selections());
         return new ResponseEntity<>(ApiResponse.success(toResponse(card)), HttpStatus.OK);
     }
@@ -35,7 +36,7 @@ public class TeamScoreCardController {
     public ApiResponse<TeamScoreCardResponse> addSelections(
             @PathVariable UUID teamId,
             @PathVariable String analysisType,
-            @RequestBody List<UUID> analysisIds) {
+            @Valid @RequestBody List<UUID> analysisIds) {
         TeamScoreCard card = scoreCardService.addSelections(teamId, analysisType, analysisIds);
         return ApiResponse.success(toResponse(card));
     }
@@ -44,7 +45,7 @@ public class TeamScoreCardController {
     public ResponseEntity<Void> removeSelections(
             @PathVariable UUID teamId,
             @PathVariable String analysisType,
-            @RequestBody List<UUID> analysisIds) {
+            @Valid @RequestBody List<UUID> analysisIds) {
         scoreCardService.removeSelections(teamId, analysisType, analysisIds);
         return ResponseEntity.noContent().build();
     }

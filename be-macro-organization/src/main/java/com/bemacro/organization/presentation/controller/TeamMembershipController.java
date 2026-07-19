@@ -8,6 +8,7 @@ import com.bemacro.organization.presentation.dto.AddTeamMemberRequest;
 import com.bemacro.organization.presentation.dto.TeamMembershipResponse;
 import com.bemacro.organization.presentation.mapper.TeamMapper;
 import com.bemacro.common.model.ApiResponse;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -29,7 +30,7 @@ public class TeamMembershipController {
     @RequirePermission("team.member.manage")
     public ResponseEntity<ApiResponse<TeamMembershipResponse>> addMember(
         @PathVariable UUID teamId,
-        @RequestBody AddTeamMemberRequest request
+        @Valid @RequestBody AddTeamMemberRequest request
     ) {
         TeamMembership membership = membershipService.addMember(
             teamId, 

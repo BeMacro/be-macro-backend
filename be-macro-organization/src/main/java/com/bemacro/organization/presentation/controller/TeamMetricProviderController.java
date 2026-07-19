@@ -6,6 +6,7 @@ import com.bemacro.organization.domain.entity.TeamMetricSource;
 import com.bemacro.organization.presentation.dto.*;
 import com.bemacro.organization.presentation.mapper.TeamMetricProviderMapper;
 import com.bemacro.common.model.ApiResponse;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -25,7 +26,7 @@ public class TeamMetricProviderController {
     @PostMapping
     public ResponseEntity<ApiResponse<TeamMetricProviderResponse>> create(
         @PathVariable UUID teamId,
-        @RequestBody CreateTeamMetricProviderRequest request
+        @Valid @RequestBody CreateTeamMetricProviderRequest request
     ) {
         TeamMetricProvider provider = service.create(teamId, request);
         return new ResponseEntity<>(ApiResponse.success(mapper.toResponse(provider)), HttpStatus.CREATED);
@@ -50,7 +51,7 @@ public class TeamMetricProviderController {
     public ApiResponse<TeamMetricProviderResponse> update(
         @PathVariable UUID teamId,
         @PathVariable UUID id,
-        @RequestBody UpdateTeamMetricProviderRequest request
+        @Valid @RequestBody UpdateTeamMetricProviderRequest request
     ) {
         TeamMetricProvider provider = service.update(id, request.name(), request.enabled());
         return ApiResponse.success(mapper.toResponse(provider));
@@ -69,7 +70,7 @@ public class TeamMetricProviderController {
     public ResponseEntity<ApiResponse<TeamMetricSourceResponse>> addSource(
         @PathVariable UUID teamId,
         @PathVariable UUID id,
-        @RequestBody AddMetricSourceRequest request
+        @Valid @RequestBody AddMetricSourceRequest request
     ) {
         TeamMetricSource source = service.addSource(id, request);
         return new ResponseEntity<>(ApiResponse.success(mapper.toSourceResponse(source)), HttpStatus.CREATED);

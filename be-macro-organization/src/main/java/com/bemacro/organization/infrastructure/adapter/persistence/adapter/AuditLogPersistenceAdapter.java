@@ -16,6 +16,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 
+import java.util.Objects;
 import java.util.UUID;
 
 @Component
@@ -46,7 +47,7 @@ public class AuditLogPersistenceAdapter implements AuditLogWriter, AuditLogRepos
     }
 
     private static Pageable toSpringPageable(PortPageable portPageable) {
-        if (portPageable == null || !portPageable.isSorted()) {
+        if (Objects.isNull(portPageable) || !portPageable.isSorted()) {
             return PageRequest.of(portPageable.getPage(), portPageable.getSize());
         }
         Sort.Direction direction = portPageable.getSortDirection() == SortDirection.DESC
