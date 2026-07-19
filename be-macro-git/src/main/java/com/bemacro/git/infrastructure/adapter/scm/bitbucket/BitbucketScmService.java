@@ -95,7 +95,7 @@ public class BitbucketScmService extends AbstractScmIntegrationService {
                     .username(username)
                     .message("Successfully connected to Bitbucket as " + displayName)
                     .build();
-        } catch (IOException e) {
+        } catch (BusinessException e) {
             log.error("Bitbucket connection test failed", e);
             return TestConnectionResponse.builder()
                     .connected(false)
@@ -144,7 +144,7 @@ public class BitbucketScmService extends AbstractScmIntegrationService {
             return RepositoryVerificationResponse.success(
                     "BITBUCKET", workspace, repoName, fullName,
                     defaultBranch != null ? defaultBranch : "main", isPrivate);
-        } catch (IOException e) {
+        } catch (BusinessException e) {
             log.error("Failed to verify Bitbucket repository: {} - {}", repositoryUrl, e.getMessage());
             return RepositoryVerificationResponse.failure(
                     "Repository not found or token lacks access: " + e.getMessage());

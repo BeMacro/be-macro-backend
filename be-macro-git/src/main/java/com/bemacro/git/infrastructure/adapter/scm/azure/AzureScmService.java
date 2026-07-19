@@ -19,7 +19,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Service;
 
-import java.io.IOException;
+import com.bemacro.exception.BusinessException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -82,7 +82,7 @@ public class AzureScmService extends AbstractScmIntegrationService {
                     organizations.add(AzureMappers.toOrganization(accountNode, jsonParser));
                 }
             }
-        } catch (IOException e) {
+        } catch (BusinessException e) {
             log.error("Failed to fetch Azure DevOps organizations", e);
         }
 
@@ -106,7 +106,7 @@ public class AzureScmService extends AbstractScmIntegrationService {
                     .username(displayName)
                     .message("Successfully connected to Azure DevOps as " + displayName)
                     .build();
-        } catch (IOException e) {
+        } catch (BusinessException e) {
             log.error("Azure DevOps connection test failed", e);
             return TestConnectionResponse.builder()
                     .connected(false)
@@ -153,7 +153,7 @@ public class AzureScmService extends AbstractScmIntegrationService {
                         allRepos.add(AzureMappers.toRepository(repoNode, jsonParser, organization, project.name()));
                     }
                 }
-            } catch (IOException e) {
+            } catch (BusinessException e) {
                 log.warn("Failed to fetch repositories for project {} in organization {}",
                         project.name(), organization, e);
             }
@@ -199,7 +199,7 @@ public class AzureScmService extends AbstractScmIntegrationService {
             return RepositoryVerificationResponse.success(
                     "AZURE_DEVOPS", organization, name, fullName,
                     defaultBranch != null ? defaultBranch : "main", true);
-        } catch (IOException e) {
+        } catch (BusinessException e) {
             log.error("Failed to verify Azure DevOps repository: {} - {}", repositoryUrl, e.getMessage());
             return RepositoryVerificationResponse.failure(
                     "Repository not found or token lacks access: " + e.getMessage());
@@ -222,7 +222,7 @@ public class AzureScmService extends AbstractScmIntegrationService {
                             projectNode.get("name").asText()));
                 }
             }
-        } catch (IOException e) {
+        } catch (BusinessException e) {
             log.error("Failed to fetch projects for organization {}", organization, e);
         }
 
