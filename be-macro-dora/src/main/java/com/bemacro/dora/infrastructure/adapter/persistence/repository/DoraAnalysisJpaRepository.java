@@ -20,6 +20,6 @@ public interface DoraAnalysisJpaRepository extends JpaRepository<DoraAnalysisJpa
     List<DoraAnalysisJpaEntity> findReadyForSync(@Param("now") Instant now);
 
     @Query("SELECT a FROM DoraAnalysisJpaEntity a WHERE a.status = 'RUNNING' " +
-           "AND a.updatedAt < :staleThreshold")
+           "AND a.lastModifiedAt < :staleThreshold")
     List<DoraAnalysisJpaEntity> findStaleRunning(@Param("staleThreshold") Instant staleThreshold);
 }
