@@ -3,7 +3,7 @@ package com.bemacro.http.client;
 import com.bemacro.exception.BusinessException;
 import com.bemacro.exception.ErrorCode;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.boot.web.client.RestTemplateBuilder;
+import org.springframework.boot.restclient.RestTemplateBuilder;
 import org.springframework.http.*;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
@@ -27,8 +27,8 @@ public class IntegrationHttpClient {
 
     public IntegrationHttpClient(RestTemplateBuilder restTemplateBuilder, IntegrationHttpClientConfiguration config) {
         this.restTemplate = restTemplateBuilder
-                .setConnectTimeout(Duration.ofMillis(config.getConnectTimeoutMillis()))
-                .setReadTimeout(Duration.ofMillis(config.getReadTimeoutMillis()))
+                .connectTimeout(Duration.ofMillis(config.getConnectTimeoutMillis()))
+                .readTimeout(Duration.ofMillis(config.getReadTimeoutMillis()))
                 .build();
     }
 
