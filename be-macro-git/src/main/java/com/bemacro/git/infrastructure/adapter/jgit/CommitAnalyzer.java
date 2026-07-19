@@ -118,7 +118,7 @@ public class CommitAnalyzer {
             log.info("Discovered {} commits in date range", discoveredShas.size());
             return discoveredShas;
 
-        } catch (IOException | GitAPIException e) {
+        } catch (GitAPIException e) {
             log.error("Commit discovery failed: {}", repository.getDirectory(), e);
             throw new CommitAnalysisException("discovery", "Failed to discover commits", e);
         }
