@@ -19,7 +19,6 @@ import java.util.Optional;
 @Component
 public class AffectedItemsWidgetProvider extends BaseWidgetProvider<TableWidgetData, BottleneckWidgetRequest> {
 
-    private final StatisticsCalculator stats;
     private final List<BottleneckAffectedItemsProvider> providers;
     private final List<BottleneckWidgetDataPort> dataPorts;
 
@@ -27,7 +26,6 @@ public class AffectedItemsWidgetProvider extends BaseWidgetProvider<TableWidgetD
                                        List<BottleneckAffectedItemsProvider> providers,
                                        List<BottleneckWidgetDataPort> dataPorts) {
         super(stats);
-        this.stats = stats;
         this.providers = providers;
         this.dataPorts = dataPorts;
     }

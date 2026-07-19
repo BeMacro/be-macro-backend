@@ -22,12 +22,10 @@ import java.util.stream.Collectors;
 @Component
 public class SeveritySummaryWidgetProvider extends BaseWidgetProvider<SeveritySummaryWidgetData, BottleneckWidgetRequest> {
 
-    private final StatisticsCalculator stats;
     private final List<BottleneckWidgetDataPort> dataPorts;
 
     public SeveritySummaryWidgetProvider(StatisticsCalculator stats, List<BottleneckWidgetDataPort> dataPorts) {
         super(stats);
-        this.stats = stats;
         this.dataPorts = dataPorts;
     }
 

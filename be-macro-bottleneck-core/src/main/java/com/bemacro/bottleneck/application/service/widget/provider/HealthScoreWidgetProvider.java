@@ -18,12 +18,10 @@ import java.util.List;
 @Component
 public class HealthScoreWidgetProvider extends BaseWidgetProvider<ScorecardWidgetData, BottleneckWidgetRequest> {
 
-    private final StatisticsCalculator stats;
     private final List<BottleneckWidgetDataPort> dataPorts;
 
     public HealthScoreWidgetProvider(StatisticsCalculator stats, List<BottleneckWidgetDataPort> dataPorts) {
         super(stats);
-        this.stats = stats;
         this.dataPorts = dataPorts;
     }
 

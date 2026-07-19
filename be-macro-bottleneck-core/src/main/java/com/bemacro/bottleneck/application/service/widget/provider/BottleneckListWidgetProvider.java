@@ -22,12 +22,10 @@ import java.util.stream.Collectors;
 @Component
 public class BottleneckListWidgetProvider extends BaseWidgetProvider<TableWidgetData, BottleneckWidgetRequest> {
 
-    private final StatisticsCalculator stats;
     private final List<BottleneckWidgetDataPort> dataPorts;
 
     public BottleneckListWidgetProvider(StatisticsCalculator stats, List<BottleneckWidgetDataPort> dataPorts) {
         super(stats);
-        this.stats = stats;
         this.dataPorts = dataPorts;
     }
 
