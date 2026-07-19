@@ -29,11 +29,14 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -196,13 +199,13 @@ public class DatasourceService {
             String newToken = datasource.getScmType().extractToken(newCredentials);
 
             // If tokens are different, return true
-            if (currentToken == null && newToken != null) {
+            if (Objects.isNull(currentToken) && Objects.nonNull(newToken)) {
                 return true; // Token was added
             }
-            if (currentToken != null && newToken == null) {
+            if (Objects.nonNull(currentToken) && Objects.isNull(newToken)) {
                 return true; // Token was removed
             }
-            if (currentToken != null && newToken != null && !currentToken.equals(newToken)) {
+            if (Objects.nonNull(currentToken) && Objects.nonNull(newToken) && !currentToken.equals(newToken)) {
                 return true; // Token changed
             }
             return false; // Tokens are the same
@@ -272,9 +275,9 @@ public class DatasourceService {
         DatasourceDeletionAudit audit = DatasourceDeletionAudit.builder()
                 .deletedDatasourceId(datasource.getId())
                 .deletedDatasourceName(datasource.getName())
-                .scmType(datasource.getScmType() != null ? datasource.getScmType().name() : null)
-                .deletedBy("system") // TODO: Get from SecurityContext
-                .deletedByUserId(null) // TODO: Get from SecurityContext
+                .scmType(Objects.nonNull(datasource.getScmType()) ? datasource.getScmType().name() : null)
+                .deletedBy(getCurrentUsername())
+                .deletedByUserId(null) // TODO: Get from SecurityContext user ID when available
                 .deletionReason("User requested deletion")
                 .build();
         auditRepository.save(audit);
@@ -283,6 +286,11 @@ public class DatasourceService {
     private Datasource findById(UUID id) {
         return datasourceRepository.findById(id)
                 .orElseThrow(() -> new DatasourceNotFoundException(id));
+    }
+
+    private String getCurrentUsername() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return (Objects.nonNull(auth) && auth.isAuthenticated()) ? auth.getName() : "system";
     }
 
     // ========================

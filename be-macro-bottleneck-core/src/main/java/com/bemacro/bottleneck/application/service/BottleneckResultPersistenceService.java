@@ -5,6 +5,8 @@ import com.bemacro.bottleneck.application.port.output.BottleneckResultPersistenc
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import org.apache.commons.collections4.CollectionUtils;
+
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -25,7 +27,7 @@ public class BottleneckResultPersistenceService {
      * Replaces any existing results for the same context and range.
      */
     public void saveResults(UUID contextId, Instant rangeStart, Instant rangeEnd, List<BottleneckResultDto> results) {
-        if (results == null || results.isEmpty()) {
+        if (CollectionUtils.isEmpty(results)) {
             return;
         }
         persistencePort.deleteByContextAndDateRange(contextId, rangeStart, rangeEnd);

@@ -14,8 +14,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import org.apache.commons.lang3.StringUtils;
+
 import java.util.Collections;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 @Slf4j
@@ -41,7 +44,7 @@ public class DatasourceQueryPortAdapter implements DatasourceQueryPort {
     @Override
     public String getToken(UUID datasourceId) {
         String token = datasourceService.getToken(datasourceId);
-        if (token == null) {
+        if (Objects.isNull(token)) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED, "Token not found");
         }
         return token;
@@ -51,7 +54,7 @@ public class DatasourceQueryPortAdapter implements DatasourceQueryPort {
     public Map<String, String> getCredentials(UUID datasourceId) {
         Datasource datasource = findById(datasourceId);
         String credentialsJson = datasource.getCredentialsJson();
-        if (credentialsJson == null || credentialsJson.isBlank()) {
+        if (StringUtils.isBlank(credentialsJson)) {
             return Collections.emptyMap();
         }
         try {
@@ -65,7 +68,7 @@ public class DatasourceQueryPortAdapter implements DatasourceQueryPort {
     @Override
     public String getUrl(UUID datasourceId) {
         Datasource ds = findById(datasourceId);
-        if (ds.getUrl() == null || ds.getUrl().getValue() == null) {
+        if (Objects.isNull(ds.getUrl()) || Objects.isNull(ds.getUrl().getValue())) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "Datasource URL is not configured");
         }
         return ds.getUrl().getValue();

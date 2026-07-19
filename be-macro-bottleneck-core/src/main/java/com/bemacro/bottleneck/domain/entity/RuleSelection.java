@@ -4,6 +4,7 @@ import com.bemacro.bottleneck.domain.valueobject.RuleType;
 import lombok.*;
 
 import java.time.Instant;
+import java.util.Objects;
 import java.util.UUID;
 
 @Getter
@@ -36,14 +37,14 @@ public class RuleSelection {
     private Instant createdAt = Instant.now();
 
     public Double getEffectiveThreshold(Double defaultValue) {
-        return thresholdOverride != null ? thresholdOverride : defaultValue;
+        return Objects.nonNull(thresholdOverride) ? thresholdOverride : defaultValue;
     }
 
     public Double getEffectiveWarningThreshold(Double defaultValue) {
-        return warningOverride != null ? warningOverride : defaultValue;
+        return Objects.nonNull(warningOverride) ? warningOverride : defaultValue;
     }
 
     public Double getEffectiveCriticalThreshold(Double defaultValue) {
-        return criticalOverride != null ? criticalOverride : defaultValue;
+        return Objects.nonNull(criticalOverride) ? criticalOverride : defaultValue;
     }
 }

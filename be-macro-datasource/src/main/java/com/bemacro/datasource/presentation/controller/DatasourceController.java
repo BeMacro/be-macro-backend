@@ -10,6 +10,8 @@ import com.bemacro.http.model.TestConnectionResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -28,6 +30,7 @@ public class DatasourceController {
     private final DatasourceConnectionService connectionService;
 
     @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<DatasourceResponse> create(@Valid @RequestBody CreateDatasourceRequest request) {
         DatasourceResponse response = datasourceService.create(request);
         return ApiResponse.success(response);
@@ -56,9 +59,9 @@ public class DatasourceController {
     }
 
     @DeleteMapping("/{id}")
-    public ApiResponse<Void> delete(@PathVariable UUID id) {
+    public ResponseEntity<Void> delete(@PathVariable UUID id) {
         datasourceService.delete(id);
-        return ApiResponse.success(null);
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/{id}/test-connection")

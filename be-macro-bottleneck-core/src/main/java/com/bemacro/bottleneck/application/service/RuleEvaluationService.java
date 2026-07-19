@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -53,7 +54,7 @@ public class RuleEvaluationService {
             atomicRuleRepository.findById(selection.getRuleId())
                     .ifPresent(rule -> {
                         ScopeRuleEvaluationResult result = evaluateAtomicRule(rule, selection, metricValues);
-                        if (result != null) {
+                        if (Objects.nonNull(result)) {
                             results.add(result);
                         }
                     });
@@ -64,13 +65,13 @@ public class RuleEvaluationService {
             compositeRuleRepository.findById(selection.getRuleId())
                     .ifPresent(rule -> {
                         ScopeRuleEvaluationResult result = evaluateCompositeRule(rule, metricValues);
-                        if (result != null) {
+                        if (Objects.nonNull(result)) {
                             results.add(result);
                         }
                     });
         }
 
-        results.sort(Comparator.comparing(r -> r.getSeverity() != null ? r.getSeverity().ordinal() : 999));
+        results.sort(Comparator.comparing(r -> Objects.nonNull(r.getSeverity()) ? r.getSeverity().ordinal() : 999));
 
         return results;
     }
@@ -81,7 +82,7 @@ public class RuleEvaluationService {
         String metricKey = rule.getMetricType();
         Double actualValue = metricValues.get(metricKey);
 
-        if (actualValue == null) {
+        if (Objects.isNull(actualValue)) {
             return null;
         }
 
@@ -90,7 +91,7 @@ public class RuleEvaluationService {
         Double effectiveCritical = selection.getEffectiveCriticalThreshold(rule.getCriticalThreshold());
 
         // Null-safe threshold check
-        if (effectiveThreshold == null) {
+        if (Objects.isNull(effectiveThreshold)) {
             return null;
         }
 
@@ -99,9 +100,9 @@ public class RuleEvaluationService {
         Severity severity = null;
         if (violated) {
             // Use null check instead of != 0 for proper threshold validation
-            if (effectiveCritical != null && rule.getDefaultOperator().evaluate(actualValue, effectiveCritical)) {
+            if (Objects.nonNull(effectiveCritical) && rule.getDefaultOperator().evaluate(actualValue, effectiveCritical)) {
                 severity = Severity.CRITICAL;
-            } else if (effectiveWarning != null && rule.getDefaultOperator().evaluate(actualValue, effectiveWarning)) {
+            } else if (Objects.nonNull(effectiveWarning) && rule.getDefaultOperator().evaluate(actualValue, effectiveWarning)) {
                 severity = Severity.WARNING;
             } else {
                 severity = rule.getDefaultSeverity();
@@ -166,7 +167,7 @@ public class RuleEvaluationService {
             Map<String, Double> metricValues) {
         List<ScopeRuleEvaluationResult> all = evaluateRulesForScope(scopeType, scopeId, metricValues);
         return all.stream()
-                .filter(r -> r.isViolated() && r.getSeverity() != null)
+                .filter(r -> r.isViolated() && Objects.nonNull(r.getSeverity()))
                 .map(this::toBottleneckResult)
                 .toList();
     }
@@ -175,7 +176,7 @@ public class RuleEvaluationService {
         String message = buildRootCauseMessage(r);
         RootCause rootCause = RootCause.builder()
                 .ruleCode(r.getRuleCode())
-                .metricType(r.getRuleCode() != null ? resolveMetricTypeForRule(r.getRuleId()) : null)
+                .metricType(Objects.nonNull(r.getRuleCode()) ? resolveMetricTypeForRule(r.getRuleId()) : null)
                 .actualValue(r.getActualValue())
                 .threshold(r.getThreshold())
                 .message(message)
@@ -198,10 +199,10 @@ public class RuleEvaluationService {
     }
 
     private String buildRootCauseMessage(ScopeRuleEvaluationResult r) {
-        if (r.getActualValue() != null && r.getThreshold() != null) {
+        if (Objects.nonNull(r.getActualValue()) && Objects.nonNull(r.getThreshold())) {
             return String.format("%s: actual=%.2f, threshold=%.2f", r.getRuleName(),
                     r.getActualValue(), r.getThreshold());
         }
-        return r.getRuleName() != null ? r.getRuleName() : r.getRuleCode();
+        return Objects.nonNull(r.getRuleName()) ? r.getRuleName() : r.getRuleCode();
     }
 }

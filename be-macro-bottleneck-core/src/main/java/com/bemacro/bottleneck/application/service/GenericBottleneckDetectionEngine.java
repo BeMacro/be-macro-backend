@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.util.*;
 import java.util.function.Function;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -70,7 +71,7 @@ public class GenericBottleneckDetectionEngine {
                 contextId, contextType, rangeStart, rangeEnd);
 
         BottleneckMetricPort metricPort = metricPortMap.get(contextType);
-        if (metricPort == null) {
+        if (Objects.isNull(metricPort)) {
             log.warn("No BottleneckMetricPort found for context type: {}", contextType);
             return List.of();
         }
@@ -98,7 +99,7 @@ public class GenericBottleneckDetectionEngine {
                 RuleEvaluationResult evalResult = metricPort.evaluateRule(
                         contextId, rule, rangeStart, rangeEnd);
 
-                if (evalResult != null && evalResult.isBottleneckDetected()) {
+                if (Objects.nonNull(evalResult) && evalResult.isBottleneckDetected()) {
                     // Calculate severity based on thresholds
                     Severity severity = calculateSeverity(
                             evalResult.getMetricValue(),
@@ -148,17 +149,17 @@ public class GenericBottleneckDetectionEngine {
         Double criticalThreshold = ruleWithSelection.getEffectiveCriticalThreshold();
         Double warningThreshold = ruleWithSelection.getEffectiveWarningThreshold();
 
-        if (criticalThreshold != null && rule.getDefaultOperator().evaluate(metricValue, criticalThreshold)) {
+        if (Objects.nonNull(criticalThreshold) && rule.getDefaultOperator().evaluate(metricValue, criticalThreshold)) {
             return Severity.CRITICAL;
         }
 
         // Then warning
-        if (warningThreshold != null && rule.getDefaultOperator().evaluate(metricValue, warningThreshold)) {
+        if (Objects.nonNull(warningThreshold) && rule.getDefaultOperator().evaluate(metricValue, warningThreshold)) {
             return Severity.WARNING;
         }
 
         // Default to INFO or rule's default severity
-        return rule.getDefaultSeverity() != null ? rule.getDefaultSeverity() : Severity.INFO;
+        return Objects.nonNull(rule.getDefaultSeverity()) ? rule.getDefaultSeverity() : Severity.INFO;
     }
 
     private int severityOrder(String severity) {

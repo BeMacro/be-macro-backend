@@ -22,6 +22,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 import static com.bemacro.datasource.infrastructure.adapter.persistence.DatasourceHistorySpecifications.*;
@@ -53,7 +54,7 @@ public class DatasourceHistoryPersistenceAdapter implements DatasourceHistoryRep
     }
 
     private static Pageable toSpringPageable(PortPageable portPageable) {
-        if (portPageable == null || !portPageable.isSorted()) {
+        if (Objects.isNull(portPageable) || !portPageable.isSorted()) {
             return PageRequest.of(portPageable.getPage(), portPageable.getSize());
         }
         Sort.Direction direction = portPageable.getSortDirection() == SortDirection.DESC
@@ -102,7 +103,7 @@ public class DatasourceHistoryPersistenceAdapter implements DatasourceHistoryRep
 
     // Helper logic moved from Service to Adapter (as it relates to query construction)
     private List<HistoryEventType> getEventTypesByCategory(HistoryCategory category) {
-        if (category == null || category == HistoryCategory.ALL) {
+        if (Objects.isNull(category) || category == HistoryCategory.ALL) {
             return null;
         }
 

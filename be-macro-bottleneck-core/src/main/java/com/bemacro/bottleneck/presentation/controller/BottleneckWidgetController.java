@@ -1,15 +1,11 @@
 package com.bemacro.bottleneck.presentation.controller;
 
-import com.bemacro.exception.Assert;
-import com.bemacro.exception.ErrorCode;
-import com.bemacro.exception.ValidationException;
 import com.bemacro.bottleneck.application.dto.widget.BottleneckWidgetRequest;
-import com.bemacro.bottleneck.application.port.output.BottleneckWidgetDataPort;
+import com.bemacro.bottleneck.application.service.BottleneckWidgetHelperService;
 import com.bemacro.bottleneck.domain.valueobject.BottleneckWidgetType;
 import com.bemacro.common.model.ApiResponse;
 import com.bemacro.identity.model.security.RequirePermission;
 import com.bemacro.widget.domain.WidgetMetadata;
-import com.bemacro.widget.application.dto.request.DateRange;
 import com.bemacro.widget.application.dto.response.WidgetData;
 import com.bemacro.widget.application.service.WidgetRegistry;
 import lombok.RequiredArgsConstructor;
@@ -40,7 +36,7 @@ import java.util.UUID;
 public class BottleneckWidgetController {
 
     private final WidgetRegistry widgetRegistry;
-    private final List<BottleneckWidgetDataPort> dataPorts;
+    private final BottleneckWidgetHelperService bottleneckWidgetHelperService;
 
     /**
      * Get widget data for a specific widget type.
@@ -65,10 +61,10 @@ public class BottleneckWidgetController {
             @RequestParam(required = false) String contextType) {
 
         // Parse widget type
-        BottleneckWidgetType type = parseWidgetType(widgetType);
+        BottleneckWidgetType type = bottleneckWidgetHelperService.parseWidgetType(widgetType);
 
         // Auto-detect context type if not provided
-        String resolvedContextType = contextType != null ? contextType : autoDetectContextType();
+        String resolvedContextType = contextType != null ? contextType : bottleneckWidgetHelperService.autoDetectContextType();
 
         Map<String, Object> filters = new HashMap<>();
         if (typeCode != null) {
@@ -82,7 +78,7 @@ public class BottleneckWidgetController {
                 .bottleneckWidgetType(type)
                 .analysisId(analysisId)
                 .contextType(resolvedContextType)
-                .dateRange(buildDateRange(startDate, endDate))
+                .dateRange(bottleneckWidgetHelperService.buildDateRange(startDate, endDate))
                 .filters(filters)
                 .build();
 
@@ -100,36 +96,4 @@ public class BottleneckWidgetController {
         return ApiResponse.success(metadata);
     }
 
-    private BottleneckWidgetType parseWidgetType(String widgetType) {
-        // Support both full type (BOTTLENECK_HEALTH_SCORE) and short type (HEALTH_SCORE)
-        String normalized = widgetType.toUpperCase();
-        if (!normalized.startsWith("BOTTLENECK_")) {
-            normalized = "BOTTLENECK_" + normalized;
-        }
-
-        try {
-            return BottleneckWidgetType.valueOf(normalized);
-        } catch (IllegalArgumentException e) {
-            throw new ValidationException("widgetType",
-                    "Unknown widget type: " + widgetType +
-                    ". Available types: HEALTH_SCORE, SEVERITY_SUMMARY, LIST, DETAIL, AFFECTED_ITEMS",
-                    widgetType);
-        }
-    }
-
-    private String autoDetectContextType() {
-        Assert.notEmpty(dataPorts, ErrorCode.INTERNAL_ERROR, "error.noBottleneckDataPorts");
-        if (dataPorts.size() == 1) {
-            return dataPorts.get(0).getContextType();
-        }
-        // Default to DEVELOPMENT if multiple ports available
-        return "DEVELOPMENT";
-    }
-
-    private DateRange buildDateRange(LocalDate startDate, LocalDate endDate) {
-        LocalDate effectiveStart = startDate != null ? startDate : LocalDate.now().minusDays(30);
-        LocalDate effectiveEnd = endDate != null ? endDate : LocalDate.now();
-
-        return new DateRange(effectiveStart, effectiveEnd);
-    }
 }

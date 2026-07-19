@@ -11,10 +11,12 @@ import com.bemacro.exception.Assert;
 import com.bemacro.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -39,7 +41,7 @@ public class RuleManagementService {
 
     /** Domain'e göre atomic rule'ları döndürür (örn: GIT, SPECIFICATION). */
     public List<AtomicRule> listAtomicRules(String domain) {
-        if (domain == null || domain.isBlank()) {
+        if (StringUtils.isBlank(domain)) {
             return atomicRuleRepository.findAll();
         }
         return atomicRuleRepository.findByDomain(domain);
@@ -68,19 +70,19 @@ public class RuleManagementService {
             Double warningThreshold, Double criticalThreshold, Boolean enabledByDefault, Boolean allowOverride) {
         AtomicRule rule = getAtomicRuleById(id);
 
-        if (defaultValue != null) {
+        if (Objects.nonNull(defaultValue)) {
             rule.setDefaultValue(defaultValue);
         }
-        if (warningThreshold != null) {
+        if (Objects.nonNull(warningThreshold)) {
             rule.setWarningThreshold(warningThreshold);
         }
-        if (criticalThreshold != null) {
+        if (Objects.nonNull(criticalThreshold)) {
             rule.setCriticalThreshold(criticalThreshold);
         }
-        if (enabledByDefault != null) {
+        if (Objects.nonNull(enabledByDefault)) {
             rule.setEnabledByDefault(enabledByDefault);
         }
-        if (allowOverride != null) {
+        if (Objects.nonNull(allowOverride)) {
             rule.setAllowOverride(allowOverride);
         }
 
@@ -210,6 +212,6 @@ public class RuleManagementService {
      */
     @Transactional
     public void saveOverridesForAnalysis(UUID analysisId, List<RuleOverride> overrides) {
-        ruleOverrideRepository.saveOverrides(analysisId, overrides != null ? overrides : List.of());
+        ruleOverrideRepository.saveOverrides(analysisId, Objects.nonNull(overrides) ? overrides : List.of());
     }
 }

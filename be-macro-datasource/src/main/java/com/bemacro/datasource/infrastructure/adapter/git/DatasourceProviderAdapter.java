@@ -8,8 +8,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import org.apache.commons.lang3.StringUtils;
+
 import java.net.URI;
 import java.util.List;
+import java.util.Objects;
 
 @Component
 @RequiredArgsConstructor
@@ -28,11 +31,11 @@ public class DatasourceProviderAdapter implements DatasourceProvider {
     }
 
     private DatasourceInfo mapToInfo(Datasource ds) {
-        String urlString = ds.getUrl() != null ? ds.getUrl().getValue() : "";
+        String urlString = Objects.nonNull(ds.getUrl()) ? ds.getUrl().getValue() : "";
         String owner = null;
         String repo = null;
 
-        if (urlString != null && !urlString.isBlank()) {
+        if (StringUtils.isNotBlank(urlString)) {
             try {
                 // Simple parsing for GitHub/GitLab
                 // Expected format: https://host/owner/repo or https://host/owner/repo.git
@@ -56,7 +59,7 @@ public class DatasourceProviderAdapter implements DatasourceProvider {
 
         return new DatasourceInfo(
                 ds.getId(),
-                ds.getScmType() != null ? ds.getScmType().name().toLowerCase() : null,
+                Objects.nonNull(ds.getScmType()) ? ds.getScmType().name().toLowerCase() : null,
                 urlString,
                 owner,
                 repo,

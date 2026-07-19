@@ -10,6 +10,8 @@ import com.bemacro.datasource.model.dto.response.DatasourceResponse;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
+import java.util.Objects;
+
 @Mapper(componentModel = "spring")
 public interface DatasourceDataAccessMapper extends DatasourceMapper {
 
@@ -25,7 +27,7 @@ public interface DatasourceDataAccessMapper extends DatasourceMapper {
     Datasource toEntity(CreateDatasourceRequest request);
 
     // Domain Entity -> Response DTO
-    @Mapping(target = "url", expression = "java(entity.getUrl() != null ? entity.getUrl().getValue() : null)")
+    @Mapping(target = "url", expression = "java(java.util.Objects.nonNull(entity.getUrl()) ? entity.getUrl().getValue() : null)")
     @Mapping(target = "updatedAt", source = "lastModifiedAt")
     DatasourceResponse toResponse(Datasource entity);
 
@@ -44,14 +46,14 @@ public interface DatasourceDataAccessMapper extends DatasourceMapper {
     // ═══════════════════════════════════════════════════════════════
 
     default UrlJpaEmbeddable toJpaEmbeddable(Url url) {
-        if (url == null) {
+        if (Objects.isNull(url)) {
             return null;
         }
         return UrlJpaEmbeddable.of(url.getValue());
     }
 
     default Url toDomain(UrlJpaEmbeddable entity) {
-        if (entity == null) {
+        if (Objects.isNull(entity)) {
             return null;
         }
         return Url.of(entity.getValue());

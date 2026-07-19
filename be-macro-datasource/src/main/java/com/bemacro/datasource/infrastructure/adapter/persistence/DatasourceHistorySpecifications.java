@@ -9,6 +9,7 @@ import org.springframework.data.jpa.domain.Specification;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -21,19 +22,19 @@ public final class DatasourceHistorySpecifications {
     }
 
     public static Specification<DatasourceHistoryJpaEntity> hasDatasourceId(UUID datasourceId) {
-        if (datasourceId == null)
+        if (Objects.isNull(datasourceId))
             return null;
         return (root, query, cb) -> cb.equal(root.get("datasourceId"), datasourceId);
     }
 
     public static Specification<DatasourceHistoryJpaEntity> hasStatus(HistoryStatus status) {
-        if (status == null)
+        if (Objects.isNull(status))
             return null;
         return (root, query, cb) -> cb.equal(root.get("status"), status);
     }
 
     public static Specification<DatasourceHistoryJpaEntity> hasEventType(HistoryEventType eventType) {
-        if (eventType == null)
+        if (Objects.isNull(eventType))
             return null;
         return (root, query, cb) -> cb.equal(root.get("eventType"), eventType);
     }
@@ -57,23 +58,23 @@ public final class DatasourceHistorySpecifications {
     }
 
     public static Specification<DatasourceHistoryJpaEntity> occurredAfter(Instant startDate) {
-        if (startDate == null)
+        if (Objects.isNull(startDate))
             return null;
         return (root, query, cb) -> cb.greaterThanOrEqualTo(root.get("occurredAt"), startDate);
     }
 
     public static Specification<DatasourceHistoryJpaEntity> occurredBefore(Instant endDate) {
-        if (endDate == null)
+        if (Objects.isNull(endDate))
             return null;
         return (root, query, cb) -> cb.lessThanOrEqualTo(root.get("occurredAt"), endDate);
     }
 
     public static Specification<DatasourceHistoryJpaEntity> occurredBetween(Instant startDate, Instant endDate) {
-        if (startDate == null && endDate == null)
+        if (Objects.isNull(startDate) && Objects.isNull(endDate))
             return null;
-        if (startDate != null && endDate != null) {
+        if (Objects.nonNull(startDate) && Objects.nonNull(endDate)) {
             return (root, query, cb) -> cb.between(root.get("occurredAt"), startDate, endDate);
-        } else if (startDate != null) {
+        } else if (Objects.nonNull(startDate)) {
             return occurredAfter(startDate);
         } else {
             return occurredBefore(endDate);
@@ -81,23 +82,23 @@ public final class DatasourceHistorySpecifications {
     }
 
     public static Specification<DatasourceHistoryJpaEntity> durationGreaterThan(Long minDuration) {
-        if (minDuration == null)
+        if (Objects.isNull(minDuration))
             return null;
         return (root, query, cb) -> cb.greaterThanOrEqualTo(root.get("durationMs"), minDuration);
     }
 
     public static Specification<DatasourceHistoryJpaEntity> durationLessThan(Long maxDuration) {
-        if (maxDuration == null)
+        if (Objects.isNull(maxDuration))
             return null;
         return (root, query, cb) -> cb.lessThanOrEqualTo(root.get("durationMs"), maxDuration);
     }
 
     public static Specification<DatasourceHistoryJpaEntity> durationBetween(Long minDuration, Long maxDuration) {
-        if (minDuration == null && maxDuration == null)
+        if (Objects.isNull(minDuration) && Objects.isNull(maxDuration))
             return null;
-        if (minDuration != null && maxDuration != null) {
+        if (Objects.nonNull(minDuration) && Objects.nonNull(maxDuration)) {
             return (root, query, cb) -> cb.between(root.get("durationMs"), minDuration, maxDuration);
-        } else if (minDuration != null) {
+        } else if (Objects.nonNull(minDuration)) {
             return durationGreaterThan(minDuration);
         } else {
             return durationLessThan(maxDuration);

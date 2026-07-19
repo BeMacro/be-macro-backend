@@ -14,6 +14,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -58,7 +59,7 @@ public class RuleOverrideRepositoryAdapter implements RuleOverrideRepository {
         List<RuleSelection> selections = new ArrayList<>();
         for (RuleOverride o : overrides) {
             AtomicRule rule = atomicRuleRepository.findByCode(o.getRuleCode()).orElse(null);
-            if (rule == null) {
+            if (Objects.isNull(rule)) {
                 log.warn("Rule not found for code: {}, skipping override", o.getRuleCode());
                 continue;
             }
@@ -67,7 +68,7 @@ public class RuleOverrideRepositoryAdapter implements RuleOverrideRepository {
                     .scopeId(analysisId)
                     .ruleId(rule.getId())
                     .ruleType(RuleType.ATOMIC)
-                    .enabled(o.getEnabled() != null ? o.getEnabled() : true)
+                    .enabled(Objects.nonNull(o.getEnabled()) ? o.getEnabled() : true)
                     .thresholdOverride(o.getThreshold())
                     .warningOverride(o.getWarningThreshold())
                     .criticalOverride(o.getCriticalThreshold())

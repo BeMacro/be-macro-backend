@@ -8,6 +8,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import org.apache.commons.collections4.CollectionUtils;
+
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -32,7 +34,7 @@ public class BottleneckDetectionOrchestrationService {
     public void runDetection(UUID contextId, Instant rangeStart, Instant rangeEnd) {
         log.info("Running bottleneck detection for context {} range {} to {}", contextId, rangeStart, rangeEnd);
         List<BottleneckResultDto> results = evaluationPort.evaluate(contextId, rangeStart, rangeEnd);
-        if (results != null && !results.isEmpty()) {
+        if (CollectionUtils.isNotEmpty(results)) {
             persistencePort.deleteByContextAndDateRange(contextId, rangeStart, rangeEnd);
             persistencePort.save(contextId, rangeStart, rangeEnd, results);
             log.info("Persisted {} bottleneck results for context {}", results.size(), contextId);

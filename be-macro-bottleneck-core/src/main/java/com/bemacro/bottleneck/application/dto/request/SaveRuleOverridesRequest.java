@@ -5,6 +5,7 @@ import jakarta.validation.Valid;
 import lombok.Data;
 
 import java.util.List;
+import java.util.Objects;
 
 @Data
 public class SaveRuleOverridesRequest {
@@ -13,7 +14,7 @@ public class SaveRuleOverridesRequest {
     private List<RuleOverrideItem> overrides;
 
     public List<RuleOverride> toDomainList() {
-        if (overrides == null) {
+        if (Objects.isNull(overrides)) {
             return List.of();
         }
         return overrides.stream()

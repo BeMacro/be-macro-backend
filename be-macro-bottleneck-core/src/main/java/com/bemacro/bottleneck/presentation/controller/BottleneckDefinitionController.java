@@ -10,6 +10,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import org.apache.commons.lang3.StringUtils;
+
 import java.util.List;
 import java.util.Locale;
 
@@ -28,7 +30,7 @@ public class BottleneckDefinitionController {
     @RequirePermission("bottleneck.view")
     public ApiResponse<List<BottleneckTypeDefinitionDto>> getDefinitions(
             @RequestParam(required = false) String locale) {
-        Locale loc = locale != null && !locale.isBlank() ? Locale.forLanguageTag(locale) : null;
+        Locale loc = StringUtils.isNotBlank(locale) ? Locale.forLanguageTag(locale) : null;
         List<BottleneckTypeDefinitionDto> definitions = definitionService.getAllDefinitions(loc);
         return ApiResponse.success(definitions);
     }
