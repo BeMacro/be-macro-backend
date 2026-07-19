@@ -4,6 +4,7 @@ import com.bemacro.git.infrastructure.adapter.bottleneck.provider.BottleneckProv
 import com.bemacro.bottleneck.application.dto.AffectedItemDto;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.domain.entity.Commit;
+import org.apache.commons.lang3.StringUtils;
 import com.bemacro.git.domain.entity.DevelopmentAnalysis;
 import com.bemacro.git.domain.port.output.CommitRepository;
 import com.bemacro.widget.application.dto.response.TableWidgetData;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Component;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.regex.Pattern;
 
 /**
@@ -58,8 +60,8 @@ public class FixupCommitsProvider extends AbstractCommitRuleProvider {
                 .sorted((a, b) -> {
                     Instant dateA = a.getAuthorDate();
                     Instant dateB = b.getAuthorDate();
-                    if (dateA == null) return 1;
-                    if (dateB == null) return -1;
+                    if (Objects.isNull(dateA)) return 1;
+                    if (Objects.isNull(dateB)) return -1;
                     return dateB.compareTo(dateA);
                 })
                 .limit(50)
@@ -74,7 +76,7 @@ public class FixupCommitsProvider extends AbstractCommitRuleProvider {
 
     private boolean isFixupCommit(Commit commit) {
         String message = commit.getMessage();
-        if (message == null || message.isBlank()) {
+        if (StringUtils.isBlank(message)) {
             return false;
         }
 

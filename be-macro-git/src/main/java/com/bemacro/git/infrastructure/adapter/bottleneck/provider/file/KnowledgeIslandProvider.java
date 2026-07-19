@@ -13,6 +13,7 @@ import org.springframework.stereotype.Component;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Provider for KNOWLEDGE_ISLAND bottleneck affected items.
@@ -61,12 +62,12 @@ public class KnowledgeIslandProvider extends AbstractFileRuleProvider {
         Map<String, FileOwnership> fileOwnershipMap = new HashMap<>();
 
         for (Commit commit : commits) {
-            String authorName = commit.getAuthor() != null ? commit.getAuthor().name() : null;
-            if (authorName == null) continue;
+            String authorName = Objects.nonNull(commit.getAuthor()) ? commit.getAuthor().name() : null;
+            if (Objects.isNull(authorName)) continue;
 
             for (FileChange fileChange : commit.getFileChanges()) {
                 String filePath = fileChange.getFilePath();
-                if (filePath == null) continue;
+                if (Objects.isNull(filePath)) continue;
 
                 FileOwnership ownership = fileOwnershipMap.computeIfAbsent(filePath, FileOwnership::new);
                 ownership.totalChanges++;

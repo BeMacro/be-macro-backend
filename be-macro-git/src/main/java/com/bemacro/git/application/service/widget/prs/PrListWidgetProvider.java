@@ -30,6 +30,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -101,7 +102,7 @@ public class PrListWidgetProvider extends AbstractGitWidgetProvider<TableWidgetD
         // id set filter (from other widgets like work type breakdown)
         Set<String> prIdSet = extractIdsFilter(filters);
         if (CollectionUtils.isNotEmpty(prIdSet)) {
-            predicates.add(pr -> pr.getId() != null && prIdSet.contains(pr.getId().toString()));
+            predicates.add(pr -> Objects.nonNull(pr.getId()) && prIdSet.contains(pr.getId().toString()));
         }
 
         // workType: dominant work type from pre-computed metrics
@@ -110,7 +111,7 @@ public class PrListWidgetProvider extends AbstractGitWidgetProvider<TableWidgetD
             predicates.add(pr -> {
                 if (!pr.hasComputedMetrics()) return false;
                 WorkTypeBreakdown breakdown = pr.getComputedMetrics().aggregatedWorkType();
-                if (breakdown == null) return false;
+                if (Objects.isNull(breakdown)) return false;
                 WorkType dominant = breakdown.dominantWorkType();
                 return dominant.name().equalsIgnoreCase(workTypeFilter)
                         || dominant.getLabel().equalsIgnoreCase(workTypeFilter);
@@ -121,7 +122,7 @@ public class PrListWidgetProvider extends AbstractGitWidgetProvider<TableWidgetD
         String sizeFilter = extractStringFilter(filters, "size");
         if (StringUtils.isNotBlank(sizeFilter)) {
             predicates.add(pr -> pr.hasComputedMetrics()
-                    && pr.getComputedMetrics().sizeCategory() != null
+                    && Objects.nonNull(pr.getComputedMetrics().sizeCategory())
                     && pr.getComputedMetrics().sizeCategory().name().equalsIgnoreCase(sizeFilter));
         }
 
@@ -151,7 +152,7 @@ public class PrListWidgetProvider extends AbstractGitWidgetProvider<TableWidgetD
             predicates.add(pr -> {
                 if (!pr.hasComputedMetrics()) return false;
                 Double cycleTime = pr.getComputedMetrics().timeToMergeHours();
-                if (cycleTime == null) return false;
+                if (Objects.isNull(cycleTime)) return false;
                 if (minCycleTime != null && cycleTime < minCycleTime) return false;
                 if (maxCycleTime != null && cycleTime > maxCycleTime) return false;
                 return true;
@@ -169,7 +170,7 @@ public class PrListWidgetProvider extends AbstractGitWidgetProvider<TableWidgetD
         if (isQuickFixFilter != null) {
             predicates.add(pr -> {
                 Boolean quickFix = pr.getIsQuickFix();
-                return quickFix != null && quickFix == isQuickFixFilter;
+                return Objects.nonNull(quickFix) && quickFix == isQuickFixFilter;
             });
         }
 
@@ -203,23 +204,23 @@ public class PrListWidgetProvider extends AbstractGitWidgetProvider<TableWidgetD
             entry("title", Comparator.comparing(PullRequest::getTitle,
                     Comparator.nullsLast(Comparator.naturalOrder()))),
             entry("author", Comparator.comparing(pr -> {
-                if (pr.getAuthor() == null) return "";
-                return pr.getAuthor().name() != null ? pr.getAuthor().name() : pr.getAuthor().email();
+                if (Objects.isNull(pr.getAuthor())) return "";
+                return Objects.nonNull(pr.getAuthor().name()) ? pr.getAuthor().name() : pr.getAuthor().email();
             }, Comparator.nullsLast(Comparator.naturalOrder()))),
             entry("timeToMerge", Comparator.comparing(pr -> {
                 Long hours = pr.timeToMergeHours();
-                return hours != null ? hours : -1L;
+                return Objects.nonNull(hours) ? hours : -1L;
             })),
             entry("reviewRounds", Comparator.comparingInt(PullRequest::countReviewRounds)),
             entry("cycleTime", Comparator.comparingDouble(pr -> {
                 if (!pr.hasComputedMetrics()) return -1.0;
                 Double cycleTime = pr.getComputedMetrics().timeToMergeHours();
-                return cycleTime != null ? cycleTime : -1.0;
+                return Objects.nonNull(cycleTime) ? cycleTime : -1.0;
             })),
             entry("timeToFirstReview", Comparator.comparingDouble(pr -> {
                 if (!pr.hasComputedMetrics()) return -1.0;
                 Double pickupTime = pr.getComputedMetrics().timeToFirstReviewHours();
-                return pickupTime != null ? pickupTime : -1.0;
+                return Objects.nonNull(pickupTime) ? pickupTime : -1.0;
             })),
             entry("contributionScore", Comparator.comparingDouble(pr -> {
                 if (!pr.hasComputedMetrics()) return -1.0;
@@ -228,7 +229,7 @@ public class PrListWidgetProvider extends AbstractGitWidgetProvider<TableWidgetD
             entry("size", Comparator.comparingInt(pr -> {
                 if (!pr.hasComputedMetrics()) return 0;
                 PrSizeCategory size = pr.getComputedMetrics().sizeCategory();
-                return size != null ? size.ordinal() : 0;
+                return Objects.nonNull(size) ? size.ordinal() : 0;
             })),
             entry("filesChanged", Comparator.comparingInt(pr -> {
                 if (!pr.hasComputedMetrics()) return 0;
@@ -241,7 +242,7 @@ public class PrListWidgetProvider extends AbstractGitWidgetProvider<TableWidgetD
 
     private Comparator<PullRequest> buildComparator(SortCriteria sort) {
         // Default sort: createdAt DESC
-        if (sort == null || sort.getField() == null) {
+        if (Objects.isNull(sort) || Objects.isNull(sort.getField())) {
             return SORTS.get("createdAt").reversed();
         }
 
@@ -322,14 +323,14 @@ public class PrListWidgetProvider extends AbstractGitWidgetProvider<TableWidgetD
         if (pr.getAuthor() != null) {
             authorDisplay = StringUtils.isNotBlank(pr.getAuthor().name())
                     ? pr.getAuthor().name()
-                    : (pr.getAuthor().email() != null ? pr.getAuthor().email() : "");
+                    : (Objects.nonNull(pr.getAuthor().email()) ? pr.getAuthor().email() : "");
         }
         row.put(TableColumnKey.AUTHOR.getKey(), authorDisplay);
 
         // State and dates
         row.put(TableColumnKey.STATE.getKey(), pr.getState().name());
-        row.put(TableColumnKey.CREATED_AT.getKey(), pr.getCreatedAt() != null ? pr.getCreatedAt().toString() : null);
-        row.put(TableColumnKey.MERGED_AT.getKey(), pr.getMergedAt() != null ? pr.getMergedAt().toString() : null);
+        row.put(TableColumnKey.CREATED_AT.getKey(), Objects.nonNull(pr.getCreatedAt()) ? pr.getCreatedAt().toString() : null);
+        row.put(TableColumnKey.MERGED_AT.getKey(), Objects.nonNull(pr.getMergedAt()) ? pr.getMergedAt().toString() : null);
 
         // Basic PR metrics (available without pre-computed metrics)
         row.put(TableColumnKey.TIME_TO_MERGE.getKey(), pr.timeToMergeHours());
@@ -350,12 +351,12 @@ public class PrListWidgetProvider extends AbstractGitWidgetProvider<TableWidgetD
 
             // Work type breakdown
             WorkTypeBreakdown workType = pr.getComputedMetrics().aggregatedWorkType();
-            if (workType != null) {
+            if (Objects.nonNull(workType)) {
                 row.put(TableColumnKey.WORK_TYPE.getKey(), workType);
             }
 
             // Cycle time breakdown details
-            if (pr.getComputedMetrics().cycleTimeBreakdown() != null) {
+            if (Objects.nonNull(pr.getComputedMetrics().cycleTimeBreakdown())) {
                 row.put("codingTime", pr.getComputedMetrics().cycleTimeBreakdown().codingHours());
                 row.put("pickupTime", pr.getComputedMetrics().cycleTimeBreakdown().pickupHours());
                 row.put("reviewTime", pr.getComputedMetrics().cycleTimeBreakdown().reviewHours());

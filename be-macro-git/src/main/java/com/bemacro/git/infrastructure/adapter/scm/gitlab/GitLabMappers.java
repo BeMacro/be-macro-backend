@@ -9,9 +9,11 @@ import com.bemacro.http.engine.FetchContext;
 import com.bemacro.http.parser.IntegrationParseUtils;
 import com.bemacro.http.parser.JsonResponseParser;
 import com.fasterxml.jackson.databind.JsonNode;
+import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 public final class GitLabMappers {
 
@@ -88,7 +90,7 @@ public final class GitLabMappers {
     }
 
     public static ReviewState toCoreReviewState(String state) {
-        if (state == null || state.isBlank()) {
+        if (StringUtils.isBlank(state)) {
             return ReviewState.PENDING;
         }
         return switch (state.toUpperCase()) {
@@ -101,7 +103,7 @@ public final class GitLabMappers {
     }
 
     private static PullRequestState mapMergeRequestState(String state) {
-        if (state == null) {
+        if (Objects.isNull(state)) {
             return PullRequestState.OPEN;
         }
         return switch (state.toLowerCase()) {

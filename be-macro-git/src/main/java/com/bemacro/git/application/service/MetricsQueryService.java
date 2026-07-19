@@ -7,11 +7,14 @@ import com.bemacro.widget.application.dto.request.SortCriteria;
 import com.bemacro.widget.application.dto.response.WidgetData;
 import com.bemacro.widget.application.service.WidgetRegistry;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.collections4.MapUtils;
+import org.apache.commons.lang3.StringUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -49,7 +52,7 @@ public class MetricsQueryService {
         request.setWidgetType(widgetType);
         request.setContextType("DEVELOPMENT");
 
-        if (subContext != null && !subContext.isBlank()) {
+        if (StringUtils.isNotBlank(subContext)) {
             request.setSubContext(subContext);
         }
 
@@ -69,14 +72,14 @@ public class MetricsQueryService {
         if (pagePage != null && pageSize != null) {
             request.setPage(PageCriteria.builder().page(pagePage).size(pageSize).build());
         }
-        if (sortField != null && !sortField.isBlank()) {
+        if (StringUtils.isNotBlank(sortField)) {
             SortDirection dir = SortDirection.DESC;
             if (sortDirection != null && "ASC".equalsIgnoreCase(sortDirection)) {
                 dir = SortDirection.ASC;
             }
             request.setSort(SortCriteria.builder().field(sortField.trim()).direction(dir).build());
         }
-        if (filters != null && !filters.isEmpty()) {
+        if (MapUtils.isNotEmpty(filters)) {
             request.setFilters(filters);
         }
         log.info("GET metrics for analysis: {}, widget: {}, subContext: {}, range: {} to {}",

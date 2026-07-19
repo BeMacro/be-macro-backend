@@ -13,6 +13,7 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Provider for LONG_REVIEW bottleneck affected items.
@@ -51,13 +52,13 @@ public class LongReviewProvider extends AbstractPrRuleProvider {
         return prs.stream()
                 .filter(pr -> {
                     Long durationHours = pr.timeToMergeHours();
-                    return durationHours != null && durationHours >= thresholds.warning();
+                    return Objects.nonNull(durationHours) && durationHours >= thresholds.warning();
                 })
                 .sorted((a, b) -> {
                     Long durationA = a.timeToMergeHours();
                     Long durationB = b.timeToMergeHours();
-                    if (durationA == null) return 1;
-                    if (durationB == null) return -1;
+                    if (Objects.isNull(durationA)) return 1;
+                    if (Objects.isNull(durationB)) return -1;
                     return Long.compare(durationB, durationA);
                 })
                 .limit(50)
@@ -75,12 +76,12 @@ public class LongReviewProvider extends AbstractPrRuleProvider {
 
     private AffectedItemDto toAffectedItem(PullRequest pr, Thresholds thresholds) {
         Long durationHours = pr.timeToMergeHours();
-        String severity = (durationHours != null && durationHours >= thresholds.critical()) ? "CRITICAL" : "WARNING";
+        String severity = (Objects.nonNull(durationHours) && durationHours >= thresholds.critical()) ? "CRITICAL" : "WARNING";
 
-        Instant closedDate = pr.getMergedAt() != null ? pr.getMergedAt() : pr.getClosedAt();
+        Instant closedDate = Objects.nonNull(pr.getMergedAt()) ? pr.getMergedAt() : pr.getClosedAt();
 
         Map<String, Object> ruleMetadata = new HashMap<>();
-        ruleMetadata.put("closedDate", closedDate != null ? closedDate.toString() : null);
+        ruleMetadata.put("closedDate", Objects.nonNull(closedDate) ? closedDate.toString() : null);
         ruleMetadata.put("reviewDurationHours", durationHours);
 
         return buildPrAffectedItem(pr, severity, ruleMetadata);

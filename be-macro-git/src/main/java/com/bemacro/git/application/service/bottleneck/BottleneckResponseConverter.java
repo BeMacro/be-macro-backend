@@ -11,6 +11,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.collections4.MapUtils;
+
 import java.time.Instant;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -45,7 +48,7 @@ public class BottleneckResponseConverter {
      * @param rangeEnd Date range end for affected items query
      */
     public BottleneckResponse convert(List<BottleneckResultDto> dtos, UUID contextId, Instant rangeStart, Instant rangeEnd) {
-        if (dtos == null || dtos.isEmpty()) {
+        if (CollectionUtils.isEmpty(dtos)) {
             return BottleneckResponse.builder()
                     .summary(BottleneckSummary.empty())
                     .prBottlenecks(List.of())
@@ -56,7 +59,7 @@ public class BottleneckResponseConverter {
                     .build();
         }
 
-        boolean includeAffectedItems = contextId != null && rangeStart != null && rangeEnd != null;
+        boolean includeAffectedItems = Objects.nonNull(contextId) && Objects.nonNull(rangeStart) && Objects.nonNull(rangeEnd);
         BottleneckMetricPort metricPort = includeAffectedItems ? findMetricPort("DEVELOPMENT") : null;
 
         List<BottleneckItem> prItems = new ArrayList<>();
@@ -64,7 +67,7 @@ public class BottleneckResponseConverter {
 
         for (BottleneckResultDto dto : dtos) {
             List<AffectedItem> affectedItems = null;
-            if (includeAffectedItems && metricPort != null) {
+            if (includeAffectedItems && Objects.nonNull(metricPort)) {
                 affectedItems = fetchAffectedItems(metricPort, contextId, dto.getRuleCode(), rangeStart, rangeEnd);
             }
 
@@ -119,14 +122,14 @@ public class BottleneckResponseConverter {
                 .id(dto.getId())
                 .title(dto.getDisplayName())
                 .url(dto.getUrl())
-                .author(dto.getMetadata() != null ? (String) dto.getMetadata().get("author") : null)
-                .date(dto.getMetadata() != null ? parseInstant(dto.getMetadata().get("date")) : null)
-                .state(dto.getMetadata() != null ? (String) dto.getMetadata().get("state") : null)
+                .author(Objects.nonNull(dto.getMetadata()) ? (String) dto.getMetadata().get("author") : null)
+                .date(Objects.nonNull(dto.getMetadata()) ? parseInstant(dto.getMetadata().get("date")) : null)
+                .state(Objects.nonNull(dto.getMetadata()) ? (String) dto.getMetadata().get("state") : null)
                 .build();
     }
 
     private Instant parseInstant(Object value) {
-        if (value == null) return null;
+        if (Objects.isNull(value)) return null;
         if (value instanceof Instant instant) return instant;
         if (value instanceof String str) {
             try {
@@ -180,25 +183,25 @@ public class BottleneckResponseConverter {
      * Extracts threshold and actual values from the payload map.
      */
     private FormulaDisplayData buildFormula(String ruleCode, Map<String, Object> payload) {
-        if (payload == null || payload.isEmpty()) {
+        if (MapUtils.isEmpty(payload)) {
             return null;
         }
 
         // Get metric info based on rule code
         RuleMetricInfo metricInfo = RULE_METRIC_INFO.get(ruleCode);
-        if (metricInfo == null) {
+        if (Objects.isNull(metricInfo)) {
             return null;
         }
 
         // Extract threshold from payload
         Double threshold = extractDouble(payload, "threshold");
-        if (threshold == null) {
+        if (Objects.isNull(threshold)) {
             return null;
         }
 
         // Extract actual value from payload (use the metric-specific key)
         Double actualValue = extractDouble(payload, metricInfo.actualValueKey);
-        if (actualValue == null) {
+        if (Objects.isNull(actualValue)) {
             actualValue = 0.0;
         }
 
@@ -217,7 +220,7 @@ public class BottleneckResponseConverter {
 
     private Double extractDouble(Map<String, Object> payload, String key) {
         Object value = payload.get(key);
-        if (value == null) return null;
+        if (Objects.isNull(value)) return null;
         if (value instanceof Number number) return number.doubleValue();
         try {
             return Double.parseDouble(value.toString());
@@ -264,7 +267,7 @@ public class BottleneckResponseConverter {
 
         // Group items by category
         Map<BottleneckCategory, List<BottleneckItem>> groupedItems = items.stream()
-                .filter(item -> item.getCategory() != null)
+                .filter(item -> Objects.nonNull(item.getCategory()))
                 .collect(Collectors.groupingBy(BottleneckItem::getCategory));
 
         // Build groups for each category (including empty ones)

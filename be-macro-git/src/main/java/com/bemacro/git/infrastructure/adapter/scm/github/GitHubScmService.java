@@ -15,6 +15,7 @@ import com.bemacro.http.model.TestConnectionResponse;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Service;
 
@@ -23,6 +24,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -147,7 +149,7 @@ public class GitHubScmService extends AbstractScmIntegrationService {
 
         String qualifier = isPersonal ? "user:" : "org:";
         String searchQuery = qualifier + orgOrUsername;
-        if (query != null && !query.isBlank()) {
+        if (StringUtils.isNotBlank(query)) {
             searchQuery += " " + query;
         }
         searchQuery += " fork:true";
@@ -175,7 +177,7 @@ public class GitHubScmService extends AbstractScmIntegrationService {
 
     @Override
     public List<RepositoryResponse> searchAccessibleRepositories(String token, String query) {
-        if (query == null || query.isBlank()) {
+        if (StringUtils.isBlank(query)) {
             return listAccessibleRepositories(token);
         }
 
@@ -230,7 +232,7 @@ public class GitHubScmService extends AbstractScmIntegrationService {
 
             return RepositoryVerificationResponse.success(
                     "GITHUB", organization, repoName, fullName,
-                    defaultBranch != null ? defaultBranch : "main", isPrivate);
+                    Objects.nonNull(defaultBranch) ? defaultBranch : "main", isPrivate);
         } catch (Exception e) {
             log.error("Failed to verify repository: {} - {}", repositoryUrl, e.getMessage());
             return RepositoryVerificationResponse.failure(

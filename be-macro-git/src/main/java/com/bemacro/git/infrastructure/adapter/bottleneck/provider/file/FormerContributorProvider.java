@@ -15,6 +15,7 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Provider for FORMER_CONTRIBUTOR bottleneck affected items.
@@ -66,21 +67,21 @@ public class FormerContributorProvider extends AbstractFileRuleProvider {
         Map<String, FileLastChange> fileLastChangeMap = new HashMap<>();
 
         for (Commit commit : commits) {
-            String authorName = commit.getAuthor() != null ? commit.getAuthor().name() : null;
-            if (authorName == null) continue;
+            String authorName = Objects.nonNull(commit.getAuthor()) ? commit.getAuthor().name() : null;
+            if (Objects.isNull(authorName)) continue;
 
             Instant authorDate = commit.getAuthorDate();
-            if (authorDate != null) {
+            if (Objects.nonNull(authorDate)) {
                 contributorLastActivity.merge(authorName, authorDate,
                         (existing, newDate) -> newDate.isAfter(existing) ? newDate : existing);
             }
 
             for (FileChange fileChange : commit.getFileChanges()) {
                 String filePath = fileChange.getFilePath();
-                if (filePath == null) continue;
+                if (Objects.isNull(filePath)) continue;
 
                 FileLastChange existing = fileLastChangeMap.get(filePath);
-                if (existing == null || (authorDate != null && authorDate.isAfter(existing.lastChangedDate))) {
+                if (Objects.isNull(existing) || (Objects.nonNull(authorDate) && authorDate.isAfter(existing.lastChangedDate))) {
                     fileLastChangeMap.put(filePath, new FileLastChange(filePath, authorName, authorDate));
                 }
             }
@@ -88,17 +89,17 @@ public class FormerContributorProvider extends AbstractFileRuleProvider {
 
         return fileLastChangeMap.values().stream()
                 .filter(fileInfo -> {
-                    if (fileInfo.lastContributor == null) return false;
+                    if (Objects.isNull(fileInfo.lastContributor)) return false;
                     Instant lastActivity = contributorLastActivity.get(fileInfo.lastContributor);
-                    if (lastActivity == null) return false;
+                    if (Objects.isNull(lastActivity)) return false;
                     long daysSinceActivity = Duration.between(lastActivity, now).toDays();
                     return daysSinceActivity >= thresholds.warning();
                 })
                 .sorted((a, b) -> {
                     Instant activityA = contributorLastActivity.get(a.lastContributor);
                     Instant activityB = contributorLastActivity.get(b.lastContributor);
-                    if (activityA == null) return 1;
-                    if (activityB == null) return -1;
+                    if (Objects.isNull(activityA)) return 1;
+                    if (Objects.isNull(activityB)) return -1;
                     return activityA.compareTo(activityB);
                 })
                 .limit(50)
@@ -111,7 +112,7 @@ public class FormerContributorProvider extends AbstractFileRuleProvider {
                                            Thresholds thresholds,
                                            Instant now) {
         Instant lastActivity = contributorLastActivity.get(fileInfo.lastContributor);
-        long daysSinceActivity = lastActivity != null ? Duration.between(lastActivity, now).toDays() : 0;
+        long daysSinceActivity = Objects.nonNull(lastActivity) ? Duration.between(lastActivity, now).toDays() : 0;
 
         String severity = daysSinceActivity >= thresholds.critical() ? "CRITICAL" : "WARNING";
         String status = daysSinceActivity >= thresholds.critical() ? "Inactive (6+ months)" : "Inactive (3+ months)";
@@ -119,7 +120,7 @@ public class FormerContributorProvider extends AbstractFileRuleProvider {
         Map<String, Object> metadata = new HashMap<>();
         metadata.put("filePath", fileInfo.filePath);
         metadata.put("lastContributor", fileInfo.lastContributor);
-        metadata.put("lastChangedDate", fileInfo.lastChangedDate != null ? fileInfo.lastChangedDate.toString() : null);
+        metadata.put("lastChangedDate", Objects.nonNull(fileInfo.lastChangedDate) ? fileInfo.lastChangedDate.toString() : null);
         metadata.put("contributorStatus", status);
 
         return buildFileAffectedItem(fileInfo.filePath, severity, metadata);

@@ -40,8 +40,8 @@ public class PullRequest {
     private String sourceRepoFullName;
     private String targetRepoFullName;
     private PullRequestState state;
-    private boolean draft;
-    private boolean revert;
+    private boolean isDraft;
+    private boolean isRevert;
     private String revertedRef;
     private Instant createdAt;
     private Instant updatedAt;

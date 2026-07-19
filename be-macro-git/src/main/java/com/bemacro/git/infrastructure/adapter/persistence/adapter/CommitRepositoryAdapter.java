@@ -26,6 +26,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
 
 import java.util.Collections;
 import java.util.List;
@@ -190,7 +191,7 @@ public class CommitRepositoryAdapter implements CommitRepository {
      * Builds Spring Sort from criteria sort fields, or null if not set.
      */
     private static Sort criteriaToSpringSort(CommitFilterCriteria criteria) {
-        if (Objects.isNull(criteria) || criteria.getSortBy() == null || criteria.getSortBy().isBlank()) {
+        if (Objects.isNull(criteria) || StringUtils.isBlank(criteria.getSortBy())) {
             return null;
         }
         Sort.Direction direction = "DESC".equalsIgnoreCase(criteria.getSortDirection())

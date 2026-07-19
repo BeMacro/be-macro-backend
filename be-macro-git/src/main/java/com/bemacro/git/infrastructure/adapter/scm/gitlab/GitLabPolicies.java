@@ -5,6 +5,7 @@ import com.bemacro.git.presentation.dto.scm.RepositoryResponse;
 import com.bemacro.http.engine.FetchPolicy;
 import com.bemacro.http.engine.PaginationType;
 import com.bemacro.http.client.HeaderFactories;
+import org.apache.commons.lang3.StringUtils;
 
 public final class GitLabPolicies {
 
@@ -12,7 +13,7 @@ public final class GitLabPolicies {
     }
 
     public static FetchPolicy<PullRequestResponse> mergeRequests(String projectId, String state) {
-        String mrState = (state != null && !state.isBlank()) ? state : "all";
+        String mrState = StringUtils.isNotBlank(state) ? state : "all";
         return new FetchPolicy<>(
                 ctx -> GitLabEndpoint.MERGE_REQUESTS.toUrl(ctx.baseUrl(), projectId)
                         + "?state=" + mrState + "&with_stats=true&per_page=100&order_by=updated_at&sort=desc",

@@ -6,6 +6,7 @@ import com.bemacro.git.presentation.dto.scm.OrganizationResponse;
 import com.bemacro.git.presentation.dto.scm.RepositoryResponse;
 import com.bemacro.git.presentation.dto.scm.RepositoryVerificationResponse;
 import com.bemacro.git.presentation.request.scm.VerifyRepositoryRequest;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -56,7 +57,7 @@ public class ScmIntegrationController {
     @PostMapping("/datasources/{datasourceId}/repositories/verify")
     public ApiResponse<RepositoryVerificationResponse> verifyRepository(
             @PathVariable UUID datasourceId,
-            @RequestBody VerifyRepositoryRequest request) {
+            @Valid @RequestBody VerifyRepositoryRequest request) {
         return ApiResponse.success(scmIntegrationQueryService.verifyRepository(datasourceId, request.repositoryUrl()));
     }
 }

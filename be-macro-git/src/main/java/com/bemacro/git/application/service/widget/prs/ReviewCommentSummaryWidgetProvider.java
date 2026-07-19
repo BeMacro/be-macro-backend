@@ -24,6 +24,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.stream.Collectors;
 import com.bemacro.git.domain.valueobject.constants.PrColumnKey;
+import org.apache.commons.lang3.StringUtils;
 
 /**
  * Provider for Review Comment Summary widget.
@@ -80,7 +81,7 @@ public class ReviewCommentSummaryWidgetProvider extends AbstractGitWidgetProvide
 
             // Count substantive comments (with body text)
             long substantiveComments = allReviews.stream()
-                    .filter(r -> r.getBody() != null && !r.getBody().isBlank())
+                    .filter(r -> StringUtils.isNotBlank(r.getBody()))
                     .count();
             double substantiveRate = totalComments > 0 ?
                     (substantiveComments * 100.0) / totalComments : 0;

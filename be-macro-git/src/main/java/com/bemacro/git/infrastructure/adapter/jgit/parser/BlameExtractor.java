@@ -5,6 +5,7 @@ import com.bemacro.git.domain.valueobject.ChangedLine;
 import com.bemacro.git.domain.valueobject.LineBlameState;
 import com.bemacro.git.domain.valueobject.constants.ChangeLineType;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 import org.eclipse.jgit.api.BlameCommand;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.errors.GitAPIException;
@@ -21,6 +22,7 @@ import java.io.IOException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Extracts blame information and changed lines from Git commits.
@@ -78,7 +80,7 @@ public class BlameExtractor {
         List<ChangedLine> changedLines = new ArrayList<>();
         
         BlameResult blameResult = performBlame(git, repository, commitSha, filePath, blameCache);
-        if (blameResult == null || blameResult.getResultContents() == null) {
+        if (Objects.isNull(blameResult) || Objects.isNull(blameResult.getResultContents())) {
             throw new BlameException("Blame failed for added file: " + filePath);
         }
         
@@ -108,12 +110,12 @@ public class BlameExtractor {
                                                        BlameResultCache blameCache) {
         List<ChangedLine> changedLines = new ArrayList<>();
         
-        if (parentCommitSha == null) {
+        if (Objects.isNull(parentCommitSha)) {
             throw new BlameException("No parent commit for deleted file: " + filePath);
         }
         
         BlameResult blameResult = performBlame(git, repository, parentCommitSha, filePath, blameCache);
-        if (blameResult == null || blameResult.getResultContents() == null) {
+        if (Objects.isNull(blameResult) || Objects.isNull(blameResult.getResultContents())) {
             throw new BlameException("Blame failed for deleted file: " + filePath);
         }
         
@@ -149,12 +151,12 @@ public class BlameExtractor {
         List<ChangedLine> changedLines = new ArrayList<>();
 
         BlameResult currentBlame = performBlame(git, repository, currentCommitSha, filePath, blameCache);
-        if (currentBlame == null || currentBlame.getResultContents() == null) {
+        if (Objects.isNull(currentBlame) || Objects.isNull(currentBlame.getResultContents())) {
             throw new BlameException("Blame failed for file: " + filePath);
         }
 
         BlameResult parentBlame = null;
-        if (parentCommitSha != null) {
+        if (Objects.nonNull(parentCommitSha)) {
             parentBlame = performBlame(git, repository, parentCommitSha, filePath, blameCache);
         }
 
@@ -216,7 +218,7 @@ public class BlameExtractor {
      *         (was inserted, not a modification of an existing line)
      */
     int mapCurrentToParent(int currentLineIndex, EditList edits) {
-        if (edits == null || edits.isEmpty()) {
+        if (CollectionUtils.isEmpty(edits)) {
             return currentLineIndex;
         }
 
@@ -266,7 +268,7 @@ public class BlameExtractor {
 
         try {
             ObjectId commitId = repository.resolve(commitSha);
-            if (commitId == null) {
+            if (Objects.isNull(commitId)) {
                 log.warn("Commit not found: {}", commitSha);
                 return null;
             }
@@ -307,7 +309,7 @@ public class BlameExtractor {
      * Builds blame state from parent commit.
      */
     private LineBlameState buildPreviousState(BlameResult parentBlame, int lineIndex) {
-        if (parentBlame == null || parentBlame.getResultContents() == null) {
+        if (Objects.isNull(parentBlame) || Objects.isNull(parentBlame.getResultContents())) {
             return null;
         }
         
@@ -324,7 +326,7 @@ public class BlameExtractor {
      * Sanitizes content for PostgreSQL storage.
      */
     private String sanitizeContent(String content) {
-        if (content == null) {
+        if (Objects.isNull(content)) {
             return "";
         }
         // Remove null bytes and control characters

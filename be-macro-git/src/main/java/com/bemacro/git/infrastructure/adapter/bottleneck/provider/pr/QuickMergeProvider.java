@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Provider for QUICK_MERGE bottleneck affected items.
@@ -49,26 +50,26 @@ public class QuickMergeProvider extends AbstractPrRuleProvider {
     @Override
     protected List<AffectedItemDto> evaluateAndCollect(List<PullRequest> prs, Thresholds thresholds) {
         return prs.stream()
-                .filter(pr -> pr.getMergedAt() != null)
+                .filter(pr -> Objects.nonNull(pr.getMergedAt()))
                 .filter(pr -> {
                     Long hours = pr.timeToMergeHours();
-                    return hours != null && hours <= thresholds.warning();
+                    return Objects.nonNull(hours) && hours <= thresholds.warning();
                 })
                 .sorted((a, b) -> {
                     Long hoursA = a.timeToMergeHours();
                     Long hoursB = b.timeToMergeHours();
-                    if (hoursA == null) return 1;
-                    if (hoursB == null) return -1;
+                    if (Objects.isNull(hoursA)) return 1;
+                    if (Objects.isNull(hoursB)) return -1;
                     return Long.compare(hoursA, hoursB);
                 })
                 .limit(50)
                 .map(pr -> {
                     Long timeToMerge = pr.timeToMergeHours();
-                    String severity = timeToMerge != null && timeToMerge <= thresholds.critical() ? "CRITICAL" : "WARNING";
+                    String severity = Objects.nonNull(timeToMerge) && timeToMerge <= thresholds.critical() ? "CRITICAL" : "WARNING";
 
                     return buildPrAffectedItem(pr, severity, Map.of(
-                            "mergedDate", pr.getMergedAt() != null ? pr.getMergedAt().toString() : "",
-                            "timeToMerge", timeToMerge != null ? timeToMerge : 0
+                            "mergedDate", Objects.nonNull(pr.getMergedAt()) ? pr.getMergedAt().toString() : "",
+                            "timeToMerge", Objects.nonNull(timeToMerge) ? timeToMerge : 0
                     ));
                 })
                 .toList();

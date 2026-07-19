@@ -5,6 +5,7 @@ import com.bemacro.git.presentation.dto.scm.RepositoryResponse;
 import com.bemacro.http.engine.FetchPolicy;
 import com.bemacro.http.engine.PaginationType;
 import com.bemacro.http.client.HeaderFactories;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.HttpHeaders;
 
 public final class GitHubPolicies {
@@ -13,7 +14,7 @@ public final class GitHubPolicies {
     }
 
     public static FetchPolicy<PullRequestResponse> pullRequests(String owner, String repo, String state) {
-        String prState = (state != null && !state.isBlank()) ? state : "all";
+        String prState = StringUtils.isNotBlank(state) ? state : "all";
         return new FetchPolicy<>(
                 ctx -> GitHubEndpoint.PULL_REQUESTS.toUrl(null, owner, repo)
                         + "?state=" + prState + "&per_page=100&sort=updated&direction=desc",

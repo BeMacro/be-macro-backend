@@ -9,10 +9,12 @@ import com.bemacro.http.engine.FetchContext;
 import com.bemacro.http.parser.IntegrationParseUtils;
 import com.bemacro.http.parser.JsonResponseParser;
 import com.fasterxml.jackson.databind.JsonNode;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.HttpHeaders;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 public final class GitHubMappers {
 
@@ -75,11 +77,11 @@ public final class GitHubMappers {
                 .number(number)
                 .title(jsonParser.getString(prNode, "title"))
                 .description(jsonParser.getString(prNode, "body"))
-                .authorName(user != null ? jsonParser.getString(user, "login") : null)
+                .authorName(Objects.nonNull(user) ? jsonParser.getString(user, "login") : null)
                 .authorEmail(null)
-                .authorUsername(user != null ? jsonParser.getString(user, "login") : null)
-                .sourceBranch(head != null ? jsonParser.getString(head, "ref") : null)
-                .targetBranch(base != null ? jsonParser.getString(base, "ref") : null)
+                .authorUsername(Objects.nonNull(user) ? jsonParser.getString(user, "login") : null)
+                .sourceBranch(Objects.nonNull(head) ? jsonParser.getString(head, "ref") : null)
+                .targetBranch(Objects.nonNull(base) ? jsonParser.getString(base, "ref") : null)
                 .state(prState)
                 .isDraft(draft)
                 .createdAt(IntegrationParseUtils.parseTimestamp(jsonParser.getString(prNode, "created_at")))
@@ -111,7 +113,7 @@ public final class GitHubMappers {
     }
 
     public static ReviewState toCoreReviewState(String state) {
-        if (state == null || state.isBlank()) {
+        if (StringUtils.isBlank(state)) {
             return ReviewState.PENDING;
         }
         return switch (state.toUpperCase()) {
@@ -152,9 +154,9 @@ public final class GitHubMappers {
                 JsonNode u = node.get("user");
                 String stateStr = ctx.jsonParser().getString(node, "state");
                 list.add(PullRequestResponse.ReviewResponse.builder()
-                        .reviewerName(u != null ? ctx.jsonParser().getString(u, "login") : null)
+                        .reviewerName(Objects.nonNull(u) ? ctx.jsonParser().getString(u, "login") : null)
                         .reviewerEmail(null)
-                        .reviewerUsername(u != null ? ctx.jsonParser().getString(u, "login") : null)
+                        .reviewerUsername(Objects.nonNull(u) ? ctx.jsonParser().getString(u, "login") : null)
                         .state(toCoreReviewState(stateStr))
                         .submittedAt(IntegrationParseUtils.parseTimestamp(ctx.jsonParser().getString(node, "submitted_at")))
                         .body(ctx.jsonParser().getString(node, "body"))

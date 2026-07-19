@@ -18,6 +18,7 @@ import com.bemacro.git.presentation.dto.ExcludedCommitDto;
 import com.bemacro.git.presentation.request.UpdateDevelopmentAnalysisRequest;
 import com.bemacro.git.presentation.mapper.AnalysisCommandMapper;
 import com.bemacro.common.model.ApiResponse;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -77,7 +78,7 @@ public class DevelopmentAnalysisController {
      */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public ApiResponse<DevelopmentAnalysisDto> create(@RequestBody CreateDevelopmentAnalysisRequest request) {
+    public ApiResponse<DevelopmentAnalysisDto> create(@Valid @RequestBody CreateDevelopmentAnalysisRequest request) {
         log.info("Creating development analysis: {} for repo: {}", request.name(), request.repositoryFullName());
 
         CreateAnalysisCommand command = analysisCommandMapper.toCommand(request);
@@ -105,7 +106,7 @@ public class DevelopmentAnalysisController {
      */
     @PutMapping("/{id}")
     public ApiResponse<DevelopmentAnalysisDto> update(@PathVariable UUID id,
-            @RequestBody UpdateDevelopmentAnalysisRequest request) {
+            @Valid @RequestBody UpdateDevelopmentAnalysisRequest request) {
         log.info("Updating development analysis: {}", id);
 
         UpdateAnalysisCommand command = analysisCommandMapper.toCommand(request);
@@ -263,7 +264,7 @@ public class DevelopmentAnalysisController {
     @PostMapping("/{id}/excluded-commits")
     public ApiResponse<ExcludedCommitDto> excludeCommit(
             @PathVariable UUID id,
-            @RequestBody ExcludeCommitRequest request) {
+            @Valid @RequestBody ExcludeCommitRequest request) {
         log.info("Excluding commit {} from analysis {}", request.commitSha(), id);
 
         ExcludedCommit excluded = excludedCommitService.excludeCommit(

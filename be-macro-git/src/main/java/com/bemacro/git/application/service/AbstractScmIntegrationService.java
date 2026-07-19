@@ -12,10 +12,12 @@ import com.bemacro.http.model.TestConnectionRequest;
 import com.bemacro.http.model.TestConnectionResponse;
 import com.fasterxml.jackson.databind.JsonNode;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.HttpHeaders;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 @Slf4j
 public abstract class AbstractScmIntegrationService implements ScmIntegrationPort {
@@ -67,7 +69,7 @@ public abstract class AbstractScmIntegrationService implements ScmIntegrationPor
 
     @Override
     public List<RepositoryResponse> searchAccessibleRepositories(String token, String query) {
-        if (query == null || query.isBlank()) {
+        if (StringUtils.isBlank(query)) {
             return listAccessibleRepositories(token);
         }
         String lowerQuery = query.toLowerCase();
@@ -82,8 +84,8 @@ public abstract class AbstractScmIntegrationService implements ScmIntegrationPor
     }
 
     protected boolean matchesSearchQuery(RepositoryResponse repo, String lowerQuery) {
-        return (repo.name() != null && repo.name().toLowerCase().contains(lowerQuery)) ||
-               (repo.fullName() != null && repo.fullName().toLowerCase().contains(lowerQuery));
+        return (Objects.nonNull(repo.name()) && repo.name().toLowerCase().contains(lowerQuery)) ||
+               (Objects.nonNull(repo.fullName()) && repo.fullName().toLowerCase().contains(lowerQuery));
     }
 
     protected abstract String getPlatformName();

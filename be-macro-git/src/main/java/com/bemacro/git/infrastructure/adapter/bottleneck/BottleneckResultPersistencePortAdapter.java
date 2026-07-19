@@ -7,6 +7,10 @@ import com.bemacro.git.domain.entity.BottleneckDetectionResult;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.Objects;
+
+import org.apache.commons.collections4.CollectionUtils;
+
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -23,7 +27,7 @@ public class BottleneckResultPersistencePortAdapter implements BottleneckResultP
 
     @Override
     public void save(UUID contextId, Instant rangeStart, Instant rangeEnd, List<BottleneckResultDto> results) {
-        if (results == null || results.isEmpty()) return;
+        if (CollectionUtils.isEmpty(results)) return;
         List<BottleneckDetectionResult> domain = results.stream()
                 .map(dto -> toDomain(contextId, dto, rangeStart, rangeEnd))
                 .toList();
@@ -51,7 +55,7 @@ public class BottleneckResultPersistencePortAdapter implements BottleneckResultP
                 .subjectId(dto.getSubjectId())
                 .affectedCount(dto.getAffectedCount())
                 .payload(dto.getPayload())
-                .detectedAt(dto.getDetectedAt() != null ? dto.getDetectedAt() : Instant.now())
+                .detectedAt(Objects.nonNull(dto.getDetectedAt()) ? dto.getDetectedAt() : Instant.now())
                 .dateRangeStart(rangeStart)
                 .dateRangeEnd(rangeEnd)
                 .build();

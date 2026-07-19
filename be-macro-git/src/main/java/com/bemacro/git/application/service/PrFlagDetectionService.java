@@ -4,9 +4,11 @@ import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.util.Objects;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
@@ -33,7 +35,7 @@ public class PrFlagDetectionService {
             Boolean hasConflicts,
             DevelopmentAnalysisSettingsSnapshot settings
     ) {
-        if (pr.getTitle() != null) {
+        if (Objects.nonNull(pr.getTitle())) {
             detectQuickFixPattern(pr, settings);
         }
         setConflictFlag(pr, hasConflicts);
@@ -50,7 +52,7 @@ public class PrFlagDetectionService {
 
     private void detectQuickFixPattern(PullRequest pr, DevelopmentAnalysisSettingsSnapshot settings) {
         String patternsCsv = DEFAULT_QUICK_FIX_PATTERNS;
-        if (patternsCsv == null || patternsCsv.isBlank()) {
+        if (StringUtils.isBlank(patternsCsv)) {
             pr.setIsQuickFix(false);
             return;
         }
@@ -72,7 +74,7 @@ public class PrFlagDetectionService {
      * Matches regex patterns against PR title.
      */
     private boolean detectQuickFixPattern(String title, String patternsCsv) {
-        if (title == null || patternsCsv == null) {
+        if (Objects.isNull(title) || Objects.isNull(patternsCsv)) {
             return false;
         }
 

@@ -16,6 +16,7 @@ import com.bemacro.http.model.TestConnectionResponse;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Service;
 
@@ -23,6 +24,7 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -163,7 +165,7 @@ public class GitLabScmService extends AbstractScmIntegrationService {
 
     @Override
     public List<RepositoryResponse> searchAccessibleRepositories(String token, String query) {
-        if (query == null || query.isBlank()) {
+        if (StringUtils.isBlank(query)) {
             return listAccessibleRepositories(token);
         }
 
@@ -213,7 +215,7 @@ public class GitLabScmService extends AbstractScmIntegrationService {
 
             return RepositoryVerificationResponse.success(
                     "GITLAB", namespace, projectName, fullName,
-                    defaultBranch != null ? defaultBranch : "main", isPrivate);
+                    Objects.nonNull(defaultBranch) ? defaultBranch : "main", isPrivate);
         } catch (Exception e) {
             log.error("Failed to verify GitLab project: {} - {}", repositoryUrl, e.getMessage());
             return RepositoryVerificationResponse.failure(

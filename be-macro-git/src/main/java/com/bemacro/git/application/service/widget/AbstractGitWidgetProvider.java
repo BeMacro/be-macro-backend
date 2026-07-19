@@ -147,7 +147,7 @@ public abstract class AbstractGitWidgetProvider<T extends WidgetData>
      */
     protected double calculateContributionScore(WorkTypeBreakdown breakdown,
             DevelopmentAnalysisSettingsSnapshot settings) {
-        if (breakdown == null || settings == null) {
+        if (Objects.isNull(breakdown) || Objects.isNull(settings)) {
             return 0;
         }
         return (breakdown.newWorkLines() * settings.newWorkMultiplier())
@@ -178,7 +178,7 @@ public abstract class AbstractGitWidgetProvider<T extends WidgetData>
     }
 
     protected static Double roundToOneDecimal(Double value) {
-        return value == null ? null : Math.round(value * 10) / 10.0;
+        return Objects.isNull(value) ? null : Math.round(value * 10) / 10.0;
     }
 
     protected static java.time.LocalDate toWeekStart(java.time.Instant instant) {
@@ -212,7 +212,7 @@ public abstract class AbstractGitWidgetProvider<T extends WidgetData>
         row.put(CommitColumnKey.ID.getKey(), commit.getId().value());
         row.put(CommitColumnKey.SHORT_SHA.getKey(), commit.getId().shortSha());
         row.put(CommitColumnKey.MESSAGE.getKey(), commit.getMessage());
-        row.put(CommitColumnKey.AUTHOR.getKey(), commit.getAuthor() != null ? commit.getAuthor().name() : null);
+        row.put(CommitColumnKey.AUTHOR.getKey(), Objects.nonNull(commit.getAuthor()) ? commit.getAuthor().name() : null);
         row.put(CommitColumnKey.DATE.getKey(), commit.getAuthorDate());
         row.put(CommitColumnKey.FILES.getKey(), commit.fileCount());
         return row;
@@ -222,7 +222,7 @@ public abstract class AbstractGitWidgetProvider<T extends WidgetData>
         Map<String, Object> row = new HashMap<>();
         row.put(PullRequestColumnKey.NUMBER.getKey(), pr.getNumber());
         row.put(PullRequestColumnKey.TITLE.getKey(), pr.getTitle());
-        row.put(PullRequestColumnKey.AUTHOR.getKey(), pr.getAuthor() != null ? pr.getAuthor().name() : null);
+        row.put(PullRequestColumnKey.AUTHOR.getKey(), Objects.nonNull(pr.getAuthor()) ? pr.getAuthor().name() : null);
         row.put(PullRequestColumnKey.STATE.getKey(), pr.getState());
         row.put(PullRequestColumnKey.CREATED_AT.getKey(), pr.getCreatedAt());
         row.put(PullRequestColumnKey.MERGED_AT.getKey(), pr.getMergedAt());
@@ -299,7 +299,7 @@ public abstract class AbstractGitWidgetProvider<T extends WidgetData>
         String lowerQuery = query.toLowerCase();
         return commits.stream()
                 .filter(c -> c.getMessage().toLowerCase().contains(lowerQuery) ||
-                        (c.getAuthor() != null && c.getAuthor().name() != null
+                        (Objects.nonNull(c.getAuthor()) && Objects.nonNull(c.getAuthor().name())
                                 && c.getAuthor().name().toLowerCase().contains(lowerQuery))
                         ||
                         c.getId().value().toLowerCase().contains(lowerQuery))
@@ -313,7 +313,7 @@ public abstract class AbstractGitWidgetProvider<T extends WidgetData>
         String lowerQuery = query.toLowerCase();
         return prs.stream()
                 .filter(p -> p.getTitle().toLowerCase().contains(lowerQuery) ||
-                        (p.getAuthor() != null && p.getAuthor().name() != null
+                        (Objects.nonNull(p.getAuthor()) && Objects.nonNull(p.getAuthor().name())
                                 && p.getAuthor().name().toLowerCase().contains(lowerQuery))
                         ||
                         String.valueOf(p.getNumber()).contains(lowerQuery))
@@ -327,7 +327,7 @@ public abstract class AbstractGitWidgetProvider<T extends WidgetData>
             case "sha", "shortsha" ->
                 Comparator.comparing(c -> c.getId().value(), Comparator.nullsLast(String::compareToIgnoreCase));
             case "author" ->
-                Comparator.comparing(c -> c.getAuthor() != null ? c.getAuthor().name() : "",
+                Comparator.comparing(c -> Objects.nonNull(c.getAuthor()) ? c.getAuthor().name() : "",
                         Comparator.nullsLast(String::compareToIgnoreCase));
             case "message" ->
                 Comparator.comparing(Commit::getMessage, Comparator.nullsLast(String::compareToIgnoreCase));
@@ -341,9 +341,9 @@ public abstract class AbstractGitWidgetProvider<T extends WidgetData>
             case "title" ->
                 Comparator.comparing(PullRequest::getTitle, Comparator.nullsLast(String::compareToIgnoreCase));
             case "author" ->
-                Comparator.comparing(p -> p.getAuthor() != null ? p.getAuthor().name() : "",
+                Comparator.comparing(p -> Objects.nonNull(p.getAuthor()) ? p.getAuthor().name() : "",
                         Comparator.nullsLast(String::compareToIgnoreCase));
-            case "state" -> Comparator.comparing(pr -> pr.getState() != null ? pr.getState().name() : "",
+            case "state" -> Comparator.comparing(pr -> Objects.nonNull(pr.getState()) ? pr.getState().name() : "",
                     Comparator.nullsLast(String::compareToIgnoreCase));
             case "mergedat" -> Comparator.comparing(PullRequest::getMergedAt, Comparator.nullsLast(Instant::compareTo));
             default -> Comparator.comparing(PullRequest::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder()));

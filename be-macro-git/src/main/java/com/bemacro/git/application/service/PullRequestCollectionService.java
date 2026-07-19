@@ -198,7 +198,7 @@ log.info("Collected {} PRs ({} new, {} updated) for {}/{}",
                                 .sourceRepoFullName(repositoryFullName)
                                 .targetRepoFullName(repositoryFullName)
                                 .state(pr.state() != null ? pr.state() : PullRequestState.OPEN)
-                                .draft(pr.isDraft() != null && pr.isDraft())
+                                .isDraft(pr.isDraft() != null && pr.isDraft())
                                 .createdAt(pr.createdAt())
                                 .updatedAt(pr.updatedAt())
                                 .mergedAt(pr.mergedAt())

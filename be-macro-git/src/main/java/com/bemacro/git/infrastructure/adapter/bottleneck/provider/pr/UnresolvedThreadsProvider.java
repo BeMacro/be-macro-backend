@@ -8,10 +8,12 @@ import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.valueobject.constants.ReviewState;
 import com.bemacro.widget.application.dto.response.TableWidgetData;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Provider for UNRESOLVED_THREADS bottleneck affected items.
@@ -82,7 +84,7 @@ public class UnresolvedThreadsProvider extends AbstractPrRuleProvider {
     private int getUnresolvedThreadCount(PullRequest pr) {
         // Reviews with CHANGES_REQUESTED indicate unresolved issues
         return (int) pr.getReviews().stream()
-                .filter(r -> r.getBody() != null && !r.getBody().isBlank())
+                .filter(r -> StringUtils.isNotBlank(r.getBody()))
                 .filter(r -> r.getState() == ReviewState.CHANGES_REQUESTED)
                 .count();
     }

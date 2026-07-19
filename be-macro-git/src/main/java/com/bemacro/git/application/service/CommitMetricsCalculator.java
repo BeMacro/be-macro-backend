@@ -8,6 +8,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.stereotype.Component;
 
+import java.util.Objects;
+
 /**
  * Work type metriklerini commit verisinden hesaplar (runtime).
  * Temel kriter: churnThresholdDays (örn. 21 gün). 21 gün içinde: kendi
@@ -36,7 +38,7 @@ public class CommitMetricsCalculator {
                     .newLines(0).churnLines(0).refactorLines(0).helpOthersLines(0)
                     .build();
         }
-        String authorEmail = commit.getAuthor() != null ? commit.getAuthor().email() : "";
+        String authorEmail = Objects.nonNull(commit.getAuthor()) ? commit.getAuthor().email() : "";
         int churnThreshold = settings.churnThresholdDays();
 
         int newLines = 0;
@@ -47,7 +49,7 @@ public class CommitMetricsCalculator {
         int helpOthersLines = 0;
 
         for (var file : commit.getFileChanges()) {
-            if (file.getChangedLines() == null)
+            if (Objects.isNull(file.getChangedLines()))
                 continue;
             for (ChangedLine line : file.getChangedLines()) {
                 switch (line.type()) {
@@ -57,7 +59,7 @@ public class CommitMetricsCalculator {
                         modifiedLines++;
                         Long days = line.daysSincePreviousModification();
 
-                        if (days != null && days <= churnThreshold) {
+                        if (Objects.nonNull(days) && days <= churnThreshold) {
                             // Within threshold - check author
                             if (line.isChurn(authorEmail, churnThreshold)) {
                                 churnLines++; // Same author = Churn

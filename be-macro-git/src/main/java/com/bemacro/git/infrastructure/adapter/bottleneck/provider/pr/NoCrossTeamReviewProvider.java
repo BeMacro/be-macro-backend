@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -43,12 +44,12 @@ public class NoCrossTeamReviewProvider extends AbstractPrRuleProvider {
     @Override
     protected List<AffectedItemDto> evaluateAndCollect(List<PullRequest> prs, Thresholds thresholds) {
         return prs.stream()
-                .filter(pr -> pr.getMergedAt() != null)
+                .filter(pr -> Objects.nonNull(pr.getMergedAt()))
                 .filter(this::hasNoCrossTeamReview)
                 .sorted(Comparator.comparing(PullRequest::getMergedAt, Comparator.nullsLast(Comparator.reverseOrder())))
                 .limit(50)
                 .map(pr -> {
-                    String authorTeam = pr.getAuthor() != null ? extractTeam(pr.getAuthor().email()) : null;
+                    String authorTeam = Objects.nonNull(pr.getAuthor()) ? extractTeam(pr.getAuthor().email()) : null;
                     return buildPrAffectedItem(pr, "WARNING", Map.of(
                             "authorTeam", authorTeam != null ? authorTeam : "",
                             "reviewers", getReviewers(pr)
@@ -66,24 +67,24 @@ public class NoCrossTeamReviewProvider extends AbstractPrRuleProvider {
     }
 
     private boolean hasNoCrossTeamReview(PullRequest pr) {
-        if (pr.getAuthor() == null || pr.getReviews().isEmpty()) {
+        if (Objects.isNull(pr.getAuthor()) || pr.getReviews().isEmpty()) {
             return false;
         }
 
         String authorTeam = extractTeam(pr.getAuthor().email());
-        if (authorTeam == null) {
+        if (Objects.isNull(authorTeam)) {
             return false;
         }
 
         return pr.getReviews().stream()
-                .filter(r -> r.getReviewer() != null)
+                .filter(r -> Objects.nonNull(r.getReviewer()))
                 .map(r -> extractTeam(r.getReviewer().email()))
-                .filter(team -> team != null)
+                .filter(Objects::nonNull)
                 .allMatch(team -> team.equalsIgnoreCase(authorTeam));
     }
 
     private String extractTeam(String email) {
-        if (email == null) return null;
+        if (Objects.isNull(email)) return null;
         int atIndex = email.indexOf('@');
         if (atIndex < 0) return null;
         String domain = email.substring(atIndex + 1);
@@ -93,9 +94,9 @@ public class NoCrossTeamReviewProvider extends AbstractPrRuleProvider {
 
     private String getReviewers(PullRequest pr) {
         return pr.getReviews().stream()
-                .filter(r -> r.getReviewer() != null)
+                .filter(r -> Objects.nonNull(r.getReviewer()))
                 .map(r -> r.getReviewer().name())
-                .filter(name -> name != null)
+                .filter(Objects::nonNull)
                 .distinct()
                 .collect(Collectors.joining(", "));
     }

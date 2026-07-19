@@ -13,6 +13,7 @@ import com.bemacro.widget.application.dto.request.WidgetRequest;
 import com.bemacro.widget.application.dto.response.TableWidgetData;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -20,6 +21,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import com.bemacro.git.domain.valueobject.constants.CommitColumnKey;
 import com.bemacro.git.domain.valueobject.constants.PrColumnKey;
@@ -67,23 +69,23 @@ public class FolderImpactWidgetProvider extends AbstractGitWidgetProvider<TableW
             if (CollectionUtils.isEmpty(commit.getFileChanges())) {
                 continue;
             }
-            String author = commit.getAuthor() != null && commit.getAuthor().name() != null
+            String author = Objects.nonNull(commit.getAuthor()) && Objects.nonNull(commit.getAuthor().name())
                     ? commit.getAuthor().name()
-                    : (commit.getAuthor() != null && commit.getAuthor().email() != null
+                    : (Objects.nonNull(commit.getAuthor()) && Objects.nonNull(commit.getAuthor().email())
                             ? commit.getAuthor().email()
                             : "unknown");
 
             for (FileChange fc : commit.getFileChanges()) {
                 String path = fc.getFilePath();
-                if (path == null || path.isBlank()) {
+                if (StringUtils.isBlank(path)) {
                     continue;
                 }
                 String folder = extractTopFolder(path);
-                String sha = commit.getId() != null ? commit.getId().value() : null;
-                if (sha != null) {
+                String sha = Objects.nonNull(commit.getId()) ? commit.getId().value() : null;
+                if (Objects.nonNull(sha)) {
                     folderToCommits.computeIfAbsent(folder, k -> new HashSet<>()).add(sha);
                 }
-                int lineCount = fc.getChangedLines() != null ? fc.getChangedLines().size() : 0;
+                int lineCount = Objects.nonNull(fc.getChangedLines()) ? fc.getChangedLines().size() : 0;
                 folderToLines.merge(folder, (long) lineCount, Long::sum);
                 folderToAuthorCounts
                         .computeIfAbsent(folder, k -> new HashMap<>())
@@ -132,7 +134,7 @@ public class FolderImpactWidgetProvider extends AbstractGitWidgetProvider<TableW
     }
 
     private static String extractTopFolder(String path) {
-        if (path == null || path.isBlank()) {
+        if (StringUtils.isBlank(path)) {
             return "/";
         }
         path = path.trim();

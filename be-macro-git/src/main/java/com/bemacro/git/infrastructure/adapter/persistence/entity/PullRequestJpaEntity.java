@@ -75,10 +75,10 @@ public class PullRequestJpaEntity {
     private PullRequestState state;
 
     @Column(name = "draft")
-    private boolean draft;
+    private boolean isDraft;
 
     @Column(name = "revert")
-    private boolean revert;
+    private boolean isRevert;
 
     @Column(name = "reverted_ref")
     private String revertedRef;

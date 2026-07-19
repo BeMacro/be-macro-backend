@@ -33,6 +33,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -120,13 +121,13 @@ public class GitBottleneckMetricAdapter implements BottleneckMetricPort {
         log.debug("Evaluating rule {} for context {}", ruleCode, contextId);
 
         BottleneckRuleEvaluator evaluator = evaluators.get(ruleCode);
-        if (evaluator == null) {
+        if (Objects.isNull(evaluator)) {
             log.debug("Rule {} evaluation not yet implemented in adapter", ruleCode);
             return RuleEvaluationResult.noBottleneck();
         }
 
         EvaluationContext ctx = prepareContext(contextId, ruleCode, rangeStart, rangeEnd, true);
-        if (ctx == null) {
+        if (Objects.isNull(ctx)) {
             return RuleEvaluationResult.noBottleneck();
         }
         return evaluator.evaluate(ctx).result();
@@ -135,11 +136,11 @@ public class GitBottleneckMetricAdapter implements BottleneckMetricPort {
     @Override
     public List<AffectedItemDto> getAffectedItems(UUID contextId, String ruleCode, Instant rangeStart, Instant rangeEnd) {
         BottleneckRuleEvaluator evaluator = evaluators.get(ruleCode);
-        if (evaluator == null) {
+        if (Objects.isNull(evaluator)) {
             return List.of();
         }
         EvaluationContext ctx = prepareContext(contextId, ruleCode, rangeStart, rangeEnd, false);
-        if (ctx == null) {
+        if (Objects.isNull(ctx)) {
             return List.of();
         }
         return evaluator.evaluate(ctx).affectedItems();
@@ -159,7 +160,7 @@ public class GitBottleneckMetricAdapter implements BottleneckMetricPort {
     private EvaluationContext prepareContext(UUID contextId, String ruleCode, Instant rangeStart, Instant rangeEnd,
             boolean requireAnalysisExists) {
         DevelopmentAnalysis analysis = analysisRepository.findById(contextId).orElse(null);
-        if (analysis == null) {
+        if (Objects.isNull(analysis)) {
             if (requireAnalysisExists) {
                 throw new ResourceNotFoundException("DevelopmentAnalysis", contextId);
             }
@@ -173,7 +174,7 @@ public class GitBottleneckMetricAdapter implements BottleneckMetricPort {
                         .filter(r -> r.getRule().getCode().equals(ruleCode))
                         .findFirst()
                         .orElse(null);
-        if (ruleWithSelection == null) {
+        if (Objects.isNull(ruleWithSelection)) {
             return null;
         }
 
@@ -192,7 +193,7 @@ public class GitBottleneckMetricAdapter implements BottleneckMetricPort {
     // ==================== PR Bottleneck Evaluators ====================
 
     private RuleEvaluation evaluateSlowPickup(EvaluationContext ctx) {
-        if (ctx.threshold() == null) {
+        if (Objects.isNull(ctx.threshold())) {
             return RuleEvaluation.none();
         }
         double threshold = ctx.threshold();
@@ -200,7 +201,7 @@ public class GitBottleneckMetricAdapter implements BottleneckMetricPort {
                 .filter(PullRequest::hasComputedMetrics)
                 .filter(pr -> {
                     Double pickupHours = pr.getComputedMetrics().timeToFirstReviewHours();
-                    return pickupHours != null && pickupHours > threshold;
+                    return Objects.nonNull(pickupHours) && pickupHours > threshold;
                 })
                 .toList();
         if (affected.isEmpty()) {
@@ -223,7 +224,7 @@ public class GitBottleneckMetricAdapter implements BottleneckMetricPort {
     }
 
     private RuleEvaluation evaluateLongReview(EvaluationContext ctx) {
-        if (ctx.threshold() == null) {
+        if (Objects.isNull(ctx.threshold())) {
             return RuleEvaluation.none();
         }
         double threshold = ctx.threshold();
@@ -231,7 +232,7 @@ public class GitBottleneckMetricAdapter implements BottleneckMetricPort {
                 .filter(PullRequest::hasComputedMetrics)
                 .filter(pr -> {
                     Double totalHours = pr.getComputedMetrics().timeToMergeHours();
-                    return totalHours != null && totalHours > threshold;
+                    return Objects.nonNull(totalHours) && totalHours > threshold;
                 })
                 .toList();
         if (affected.isEmpty()) {
@@ -267,7 +268,7 @@ public class GitBottleneckMetricAdapter implements BottleneckMetricPort {
         long xlargeCount = affected.stream()
                 .filter(pr -> pr.getComputedMetrics().sizeCategory() == PrSizeCategory.XLARGE)
                 .count();
-        int thresholdLines = ctx.threshold() != null ? ctx.threshold().intValue() : 0;
+        int thresholdLines = Objects.nonNull(ctx.threshold()) ? ctx.threshold().intValue() : 0;
         String rootCause = String.format("%d PRs exceed %d lines (max: %d lines, %d XL)",
                 affected.size(), thresholdLines, maxLines, xlargeCount);
         RuleEvaluationResult result = RuleEvaluationResult.builder()
@@ -282,7 +283,7 @@ public class GitBottleneckMetricAdapter implements BottleneckMetricPort {
     }
 
     private RuleEvaluation evaluatePingPong(EvaluationContext ctx) {
-        if (ctx.warningThreshold() == null) {
+        if (Objects.isNull(ctx.warningThreshold())) {
             return RuleEvaluation.none();
         }
         double threshold = ctx.warningThreshold();
@@ -310,15 +311,15 @@ public class GitBottleneckMetricAdapter implements BottleneckMetricPort {
     }
 
     private RuleEvaluation evaluateStalePr(EvaluationContext ctx) {
-        if (ctx.warningThreshold() == null) {
+        if (Objects.isNull(ctx.warningThreshold())) {
             return RuleEvaluation.none();
         }
         double warningDays = ctx.warningThreshold();
         Instant now = Instant.now();
         List<PullRequest> affected = ctx.prs().stream()
-                .filter(pr -> pr.getMergedAt() == null && pr.getClosedAt() == null)
+                .filter(pr -> Objects.isNull(pr.getMergedAt()) && Objects.isNull(pr.getClosedAt()))
                 .filter(pr -> {
-                    Instant lastActivity = pr.getUpdatedAt() != null ? pr.getUpdatedAt() : pr.getCreatedAt();
+                    Instant lastActivity = Objects.nonNull(pr.getUpdatedAt()) ? pr.getUpdatedAt() : pr.getCreatedAt();
                     long daysSinceActivity = ChronoUnit.DAYS.between(lastActivity, now);
                     return daysSinceActivity >= warningDays;
                 })
@@ -328,7 +329,7 @@ public class GitBottleneckMetricAdapter implements BottleneckMetricPort {
         }
         long maxDays = affected.stream()
                 .mapToLong(pr -> {
-                    Instant lastActivity = pr.getUpdatedAt() != null ? pr.getUpdatedAt() : pr.getCreatedAt();
+                    Instant lastActivity = Objects.nonNull(pr.getUpdatedAt()) ? pr.getUpdatedAt() : pr.getCreatedAt();
                     return ChronoUnit.DAYS.between(lastActivity, now);
                 })
                 .max().orElse(0);
@@ -348,7 +349,7 @@ public class GitBottleneckMetricAdapter implements BottleneckMetricPort {
     // ==================== PR Quality Evaluators ====================
 
     private RuleEvaluation evaluateTooManyFiles(EvaluationContext ctx) {
-        if (ctx.warningThreshold() == null) {
+        if (Objects.isNull(ctx.warningThreshold())) {
             return RuleEvaluation.none();
         }
         double threshold = ctx.warningThreshold();
@@ -377,8 +378,8 @@ public class GitBottleneckMetricAdapter implements BottleneckMetricPort {
 
     private RuleEvaluation evaluateSelfMerge(EvaluationContext ctx) {
         List<PullRequest> affected = ctx.prs().stream()
-                .filter(pr -> pr.getMergedAt() != null)
-                .filter(pr -> pr.getMergedBy() != null && pr.getAuthor() != null)
+                .filter(pr -> Objects.nonNull(pr.getMergedAt()))
+                .filter(pr -> Objects.nonNull(pr.getMergedBy()) && Objects.nonNull(pr.getAuthor()))
                 .filter(pr -> pr.getMergedBy().equals(pr.getAuthor().name()) ||
                         pr.getMergedBy().equals(pr.getAuthor().email()))
                 .filter(pr -> CollectionUtils.isEmpty(pr.getReviews()))
@@ -399,7 +400,7 @@ public class GitBottleneckMetricAdapter implements BottleneckMetricPort {
 
     private RuleEvaluation evaluateNoReviewer(EvaluationContext ctx) {
         List<PullRequest> affected = ctx.prs().stream()
-                .filter(pr -> pr.getMergedAt() != null)
+                .filter(pr -> Objects.nonNull(pr.getMergedAt()))
                 .filter(pr -> CollectionUtils.isEmpty(pr.getReviews()))
                 .filter(pr -> pr.reviewerCount() == 0)
                 .toList();
@@ -419,7 +420,7 @@ public class GitBottleneckMetricAdapter implements BottleneckMetricPort {
 
     private RuleEvaluation evaluateSingleReviewer(EvaluationContext ctx) {
         List<PullRequest> affected = ctx.prs().stream()
-                .filter(pr -> pr.getMergedAt() != null)
+                .filter(pr -> Objects.nonNull(pr.getMergedAt()))
                 .filter(pr -> CollectionUtils.isNotEmpty(pr.getReviews()))
                 .filter(pr -> pr.reviewerCount() == 1)
                 .toList();
@@ -440,7 +441,7 @@ public class GitBottleneckMetricAdapter implements BottleneckMetricPort {
     // ==================== Commit Evaluators ====================
 
     private RuleEvaluation evaluateLargeCommits(EvaluationContext ctx) {
-        if (ctx.warningThreshold() == null) {
+        if (Objects.isNull(ctx.warningThreshold())) {
             return RuleEvaluation.none();
         }
         double warningLines = ctx.warningThreshold();
@@ -479,7 +480,7 @@ public class GitBottleneckMetricAdapter implements BottleneckMetricPort {
 
     private RuleEvaluation evaluateHighChurn(EvaluationContext ctx) {
         // Threshold stored as a percentage (e.g. 30 means 30%) -> normalized to a 0..1 fraction.
-        double threshold = ctx.warningThreshold() != null ? ctx.warningThreshold() / 100.0 : 0.5;
+        double threshold = Objects.nonNull(ctx.warningThreshold()) ? ctx.warningThreshold() / 100.0 : 0.5;
 
         Map<Commit, Double> churnByCommit = new LinkedHashMap<>();
         for (Commit commit : ctx.commits()) {
@@ -510,11 +511,11 @@ public class GitBottleneckMetricAdapter implements BottleneckMetricPort {
     }
 
     private RuleEvaluation evaluateHotFiles(EvaluationContext ctx) {
-        double threshold = ctx.warningThreshold() != null ? ctx.warningThreshold() : 5.0;
+        double threshold = Objects.nonNull(ctx.warningThreshold()) ? ctx.warningThreshold() : 5.0;
 
         Map<String, List<Commit>> fileToCommits = new HashMap<>();
         for (Commit commit : ctx.commits()) {
-            if (commit.getFileChanges() != null) {
+            if (Objects.nonNull(commit.getFileChanges())) {
                 for (var fileChange : commit.getFileChanges()) {
                     fileToCommits.computeIfAbsent(fileChange.getFilePath(), k -> new ArrayList<>()).add(commit);
                 }
@@ -548,12 +549,12 @@ public class GitBottleneckMetricAdapter implements BottleneckMetricPort {
     }
 
     private RuleEvaluation evaluatePoorCommitMsg(EvaluationContext ctx) {
-        if (ctx.warningThreshold() == null) {
+        if (Objects.isNull(ctx.warningThreshold())) {
             return RuleEvaluation.none();
         }
         double minLength = ctx.warningThreshold();
         List<Commit> affected = ctx.commits().stream()
-                .filter(c -> c.getMessage() != null)
+                .filter(c -> Objects.nonNull(c.getMessage()))
                 .filter(c -> c.getMessage().trim().length() < minLength)
                 .toList();
         if (affected.isEmpty()) {
@@ -591,7 +592,7 @@ public class GitBottleneckMetricAdapter implements BottleneckMetricPort {
                 .toList();
         List<AffectedItemDto> items = toCommitAffectedItems(affected);
         double afterHoursPercent = (affected.size() * 100.0) / commits.size();
-        if (ctx.warningThreshold() == null || afterHoursPercent < ctx.warningThreshold()) {
+        if (Objects.isNull(ctx.warningThreshold()) || afterHoursPercent < ctx.warningThreshold()) {
             return new RuleEvaluation(RuleEvaluationResult.noBottleneck(), items);
         }
         String rootCause = String.format("%.1f%% of commits made outside work hours (9am-6pm)", afterHoursPercent);
@@ -612,7 +613,7 @@ public class GitBottleneckMetricAdapter implements BottleneckMetricPort {
             return RuleEvaluation.none();
         }
         List<Commit> affected = commits.stream()
-                .filter(c -> c.getAuthorDate() != null)
+                .filter(c -> Objects.nonNull(c.getAuthorDate()))
                 .filter(c -> {
                     DayOfWeek day = c.getAuthorDate().atZone(ZoneId.systemDefault()).getDayOfWeek();
                     return day == DayOfWeek.SATURDAY || day == DayOfWeek.SUNDAY;
@@ -620,7 +621,7 @@ public class GitBottleneckMetricAdapter implements BottleneckMetricPort {
                 .toList();
         List<AffectedItemDto> items = toCommitAffectedItems(affected);
         double weekendPercent = (affected.size() * 100.0) / commits.size();
-        if (ctx.warningThreshold() == null || weekendPercent < ctx.warningThreshold()) {
+        if (Objects.isNull(ctx.warningThreshold()) || weekendPercent < ctx.warningThreshold()) {
             return new RuleEvaluation(RuleEvaluationResult.noBottleneck(), items);
         }
         String rootCause = String.format("%.1f%% of commits made on weekends", weekendPercent);
@@ -653,13 +654,13 @@ public class GitBottleneckMetricAdapter implements BottleneckMetricPort {
 
     private AffectedItemDto toAffectedItemDto(PullRequest pr) {
         Map<String, Object> metadata = new HashMap<>();
-        if (pr.getAuthor() != null) {
+        if (Objects.nonNull(pr.getAuthor())) {
             metadata.put("author", pr.getAuthor().name());
         }
-        if (pr.getCreatedAt() != null) {
+        if (Objects.nonNull(pr.getCreatedAt())) {
             metadata.put("date", pr.getCreatedAt().toString());
         }
-        metadata.put("state", pr.getState() != null ? pr.getState().name() : "UNKNOWN");
+        metadata.put("state", Objects.nonNull(pr.getState()) ? pr.getState().name() : "UNKNOWN");
 
         return AffectedItemDto.builder()
                 .id(String.valueOf(pr.getNumber()))
@@ -672,10 +673,10 @@ public class GitBottleneckMetricAdapter implements BottleneckMetricPort {
 
     private AffectedItemDto toAffectedItemDto(Commit commit) {
         Map<String, Object> metadata = new HashMap<>();
-        if (commit.getAuthor() != null) {
+        if (Objects.nonNull(commit.getAuthor())) {
             metadata.put("author", commit.getAuthor().name());
         }
-        if (commit.getAuthorDate() != null) {
+        if (Objects.nonNull(commit.getAuthorDate())) {
             metadata.put("date", commit.getAuthorDate().toString());
         }
         String sha = commit.getId() != null ? commit.getId().value() : null;

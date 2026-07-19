@@ -2,6 +2,7 @@ package com.bemacro.git.infrastructure.adapter.scm.github;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.StringUtils;
 
 @Getter
 @RequiredArgsConstructor
@@ -24,7 +25,7 @@ public enum GitHubEndpoint {
     private final String path;
 
     public String toUrl(String baseUrl) {
-        String base = (baseUrl == null || baseUrl.isBlank()) ? DEFAULT_BASE_URL : baseUrl;
+        String base = StringUtils.isBlank(baseUrl) ? DEFAULT_BASE_URL : baseUrl;
         if (base.endsWith("/")) {
             base = base.substring(0, base.length() - 1);
         }

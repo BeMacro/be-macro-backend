@@ -8,6 +8,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import org.apache.commons.collections4.CollectionUtils;
+
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -21,7 +23,7 @@ public class BottleneckDetectionResultRepositoryAdapter implements BottleneckDet
 
     @Override
     public List<BottleneckDetectionResult> saveAll(List<BottleneckDetectionResult> results) {
-        if (results == null || results.isEmpty()) return List.of();
+        if (CollectionUtils.isEmpty(results)) return List.of();
         var entities = results.stream().map(mapper::toEntity).toList();
         var saved = jpaRepository.saveAll(entities);
         return saved.stream().map(mapper::toDomain).toList();

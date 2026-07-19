@@ -6,6 +6,7 @@ import com.bemacro.bottleneck.application.service.RuleEvaluationService;
 import com.bemacro.git.application.port.output.DevelopmentAnalysisRepository;
 import com.bemacro.git.application.port.output.PullRequestRepository;
 import com.bemacro.git.domain.entity.PullRequest;
+import org.apache.commons.lang3.StringUtils;
 import com.bemacro.git.domain.valueobject.constants.ReviewState;
 import com.bemacro.widget.application.dto.response.TableWidgetData;
 import org.springframework.stereotype.Component;
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Component;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Provider for SLOW_AUTHOR_RESPONSE bottleneck affected items.
@@ -85,7 +87,7 @@ public class SlowAuthorResponseProvider extends AbstractPrRuleProvider {
     private int getPendingCommentCount(PullRequest pr) {
         return (int) pr.getReviews().stream()
                 .filter(r -> r.getState() == ReviewState.CHANGES_REQUESTED)
-                .filter(r -> r.getBody() != null && !r.getBody().isBlank())
+                .filter(r -> StringUtils.isNotBlank(r.getBody()))
                 .count();
     }
 
@@ -93,11 +95,11 @@ public class SlowAuthorResponseProvider extends AbstractPrRuleProvider {
         int rounds = pr.countReviewRounds();
         if (rounds <= 1 || pr.getReviews().size() < 2) {
             var lastReview = pr.getReviews().stream()
-                    .filter(r -> r.getSubmittedAt() != null)
+                    .filter(r -> Objects.nonNull(r.getSubmittedAt()))
                     .max((a, b) -> a.getSubmittedAt().compareTo(b.getSubmittedAt()))
                     .orElse(null);
 
-            if (lastReview != null && lastReview.getState() == ReviewState.CHANGES_REQUESTED) {
+            if (Objects.nonNull(lastReview) && lastReview.getState() == ReviewState.CHANGES_REQUESTED) {
                 return java.time.Duration.between(lastReview.getSubmittedAt(), Instant.now()).toHours();
             }
             return 0;
@@ -105,7 +107,7 @@ public class SlowAuthorResponseProvider extends AbstractPrRuleProvider {
 
         Long timeToFirstReview = pr.timeToFirstReviewHours();
         Long timeToMerge = pr.timeToMergeHours();
-        if (timeToFirstReview != null && timeToMerge != null && rounds > 1) {
+        if (Objects.nonNull(timeToFirstReview) && Objects.nonNull(timeToMerge) && rounds > 1) {
             return (timeToMerge - timeToFirstReview) / (rounds - 1);
         }
 

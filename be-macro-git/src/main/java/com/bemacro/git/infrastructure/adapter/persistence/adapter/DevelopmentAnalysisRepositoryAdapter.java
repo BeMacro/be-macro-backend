@@ -7,9 +7,11 @@ import com.bemacro.git.infrastructure.adapter.persistence.mapper.DevelopmentAnal
 import com.bemacro.git.infrastructure.adapter.persistence.repository.DevelopmentAnalysisJpaRepository;
 import com.bemacro.git.infrastructure.adapter.persistence.repository.DevelopmentAnalysisRuleConfigJpaRepository;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -27,7 +29,7 @@ public class DevelopmentAnalysisRepositoryAdapter implements DevelopmentAnalysis
         DevelopmentAnalysisJpaEntity saved = jpaRepository.save(jpaEntity);
         
         // Save rule configs if present
-        if (analysis.getRuleConfigs() != null && !analysis.getRuleConfigs().isEmpty()) {
+        if (CollectionUtils.isNotEmpty(analysis.getRuleConfigs())) {
             for (var config : analysis.getRuleConfigs()) {
                 var configJpa = mapper.toJpaEntity(config);
                 configJpa.setDevelopmentAnalysis(saved);
@@ -82,7 +84,7 @@ public class DevelopmentAnalysisRepositoryAdapter implements DevelopmentAnalysis
 
     private static boolean isSchedulerEnabled(DevelopmentAnalysis analysis) {
         var schedulerConfig = analysis.getSchedulerConfig();
-        return schedulerConfig == null || !Boolean.FALSE.equals(schedulerConfig.getSchedulerEnabled());
+        return Objects.isNull(schedulerConfig) || !Boolean.FALSE.equals(schedulerConfig.getSchedulerEnabled());
     }
 
     @Override

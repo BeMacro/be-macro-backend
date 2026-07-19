@@ -485,7 +485,7 @@ public class CommitAnalyzer {
     /**
      * Returns relevant file path from diff entry.
      */
-    private String getRelevantFilePath(DiffEntry diff) {
+    String getRelevantFilePath(DiffEntry diff) {
         return diff.getChangeType() == DiffEntry.ChangeType.DELETE
                 ? diff.getOldPath()
                 : diff.getNewPath();
@@ -494,7 +494,7 @@ public class CommitAnalyzer {
     /**
      * Maps JGit ChangeType to domain ChangeType.
      */
-    private ChangeType mapChangeType(DiffEntry.ChangeType jgitType) {
+    ChangeType mapChangeType(DiffEntry.ChangeType jgitType) {
         return switch (jgitType) {
             case ADD -> ChangeType.ADD;
             case MODIFY -> ChangeType.MODIFY;
@@ -507,7 +507,7 @@ public class CommitAnalyzer {
     /**
      * Detects if commit is a revert.
      */
-    private boolean detectRevert(RevCommit commit) {
+    boolean detectRevert(RevCommit commit) {
         String message = commit.getFullMessage();
         return message != null && message.toLowerCase().startsWith("revert ");
     }
@@ -523,7 +523,7 @@ public class CommitAnalyzer {
      * Sanitizes repository URL by removing .git suffix if present.
      * Example: "https://github.com/owner/repo.git" -> "https://github.com/owner/repo"
      */
-    private String sanitizeRepoUrl(String url) {
+    String sanitizeRepoUrl(String url) {
         if (url == null) {
             return null;
         }

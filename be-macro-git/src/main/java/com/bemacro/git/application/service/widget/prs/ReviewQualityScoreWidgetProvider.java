@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import org.apache.commons.lang3.StringUtils;
 import com.bemacro.git.domain.valueobject.constants.PrColumnKey;
 
 /**
@@ -241,7 +242,7 @@ public class ReviewQualityScoreWidgetProvider extends AbstractGitWidgetProvider<
 
         long substantiveComments = prs.stream()
                 .flatMap(pr -> pr.getReviews().stream())
-                .filter(r -> r.getBody() != null && !r.getBody().isBlank())
+                .filter(r -> StringUtils.isNotBlank(r.getBody()))
                 .count();
 
         double substantiveRate = totalComments > 0 ? (substantiveComments * 100.0) / totalComments : 0;

@@ -14,6 +14,7 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Provider for LOW_OWNERSHIP bottleneck affected items.
@@ -63,18 +64,18 @@ public class LowOwnershipProvider extends AbstractFileRuleProvider {
         Map<String, FileOwnership> fileOwnershipMap = new HashMap<>();
 
         for (Commit commit : commits) {
-            String authorName = commit.getAuthor() != null ? commit.getAuthor().name() : null;
-            if (authorName == null) continue;
+            String authorName = Objects.nonNull(commit.getAuthor()) ? commit.getAuthor().name() : null;
+            if (Objects.isNull(authorName)) continue;
 
             for (FileChange fileChange : commit.getFileChanges()) {
                 String filePath = fileChange.getFilePath();
-                if (filePath == null) continue;
+                if (Objects.isNull(filePath)) continue;
 
                 FileOwnership ownership = fileOwnershipMap.computeIfAbsent(filePath, FileOwnership::new);
                 ownership.totalChanges++;
                 ownership.contributorChanges.merge(authorName, 1, Integer::sum);
-                if (commit.getAuthorDate() != null &&
-                        (ownership.lastChangedDate == null || commit.getAuthorDate().isAfter(ownership.lastChangedDate))) {
+                if (Objects.nonNull(commit.getAuthorDate()) &&
+                        (Objects.isNull(ownership.lastChangedDate) || commit.getAuthorDate().isAfter(ownership.lastChangedDate))) {
                     ownership.lastChangedDate = commit.getAuthorDate();
                 }
             }
@@ -99,7 +100,7 @@ public class LowOwnershipProvider extends AbstractFileRuleProvider {
         metadata.put("contributorsCount", ownership.getTotalContributors());
         metadata.put("contributors", List.copyOf(ownership.contributorChanges.keySet()));
         metadata.put("maxOwnership", Math.round(maxOwnership * 10) / 10.0);
-        metadata.put("lastChangedDate", ownership.lastChangedDate != null ? ownership.lastChangedDate.toString() : null);
+        metadata.put("lastChangedDate", Objects.nonNull(ownership.lastChangedDate) ? ownership.lastChangedDate.toString() : null);
 
         return buildFileAffectedItem(ownership.filePath, severity, metadata);
     }

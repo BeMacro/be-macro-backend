@@ -5,6 +5,7 @@ import com.bemacro.git.infrastructure.config.JGitConfiguration;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.eclipse.jgit.api.CloneCommand;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.errors.GitAPIException;
@@ -18,6 +19,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -56,7 +58,7 @@ public class RepositoryCloner {
                     .setTimeout(config.getCloneTimeoutSeconds());
             
             // Add authentication if token provided
-            if (authToken != null && !authToken.isBlank()) {
+            if (StringUtils.isNotBlank(authToken)) {
                 cloneCommand.setCredentialsProvider(
                         new UsernamePasswordCredentialsProvider("token", authToken)
                 );
@@ -87,7 +89,7 @@ public class RepositoryCloner {
      * @param repositoryPath path to the repository
      */
     public void deleteRepository(String repositoryPath) {
-        if (repositoryPath == null) {
+        if (Objects.isNull(repositoryPath)) {
             return;
         }
 
