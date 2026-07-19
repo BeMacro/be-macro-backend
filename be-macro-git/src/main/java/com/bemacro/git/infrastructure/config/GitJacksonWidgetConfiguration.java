@@ -15,23 +15,17 @@ import com.bemacro.git.application.dto.ReviewParticipationData;
 import com.bemacro.git.application.dto.ReviewQualityScoreData;
 import com.bemacro.git.application.dto.ReviewTurnaroundTrendData;
 import com.bemacro.git.application.dto.ReviewWorkloadData;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.jsontype.NamedType;
-import jakarta.annotation.PostConstruct;
+import org.springframework.boot.jackson.autoconfigure.JsonMapperBuilderCustomizer;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import tools.jackson.databind.jsontype.NamedType;
 
 @Configuration
 public class GitJacksonWidgetConfiguration {
 
-    private final ObjectMapper objectMapper;
-
-    public GitJacksonWidgetConfiguration(ObjectMapper objectMapper) {
-        this.objectMapper = objectMapper;
-    }
-
-    @PostConstruct
-    public void registerWidgetDataSubtypes() {
-        objectMapper.registerSubtypes(
+    @Bean
+    public JsonMapperBuilderCustomizer gitWidgetDataSubtypesCustomizer() {
+        return builder -> builder.registerSubtypes(
                 // Commit widgets
                 new NamedType(CodeVolumeWidgetData.class, "CODE_VOLUME"),
                 // PR widgets
