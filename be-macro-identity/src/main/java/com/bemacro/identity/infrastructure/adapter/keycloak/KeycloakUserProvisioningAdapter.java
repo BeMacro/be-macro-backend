@@ -1,12 +1,14 @@
 package com.bemacro.identity.infrastructure.adapter.keycloak;
 
-import com.bemacro.identity.application.port.output.KeycloakUserProvisioningPort;
+import com.bemacro.identity.model.security.KeycloakUserProvisioningPort;
 import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.keycloak.admin.client.Keycloak;
 import org.keycloak.admin.client.resource.UsersResource;
+import org.keycloak.representations.idm.CredentialRepresentation;
 import org.keycloak.representations.idm.UserRepresentation;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
@@ -31,7 +33,8 @@ public class KeycloakUserProvisioningAdapter implements KeycloakUserProvisioning
         UserRepresentation user = new UserRepresentation();
         user.setEmail(email);
         user.setUsername(email);
-        user.setFirstName(displayName);
+        user.setFirstName(extractFirstName(displayName));
+        user.setLastName(extractLastName(displayName));
         user.setEnabled(true);
         user.setEmailVerified(true);
 
@@ -53,6 +56,22 @@ public class KeycloakUserProvisioningAdapter implements KeycloakUserProvisioning
     }
 
     @Override
+    public void setTemporaryPassword(String keycloakSubject, String temporaryPassword) {
+        CredentialRepresentation credential = new CredentialRepresentation();
+        credential.setType(CredentialRepresentation.PASSWORD);
+        credential.setValue(temporaryPassword);
+        credential.setTemporary(true);
+        keycloakAdmin.realm(targetRealm).users().get(keycloakSubject).resetPassword(credential);
+        log.info("Temporary password set for keycloakSubject={}", keycloakSubject);
+    }
+
+    @Override
+    public void deleteUser(String keycloakSubject) {
+        keycloakAdmin.realm(targetRealm).users().get(keycloakSubject).remove();
+        log.info("Keycloak user deleted (rollback): {}", keycloakSubject);
+    }
+
+    @Override
     public void enableUser(String keycloakSubject) {
         keycloakAdmin.realm(targetRealm).users().get(keycloakSubject)
                 .update(new UserRepresentation() {{ setEnabled(true); }});
@@ -71,6 +90,21 @@ public class KeycloakUserProvisioningAdapter implements KeycloakUserProvisioning
         keycloakAdmin.realm(targetRealm).users().get(keycloakSubject)
                 .executeActionsEmail(List.of(action));
         log.info("Keycloak required action sent: {} for {}", action, keycloakSubject);
+    }
+
+    private String extractFirstName(String displayName) {
+        if (StringUtils.isBlank(displayName)) {
+            return "User";
+        }
+        return displayName.trim().split("\\s+", 2)[0];
+    }
+
+    private String extractLastName(String displayName) {
+        if (StringUtils.isBlank(displayName)) {
+            return "User";
+        }
+        String[] parts = displayName.trim().split("\\s+", 2);
+        return parts.length > 1 ? parts[1] : parts[0];
     }
 
     private String extractUserId(Response response) {

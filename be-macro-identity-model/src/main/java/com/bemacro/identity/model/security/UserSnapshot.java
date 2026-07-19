@@ -1,5 +1,6 @@
 package com.bemacro.identity.model.security;
 
+import java.time.Instant;
 import java.util.UUID;
 
 public record UserSnapshot(
@@ -9,5 +10,6 @@ public record UserSnapshot(
     String keycloakSubject,
     String provisioningStatus,
     String source,
-    String status
+    String status,
+    Instant lastLoginAt
 ) {}

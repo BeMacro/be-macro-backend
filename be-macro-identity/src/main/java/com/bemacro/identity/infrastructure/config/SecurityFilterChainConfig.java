@@ -11,7 +11,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 
 @Configuration
 @EnableWebSecurity
@@ -58,7 +58,7 @@ public class SecurityFilterChainConfig {
                 .authenticationEntryPoint(authenticationEntryPoint)
                 .accessDeniedHandler(accessDeniedHandler)
             )
-            .addFilterBefore(jwtClaimMappingFilter, UsernamePasswordAuthenticationFilter.class)
+            .addFilterBefore(jwtClaimMappingFilter, AnonymousAuthenticationFilter.class)
             .headers(headers -> headers
                 .xssProtection(xss -> xss.disable())
                 .frameOptions(frame -> frame.deny())

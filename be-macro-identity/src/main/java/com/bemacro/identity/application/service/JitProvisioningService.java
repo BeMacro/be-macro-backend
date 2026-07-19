@@ -7,12 +7,16 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Optional;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class JitProvisioningService {
+
+    private static final Duration LAST_LOGIN_STAMP_INTERVAL = Duration.ofMinutes(5);
 
     private final LocalUserRepositoryPort localUserRepository;
 
@@ -32,10 +36,16 @@ public class JitProvisioningService {
                 updatedFullName = displayName;
                 changed = true;
             }
-            if (changed) {
+
+            Instant now = Instant.now();
+            boolean shouldStampLastLogin = user.lastLoginAt() == null
+                    || user.lastLoginAt().isBefore(now.minus(LAST_LOGIN_STAMP_INTERVAL));
+
+            if (changed || shouldStampLastLogin) {
                 UserSnapshot updated = new UserSnapshot(
                         user.id(), updatedEmail, updatedFullName, keycloakSubject,
-                        user.provisioningStatus(), user.source(), user.status());
+                        user.provisioningStatus(), user.source(), user.status(),
+                        shouldStampLastLogin ? now : user.lastLoginAt());
                 return localUserRepository.save(updated);
             }
             return user;
@@ -46,14 +56,14 @@ public class JitProvisioningService {
             UserSnapshot user = byEmail.get();
             UserSnapshot linked = new UserSnapshot(
                     user.id(), user.email(), user.fullName(), keycloakSubject,
-                    "LINKED", user.source(), user.status());
+                    "LINKED", user.source(), user.status(), Instant.now());
             log.info("Linked existing user {} to keycloakSubject={}", email, keycloakSubject);
             return localUserRepository.save(linked);
         }
 
         UserSnapshot newUser = new UserSnapshot(
                 null, email, displayName != null ? displayName : email,
-                keycloakSubject, "PROVISIONED", "keycloak", "ACTIVE");
+                keycloakSubject, "PROVISIONED", "keycloak", "ACTIVE", Instant.now());
         log.info("JIT provisioned new user: {} with keycloakSubject={}", email, keycloakSubject);
         return localUserRepository.save(newUser);
     }

@@ -10,6 +10,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -65,7 +66,7 @@ class JitProvisioningServiceTest {
         void sameSubject_shouldReturnExisting() {
             UserSnapshot existing = new UserSnapshot(
                     UUID.randomUUID(), EMAIL, DISPLAY_NAME, KEYCLOAK_SUBJECT,
-                    "PROVISIONED", "keycloak", "ACTIVE");
+                    "PROVISIONED", "keycloak", "ACTIVE", Instant.now());
             when(localUserRepository.findByKeycloakSubject(KEYCLOAK_SUBJECT)).thenReturn(Optional.of(existing));
 
             UserSnapshot result = jitProvisioningService.provision(KEYCLOAK_SUBJECT, EMAIL, DISPLAY_NAME);
@@ -84,7 +85,7 @@ class JitProvisioningServiceTest {
         void existingEmail_shouldBeLinked() {
             UserSnapshot existing = new UserSnapshot(
                     UUID.randomUUID(), EMAIL, "Old Name", null,
-                    null, null, "ACTIVE");
+                    null, null, "ACTIVE", null);
             when(localUserRepository.findByKeycloakSubject(KEYCLOAK_SUBJECT)).thenReturn(Optional.empty());
             when(localUserRepository.findByEmail(EMAIL)).thenReturn(Optional.of(existing));
             when(localUserRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
