@@ -1,37 +1,52 @@
 package com.bemacro.organization.application.service;
 
 import com.bemacro.exception.Assert;
+import com.bemacro.exception.BusinessException;
 import com.bemacro.exception.ErrorCode;
+import com.bemacro.identity.model.security.KeycloakUserProvisioningPort;
+import com.bemacro.organization.application.dto.UserCreationResult;
 import com.bemacro.organization.application.port.output.UserRepository;
 import com.bemacro.organization.domain.entity.User;
 import com.bemacro.organization.domain.enums.UserStatus;
 import com.bemacro.organization.domain.exception.IdentityAlreadyExistsException;
+import com.bemacro.organization.domain.exception.OrganizationErrorCode;
 import com.bemacro.organization.domain.exception.UserAlreadyExistsException;
 import com.bemacro.organization.domain.exception.UserNotFoundException;
 import com.bemacro.organization.presentation.dto.CreateUserRequest;
 import com.bemacro.organization.presentation.dto.UpdateUserRequest;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.security.SecureRandom;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional
 public class UserService {
 
-    private final UserRepository userRepository;
+    private static final String TEMPORARY_PASSWORD_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%";
+    private static final int TEMPORARY_PASSWORD_LENGTH = 16;
 
-    public User create(CreateUserRequest request) {
+    private final UserRepository userRepository;
+    private final KeycloakUserProvisioningPort keycloakUserProvisioningPort;
+
+    public UserCreationResult create(CreateUserRequest request) {
         if (userRepository.existsByEmail(request.email())) {
             throw new UserAlreadyExistsException(request.email());
         }
-        
+
         validateIdentities(request.identities());
-        
+
+        String temporaryPassword = generateTemporaryPassword();
+        String keycloakSubject = provisionKeycloakUser(request.email(), request.fullName(), temporaryPassword);
+
         User user = new User();
         user.setEmail(request.email());
         user.setFullName(request.fullName());
@@ -41,8 +56,44 @@ public class UserService {
         user.setVendorName(request.vendorName());
         user.setStatus(UserStatus.ACTIVE);
         user.getIdentities().addAll(request.identities());
-        
-        return userRepository.save(user);
+        user.setKeycloakSubject(keycloakSubject);
+        user.setProvisioningStatus("PROVISIONED");
+        user.setSource("admin-created");
+
+        User saved;
+        try {
+            saved = userRepository.save(user);
+        } catch (RuntimeException persistenceException) {
+            log.error("Local persistence failed after Keycloak provisioning, rolling back keycloakSubject={}", keycloakSubject, persistenceException);
+            keycloakUserProvisioningPort.deleteUser(keycloakSubject);
+            throw persistenceException;
+        }
+
+        return new UserCreationResult(saved, temporaryPassword);
+    }
+
+    private String provisionKeycloakUser(String email, String displayName, String temporaryPassword) {
+        String keycloakSubject = keycloakUserProvisioningPort.createUser(email, displayName);
+        Assert.notBlank(keycloakSubject, OrganizationErrorCode.KEYCLOAK_PROVISIONING_FAILED, "organization.error.keycloakProvisioningFailed");
+
+        try {
+            keycloakUserProvisioningPort.setTemporaryPassword(keycloakSubject, temporaryPassword);
+        } catch (RuntimeException keycloakException) {
+            log.error("Failed to set temporary password for keycloakSubject={}, rolling back", keycloakSubject, keycloakException);
+            keycloakUserProvisioningPort.deleteUser(keycloakSubject);
+            throw new BusinessException(OrganizationErrorCode.KEYCLOAK_PROVISIONING_FAILED, "organization.error.keycloakProvisioningFailed");
+        }
+
+        return keycloakSubject;
+    }
+
+    private String generateTemporaryPassword() {
+        SecureRandom random = new SecureRandom();
+        StringBuilder password = new StringBuilder(TEMPORARY_PASSWORD_LENGTH);
+        for (int i = 0; i < TEMPORARY_PASSWORD_LENGTH; i++) {
+            password.append(TEMPORARY_PASSWORD_CHARS.charAt(random.nextInt(TEMPORARY_PASSWORD_CHARS.length())));
+        }
+        return password.toString();
     }
 
     private void validateIdentities(Set<String> identities) {
@@ -98,7 +149,8 @@ public class UserService {
 
     public User update(UUID id, UpdateUserRequest request) {
         User user = findById(id);
-        
+        UserStatus previousStatus = user.getStatus();
+
         if (request.fullName() != null) {
             user.setFullName(request.fullName());
         }
@@ -122,12 +174,37 @@ public class UserService {
             user.getIdentities().clear();
             user.getIdentities().addAll(request.identities());
         }
-        
-        return userRepository.save(user);
+
+        User saved = userRepository.save(user);
+        applyKeycloakStatusChange(saved, previousStatus);
+        return saved;
+    }
+
+    private void applyKeycloakStatusChange(User user, UserStatus previousStatus) {
+        if (user.getStatus() == previousStatus || StringUtils.isBlank(user.getKeycloakSubject())) {
+            return;
+        }
+        if (user.getStatus() == UserStatus.INACTIVE) {
+            keycloakUserProvisioningPort.disableUser(user.getKeycloakSubject());
+        } else if (user.getStatus() == UserStatus.ACTIVE) {
+            keycloakUserProvisioningPort.enableUser(user.getKeycloakSubject());
+        }
+    }
+
+    public String resetPassword(UUID id) {
+        User user = findById(id);
+        Assert.notBlank(user.getKeycloakSubject(), OrganizationErrorCode.KEYCLOAK_PROVISIONING_FAILED, "organization.error.keycloakProvisioningFailed");
+
+        String temporaryPassword = generateTemporaryPassword();
+        keycloakUserProvisioningPort.setTemporaryPassword(user.getKeycloakSubject(), temporaryPassword);
+        return temporaryPassword;
     }
 
     public void delete(UUID id) {
         User user = findById(id);
         userRepository.deleteById(user.getId());
+        if (StringUtils.isNotBlank(user.getKeycloakSubject())) {
+            keycloakUserProvisioningPort.deleteUser(user.getKeycloakSubject());
+        }
     }
 }

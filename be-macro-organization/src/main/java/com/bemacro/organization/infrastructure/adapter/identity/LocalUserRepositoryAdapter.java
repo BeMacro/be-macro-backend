@@ -42,6 +42,7 @@ public class LocalUserRepositoryAdapter implements LocalUserRepositoryPort {
         user.setKeycloakSubject(snapshot.keycloakSubject());
         user.setProvisioningStatus(snapshot.provisioningStatus());
         user.setSource(snapshot.source());
+        user.setLastLoginAt(snapshot.lastLoginAt());
 
         User saved = userRepository.save(user);
         return toSnapshot(saved);
@@ -55,7 +56,8 @@ public class LocalUserRepositoryAdapter implements LocalUserRepositoryPort {
                 user.getKeycloakSubject(),
                 user.getProvisioningStatus(),
                 user.getSource(),
-                user.getStatus() != null ? user.getStatus().name() : null
+                user.getStatus() != null ? user.getStatus().name() : null,
+                user.getLastLoginAt()
         );
     }
 }

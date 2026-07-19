@@ -6,6 +6,7 @@ import com.bemacro.organization.domain.enums.UserStatus;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.time.Instant;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -37,4 +38,6 @@ public class User {
     private String provisioningStatus;
 
     private String source;
+
+    private Instant lastLoginAt;
 }

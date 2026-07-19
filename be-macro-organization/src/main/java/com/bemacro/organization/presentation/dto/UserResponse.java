@@ -4,6 +4,7 @@ import com.bemacro.organization.domain.enums.EmploymentType;
 import com.bemacro.organization.domain.enums.Role;
 import com.bemacro.organization.domain.enums.UserStatus;
 
+import java.time.Instant;
 import java.util.Set;
 import java.util.UUID;
 
@@ -16,5 +17,11 @@ public record UserResponse(
     EmploymentType employmentType,
     String vendorName,
     UserStatus status,
-    Set<String> identities
-) {}
+    Set<String> identities,
+    Instant lastLoginAt,
+    String temporaryPassword
+) {
+    public UserResponse withTemporaryPassword(String temporaryPassword) {
+        return new UserResponse(id, email, fullName, avatarUrl, role, employmentType, vendorName, status, identities, lastLoginAt, temporaryPassword);
+    }
+}

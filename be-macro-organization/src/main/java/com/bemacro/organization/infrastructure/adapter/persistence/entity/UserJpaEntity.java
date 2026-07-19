@@ -8,6 +8,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.time.Instant;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -58,4 +59,7 @@ public class UserJpaEntity extends BaseEntity {
 
     @Column(name = "source")
     private String source;
+
+    @Column(name = "last_login_at")
+    private Instant lastLoginAt;
 }

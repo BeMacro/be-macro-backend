@@ -3,6 +3,7 @@ package com.bemacro.organization.infrastructure.adapter.persistence.adapter;
 import com.bemacro.organization.application.port.output.UserRepository;
 import com.bemacro.organization.domain.entity.User;
 import com.bemacro.organization.domain.enums.UserStatus;
+import com.bemacro.organization.infrastructure.adapter.persistence.entity.UserJpaEntity;
 import com.bemacro.organization.infrastructure.adapter.persistence.mapper.OrganizationDataAccessMapper;
 import com.bemacro.organization.infrastructure.adapter.persistence.repository.UserJpaRepository;
 import lombok.RequiredArgsConstructor;
@@ -21,7 +22,14 @@ public class UserPersistenceAdapter implements UserRepository {
 
     @Override
     public User save(User user) {
-        return mapper.toDomain(jpaRepository.save(mapper.toJpaEntity(user)));
+        UserJpaEntity jpaEntity = mapper.toJpaEntity(user);
+        // The domain entity carries no @Version; without copying the current DB version onto the
+        // freshly-mapped (detached) entity, Hibernate can't tell an update from an insert and
+        // rejects the save with a stale/uninitialized version error.
+        if (user.getId() != null) {
+            jpaRepository.findById(user.getId()).ifPresent(existing -> jpaEntity.setVersion(existing.getVersion()));
+        }
+        return mapper.toDomain(jpaRepository.save(jpaEntity));
     }
 
     @Override

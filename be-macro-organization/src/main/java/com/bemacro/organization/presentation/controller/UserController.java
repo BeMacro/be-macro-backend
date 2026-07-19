@@ -1,6 +1,7 @@
 package com.bemacro.organization.presentation.controller;
 
 import com.bemacro.identity.model.security.RequirePermission;
+import com.bemacro.organization.application.dto.UserCreationResult;
 import com.bemacro.organization.application.service.UserService;
 import com.bemacro.organization.domain.entity.User;
 import com.bemacro.organization.presentation.dto.CreateUserRequest;
@@ -27,8 +28,9 @@ public class UserController {
     @PostMapping
     @RequirePermission("organization.manage_members")
     public ResponseEntity<ApiResponse<UserResponse>> create(@RequestBody CreateUserRequest request) {
-        User user = userService.create(request);
-        return new ResponseEntity<>(ApiResponse.success(userMapper.toResponse(user)), HttpStatus.CREATED);
+        UserCreationResult result = userService.create(request);
+        UserResponse response = userMapper.toResponse(result.user()).withTemporaryPassword(result.temporaryPassword());
+        return new ResponseEntity<>(ApiResponse.success(response), HttpStatus.CREATED);
     }
 
     @GetMapping("/{id}")
@@ -74,5 +76,14 @@ public class UserController {
     public ResponseEntity<Void> delete(@PathVariable UUID id) {
         userService.delete(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{id}/reset-password")
+    @RequirePermission("organization.manage_members")
+    public ApiResponse<UserResponse> resetPassword(@PathVariable UUID id) {
+        String temporaryPassword = userService.resetPassword(id);
+        User user = userService.findById(id);
+        UserResponse response = userMapper.toResponse(user).withTemporaryPassword(temporaryPassword);
+        return ApiResponse.success(response);
     }
 }

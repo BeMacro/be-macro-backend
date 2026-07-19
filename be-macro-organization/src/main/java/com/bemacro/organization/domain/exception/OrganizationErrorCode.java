@@ -25,7 +25,10 @@ public enum OrganizationErrorCode implements ErrorCodeProvider {
     // Deletion Constraint (409)
     ORGANIZATION_HAS_TEAMS("organization.error.organizationHasTeams", 409),
     TEAM_HAS_CHILDREN("organization.error.teamHasChildren", 409),
-    LEVEL_IN_USE("organization.error.levelInUse", 409);
+    LEVEL_IN_USE("organization.error.levelInUse", 409),
+
+    // Internal Server Error (500)
+    KEYCLOAK_PROVISIONING_FAILED("organization.error.keycloakProvisioningFailed", 500);
 
     private final String messageKey;
     private final int httpStatus;
