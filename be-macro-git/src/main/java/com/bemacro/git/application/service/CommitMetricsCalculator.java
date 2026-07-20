@@ -141,7 +141,10 @@ public class CommitMetricsCalculator {
         public String dominantWorkType() {
             int max = Math.max(Math.max(newLines, churnLines), Math.max(refactorLines, helpOthersLines));
             if (max == 0)
-                return "NEW_WORK";
+                // No measurable line changes (binary-only, blame-skipped, or fully
+                // excluded commit) — must NOT be reported as NEW_WORK, or bottleneck
+                // aggregation silently misclassifies "no data" as real new-work volume.
+                return "NO_DATA";
             if (newLines == max)
                 return "NEW_WORK";
             if (churnLines == max)

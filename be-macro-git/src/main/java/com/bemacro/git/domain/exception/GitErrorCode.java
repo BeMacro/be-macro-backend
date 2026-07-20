@@ -22,7 +22,8 @@ public enum GitErrorCode implements ErrorCodeProvider {
     ANALYSIS_ALREADY_EXISTS("git.error.analysisAlreadyExists", 409),
 
     // Internal Errors (500)
-    COMMIT_ANALYSIS_FAILED("git.error.commitAnalysisFailed", 500);
+    COMMIT_ANALYSIS_FAILED("git.error.commitAnalysisFailed", 500),
+    PR_SYNC_FAILED("git.error.prSyncFailed", 500);
 
     private final String messageKey;
     private final int httpStatus;

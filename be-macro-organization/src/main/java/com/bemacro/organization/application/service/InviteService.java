@@ -70,6 +70,14 @@ public class InviteService {
 
         User user = userService.findById(userId);
 
+        // The invite was sent to a specific email address; without this check,
+        // anyone who obtains the token (forwarded email, leaked link) could accept
+        // it under their own account regardless of who it was addressed to.
+        if (!invite.getEmail().equalsIgnoreCase(user.getEmail())) {
+            throw new com.bemacro.exception.ForbiddenException(
+                    "organization.error.inviteEmailMismatch");
+        }
+
         OrganizationMembership membership = new OrganizationMembership();
         membership.setOrganization(invite.getOrganization());
         membership.setUser(user);

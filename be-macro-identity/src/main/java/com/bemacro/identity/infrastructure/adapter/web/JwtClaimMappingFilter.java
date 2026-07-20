@@ -1,6 +1,7 @@
 package com.bemacro.identity.infrastructure.adapter.web;
 
 import com.bemacro.common.context.RequestContext;
+import com.bemacro.exception.ForbiddenException;
 import com.bemacro.identity.application.port.output.ActiveScopeQueryPort;
 import com.bemacro.identity.application.service.JitProvisioningService;
 import com.bemacro.identity.model.security.CurrentUser;
@@ -10,6 +11,8 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -25,6 +28,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class JwtClaimMappingFilter extends OncePerRequestFilter {
@@ -47,12 +51,22 @@ public class JwtClaimMappingFilter extends OncePerRequestFilter {
                 String subject = jwt.getSubject();
                 String email = jwt.getClaimAsString("email");
                 String name = jwt.getClaimAsString("name");
-                if (name == null) {
+                if (StringUtils.isBlank(name)) {
                     name = jwt.getClaimAsString("preferred_username");
                 }
+                // Absent claim treated as NOT verified (fail-closed): only an explicit
+                // `true` from the IdP is trusted for account-linking decisions.
+                boolean emailVerified = Boolean.TRUE.equals(jwt.getClaimAsBoolean("email_verified"));
 
-                if (subject != null && email != null) {
-                    UserSnapshot userSnapshot = jitProvisioningService.provision(subject, email, name);
+                if (StringUtils.isNotBlank(subject) && StringUtils.isNotBlank(email)) {
+                    UserSnapshot userSnapshot;
+                    try {
+                        userSnapshot = jitProvisioningService.provision(subject, email, name, emailVerified);
+                    } catch (ForbiddenException e) {
+                        SecurityContextHolder.clearContext();
+                        response.sendError(HttpServletResponse.SC_FORBIDDEN, e.getMessage());
+                        return;
+                    }
 
                     if ("INACTIVE".equals(userSnapshot.status())) {
                         SecurityContextHolder.clearContext();
@@ -77,6 +91,15 @@ public class JwtClaimMappingFilter extends OncePerRequestFilter {
                             jwt, authorities, subject);
                     newAuth.setDetails(currentUser);
                     SecurityContextHolder.getContext().setAuthentication(newAuth);
+                } else {
+                    // Not rejected outright: some legitimate service-to-service tokens
+                    // may not carry an email claim, and blocking them without first
+                    // confirming that isn't the case would be a bigger behavior change
+                    // than this fix should make. Logged so this fail-open path (no
+                    // CurrentUser enrichment, no INACTIVE check performed) is at least
+                    // visible instead of silent.
+                    log.warn("JWT missing subject or email claim; proceeding without CurrentUser enrichment "
+                            + "(INACTIVE-user check skipped for this request)");
                 }
             }
 

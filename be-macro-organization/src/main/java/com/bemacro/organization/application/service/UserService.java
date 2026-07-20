@@ -176,19 +176,35 @@ public class UserService {
             user.getIdentities().addAll(request.identities());
         }
 
-        User saved = userRepository.save(user);
-        applyKeycloakStatusChange(saved, previousStatus);
-        return saved;
+        boolean statusChanged = user.getStatus() != previousStatus && StringUtils.isNotBlank(user.getKeycloakSubject());
+
+        // Apply the Keycloak-side status change BEFORE the local save (mirrors create()'s
+        // Keycloak-first + compensate-on-DB-failure pattern) — the previous order (DB save
+        // first, then Keycloak) meant that if the Keycloak call succeeded but something
+        // later in the same transaction then failed and rolled back the DB, the local
+        // status would revert while Keycloak's (already applied, non-transactional) side
+        // stayed changed, leaving the two permanently out of sync.
+        if (statusChanged) {
+            applyKeycloakStatus(user.getKeycloakSubject(), user.getStatus());
+        }
+
+        try {
+            return userRepository.save(user);
+        } catch (RuntimeException persistenceException) {
+            if (statusChanged) {
+                log.error("Local persistence failed after Keycloak status change, reverting keycloakSubject={} to {}",
+                        user.getKeycloakSubject(), previousStatus, persistenceException);
+                applyKeycloakStatus(user.getKeycloakSubject(), previousStatus);
+            }
+            throw persistenceException;
+        }
     }
 
-    private void applyKeycloakStatusChange(User user, UserStatus previousStatus) {
-        if (user.getStatus() == previousStatus || StringUtils.isBlank(user.getKeycloakSubject())) {
-            return;
-        }
-        if (user.getStatus() == UserStatus.INACTIVE) {
-            keycloakUserProvisioningPort.disableUser(user.getKeycloakSubject());
-        } else if (user.getStatus() == UserStatus.ACTIVE) {
-            keycloakUserProvisioningPort.enableUser(user.getKeycloakSubject());
+    private void applyKeycloakStatus(String keycloakSubject, UserStatus targetStatus) {
+        if (targetStatus == UserStatus.INACTIVE) {
+            keycloakUserProvisioningPort.disableUser(keycloakSubject);
+        } else if (targetStatus == UserStatus.ACTIVE) {
+            keycloakUserProvisioningPort.enableUser(keycloakSubject);
         }
     }
 

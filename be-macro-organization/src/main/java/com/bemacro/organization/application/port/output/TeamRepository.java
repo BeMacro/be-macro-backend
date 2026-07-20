@@ -45,6 +45,14 @@ public interface TeamRepository {
 
     void saveAncestors(List<TeamAncestor> ancestors);
 
+    /**
+     * Deletes all team_ancestors rows for the given teams (as the "team" side, i.e.
+     * their own ancestor chains) — used before recomputing a subtree's ancestor
+     * chain after a reparent, to avoid UNIQUE(team_id, ancestor_id) violations from
+     * re-inserting rows that already exist from before the move.
+     */
+    void deleteAncestorsForTeams(java.util.Collection<UUID> teamIds);
+
     Set<UUID> findDescendantTeamIds(UUID teamId);
 
     Set<UUID> findAncestorTeamIds(UUID teamId);

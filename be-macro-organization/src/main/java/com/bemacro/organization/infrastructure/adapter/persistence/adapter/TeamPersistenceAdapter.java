@@ -129,6 +129,14 @@ public class TeamPersistenceAdapter implements TeamRepository {
     }
 
     @Override
+    public void deleteAncestorsForTeams(java.util.Collection<UUID> teamIds) {
+        if (CollectionUtils.isEmpty(teamIds)) {
+            return;
+        }
+        ancestorJpaRepository.deleteByTeamIdIn(teamIds);
+    }
+
+    @Override
     public void saveAncestors(List<TeamAncestor> ancestors) {
         List<TeamAncestorJpaEntity> jpaEntities = ancestors.stream()
                 .map(a -> {

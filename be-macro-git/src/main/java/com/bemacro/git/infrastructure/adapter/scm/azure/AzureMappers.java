@@ -9,7 +9,9 @@ import com.bemacro.http.engine.FetchContext;
 import com.bemacro.http.parser.IntegrationParseUtils;
 import com.bemacro.http.parser.JsonResponseParser;
 import tools.jackson.databind.JsonNode;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 public final class AzureMappers {
 
     private AzureMappers() {
@@ -117,7 +119,10 @@ public final class AzureMappers {
             case "active" -> PullRequestState.OPEN;
             case "completed" -> PullRequestState.MERGED;
             case "abandoned" -> PullRequestState.CLOSED;
-            default -> PullRequestState.OPEN;
+            default -> {
+                log.warn("Unknown Azure DevOps PR status '{}', defaulting to OPEN", status);
+                yield PullRequestState.OPEN;
+            }
         };
     }
 }

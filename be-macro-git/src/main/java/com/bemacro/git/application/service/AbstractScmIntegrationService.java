@@ -52,17 +52,18 @@ public abstract class AbstractScmIntegrationService implements ScmIntegrationPor
 
     @Override
     public List<RepositoryResponse> listAccessibleRepositories(String token) {
+        // listOrganizations(token) is intentionally NOT wrapped in try/catch here:
+        // an invalid/expired token surfaces as BusinessException(UNAUTHORIZED) from
+        // it, and swallowing that turned auth failures into a misleading "0
+        // repositories found" for the caller. Only per-organization repo listing
+        // failures (partial, tolerable) are caught below.
         List<RepositoryResponse> allRepos = new ArrayList<>();
-        try {
-            for (OrganizationResponse org : listOrganizations(token)) {
-                try {
-                    allRepos.addAll(listRepositories(token, org.id(), false));
-                } catch (Exception e) {
-                    log.warn("Failed to fetch repos for {} org {}", getPlatformName(), org.id(), e);
-                }
+        for (OrganizationResponse org : listOrganizations(token)) {
+            try {
+                allRepos.addAll(listRepositories(token, org.id(), false));
+            } catch (Exception e) {
+                log.warn("Failed to fetch repos for {} org {}", getPlatformName(), org.id(), e);
             }
-        } catch (Exception e) {
-            log.error("Failed to list repos for {}", getPlatformName(), e);
         }
         return allRepos;
     }
@@ -80,7 +81,7 @@ public abstract class AbstractScmIntegrationService implements ScmIntegrationPor
 
     protected TestConnectionResponse handleTestConnectionFallback(TestConnectionRequest request, Throwable t) {
         log.error("{} circuit breaker triggered", getPlatformName(), t);
-        throw new BusinessException(ErrorCode.INTERNAL_ERROR, getPlatformName() + " service unavailable");
+        throw new BusinessException(ErrorCode.INTERNAL_ERROR, getPlatformName() + " service unavailable", t);
     }
 
     protected boolean matchesSearchQuery(RepositoryResponse repo, String lowerQuery) {

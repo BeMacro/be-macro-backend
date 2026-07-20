@@ -50,7 +50,11 @@ public class KeycloakUserProvisioningAdapter implements KeycloakUserProvisioning
                     return existing.get(0).getId();
                 }
             }
-            log.warn("Keycloak user creation returned status: {}", response.getStatus());
+            // Log the response body too (not just the status) — otherwise a 403 (missing
+            // admin permission), 400 (validation error), or 5xx from Keycloak all look
+            // identical in the logs and the real cause has to be guessed at.
+            String errorBody = readErrorBodySafely(response);
+            log.error("Keycloak user creation failed for {}: status={}, body={}", email, response.getStatus(), errorBody);
             return null;
         }
     }
@@ -110,5 +114,13 @@ public class KeycloakUserProvisioningAdapter implements KeycloakUserProvisioning
     private String extractUserId(Response response) {
         String location = response.getLocation().toString();
         return location.substring(location.lastIndexOf('/') + 1);
+    }
+
+    private String readErrorBodySafely(Response response) {
+        try {
+            return response.readEntity(String.class);
+        } catch (RuntimeException e) {
+            return "(unable to read response body: " + e.getMessage() + ")";
+        }
     }
 }

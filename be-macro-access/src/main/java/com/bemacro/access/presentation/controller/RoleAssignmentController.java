@@ -37,11 +37,16 @@ public class RoleAssignmentController {
         CurrentUser currentUser = currentUserProvider.getCurrentUser()
                 .orElseThrow(() -> new BusinessException(ErrorCode.UNAUTHORIZED, "error.authenticationRequired"));
 
-        roleRepository.findById(request.roleId()).ifPresent(role -> {
-            if (role.isSystemRole()) {
-                throw new BusinessException(ErrorCode.BAD_REQUEST, "access.error.systemRoleProtected");
-            }
-        });
+        // Was previously roleRepository.findById(...).ifPresent(...): if the role didn't
+        // exist, validation (including the system-role check right below) was silently
+        // skipped and assign() proceeded straight to a raw FK-constraint failure instead
+        // of a clean 404.
+        com.bemacro.access.domain.entity.Role role = com.bemacro.exception.Assert.requirePresent(
+                roleRepository.findById(request.roleId()),
+                com.bemacro.access.domain.exception.AccessErrorCode.ROLE_NOT_FOUND, "access.error.roleNotFound");
+        if (role.isSystemRole()) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "access.error.systemRoleProtected");
+        }
 
         RoleAssignment assignment = assignmentService.assign(
                 request.roleId(), request.principalType(), request.principalId(),

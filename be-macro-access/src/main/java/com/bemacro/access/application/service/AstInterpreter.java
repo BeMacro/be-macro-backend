@@ -72,6 +72,14 @@ public class AstInterpreter {
     }
 
     private boolean evaluateNode(AstNode node, Map<String, Object> context) {
+        // evaluateNode is pure CPU-bound recursion with no blocking calls, so it never
+        // observes the interrupt future.cancel(true) sends on timeout by itself. Without
+        // this check, a timed-out evaluation keeps running to completion on its pool
+        // thread regardless — a handful of slow/deep condition trees can occupy the
+        // entire fixed-size pool and stall every other authorization check.
+        if (Thread.currentThread().isInterrupted()) {
+            throw new CancellationException("AST evaluation interrupted (caller already timed out)");
+        }
         return switch (node.getType()) {
             case "ALL" -> node.getChildren().stream().allMatch(child -> evaluateNode(child, context));
             case "ANY" -> node.getChildren().stream().anyMatch(child -> evaluateNode(child, context));
@@ -122,7 +130,13 @@ public class AstInterpreter {
                 }
                 yield false;
             }
-            default -> true;
+            // IS_MEMBER_OF/HAS_ROLE/IN_SUBTREE_OF/RELATION_DEPTH_LTE/IN_TEAM_GROUP are
+            // declared in ConditionOperator but have no evaluation logic here. Silently
+            // returning true for them (the previous behavior) meant an ALLOW rule using
+            // one of them granted access unconditionally with no real check performed.
+            // Fail closed instead — a rule referencing an unimplemented operator must
+            // error, not silently pass.
+            default -> throw new BusinessException(ErrorCode.BAD_REQUEST, "access.error.unsupportedOperator");
         };
     }
 

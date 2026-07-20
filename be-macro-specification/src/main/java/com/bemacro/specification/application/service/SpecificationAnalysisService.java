@@ -80,9 +80,14 @@ public class SpecificationAnalysisService {
 
         SpecificationAnalysis entity = findEntityById(id);
 
-        // Clear existing collections before update
-        entity.getBacklogPhases().clear();
-        entity.getInProgressPhases().clear();
+        // doneStatuses/ignoredStatuses are plain mutable lists; clearing them here is
+        // redundant too (mapper.updateEntity() below replaces them wholesale via their
+        // setters) but harmless. backlogPhases/inProgressPhases used to be cleared here
+        // as well — they are read-only Stream.toList() views derived from `phases`, so
+        // .clear() always threw UnsupportedOperationException and updateAnalysis() could
+        // never succeed. mapper.updateEntity() already replaces `phases` wholesale via
+        // setPhases(), which now also invalidates the derived-view cache (see
+        // SpecificationAnalysis.setPhases) — no manual clearing needed.
         entity.getDoneStatuses().clear();
         entity.getIgnoredStatuses().clear();
 

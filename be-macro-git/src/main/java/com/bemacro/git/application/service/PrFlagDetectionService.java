@@ -1,10 +1,8 @@
 package com.bemacro.git.application.service;
 
 import com.bemacro.git.domain.entity.PullRequest;
-import com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -25,18 +23,15 @@ public class PrFlagDetectionService {
 
     /**
      * Sets PR-level flags: Quick Fix (from title pattern) and conflict flag (from integration).
+     * The quick-fix pattern list is currently fixed ({@link #DEFAULT_QUICK_FIX_PATTERNS}) —
+     * there is no per-analysis configuration for it.
      *
      * @param pr              The pull request to update
      * @param hasConflicts    Whether the PR had merge conflicts (from integration API)
-     * @param settings       Effective analysis settings (for quick-fix pattern)
      */
-    public void detectPrFlags(
-            PullRequest pr,
-            Boolean hasConflicts,
-            DevelopmentAnalysisSettingsSnapshot settings
-    ) {
+    public void detectPrFlags(PullRequest pr, Boolean hasConflicts) {
         if (Objects.nonNull(pr.getTitle())) {
-            detectQuickFixPattern(pr, settings);
+            detectQuickFixPattern(pr);
         }
         setConflictFlag(pr, hasConflicts);
 
@@ -50,13 +45,8 @@ public class PrFlagDetectionService {
      */
     private static final String DEFAULT_QUICK_FIX_PATTERNS = "fix,hotfix,bugfix,patch";
 
-    private void detectQuickFixPattern(PullRequest pr, DevelopmentAnalysisSettingsSnapshot settings) {
+    private void detectQuickFixPattern(PullRequest pr) {
         String patternsCsv = DEFAULT_QUICK_FIX_PATTERNS;
-        if (StringUtils.isBlank(patternsCsv)) {
-            pr.setIsQuickFix(false);
-            return;
-        }
-
         boolean isQuickFix = detectQuickFixPattern(pr.getTitle(), patternsCsv);
         pr.setIsQuickFix(isQuickFix);
 

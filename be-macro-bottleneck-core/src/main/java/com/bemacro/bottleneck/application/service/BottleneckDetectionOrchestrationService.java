@@ -29,8 +29,13 @@ public class BottleneckDetectionOrchestrationService {
     /**
      * Run detection for the given context and date range: evaluate (module) then save (module via port).
      * JPA delete/save işlemleri için transaction zorunludur.
+     *
+     * REQUIRES_NEW: callers (post-sync/reanalysis flows) treat detection as a
+     * best-effort step and catch its failures — with the default REQUIRED
+     * propagation, an exception here would mark the caller's own transaction
+     * rollback-only even though the caller believes it "handled" the failure.
      */
-    @Transactional
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     public void runDetection(UUID contextId, Instant rangeStart, Instant rangeEnd) {
         log.info("Running bottleneck detection for context {} range {} to {}", contextId, rangeStart, rangeEnd);
         List<BottleneckResultDto> results = evaluationPort.evaluate(contextId, rangeStart, rangeEnd);

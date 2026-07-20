@@ -10,11 +10,13 @@ import com.bemacro.http.parser.IntegrationParseUtils;
 import com.bemacro.http.parser.JsonResponseParser;
 import tools.jackson.databind.JsonNode;
 import org.apache.commons.lang3.StringUtils;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
+@Slf4j
 public final class GitLabMappers {
 
     private GitLabMappers() {
@@ -110,7 +112,10 @@ public final class GitLabMappers {
             case "opened" -> PullRequestState.OPEN;
             case "merged" -> PullRequestState.MERGED;
             case "closed", "locked" -> PullRequestState.CLOSED;
-            default -> PullRequestState.OPEN;
+            default -> {
+                log.warn("Unknown GitLab merge request state '{}', defaulting to OPEN", state);
+                yield PullRequestState.OPEN;
+            }
         };
     }
 }

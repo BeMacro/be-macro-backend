@@ -1,5 +1,6 @@
 package com.bemacro.access.application.service;
 
+import com.bemacro.access.application.port.input.AuthorizationService;
 import com.bemacro.access.application.port.output.AccessCapabilityRepository;
 import com.bemacro.access.application.port.output.AccessRoleRepository;
 import com.bemacro.access.domain.entity.Capability;
@@ -12,6 +13,8 @@ import com.bemacro.exception.Assert;
 import com.bemacro.exception.BusinessException;
 import com.bemacro.exception.ErrorCode;
 import com.bemacro.exception.ConflictException;
+import com.bemacro.exception.UnauthorizedException;
+import com.bemacro.identity.model.security.CurrentUserProvider;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -28,8 +31,15 @@ import java.util.stream.Collectors;
 @Transactional
 public class RoleService {
 
+    private static final String CAP_ROLE_VIEW = "access.role.view";
+    private static final String CAP_ROLE_MANAGE = "access.role.manage";
+    private static final String MODULE_TYPE = "access";
+
     private final AccessRoleRepository roleRepository;
     private final AccessCapabilityRepository capabilityRepository;
+    private final AstValidator astValidator;
+    private final AuthorizationService authorizationService;
+    private final CurrentUserProvider currentUserProvider;
 
     public Role create(String name, String description, UUID organizationId,
                        List<UUID> capabilityIds,
@@ -37,7 +47,15 @@ public class RoleService {
                        VisibilityScope visibilityScope,
                        Set<ModuleScope> moduleScopes,
                        String conditionTree) {
+        // The @RequirePermission aspect gate on the controller resolves its org scope
+        // from the request path/X-Organization-Id header/active org — none of which is
+        // guaranteed to be the organizationId this role is actually being created in.
+        // Re-check the capability against the REAL target org from the request body so a
+        // caller can't pass a manage-permitted org via header while creating the role
+        // under a different org they don't actually have rights in.
+        requireCapabilityInOrg(CAP_ROLE_MANAGE, organizationId);
         validateCapabilityIds(capabilityIds);
+        astValidator.validate(conditionTree);
         Role role = new Role();
         role.setName(name);
         role.setDescription(description);
@@ -58,7 +76,13 @@ public class RoleService {
 
     @Transactional(readOnly = true)
     public Role findById(UUID id) {
-        return Assert.requirePresent(roleRepository.findById(id), AccessErrorCode.ROLE_NOT_FOUND, "access.error.roleNotFound");
+        Role role = Assert.requirePresent(roleRepository.findById(id), AccessErrorCode.ROLE_NOT_FOUND, "access.error.roleNotFound");
+        // IDOR guard: the controller-level capability check may have passed using a
+        // caller-supplied org (header/active org) unrelated to this specific role's
+        // organization. Re-check against the role's actual organizationId so a user
+        // can't view another organization's role by id-guessing.
+        requireCapabilityInOrg(CAP_ROLE_VIEW, role.getOrganizationId());
+        return role;
     }
 
     @Transactional(readOnly = true)
@@ -77,10 +101,12 @@ public class RoleService {
                        Set<ModuleScope> moduleScopes,
                        String conditionTree) {
         Role role = findById(id);
+        requireCapabilityInOrg(CAP_ROLE_MANAGE, role.getOrganizationId());
         if (role.isSystemRole()) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "access.error.systemRoleProtected");
         }
         validateCapabilityIds(capabilityIds);
+        if (conditionTree != null) astValidator.validate(conditionTree);
         if (name != null) role.setName(name);
         if (description != null) role.setDescription(description);
         if (hierarchyScopeMin != null) role.setHierarchyScopeMin(hierarchyScopeMin);
@@ -97,6 +123,7 @@ public class RoleService {
 
     public void delete(UUID id) {
         Role role = findById(id);
+        requireCapabilityInOrg(CAP_ROLE_MANAGE, role.getOrganizationId());
         Assert.isFalse(role.isSystemRole(), ErrorCode.BAD_REQUEST, "access.error.systemRoleProtected");
         roleRepository.deleteById(id);
     }
@@ -116,6 +143,13 @@ public class RoleService {
                 throw new BusinessException(ErrorCode.BAD_REQUEST, "access.error.capabilityNotFound");
             }
         }
+    }
+
+    private void requireCapabilityInOrg(String capabilityKey, UUID organizationId) {
+        UUID userId = currentUserProvider.getCurrentUser()
+                .orElseThrow(() -> new UnauthorizedException("error.authenticationRequired"))
+                .getId();
+        authorizationService.require(capabilityKey, userId, organizationId, null, MODULE_TYPE);
     }
 
     private Role saveWithDuplicateHandling(Role role) {

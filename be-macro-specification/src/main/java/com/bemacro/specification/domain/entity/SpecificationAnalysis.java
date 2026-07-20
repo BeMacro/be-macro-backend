@@ -48,6 +48,7 @@ public class SpecificationAnalysis {
     @Builder.Default
     private List<String> areaPaths = new ArrayList<>();
 
+    @Setter(AccessLevel.NONE)
     @Builder.Default
     private List<PhaseConfig> phases = new ArrayList<>();
 
@@ -82,6 +83,18 @@ public class SpecificationAnalysis {
     private transient List<PhaseConfig> cachedTodoPhases;
 
     private transient List<PhaseConfig> cachedInProgressPhases;
+
+    /**
+     * Replaces the full phase list and invalidates the derived-view caches
+     * (getBacklogPhases/getTodoPhases/getInProgressPhases) so they don't keep
+     * returning a stale filtered view computed from the previous phases.
+     */
+    public void setPhases(List<PhaseConfig> phases) {
+        this.phases = phases;
+        this.cachedBacklogPhases = null;
+        this.cachedTodoPhases = null;
+        this.cachedInProgressPhases = null;
+    }
 
     public List<PhaseConfig> getBacklogPhases() {
         if (cachedBacklogPhases == null) {

@@ -16,13 +16,13 @@ import com.bemacro.specification.model.enums.AnalysisStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -42,7 +42,18 @@ public class WorkItemCollectorService {
     private final Map<String, BoardIntegrationPort> specificationAdapters;
     private final WorkItemProcessorService processorService;
 
-    @Transactional
+    /**
+     * NOT_SUPPORTED: this method calls the board's HTTP API (fetchWorkItems), which can
+     * take seconds; the individual persistence calls below (savePayloads/save) each get
+     * their own short-lived transaction via Spring Data instead of holding one DB
+     * connection open for the whole network round-trip (mirrors
+     * DeploymentCollectionService.collectDeployments in be-macro-dora). This also
+     * removes the previous commit-vs-async-processAnalysis race: with no ambient
+     * transaction, analysisRepository.save(analysis) below commits synchronously before
+     * processAnalysis() is invoked, instead of being deferred until this method's
+     * own transaction eventually committed.
+     */
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public void syncAnalysis(UUID analysisId) {
         log.info("Starting sync for analysis: {}", analysisId);
 
@@ -82,7 +93,8 @@ public class WorkItemCollectorService {
         } catch (RuntimeException e) {
             log.error("Sync failed for analysis: {}", analysisId, e);
             analysis.setStatus(AnalysisStatus.FAILED);
-            analysis.setLastError(e.getMessage());
+            analysis.setLastError(org.apache.commons.lang3.StringUtils.defaultIfBlank(
+                    e.getMessage(), e.getClass().getSimpleName() + " (see server logs for details)"));
             analysisRepository.save(analysis);
         }
     }
@@ -97,13 +109,18 @@ public class WorkItemCollectorService {
     }
 
     private void savePayloads(UUID datasourceId, List<WorkItemPayload> items) {
+        List<String> externalIds = items.stream().map(WorkItemPayload::getExternalId).toList();
+        Map<String, WorkItemSource> existingByExternalId = workItemSourceRepository
+                .findByDatasourceIdAndExternalIdIn(datasourceId, externalIds).stream()
+                .collect(java.util.stream.Collectors.toMap(WorkItemSource::getExternalId, java.util.function.Function.identity()));
+
+        List<WorkItemSource> toSave = new java.util.ArrayList<>();
         for (WorkItemPayload item : items) {
-            Optional<WorkItemSource> existingOpt = workItemSourceRepository
-                    .findByDatasourceIdAndExternalId(datasourceId, item.getExternalId());
+            WorkItemSource existing = existingByExternalId.get(item.getExternalId());
 
             WorkItemSource source;
-            if (existingOpt.isPresent()) {
-                source = existingOpt.get();
+            if (existing != null) {
+                source = existing;
                 if (item.getUpdatedAt().isAfter(source.getSourceUpdatedAt())) {
                     source.setJsonPayload(item.getRawJsonPayload());
                     source.setSourceUpdatedAt(item.getUpdatedAt());
@@ -122,8 +139,9 @@ public class WorkItemCollectorService {
                         .isDirty(true)
                         .build();
             }
-            workItemSourceRepository.save(source);
+            toSave.add(source);
         }
+        workItemSourceRepository.saveAll(toSave);
     }
 
     /**

@@ -23,6 +23,17 @@ public class DoraAnalysisRepositoryAdapter implements DoraAnalysisRepository {
     @Override
     public DoraAnalysis save(DoraAnalysis analysis) {
         var jpa = mapper.toJpaEntity(analysis);
+        // DoraAnalysis (domain) carries no @Version field, so the freshly-mapped JPA
+        // entity always has version=null. For an existing row, Spring Data's isNew()
+        // check on a @Version'd entity is version-nullness-based (ignores the id) — a
+        // null version makes it look "new" and Hibernate would try to INSERT a row
+        // that already exists (or reject the merge outright). Copy the current DB
+        // version across so updates are recognized as updates. Same pattern already
+        // used by TeamPersistenceAdapter/OrganizationPersistenceAdapter/etc.
+        if (analysis.getId() != null) {
+            jpaRepository.findById(analysis.getId())
+                    .ifPresent(existing -> jpa.setVersion(existing.getVersion()));
+        }
         var saved = jpaRepository.save(jpa);
         return mapper.toDomain(saved);
     }

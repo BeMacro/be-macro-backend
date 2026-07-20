@@ -156,7 +156,8 @@ public class DoraAnalysisService {
             metricsCalculationService.calculateMetrics(analysis);
             analysis.markFinished();
         } catch (RuntimeException e) {
-            analysis.markFailed(e.getMessage());
+            analysis.markFailed(org.apache.commons.lang3.StringUtils.defaultIfBlank(
+                    e.getMessage(), e.getClass().getSimpleName() + " (see server logs for details)"));
             log.error("Sync after reset failed for DORA analysis {}", id, e);
         }
         return analysisRepository.save(analysis);
@@ -174,6 +175,16 @@ public class DoraAnalysisService {
     @Transactional
     public void triggerSync(UUID analysisId) {
         DoraAnalysis analysis = getById(analysisId);
+
+        // Guards against duplicate concurrent syncs: a manual trigger racing the
+        // scheduler (or two manual triggers in a row) could otherwise both pass the
+        // scheduler's own status filter and run collectDeployments() in parallel with
+        // no locking underneath, corrupting DeploymentSyncState.
+        if (analysis.getStatus() == DoraAnalysisStatus.RUNNING) {
+            log.info("DORA analysis {} sync already in progress, skipping duplicate trigger", analysisId);
+            return;
+        }
+
         analysis.markRunning();
         analysisRepository.save(analysis);
 
@@ -182,7 +193,8 @@ public class DoraAnalysisService {
             metricsCalculationService.calculateMetrics(analysis);
             analysis.markFinished();
         } catch (RuntimeException e) {
-            analysis.markFailed(e.getMessage());
+            analysis.markFailed(org.apache.commons.lang3.StringUtils.defaultIfBlank(
+                    e.getMessage(), e.getClass().getSimpleName() + " (see server logs for details)"));
             log.error("Sync failed for DORA analysis {}", analysisId, e);
         }
         analysisRepository.save(analysis);
@@ -215,10 +227,8 @@ public class DoraAnalysisService {
     @Transactional
     public void updateEnvironmentConfigs(UUID analysisId, List<DoraEnvironmentConfig> configs) {
         envConfigRepository.deleteByDoraAnalysisId(analysisId);
-        for (DoraEnvironmentConfig config : configs) {
-            config.setDoraAnalysisId(analysisId);
-            envConfigRepository.save(config);
-        }
+        configs.forEach(config -> config.setDoraAnalysisId(analysisId));
+        envConfigRepository.saveAll(configs);
     }
 
     @Transactional(readOnly = true)

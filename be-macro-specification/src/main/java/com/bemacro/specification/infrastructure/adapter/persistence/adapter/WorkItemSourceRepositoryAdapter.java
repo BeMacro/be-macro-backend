@@ -33,9 +33,23 @@ public class WorkItemSourceRepositoryAdapter implements WorkItemSourceRepository
     }
 
     @Override
+    public List<WorkItemSource> saveAll(List<WorkItemSource> sources) {
+        var saved = jpaRepository.saveAll(mapper.toJpaEntityList(sources));
+        return mapper.toDomainList(saved);
+    }
+
+    @Override
     public Optional<WorkItemSource> findByDatasourceIdAndExternalId(UUID datasourceId, String externalId) {
         return jpaRepository.findByDatasourceIdAndExternalId(datasourceId, externalId)
                 .map(mapper::toDomain);
+    }
+
+    @Override
+    public List<WorkItemSource> findByDatasourceIdAndExternalIdIn(UUID datasourceId, java.util.Collection<String> externalIds) {
+        if (externalIds == null || externalIds.isEmpty()) {
+            return List.of();
+        }
+        return mapper.toDomainList(jpaRepository.findByDatasourceIdAndExternalIdIn(datasourceId, externalIds));
     }
 
     @Override

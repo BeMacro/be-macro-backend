@@ -42,11 +42,14 @@ public class AuthorizationEvaluator implements TeamVisibilityPort {
         Integer targetTeamDepth = Objects.nonNull(teamId) ? organizationQueryPort.findTeamDepthLevel(teamId) : null;
         Map<String, Object> ruleContext = buildRuleContext(userId, organizationId, teamId, targetTeamDepth, moduleType);
 
-        // Global composite rules first (deny override)
-        Optional<AuthorizationDecision> compositeDeny = compositeRuleEvaluator.evaluateDenyOverride(
+        // Composite rule evaluation is a pure function of (capabilityKey, organizationId,
+        // ruleContext) — none of which change during this call — so compute it once and
+        // reuse it below instead of re-running rule lookup + AST evaluation up to 3 times
+        // per authorization check.
+        Optional<AuthorizationDecision> compositeResult = compositeRuleEvaluator.evaluateDenyOverride(
                 capabilityKey, organizationId, ruleContext);
-        if (compositeDeny.isPresent() && !compositeDeny.get().isAllowed()) {
-            return compositeDeny.get();
+        if (compositeResult.isPresent() && !compositeResult.get().isAllowed()) {
+            return compositeResult.get();
         }
 
         List<RoleAssignment> userAssignments = assignmentRepository.findByPrincipal(PRINCIPAL_USER, userId);
@@ -160,24 +163,16 @@ public class AuthorizationEvaluator implements TeamVisibilityPort {
                     .reason("Role " + role.getName() + " matched with scope " + matchedScope)
                     .build();
 
-                Optional<AuthorizationDecision> compositeAllow = compositeRuleEvaluator.evaluateDenyOverride(
-                        capabilityKey, organizationId, ruleContext);
-                if (compositeAllow.isPresent() && !compositeAllow.get().isAllowed()) {
-                    return compositeAllow.get();
-                }
-
-                if (compositeAllow.isPresent()) {
-                    return compositeAllow.get();
+                if (compositeResult.isPresent()) {
+                    return compositeResult.get();
                 }
 
                 return roleDecision;
             }
         }
 
-        Optional<AuthorizationDecision> compositeAllow = compositeRuleEvaluator.evaluateDenyOverride(
-                capabilityKey, organizationId, ruleContext);
-        if (compositeAllow.isPresent()) {
-            return compositeAllow.get();
+        if (compositeResult.isPresent()) {
+            return compositeResult.get();
         }
 
         return AuthorizationDecision.builder()

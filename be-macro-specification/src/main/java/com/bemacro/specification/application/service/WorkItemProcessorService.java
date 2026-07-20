@@ -59,8 +59,11 @@ public class WorkItemProcessorService {
             List<WorkItemSource> sources = workItemSourceRepository.findByDatasourceId(analysis.getDatasourceId());
             log.info("Found {} raw items to process", sources.size());
 
-            itemRepository.deleteByAnalysisId(analysisId);
-
+            // Build the replacement item list BEFORE deleting the existing ones, so a
+            // per-item processing failure (JSON/mapping error, NPE, etc.) can't leave
+            // the analysis with its old items deleted and nothing to replace them —
+            // that used to be silently swallowed by the catch block below, making the
+            // "failed" analysis lose all of its previously-processed items for good.
             List<UUID> processedIds = new ArrayList<>();
             List<SpecificationItem> items = sources.stream()
                     .map(source -> {
@@ -73,6 +76,7 @@ public class WorkItemProcessorService {
                     .filter(Objects::nonNull)
                     .toList();
 
+            itemRepository.deleteByAnalysisId(analysisId);
             itemRepository.saveAll(items);
 
             if (!processedIds.isEmpty()) {
@@ -98,7 +102,8 @@ public class WorkItemProcessorService {
         } catch (RuntimeException e) {
             log.error("Processing failed", e);
             analysis.setStatus(AnalysisStatus.FAILED);
-            analysis.setLastError("Processing failed: " + e.getMessage());
+            analysis.setLastError("Processing failed: " + org.apache.commons.lang3.StringUtils.defaultIfBlank(
+                    e.getMessage(), e.getClass().getSimpleName() + " (see server logs for details)"));
             analysisRepository.save(analysis);
         }
     }

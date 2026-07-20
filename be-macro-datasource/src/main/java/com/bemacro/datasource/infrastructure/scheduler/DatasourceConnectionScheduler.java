@@ -8,7 +8,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -20,8 +19,13 @@ public class DatasourceConnectionScheduler {
     private final DatasourceRepository datasourceRepository;
     private final DatasourceConnectionService connectionService;
 
+    /**
+     * Intentionally NOT @Transactional at this level: connectionService.testConnection()
+     * makes an HTTP call per datasource (each with its own @Transactional). Wrapping the
+     * whole loop in one outer transaction would hold a single DB connection open for the
+     * entire batch of network round-trips instead of one short transaction per datasource.
+     */
     @Scheduled(fixedDelay = 3600000)
-    @Transactional
     public void scheduleConnectionTests() {
         log.info("Starting scheduled connection tests for active datasources");
 

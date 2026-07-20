@@ -22,6 +22,8 @@ import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.MapUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -74,8 +76,11 @@ public class DatasourceConnectionService {
         TestConnectionResponse response = adapter.testConnection(request);
         long duration = System.currentTimeMillis() - startTime;
 
-        // Record history event
-        recordConnectionTest(datasourceId, response.isConnected(), response.getMessage(), duration);
+        // Record history event — message is sanitized first since adapter error
+        // messages (e.g. from the underlying HTTP client) can embed the request URL
+        // or headers, which may contain the credential value being tested.
+        recordConnectionTest(datasourceId, response.isConnected(),
+                redactCredentials(response.getMessage(), credentials), duration);
 
         // Update status based on result
         if (response.isConnected()) {
@@ -118,6 +123,25 @@ public class DatasourceConnectionService {
     // ========================
     // Private Helper Methods
     // ========================
+
+    /**
+     * Strips any occurrence of a credential value out of a message before it's
+     * persisted to history (readable to anyone with datasource.view) and returned
+     * to the API caller — protects against adapters/HTTP clients that echo the
+     * request URL or headers (which may contain the token) into error messages.
+     */
+    private String redactCredentials(String message, Map<String, String> credentials) {
+        if (message == null || MapUtils.isEmpty(credentials)) {
+            return message;
+        }
+        String sanitized = message;
+        for (String value : credentials.values()) {
+            if (StringUtils.isNotBlank(value)) {
+                sanitized = sanitized.replace(value, "***REDACTED***");
+            }
+        }
+        return sanitized;
+    }
 
     private void recordConnectionTest(UUID datasourceId, boolean success, String message, long duration) {
         historyService.recordEvent(

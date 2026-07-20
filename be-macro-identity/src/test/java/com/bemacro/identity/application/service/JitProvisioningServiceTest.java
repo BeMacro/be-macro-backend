@@ -46,7 +46,7 @@ class JitProvisioningServiceTest {
             when(localUserRepository.findByEmail(EMAIL)).thenReturn(Optional.empty());
             when(localUserRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-            UserSnapshot result = jitProvisioningService.provision(KEYCLOAK_SUBJECT, EMAIL, DISPLAY_NAME);
+            UserSnapshot result = jitProvisioningService.provision(KEYCLOAK_SUBJECT, EMAIL, DISPLAY_NAME, true);
 
             assertThat(result.keycloakSubject()).isEqualTo(KEYCLOAK_SUBJECT);
             assertThat(result.email()).isEqualTo(EMAIL);
@@ -69,7 +69,7 @@ class JitProvisioningServiceTest {
                     "PROVISIONED", "keycloak", "ACTIVE", Instant.now());
             when(localUserRepository.findByKeycloakSubject(KEYCLOAK_SUBJECT)).thenReturn(Optional.of(existing));
 
-            UserSnapshot result = jitProvisioningService.provision(KEYCLOAK_SUBJECT, EMAIL, DISPLAY_NAME);
+            UserSnapshot result = jitProvisioningService.provision(KEYCLOAK_SUBJECT, EMAIL, DISPLAY_NAME, true);
 
             assertThat(result).isEqualTo(existing);
             verify(localUserRepository, never()).save(any());
@@ -90,11 +90,27 @@ class JitProvisioningServiceTest {
             when(localUserRepository.findByEmail(EMAIL)).thenReturn(Optional.of(existing));
             when(localUserRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-            UserSnapshot result = jitProvisioningService.provision(KEYCLOAK_SUBJECT, EMAIL, DISPLAY_NAME);
+            UserSnapshot result = jitProvisioningService.provision(KEYCLOAK_SUBJECT, EMAIL, DISPLAY_NAME, true);
 
             assertThat(result.keycloakSubject()).isEqualTo(KEYCLOAK_SUBJECT);
             assertThat(result.provisioningStatus()).isEqualTo("LINKED");
             verify(localUserRepository).save(any());
+        }
+
+        @Test
+        @DisplayName("Existing user with same but unverified email must NOT be linked (account-takeover guard)")
+        void existingEmail_unverified_shouldBeRejected() {
+            UserSnapshot existing = new UserSnapshot(
+                    UUID.randomUUID(), EMAIL, "Old Name", null,
+                    null, null, "ACTIVE", null);
+            when(localUserRepository.findByKeycloakSubject(KEYCLOAK_SUBJECT)).thenReturn(Optional.empty());
+            when(localUserRepository.findByEmail(EMAIL)).thenReturn(Optional.of(existing));
+
+            org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+                            jitProvisioningService.provision(KEYCLOAK_SUBJECT, EMAIL, DISPLAY_NAME, false))
+                    .isInstanceOf(com.bemacro.exception.ForbiddenException.class);
+
+            verify(localUserRepository, never()).save(any());
         }
     }
 }

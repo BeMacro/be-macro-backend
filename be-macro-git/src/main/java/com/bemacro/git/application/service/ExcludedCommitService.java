@@ -1,6 +1,5 @@
 package com.bemacro.git.application.service;
 
-import com.bemacro.exception.ResourceNotFoundException;
 import com.bemacro.git.application.port.output.ExcludedCommitRepositoryPort;
 import com.bemacro.git.domain.entity.ExcludedCommit;
 import lombok.RequiredArgsConstructor;
@@ -37,7 +36,7 @@ public class ExcludedCommitService {
         
         if (existing.isPresent()) {
             log.debug("Commit {} is already excluded from analysis {}", commitSha, analysisId);
-            return existing.orElseThrow(() -> new ResourceNotFoundException("ExcludedCommit", commitSha));
+            return existing.get();
         }
 
         ExcludedCommit exclusion = ExcludedCommit.builder()

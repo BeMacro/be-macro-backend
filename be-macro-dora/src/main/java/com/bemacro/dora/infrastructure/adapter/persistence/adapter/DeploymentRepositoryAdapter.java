@@ -45,6 +45,14 @@ public class DeploymentRepositoryAdapter implements DeploymentRepository {
     }
 
     @Override
+    public List<Deployment> findByAnalysisIdAndExternalIdIn(UUID analysisId, java.util.Collection<String> externalIds) {
+        if (externalIds == null || externalIds.isEmpty()) {
+            return List.of();
+        }
+        return mapper.toDomainList(jpaRepository.findByDoraAnalysisIdAndExternalIdIn(analysisId, externalIds));
+    }
+
+    @Override
     public List<Deployment> findByAnalysisId(UUID analysisId) {
         return mapper.toDomainList(jpaRepository.findByDoraAnalysisId(analysisId));
     }

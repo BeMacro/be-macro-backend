@@ -1,11 +1,13 @@
 package com.bemacro.identity.infrastructure.adapter.web;
 
+import com.bemacro.exception.ForbiddenException;
 import com.bemacro.identity.application.port.output.ActiveScopeQueryPort;
 import com.bemacro.identity.application.service.JitProvisioningService;
 import com.bemacro.identity.model.security.CurrentUser;
 import com.bemacro.identity.model.security.CurrentUserProvider;
 import com.bemacro.identity.model.security.UserSnapshot;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -21,6 +23,7 @@ import java.util.UUID;
  * independent of filter registration order — avoids relying on a filter having pre-enriched
  * the Authentication's details before this provider runs.
  */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class SecurityContextCurrentUserProvider implements CurrentUserProvider {
@@ -61,10 +64,18 @@ public class SecurityContextCurrentUserProvider implements CurrentUserProvider {
         }
 
         if (StringUtils.isBlank(subject) || StringUtils.isBlank(email)) {
+            log.warn("JWT missing subject or email claim; cannot resolve CurrentUser for this request");
             return Optional.empty();
         }
 
-        UserSnapshot userSnapshot = jitProvisioningService.provision(subject, email, name);
+        boolean emailVerified = Boolean.TRUE.equals(jwt.getClaimAsBoolean("email_verified"));
+        UserSnapshot userSnapshot;
+        try {
+            userSnapshot = jitProvisioningService.provision(subject, email, name, emailVerified);
+        } catch (ForbiddenException e) {
+            log.warn("JIT provisioning refused for subject={}: {}", subject, e.getMessage());
+            return Optional.empty();
+        }
         if ("INACTIVE".equals(userSnapshot.status())) {
             return Optional.empty();
         }

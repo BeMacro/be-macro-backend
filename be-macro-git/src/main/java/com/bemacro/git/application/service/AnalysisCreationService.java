@@ -3,7 +3,6 @@ package com.bemacro.git.application.service;
 import com.bemacro.exception.Assert;
 import com.bemacro.exception.BusinessException;
 import com.bemacro.exception.ErrorCode;
-import com.bemacro.exception.ResourceNotFoundException;
 import com.bemacro.datasource.model.enums.SCMType;
 import com.bemacro.git.application.port.input.command.BottleneckOverrideCommand;
 import com.bemacro.git.application.port.input.command.CreateAnalysisCommand;
@@ -64,7 +63,7 @@ public class AnalysisCreationService {
         Optional<DevelopmentAnalysis> existing = repository.findByDatasourceIdAndRepositoryFullName(
                 command.datasourceId(), repositoryFullName);
         if (existing.isPresent()) {
-            DevelopmentAnalysis existingAnalysis = existing.orElseThrow(() -> new ResourceNotFoundException("DevelopmentAnalysis", repositoryFullName));
+            DevelopmentAnalysis existingAnalysis = existing.get();
             log.warn("Duplicate analysis detected. Existing: id={}, name={}, repositoryFullName={}",
                     existingAnalysis.getId(), existingAnalysis.getName(),
                     existingAnalysis.getRepositoryFullName());

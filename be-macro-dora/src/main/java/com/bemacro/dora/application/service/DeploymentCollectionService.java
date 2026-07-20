@@ -93,9 +93,14 @@ public class DeploymentCollectionService {
             int syncCount = 0;
             Instant latestDeploymentAt = since;
 
-            for (DeploymentResponse response : responses) {
-                var existing = deploymentRepository.findByAnalysisIdAndExternalId(analysisId, response.externalId());
+            // Batch-fetch existing deployments instead of one query per response
+            List<String> externalIds = responses.stream().map(DeploymentResponse::externalId).toList();
+            Map<String, Deployment> existingByExternalId = deploymentRepository
+                    .findByAnalysisIdAndExternalIdIn(analysisId, externalIds).stream()
+                    .collect(java.util.stream.Collectors.toMap(Deployment::getExternalId, java.util.function.Function.identity()));
 
+            List<Deployment> toSave = new java.util.ArrayList<>();
+            for (DeploymentResponse response : responses) {
                 Deployment deployment = Deployment.builder()
                         .doraAnalysisId(analysisId)
                         .externalId(response.externalId())
@@ -109,18 +114,20 @@ public class DeploymentCollectionService {
                         .triggeredBy(response.triggeredBy())
                         .build();
 
-                existing.ifPresent(e -> {
-                    deployment.setId(e.getId());
-                    deployment.setCreatedAt(e.getCreatedAt());
-                });
+                Deployment existing = existingByExternalId.get(response.externalId());
+                if (existing != null) {
+                    deployment.setId(existing.getId());
+                    deployment.setCreatedAt(existing.getCreatedAt());
+                }
 
-                deploymentRepository.save(deployment);
+                toSave.add(deployment);
                 syncCount++;
 
                 if (response.completedAt() != null && (latestDeploymentAt == null || response.completedAt().isAfter(latestDeploymentAt))) {
                     latestDeploymentAt = response.completedAt();
                 }
             }
+            deploymentRepository.saveAll(toSave);
 
             syncState.setStatus("IDLE");
             syncState.setLastSyncAt(Instant.now());
@@ -166,7 +173,10 @@ public class DeploymentCollectionService {
             case "failure", "failed", "error" -> DeploymentStatus.FAILURE;
             case "rollback", "rolled_back" -> DeploymentStatus.ROLLBACK;
             case "cancelled", "canceled", "aborted" -> DeploymentStatus.CANCELLED;
-            default -> DeploymentStatus.IN_PROGRESS;
+            default -> {
+                log.warn("Unknown CI/CD deployment status '{}', defaulting to IN_PROGRESS", status);
+                yield DeploymentStatus.IN_PROGRESS;
+            }
         };
     }
 }

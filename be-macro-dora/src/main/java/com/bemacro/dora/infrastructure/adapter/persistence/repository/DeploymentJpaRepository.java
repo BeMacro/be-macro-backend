@@ -5,6 +5,7 @@ import com.bemacro.dora.model.enums.DeploymentStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -12,6 +13,8 @@ import java.util.UUID;
 public interface DeploymentJpaRepository extends JpaRepository<DeploymentJpaEntity, UUID> {
 
     Optional<DeploymentJpaEntity> findByDoraAnalysisIdAndExternalId(UUID doraAnalysisId, String externalId);
+
+    List<DeploymentJpaEntity> findByDoraAnalysisIdAndExternalIdIn(UUID doraAnalysisId, Collection<String> externalIds);
 
     List<DeploymentJpaEntity> findByDoraAnalysisId(UUID doraAnalysisId);
 

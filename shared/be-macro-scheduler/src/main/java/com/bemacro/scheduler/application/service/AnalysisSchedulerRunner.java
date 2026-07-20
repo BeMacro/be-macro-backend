@@ -24,6 +24,16 @@ import java.util.concurrent.atomic.AtomicLong;
  * Also handles:
  * - Stale RUNNING detection: resets analyses stuck in RUNNING for too long
  * - Graceful shutdown: resets all RUNNING analyses on application shutdown
+ *
+ * Multi-instance note: shouldRunThisTick()/lastRunMillis is an in-JVM guard only —
+ * it does not coordinate across multiple application instances. If this service is
+ * ever horizontally scaled, two instances could both pass this check and the
+ * provider's own findReadyForSync()/triggerSync() around the same moment. Providers
+ * that persist an entity with @Version (e.g. DoraAnalysis) will have the losing
+ * instance's save() fail with an optimistic-lock exception (caught and logged, safe,
+ * retried next tick); providers without a versioned entity behind them do not have
+ * that safety net and should add one before this scheduler runs on more than one
+ * instance at a time.
  */
 @Slf4j
 @Component

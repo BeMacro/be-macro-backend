@@ -37,6 +37,16 @@ public class AstValidator {
         "environment.currentTime"
     );
 
+    // Operators AstInterpreter actually evaluates. IS_MEMBER_OF/HAS_ROLE/IN_SUBTREE_OF/
+    // RELATION_DEPTH_LTE/IN_TEAM_GROUP exist on ConditionOperator but have no evaluation
+    // logic — rejecting them here (rather than only failing later at evaluation time)
+    // stops a rule that can never be evaluated from being saved in the first place.
+    private static final Set<ConditionOperator> EVALUABLE_OPERATORS = Set.of(
+        ConditionOperator.EQ, ConditionOperator.NOT_EQ, ConditionOperator.IN, ConditionOperator.NOT_IN,
+        ConditionOperator.CONTAINS, ConditionOperator.EXISTS, ConditionOperator.GT, ConditionOperator.GTE,
+        ConditionOperator.LT, ConditionOperator.LTE, ConditionOperator.BETWEEN
+    );
+
     private final ObjectMapper objectMapper;
 
     public void validate(String conditionTreeJson) {
@@ -93,10 +103,14 @@ public class AstValidator {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "access.error.astConditionRequiresOperatorAndField");
         }
 
+        ConditionOperator conditionOperator;
         try {
-            ConditionOperator.valueOf(operator);
+            conditionOperator = ConditionOperator.valueOf(operator);
         } catch (IllegalArgumentException e) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "access.error.invalidAstOperator");
+        }
+        if (!EVALUABLE_OPERATORS.contains(conditionOperator)) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "access.error.unsupportedOperator");
         }
 
         boolean fieldValid = ALLOWED_SUBJECT_FIELDS.contains(field)

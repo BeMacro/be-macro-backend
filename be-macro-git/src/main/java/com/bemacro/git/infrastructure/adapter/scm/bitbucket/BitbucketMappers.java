@@ -8,7 +8,9 @@ import com.bemacro.http.engine.FetchContext;
 import com.bemacro.http.parser.IntegrationParseUtils;
 import com.bemacro.http.parser.JsonResponseParser;
 import tools.jackson.databind.JsonNode;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 public final class BitbucketMappers {
 
     private BitbucketMappers() {
@@ -101,7 +103,10 @@ public final class BitbucketMappers {
             case "OPEN" -> PullRequestState.OPEN;
             case "MERGED" -> PullRequestState.MERGED;
             case "DECLINED", "SUPERSEDED" -> PullRequestState.CLOSED;
-            default -> PullRequestState.OPEN;
+            default -> {
+                log.warn("Unknown Bitbucket PR state '{}', defaulting to OPEN", state);
+                yield PullRequestState.OPEN;
+            }
         };
     }
 

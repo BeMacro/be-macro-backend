@@ -141,11 +141,7 @@ public class PullRequestCollectionService implements PullRequestCollectionUseCas
                                 }
 
                                 // Set PR-level flags (quick fix, conflict from integration)
-                                prFlagDetectionService.detectPrFlags(
-                                        savedPr,
-                                        pr.hasConflicts(),
-                                        effectiveSettings
-                                );
+                                prFlagDetectionService.detectPrFlags(savedPr, pr.hasConflicts());
 
                                 // Calculate bottlenecks from commits
                                 // Only if we have commits in the database
@@ -198,11 +194,14 @@ log.info("Collected {} PRs ({} new, {} updated) for {}/{}",
                                         "Failed to collect PRs: " + e.getMessage(),
                                         startTime);
 
-                        return CollectResult.builder()
-                                        .success(false)
-                                        .errorMessage(e.getMessage())
-                                        .syncedAt(Instant.now())
-                                        .build();
+                        // Rethrow (instead of returning success=false) so the enclosing
+                        // REQUIRES_NEW transaction actually rolls back — otherwise PRs saved
+                        // in earlier loop iterations would be committed while the caller is
+                        // told the whole sync failed, leaving DB state and reported status
+                        // inconsistent. Both existing callers already catch(Exception/RuntimeException).
+                        throw new com.bemacro.git.domain.exception.GitException(
+                                        com.bemacro.git.domain.exception.GitErrorCode.PR_SYNC_FAILED,
+                                        "Failed to collect pull requests", e);
                 }
         }
 

@@ -40,12 +40,20 @@ public class PrBottleneckAggregationService {
     private static final String LARGE_COMMITS = "LARGE_COMMITS";
     private static final String WORK_TYPE_IMBALANCE = "WORK_TYPE_IMBALANCE";
     private static final String MIXED_BOTTLENECKS = "MIXED_BOTTLENECKS";
+    // Commits with zero measurable line changes (binary-only, blame-skipped, fully
+    // excluded) — excluded from work-type-imbalance/churn percentage calculations
+    // so "no data" doesn't silently inflate/deflate real work-type distributions.
+    private static final String NO_DATA_WORK_TYPE = "NO_DATA";
 
     /**
      * Calculate and save all bottlenecks for a PR.
      * Called after PR sync.
+     *
+     * REQUIRES_NEW: runs in its own sub-transaction so a bottleneck calculation
+     * failure (caught and tolerated by the caller) cannot mark the caller's own
+     * transaction rollback-only and silently discard the whole PR sync batch.
      */
-    @Transactional
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     public void calculatePrBottlenecks(UUID prId, com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot settings) {
         PullRequest pr = pullRequestRepository.findById(prId)
                 .orElseThrow(() -> new ResourceNotFoundException("PullRequest", prId));
@@ -86,6 +94,9 @@ public class PrBottleneckAggregationService {
             List<Commit> commits,
             com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot settings
     ) {
+        long measurableCount = commits.stream()
+                .filter(c -> !NO_DATA_WORK_TYPE.equals(metricsCalculator.calculate(c, settings).dominantWorkType()))
+                .count();
         long churnCount = commits.stream()
                 .filter(c -> {
                     var metrics = metricsCalculator.calculate(c, settings);
@@ -93,7 +104,7 @@ public class PrBottleneckAggregationService {
                 })
                 .count();
 
-        double churnPercentage = (churnCount * 100.0) / commits.size();
+        double churnPercentage = measurableCount == 0 ? 0.0 : (churnCount * 100.0) / measurableCount;
 
         if (churnPercentage >= 40.0) {
             String severity = churnPercentage >= 60.0 ? "CRITICAL" : "WARNING";
@@ -180,13 +191,15 @@ public class PrBottleneckAggregationService {
                         },
                         Collectors.counting()
                 ));
+        workTypeCounts.remove(NO_DATA_WORK_TYPE);
+        long measurableCount = workTypeCounts.values().stream().mapToLong(Long::longValue).sum();
 
         Map.Entry<String, Long> dominant = workTypeCounts.entrySet().stream()
                 .max(Map.Entry.comparingByValue())
                 .orElse(null);
 
-        if (dominant != null) {
-            double dominantPercentage = (dominant.getValue() * 100.0) / commits.size();
+        if (dominant != null && measurableCount > 0) {
+            double dominantPercentage = (dominant.getValue() * 100.0) / measurableCount;
 
             if (dominantPercentage > 80.0) {
                 List<String> affectedShas = commits.stream()
@@ -293,24 +306,27 @@ public class PrBottleneckAggregationService {
                 .map(PullRequestCommit::getCommitSha)
                 .collect(Collectors.toSet());
 
-        // Load commits from repository
-        List<Commit> commits = new ArrayList<>();
-        for (String sha : shas) {
-            commitRepository.findBySha(sha).ifPresent(commits::add);
+        if (shas.isEmpty()) {
+            return new ArrayList<>();
         }
 
-        return commits;
+        // Single batch lookup instead of one findBySha() call per commit
+        return commitRepository.findAll(
+                com.bemacro.git.domain.query.CommitFilterCriteria.builder().commitShas(shas).build());
     }
 
     // Helper methods
     private boolean hasHighChurn(List<Commit> commits, com.bemacro.git.domain.valueobject.DevelopmentAnalysisSettingsSnapshot settings) {
+        long measurableCount = commits.stream()
+                .filter(c -> !NO_DATA_WORK_TYPE.equals(metricsCalculator.calculate(c, settings).dominantWorkType()))
+                .count();
         long churnCount = commits.stream()
                 .filter(c -> {
                     var metrics = metricsCalculator.calculate(c, settings);
                     return "CHURN".equals(metrics.dominantWorkType());
                 })
                 .count();
-        return (churnCount * 100.0) / commits.size() >= 40.0;
+        return measurableCount > 0 && (churnCount * 100.0) / measurableCount >= 40.0;
     }
 
     private boolean hasLargeCommits(List<Commit> commits) {
@@ -327,9 +343,15 @@ public class PrBottleneckAggregationService {
                         },
                         Collectors.counting()
                 ));
+        counts.remove(NO_DATA_WORK_TYPE);
+        long measurableCount = counts.values().stream().mapToLong(Long::longValue).sum();
+
+        if (measurableCount == 0) {
+            return false;
+        }
 
         Optional<Double> maxPercentage = counts.values().stream()
-                .map(count -> (count * 100.0) / commits.size())
+                .map(count -> (count * 100.0) / measurableCount)
                 .max(Double::compare);
 
         return maxPercentage.isPresent() && maxPercentage.get() > 80.0;

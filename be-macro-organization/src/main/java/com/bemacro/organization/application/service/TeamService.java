@@ -74,31 +74,36 @@ public class TeamService {
         return savedTeam;
     }
 
+    /**
+     * Builds the full ancestor chain for a team by walking its live parentTeam
+     * pointers up to the organization root, assigning the actual distance (1, 2,
+     * 3, ...) as depth. Previously every ancestor beyond the immediate parent was
+     * stored with depth=1 regardless of real distance — harmless while depth>0 was
+     * the only thing ever queried, but silently wrong for anything that needs the
+     * real distance (e.g. a RELATION_DEPTH_LTE authorization rule).
+     */
     private List<TeamAncestor> buildAncestors(Team team) {
         List<TeamAncestor> ancestors = new ArrayList<>();
-        
+
         TeamAncestor self = new TeamAncestor();
         self.setTeam(team);
         self.setAncestor(team);
         self.setDepth(0);
         ancestors.add(self);
-        
-        if (team.getParentTeam() != null) {
-            Set<UUID> parentAncestorIds = teamRepository.findAncestorTeamIds(team.getParentTeam().getId());
-            
-            List<Team> parentAncestors = parentAncestorIds.stream()
-                .map(teamRepository::getTeamReference)
-                .toList();
-            
-            for (Team ancestor : parentAncestors) {
-                TeamAncestor ta = new TeamAncestor();
-                ta.setTeam(team);
-                ta.setAncestor(ancestor);
-                ta.setDepth(1);
-                ancestors.add(ta);
-            }
+
+        UUID currentParentId = team.getParentTeam() != null ? team.getParentTeam().getId() : null;
+        int depth = 1;
+        while (currentParentId != null) {
+            Team ancestorTeam = findById(currentParentId);
+            TeamAncestor ta = new TeamAncestor();
+            ta.setTeam(team);
+            ta.setAncestor(ancestorTeam);
+            ta.setDepth(depth);
+            ancestors.add(ta);
+            currentParentId = ancestorTeam.getParentTeam() != null ? ancestorTeam.getParentTeam().getId() : null;
+            depth++;
         }
-        
+
         return ancestors;
     }
 
@@ -146,20 +151,48 @@ public class TeamService {
         if (Objects.isNull(newParentTeamId)) {
             team.setParentTeam(null);
             team.setDepthLevel(0);
-            return teamRepository.save(team);
+        } else {
+            Team newParent = findById(newParentTeamId);
+            Set<UUID> newParentAncestors = teamRepository.findAncestorTeamIds(newParentTeamId);
+            if (newParentAncestors.contains(id) || id.equals(newParentTeamId)) {
+                throw new com.bemacro.exception.BusinessException(
+                    com.bemacro.exception.ErrorCode.BAD_REQUEST, "organization.error.cycleDetected");
+            }
+            team.setParentTeam(newParent);
+            team.setDepthLevel(newParent.getDepthLevel() + 1);
         }
-        Team newParent = findById(newParentTeamId);
-        Set<UUID> newParentAncestors = teamRepository.findAncestorTeamIds(newParentTeamId);
-        if (newParentAncestors.contains(id) || id.equals(newParentTeamId)) {
-            throw new com.bemacro.exception.BusinessException(
-                com.bemacro.exception.ErrorCode.BAD_REQUEST, "organization.error.cycleDetected");
-        }
-        team.setParentTeam(newParent);
-        team.setDepthLevel(newParent.getDepthLevel() + 1);
         Team saved = teamRepository.save(team);
-        List<TeamAncestor> ancestors = buildAncestors(saved);
-        teamRepository.saveAncestors(ancestors);
+        rebuildAncestorsForSubtree(saved);
         return saved;
+    }
+
+    /**
+     * Recomputes team_ancestors for the given team AND every one of its descendants
+     * after a reparent. Moving a team changes the ancestor chain "above" it for the
+     * whole subtree, not just the team itself — the previous implementation only
+     * rebuilt the moved team's own row (and did so with a UNIQUE(team_id,
+     * ancestor_id) violation besides, since it never deleted the stale rows first).
+     */
+    private void rebuildAncestorsForSubtree(Team root) {
+        Set<UUID> descendantIds = teamRepository.findDescendantTeamIds(root.getId());
+
+        List<UUID> subtreeTeamIds = new ArrayList<>(descendantIds.size() + 1);
+        subtreeTeamIds.add(root.getId());
+        subtreeTeamIds.addAll(descendantIds);
+        teamRepository.deleteAncestorsForTeams(subtreeTeamIds);
+
+        List<TeamAncestor> allAncestorRows = new ArrayList<>(buildAncestors(root));
+        for (UUID descendantId : descendantIds) {
+            Team descendant = findById(descendantId);
+            List<TeamAncestor> descendantChain = buildAncestors(descendant);
+            // descendantChain.size() - 1 excludes the self(depth=0) row, giving the
+            // team's actual distance from the org root — keep depthLevel consistent
+            // with the rebuilt chain instead of leaving it at its pre-move value.
+            descendant.setDepthLevel(descendantChain.size() - 1);
+            teamRepository.save(descendant);
+            allAncestorRows.addAll(descendantChain);
+        }
+        teamRepository.saveAncestors(allAncestorRows);
     }
 
     public Team archive(UUID id) {

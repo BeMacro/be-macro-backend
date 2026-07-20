@@ -42,7 +42,7 @@ public class CommitMetricsPersistenceService {
      * @param analysisId the analysis ID
      * @return number of commits processed
      */
-    @Transactional
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     public int calculateAndPersistMetrics(UUID analysisId) {
         return calculateAndPersistMetrics(analysisId, DEFAULT_BATCH_SIZE);
     }
@@ -54,7 +54,16 @@ public class CommitMetricsPersistenceService {
      * @param batchSize  max commits to process per batch
      * @return number of commits processed
      */
-    @Transactional
+    /**
+     * REQUIRES_NEW: this is called as a best-effort post-sync/reanalysis step whose
+     * callers deliberately catch and log its failures (see
+     * AnalysisSyncService.runPostSyncSteps, AnalysisSyncTriggerService.triggerReanalysis).
+     * With the default REQUIRED propagation, a failure here would silently mark the
+     * caller's own (already-committed-looking) transaction rollback-only, discarding
+     * unrelated work the caller had already done — running in its own sub-transaction
+     * prevents that.
+     */
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     public int calculateAndPersistMetrics(UUID analysisId, int batchSize) {
         log.info("Starting metrics calculation for analysis: {}", analysisId);
 

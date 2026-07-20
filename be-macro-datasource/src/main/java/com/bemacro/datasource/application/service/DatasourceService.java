@@ -115,7 +115,7 @@ public class DatasourceService {
         boolean tokenChanged = false;
         if (hasCredentialsUpdate(request)) {
             tokenChanged = isTokenChanged(datasource, request.getCredentials());
-            updateCredentials(datasource, request.getCredentials());
+            updateCredentials(datasource, request.getCredentials(), tokenChanged);
         }
 
         Datasource saved = datasourceRepository.save(datasource);
@@ -216,18 +216,6 @@ public class DatasourceService {
         }
     }
 
-    /**
-     * Validates that the token in the new credentials is different from the current token.
-     * Throws exception if tokens are the same.
-     */
-    private void validateTokenChanged(Datasource datasource, Map<String, String> newCredentials) {
-        Assert.requireState(
-                isTokenChanged(datasource, newCredentials),
-                DatasourceErrorCode.DATASOURCE_TOKEN_NOT_CHANGED,
-                "error.tokenNotChanged"
-        );
-    }
-
     // ========================
     // Builder & Conversion Helpers
     // ========================
@@ -249,8 +237,12 @@ public class DatasourceService {
         return MapUtils.isNotEmpty(request.getCredentials());
     }
 
-    private void updateCredentials(Datasource datasource, Map<String, String> newCredentials) {
-        validateTokenChanged(datasource, newCredentials);
+    private void updateCredentials(Datasource datasource, Map<String, String> newCredentials, boolean tokenChanged) {
+        Assert.requireState(
+                tokenChanged,
+                DatasourceErrorCode.DATASOURCE_TOKEN_NOT_CHANGED,
+                "error.tokenNotChanged"
+        );
         datasource.setCredentialsJson(serializeCredentials(newCredentials));
     }
 
