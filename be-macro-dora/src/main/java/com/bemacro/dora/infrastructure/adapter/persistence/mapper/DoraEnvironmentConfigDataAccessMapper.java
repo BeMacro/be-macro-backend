@@ -17,4 +17,6 @@ public interface DoraEnvironmentConfigDataAccessMapper {
     DoraEnvironmentConfigJpaEntity toJpaEntity(DoraEnvironmentConfig domain);
 
     List<DoraEnvironmentConfig> toDomainList(List<DoraEnvironmentConfigJpaEntity> entities);
+
+    List<DoraEnvironmentConfigJpaEntity> toJpaEntityList(List<DoraEnvironmentConfig> domains);
 }

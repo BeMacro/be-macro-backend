@@ -6,6 +6,8 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -16,6 +18,8 @@ import java.util.UUID;
 public interface PullRequestJpaRepository extends JpaRepository<PullRequestJpaEntity, UUID>, JpaSpecificationExecutor<PullRequestJpaEntity> {
 
         Optional<PullRequestJpaEntity> findByDevelopmentAnalysisIdAndExternalId(UUID developmentAnalysisId, String externalId);
+
+        List<PullRequestJpaEntity> findByDevelopmentAnalysisIdAndExternalIdIn(UUID developmentAnalysisId, Collection<String> externalIds);
 
         @org.springframework.data.jpa.repository.Modifying
         @org.springframework.transaction.annotation.Transactional

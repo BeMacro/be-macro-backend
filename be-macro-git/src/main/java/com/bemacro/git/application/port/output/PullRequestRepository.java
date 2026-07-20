@@ -5,6 +5,7 @@ import com.bemacro.common.model.PortPageable;
 import com.bemacro.git.domain.entity.PullRequest;
 import com.bemacro.git.domain.query.PullRequestFilterCriteria;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -21,6 +22,11 @@ public interface PullRequestRepository {
     Optional<PullRequest> findById(UUID id);
 
     Optional<PullRequest> findByDevelopmentAnalysisIdAndExternalId(UUID analysisId, String externalId);
+
+    /**
+     * Batch lookup, used during sync to avoid one query per PR in the incoming batch.
+     */
+    List<PullRequest> findByDevelopmentAnalysisIdAndExternalIdIn(UUID analysisId, Collection<String> externalIds);
 
     /**
      * Finds pull requests by filter criteria with pagination.

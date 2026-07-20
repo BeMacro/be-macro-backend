@@ -19,6 +19,7 @@ import com.bemacro.exception.BusinessException;
 import com.bemacro.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -61,28 +62,31 @@ public class DoraAnalysisService {
                 .build();
 
         analysis = analysisRepository.save(analysis);
+        UUID analysisId = analysis.getId();
 
         // Create development analysis links
-        if (request.developmentAnalysisIds() != null) {
-            for (UUID devAnalysisId : request.developmentAnalysisIds()) {
-                linkRepository.save(DoraAnalysisDevelopmentLink.builder()
-                        .doraAnalysisId(analysis.getId())
-                        .developmentAnalysisId(devAnalysisId)
-                        .build());
-            }
+        if (CollectionUtils.isNotEmpty(request.developmentAnalysisIds())) {
+            List<DoraAnalysisDevelopmentLink> links = request.developmentAnalysisIds().stream()
+                    .map(devAnalysisId -> DoraAnalysisDevelopmentLink.builder()
+                            .doraAnalysisId(analysisId)
+                            .developmentAnalysisId(devAnalysisId)
+                            .build())
+                    .toList();
+            linkRepository.saveAll(links);
         }
 
         // Create environment configs
-        if (request.environments() != null) {
-            for (var envReq : request.environments()) {
-                envConfigRepository.save(DoraEnvironmentConfig.builder()
-                        .doraAnalysisId(analysis.getId())
-                        .environmentName(envReq.environmentName())
-                        .environmentType(envReq.environmentType())
-                        .isProduction(envReq.isProduction())
-                        .enabled(true)
-                        .build());
-            }
+        if (CollectionUtils.isNotEmpty(request.environments())) {
+            List<DoraEnvironmentConfig> configs = request.environments().stream()
+                    .map(envReq -> DoraEnvironmentConfig.builder()
+                            .doraAnalysisId(analysisId)
+                            .environmentName(envReq.environmentName())
+                            .environmentType(envReq.environmentType())
+                            .isProduction(envReq.isProduction())
+                            .enabled(true)
+                            .build())
+                    .toList();
+            envConfigRepository.saveAll(configs);
         }
 
         log.info("Created DORA analysis: {} ({})", analysis.getName(), analysis.getId());
@@ -111,11 +115,14 @@ public class DoraAnalysisService {
         // Update dev analysis links if provided
         if (request.developmentAnalysisIds() != null) {
             linkRepository.deleteByDoraAnalysisId(id);
-            for (UUID devId : request.developmentAnalysisIds()) {
-                linkRepository.save(DoraAnalysisDevelopmentLink.builder()
-                        .doraAnalysisId(id)
-                        .developmentAnalysisId(devId)
-                        .build());
+            if (CollectionUtils.isNotEmpty(request.developmentAnalysisIds())) {
+                List<DoraAnalysisDevelopmentLink> links = request.developmentAnalysisIds().stream()
+                        .map(devId -> DoraAnalysisDevelopmentLink.builder()
+                                .doraAnalysisId(id)
+                                .developmentAnalysisId(devId)
+                                .build())
+                        .toList();
+                linkRepository.saveAll(links);
             }
         }
 

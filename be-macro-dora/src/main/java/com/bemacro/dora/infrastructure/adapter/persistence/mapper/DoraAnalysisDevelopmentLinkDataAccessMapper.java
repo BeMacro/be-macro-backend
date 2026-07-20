@@ -17,4 +17,6 @@ public interface DoraAnalysisDevelopmentLinkDataAccessMapper {
     DoraAnalysisDevelopmentLinkJpaEntity toJpaEntity(DoraAnalysisDevelopmentLink domain);
 
     List<DoraAnalysisDevelopmentLink> toDomainList(List<DoraAnalysisDevelopmentLinkJpaEntity> entities);
+
+    List<DoraAnalysisDevelopmentLinkJpaEntity> toJpaEntityList(List<DoraAnalysisDevelopmentLink> domains);
 }

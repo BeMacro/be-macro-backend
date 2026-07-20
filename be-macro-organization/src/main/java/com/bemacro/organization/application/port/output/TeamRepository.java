@@ -6,6 +6,7 @@ import com.bemacro.organization.domain.entity.Organization;
 import com.bemacro.organization.domain.entity.OrganizationLevel;
 import com.bemacro.organization.domain.entity.Team;
 import com.bemacro.organization.domain.entity.TeamAncestor;
+import com.bemacro.organization.domain.enums.TeamStatus;
 
 import java.util.List;
 import java.util.Optional;
@@ -15,6 +16,12 @@ import java.util.UUID;
 public interface TeamRepository {
 
     Team save(Team team);
+
+    /**
+     * Bulk status update for a set of teams (e.g. archiving a subtree) in a
+     * single statement, instead of one find+save per team.
+     */
+    void updateStatusForTeams(Set<UUID> teamIds, TeamStatus status);
 
     Organization getOrganizationReference(UUID id);
 

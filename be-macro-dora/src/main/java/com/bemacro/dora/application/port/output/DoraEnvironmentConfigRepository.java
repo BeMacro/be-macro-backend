@@ -16,4 +16,6 @@ public interface DoraEnvironmentConfigRepository {
     void deleteByDoraAnalysisId(UUID doraAnalysisId);
 
     DoraEnvironmentConfig save(DoraEnvironmentConfig config);
+
+    List<DoraEnvironmentConfig> saveAll(List<DoraEnvironmentConfig> configs);
 }

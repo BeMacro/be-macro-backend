@@ -14,4 +14,6 @@ public interface DoraAnalysisDevelopmentLinkRepository {
     void deleteByDoraAnalysisIdAndDevelopmentAnalysisId(UUID doraAnalysisId, UUID developmentAnalysisId);
 
     DoraAnalysisDevelopmentLink save(DoraAnalysisDevelopmentLink link);
+
+    List<DoraAnalysisDevelopmentLink> saveAll(List<DoraAnalysisDevelopmentLink> links);
 }

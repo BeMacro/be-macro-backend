@@ -38,4 +38,10 @@ public class DoraAnalysisDevelopmentLinkRepositoryAdapter implements DoraAnalysi
         var saved = jpaRepository.save(jpa);
         return mapper.toDomainEntity(saved);
     }
+
+    @Override
+    public List<DoraAnalysisDevelopmentLink> saveAll(List<DoraAnalysisDevelopmentLink> links) {
+        var saved = jpaRepository.saveAll(mapper.toJpaEntityList(links));
+        return mapper.toDomainList(saved);
+    }
 }

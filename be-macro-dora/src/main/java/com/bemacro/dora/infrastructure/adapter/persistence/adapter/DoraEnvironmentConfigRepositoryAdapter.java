@@ -43,4 +43,10 @@ public class DoraEnvironmentConfigRepositoryAdapter implements DoraEnvironmentCo
         var saved = jpaRepository.save(jpa);
         return mapper.toDomainEntity(saved);
     }
+
+    @Override
+    public List<DoraEnvironmentConfig> saveAll(List<DoraEnvironmentConfig> configs) {
+        var saved = jpaRepository.saveAll(mapper.toJpaEntityList(configs));
+        return mapper.toDomainList(saved);
+    }
 }

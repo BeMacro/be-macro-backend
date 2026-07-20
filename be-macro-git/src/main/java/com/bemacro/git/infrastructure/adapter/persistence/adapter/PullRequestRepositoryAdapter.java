@@ -25,6 +25,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 import org.apache.commons.collections4.CollectionUtils;
 
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -81,6 +82,21 @@ public class PullRequestRepositoryAdapter implements PullRequestRepository {
     public Optional<PullRequest> findByDevelopmentAnalysisIdAndExternalId(UUID analysisId, String externalId) {
         return pullRequestJpaRepository.findByDevelopmentAnalysisIdAndExternalId(analysisId, externalId)
                 .map(this::mapToDomainWithReviews);
+    }
+
+    @Override
+    public List<PullRequest> findByDevelopmentAnalysisIdAndExternalIdIn(UUID analysisId, Collection<String> externalIds) {
+        if (CollectionUtils.isEmpty(externalIds)) {
+            return Collections.emptyList();
+        }
+        List<PullRequestJpaEntity> entities = pullRequestJpaRepository
+                .findByDevelopmentAnalysisIdAndExternalIdIn(analysisId, externalIds);
+        List<UUID> prIds = entities.stream().map(PullRequestJpaEntity::getId).toList();
+        Map<UUID, List<PullRequestReviewJpaEntity>> reviewsByPrId = batchLoadReviews(prIds);
+        return entities.stream()
+                .map(entity -> mapToDomainWithReviews(entity,
+                        reviewsByPrId.getOrDefault(entity.getId(), Collections.emptyList())))
+                .toList();
     }
 
     @Override

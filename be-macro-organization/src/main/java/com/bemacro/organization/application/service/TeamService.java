@@ -179,12 +179,7 @@ public class TeamService {
 
     private void saveDescendantStatus(Team team, TeamStatus status) {
         Set<UUID> descendantIds = teamRepository.findDescendantTeamIds(team.getId());
-        descendantIds.forEach(descId -> {
-            teamRepository.findById(descId).ifPresent(desc -> {
-                desc.setStatus(status);
-                teamRepository.save(desc);
-            });
-        });
+        teamRepository.updateStatusForTeams(descendantIds, status);
     }
 
     @Transactional(readOnly = true)

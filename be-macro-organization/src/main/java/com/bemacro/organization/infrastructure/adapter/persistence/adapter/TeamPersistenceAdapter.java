@@ -8,6 +8,7 @@ import com.bemacro.organization.domain.entity.Organization;
 import com.bemacro.organization.domain.entity.OrganizationLevel;
 import com.bemacro.organization.domain.entity.Team;
 import com.bemacro.organization.domain.entity.TeamAncestor;
+import com.bemacro.organization.domain.enums.TeamStatus;
 import com.bemacro.organization.infrastructure.adapter.persistence.entity.OrganizationJpaEntity;
 import com.bemacro.organization.infrastructure.adapter.persistence.entity.OrganizationLevelJpaEntity;
 import com.bemacro.organization.infrastructure.adapter.persistence.entity.TeamAncestorJpaEntity;
@@ -18,12 +19,14 @@ import com.bemacro.organization.infrastructure.adapter.persistence.repository.Te
 import com.bemacro.organization.infrastructure.adapter.persistence.repository.TeamSpecification;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -89,6 +92,14 @@ public class TeamPersistenceAdapter implements TeamRepository {
     @Override
     public Optional<Team> findById(UUID id) {
         return teamJpaRepository.findById(id).map(mapper::toDomain);
+    }
+
+    @Override
+    public void updateStatusForTeams(Set<UUID> teamIds, TeamStatus status) {
+        if (CollectionUtils.isEmpty(teamIds)) {
+            return;
+        }
+        teamJpaRepository.bulkUpdateStatus(teamIds, status, Instant.now());
     }
 
     @Override

@@ -1,12 +1,16 @@
 package com.bemacro.organization.infrastructure.adapter.persistence.repository;
 
+import com.bemacro.organization.domain.enums.TeamStatus;
 import com.bemacro.organization.infrastructure.adapter.persistence.entity.TeamAncestorJpaEntity;
 import com.bemacro.organization.infrastructure.adapter.persistence.entity.TeamJpaEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -34,4 +38,10 @@ public interface TeamJpaRepository extends JpaRepository<TeamJpaEntity, UUID>, J
     long countByParentTeamId(UUID parentTeamId);
 
     long countByLevelId(UUID levelId);
+
+    @Modifying(clearAutomatically = true)
+    @Transactional
+    @Query("UPDATE TeamJpaEntity t SET t.status = :status, t.lastModifiedAt = :now, t.version = t.version + 1 "
+            + "WHERE t.id IN :ids")
+    void bulkUpdateStatus(@Param("ids") Set<UUID> ids, @Param("status") TeamStatus status, @Param("now") Instant now);
 }

@@ -1,6 +1,5 @@
 package com.bemacro.git.application.service;
 
-import com.bemacro.exception.ResourceNotFoundException;
 import com.bemacro.git.application.port.input.PullRequestCollectionUseCase;
 import com.bemacro.datasource.application.port.output.DatasourceQueryPort;
 import com.bemacro.datasource.application.port.output.HistoryPort;
@@ -26,12 +25,18 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.bemacro.git.domain.query.CommitFilterCriteria;
+
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * Service for collecting pull requests from SCM platforms.
@@ -90,14 +95,33 @@ public class PullRequestCollectionService implements PullRequestCollectionUseCas
 
                         AtomicInteger bottleneckFailures = new AtomicInteger(0);
 
+                        // Batch-fetch existing PRs for this page instead of one query per PR
+                        List<String> externalIds = prResponses.stream()
+                                        .map(PullRequestResponse::externalId)
+                                        .toList();
+                        Map<String, PullRequest> existingByExternalId = pullRequestRepository
+                                        .findByDevelopmentAnalysisIdAndExternalIdIn(analysisId, externalIds)
+                                        .stream()
+                                        .collect(Collectors.toMap(PullRequest::getExternalId, Function.identity()));
+
+                        // Batch-resolve which referenced commits already exist instead of
+                        // one existsBySha() call per commit per PR
+                        Set<String> allCommitShas = prResponses.stream()
+                                        .filter(pr -> CollectionUtils.isNotEmpty(pr.commitShas()))
+                                        .flatMap(pr -> pr.commitShas().stream())
+                                        .collect(Collectors.toSet());
+                        Set<String> existingCommitShas = allCommitShas.isEmpty()
+                                        ? new HashSet<>()
+                                        : commitRepository.findShas(
+                                                        CommitFilterCriteria.builder().commitShas(allCommitShas).build());
+
                         for (PullRequestResponse pr : prResponses) {
-                                var existingOpt = pullRequestRepository.findByDevelopmentAnalysisIdAndExternalId(
-                                                analysisId, pr.externalId());
+                                PullRequest existing = existingByExternalId.get(pr.externalId());
 
                                 PullRequest pullRequest;
                                 boolean isNew = false;
-                                if (existingOpt.isPresent()) {
-                                        pullRequest = existingOpt.orElseThrow(() -> new ResourceNotFoundException("PullRequest", pr.externalId()));
+                                if (existing != null) {
+                                        pullRequest = existing;
                                         updateFromResponse(pullRequest, pr);
                                         updatedCount++;
                                 } else {
@@ -107,12 +131,13 @@ public class PullRequestCollectionService implements PullRequestCollectionUseCas
                                         isNew = true;
                                 }
 
-                                // Save PR first
+                                // Save PR first (commit relationships and bottlenecks below have a
+                                // hard FK dependency on the PR row already existing)
                                 PullRequest savedPr = pullRequestRepository.save(pullRequest);
 
                                 // Save PR-Commit relationships (only for new PRs or if commits changed)
                                 if (isNew || pr.commitShas() != null) {
-                                        savePrCommitRelationships(savedPr, pr.commitShas());
+                                        savePrCommitRelationships(savedPr, pr.commitShas(), existingCommitShas);
                                 }
 
                                 // Set PR-level flags (quick fix, conflict from integration)
@@ -257,7 +282,7 @@ log.info("Collected {} PRs ({} new, {} updated) for {}/{}",
          * IMPORTANT: This is done once during PR sync and never recalculated.
          * We use the commit order from the PR response (which should be chronological).
          */
-        private void savePrCommitRelationships(PullRequest pr, List<String> commitShas) {
+        private void savePrCommitRelationships(PullRequest pr, List<String> commitShas, Set<String> existingCommitShas) {
                 if (CollectionUtils.isEmpty(commitShas)) {
                         log.debug("No commits to save for PR {}", pr.getId());
                         return;
@@ -273,7 +298,7 @@ log.info("Collected {} PRs ({} new, {} updated) for {}/{}",
 
                         // Only create relationship if commit exists in database
                         // (commits should be synced separately via JGit)
-                        if (commitRepository.existsBySha(commitSha)) {
+                        if (existingCommitShas.contains(commitSha)) {
                                 PullRequestCommit relationship = PullRequestCommit.builder()
                                         .prId(pr.getId())
                                         .commitSha(commitSha)
